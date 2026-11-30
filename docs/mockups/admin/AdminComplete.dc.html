@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Admin complete delivery and timeline</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Nunito,system-ui,sans-serif;color:#2D2D2D;background:#fff}
+a{color:#4D4637}a:hover{color:#2D2D2D}
+:focus-visible{outline:2px solid #4D4637;outline-offset:3px}
+.pane{background:#fff;display:flex;flex-direction:column;gap:12px;padding:28px;border-radius:40px;border:1px solid #DCDCDC;box-sizing:border-box;min-width:0}
+.f{display:flex;flex-direction:column;gap:4px}.f label{font-weight:700;font-size:14px}.f small{font-size:13px;color:#696666}
+.in{font:400 15px Nunito,sans-serif;color:#2D2D2D;background:#fff;border:1px solid #DCDCDC;border-radius:15px;padding:11px 12px;box-sizing:border-box;width:100%;min-height:44px}
+.pill{display:inline-flex;align-items:center;gap:14px;background:#4D4637;color:#fff;border:0;border-radius:100px;padding:8px 36px 8px 8px;font:700 16px Nunito,sans-serif;text-decoration:none;cursor:pointer}
+.pill:hover{color:#fff;transform:scale(1.02)}
+.dot{width:48px;height:48px;border-radius:50%;background:#FFD336;color:#2D2D2D;display:flex;align-items:center;justify-content:center;flex:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;box-sizing:border-box;background:#fff;color:#4D4637;font:600 15px Nunito,sans-serif;border:1px solid #4D4637;border-radius:15px;padding:8px 16px;cursor:pointer}
+.tag{font-size:12px;font-weight:700;border-radius:100px;padding:2px 8px;border:1px solid #DCDCDC;color:#696666;white-space:nowrap}
+@media (max-width:1024px){.g3{grid-template-columns:repeat(2,minmax(0,1fr))!important}.g6{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media (max-width:649px){main,.wrap{padding-left:20px!important;padding-right:20px!important}main h1,.wrap h1{font-size:34px!important;line-height:1.12!important}main h2{font-size:22px!important}.g2,.g3{grid-template-columns:minmax(0,1fr)!important}.g6{grid-template-columns:repeat(2,minmax(0,1fr))!important}.span2{grid-column:auto!important}.card,.pane,.panel{padding:22px 18px!important;border-radius:20px!important}.pics{display:none!important}.steps{grid-template-columns:minmax(0,1fr)!important;justify-items:start}.steps .sp{flex-direction:row!important;text-align:left!important}.pill{align-self:stretch!important}}
+</style>
+</helmet>
+<div style="width:100%;display:flex;flex-direction:column">
+  <dc-import name="Header" area="admin" hint-size="100%,190px"></dc-import>
+  <main style="box-sizing:border-box;width:100%;background:#F8F8F8;padding:28px 6% 64px;display:flex;flex-direction:column;gap:20px">
+    <a href="AdminQueues.dc.html" style="font-weight:700;font-size:15px;text-decoration:none">← Upcoming deliveries</a>
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:14px">
+      <h1 style="margin:0;font-size:34px;font-weight:900">CHR-ORD-00456 · Ade Foods Ventures</h1>
+      <span style="display:inline-flex;align-items:center;gap:6px;border-radius:100px;padding:5px 12px;font-weight:700;font-size:14px;border:1px solid #4D4637;background:#4D4637;color:#fff"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFD336" stroke-width="2.2" aria-hidden="true"><path d="M1 6h13v10H1zM14 10h4l3 3v3h-7"/></svg>Ready for delivery · Fri 9 Oct 2026</span>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start">
+      <div style="flex:1 1 420px;min-width:0;display:flex;flex-direction:column;gap:20px">
+        <form class="pane" style="border:2px solid #4D4637">
+          <h2 style="margin:0;font-size:20px">Record delivery</h2>
+          <div class="f"><label for="ad">Actual delivery date</label><input id="ad" class="in" type="date" value="" min="2026-10-01" max="2026-10-09"><small>Not in the future, and not before payment was confirmed. It may be before the earliest delivery date.</small></div>
+          <div class="f"><label for="rb">Received by <span style="font-weight:400;color:#696666">(optional)</span></label><input id="rb" class="in" value="Adaeze Okafor"></div>
+          <div class="f"><label for="dn">Internal note <span style="font-weight:400;color:#696666">(admin only)</span></label><textarea id="dn" class="in" rows="2">45 cartons delivered, signed delivery note #DN-2291.</textarea></div>
+          <a class="pill" href="AdminQueues.dc.html" style="align-self:flex-start"><span class="dot"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>Mark delivered / done</a>
+          <p style="margin:0;font-size:13px;color:#696666">Moves the order out of active queues. Invoice, receipts and timeline stay searchable.</p>
+        </form>
+        <form class="pane" style="background:#F8F8F8;border-color:#F8F8F8">
+          <h2 style="margin:0;font-size:20px">Reschedule instead</h2>
+          <div class="g2" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+            <div class="f"><label for="nd">New date</label><input id="nd" class="in" type="date" value="2026-10-12" min="2026-10-08"></div>
+            <div class="f"><label for="rm">Message to distributor <span style="font-weight:400;color:#696666">(they will see this)</span></label><input id="rm" class="in"></div>
+          </div>
+          <div class="f"><label for="rr">Reason <span style="font-weight:400;color:#696666">(admin only)</span></label><input id="rr" class="in"></div>
+          <button class="btn" type="button" style="align-self:flex-start">Save new date</button><p style="margin:0;font-size:13px;color:#696666">Recorded by mistake? After delivery, use <a href="AdminOrder.dc.html">Undo delivery record</a> on the order.</p>
+        </form>
+      </div>
+
+      <section class="pane" style="flex:1 1 460px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h2 style="margin:0;font-size:20px">Audit timeline</h2><span style="font-size:13px;color:#696666">Newest first · WAT</span></div>
+        <ol style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column">
+          <sc-for list="{{events}}" as="e" hint-placeholder-count="7">
+            <li style="display:flex;gap:14px;padding:12px 0;border-bottom:1px solid #F0F0F0">
+              <span style="width:12px;height:12px;border-radius:50%;background:#FFD336;border:2px solid #4D4637;margin-top:5px;flex:none"></span>
+              <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
+                <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><strong style="font-size:15px">{{e.title}}</strong><span class="tag">{{e.vis}}</span></div>
+                <span style="font-size:14px;color:#696666">{{e.who}} · {{e.when}}</span>
+                <span style="font-size:14px;color:#696666">{{e.detail}}</span>
+              </div>
+            </li>
+          </sc-for>
+        </ol>
+        <span style="font-size:13px;color:#696666">Emails: 4 accepted by the provider · 0 not sent · <a href="AdminOrder.dc.html">see and resend</a></span>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1200}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { events: [
+      { title: 'Delivery scheduled for Fri 9 Oct 2026', who: 'Tunde A.', when: '2 Oct 2026, 9:30 am', detail: 'Earliest allowed was Thu 8 Oct. Distributor emailed.', vis: 'Customer-visible' },
+      { title: 'Payment confirmed — lead time started', who: 'Tunde A.', when: '1 Oct 2026, 2:00 pm', detail: 'Verified ₦1,645,000.00 · credit 1 Oct · FT26273XK91 · 7 calendar days.', vis: 'Customer-visible' },
+      { title: 'Bank check acknowledged', who: 'Tunde A.', when: '1 Oct 2026, 2:00 pm', detail: 'Internal note: matched on GTB statement line 14.', vis: 'Admin only' },
+      { title: 'Admin notified of payment submission', who: 'System', when: '30 Sep 2026, 4:12 pm', detail: 'Email to orders@ · dashboard alert.', vis: 'Admin only' },
+      { title: 'Payment evidence submitted (#1)', who: 'Adaeze Okafor', when: '30 Sep 2026, 4:12 pm', detail: 'Reported ₦1,645,000.00 · 2 files.', vis: 'Customer-visible' },
+      { title: 'Order placed, invoice CHR-INV-00456 issued', who: 'Adaeze Okafor', when: '28 Sep 2026, 10:05 am', detail: 'Total ₦1,645,000.00 · prices and bank details saved on invoice version 1.', vis: 'Customer-visible' }
+    ] };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Distributor dashboard</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Nunito,system-ui,sans-serif;color:#2D2D2D;background:#fff}
+a{color:#4D4637}a:hover{color:#2D2D2D}
+:focus-visible{outline:2px solid #4D4637;outline-offset:3px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;box-sizing:border-box;background:#4D4637;color:#fff;font:600 16px Nunito,sans-serif;border:1px solid #4D4637;border-radius:15px;padding:10px 18px;text-decoration:none;cursor:pointer}
+.btn:hover{color:#fff;transform:scale(1.02)}
+.btn.o{background:#fff;color:#4D4637}.btn.o:hover{color:#2D2D2D}
+.pill{display:inline-flex;align-items:center;gap:18px;background:#4D4637;color:#fff;border:0;border-radius:100px;padding:10px 50px 10px 10px;font:700 16px Nunito,sans-serif;text-decoration:none;cursor:pointer}
+.pill:hover{color:#fff;transform:scale(1.02)}
+.dot{width:60px;height:60px;border-radius:50%;background:#FFD336;color:#2D2D2D;display:flex;align-items:center;justify-content:center;flex:none}
+.card{background:#fff;border:1px solid #fff;border-radius:40px;box-shadow:0 10px 30px 5px rgba(212,212,212,.69)}
+.b{display:inline-flex;align-items:center;gap:6px;border-radius:100px;padding:5px 12px;font-weight:700;font-size:13px;border:1px solid;white-space:nowrap}
+.copy{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid #DCDCDC;border-radius:15px;padding:8px 12px;font:600 14px Nunito,sans-serif;color:#4D4637;cursor:pointer;min-height:40px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:16px 24px;padding:24px 28px;border-radius:20px;border:1px solid #DCDCDC;background:#fff}
+@media (max-width:1024px){.g3{grid-template-columns:repeat(2,minmax(0,1fr))!important}.g6{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media (max-width:649px){main,.wrap{padding-left:20px!important;padding-right:20px!important}main h1,.wrap h1{font-size:34px!important;line-height:1.12!important}main h2{font-size:22px!important}.g2,.g3{grid-template-columns:minmax(0,1fr)!important}.g6{grid-template-columns:repeat(2,minmax(0,1fr))!important}.span2{grid-column:auto!important}.card,.pane,.panel{padding:22px 18px!important;border-radius:20px!important}.pics{display:none!important}.steps{grid-template-columns:minmax(0,1fr)!important;justify-items:start}.steps .sp{flex-direction:row!important;text-align:left!important}.pill{align-self:stretch!important}}
+</style>
+</helmet>
+<div style="width:100%;display:flex;flex-direction:column">
+  <dc-import name="Header" area="distributor" cart-count="3" hint-size="100%,190px"></dc-import>
+  <main style="box-sizing:border-box;width:100%;padding:48px 10% 80px;display:flex;flex-direction:column;gap:40px">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:24px">
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <span style="font-size:16px;color:#696666">Ade Foods Ventures · Ikeja, Lagos</span>
+        <h1 style="margin:0;font-size:48px;font-weight:900;line-height:1.1">Welcome back, Adaeze</h1>
+      </div>
+      <a class="pill" href="Products.dc.html"><span class="dot"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>Start a new order</a>
+    </div>
+
+    <section aria-label="Your dealer reference" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:20px;padding:28px 32px;border-radius:40px;background:#FFF6D6">
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <span style="font-weight:700;font-size:15px;color:#4D4637">Your permanent dealer reference</span>
+        <span style="font-weight:900;font-size:36px;letter-spacing:.04em">CHR-D-00123</span>
+        <span style="font-size:15px;color:#4D4637">Put this and the invoice number in the narration of every bank transfer. It never changes.</span>
+      </div>
+      <button class="copy" type="button" style="font-size:16px;padding:12px 18px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Copy reference</button>
+    </section>
+
+    <section style="display:flex;flex-direction:column;gap:16px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap">
+        <h2 style="margin:0;font-size:30px;font-weight:700">What needs doing</h2>
+        <a href="Orders.dc.html" style="font-weight:700">See all orders</a>
+      </div>
+
+      <div class="row" style="border:2px solid #C62828">
+        <span class="b" style="background:#FDECEC;color:#C62828;border-color:#C62828"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>Payment needs attention</span>
+        <div style="flex:1 1 360px;min-width:0;display:flex;flex-direction:column;gap:4px">
+          <strong style="font-size:18px">Invoice CHR-INV-00498 · ₦840,000.00</strong>
+          <span style="font-size:15px;color:#696666"><strong style="color:#C62828">From Charis:</strong> Received ₦740,000.00. Pending ₦100,000.00. "Please send the remaining ₦100,000."</span>
+        </div>
+        <a class="btn" href="Invoice.dc.html">View invoice and pay</a>
+      </div>
+
+      <div class="row">
+        <span class="b" style="background:#F8F8F8;color:#2D2D2D;border-color:#9A9A9A"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/></svg>Awaiting payment</span>
+        <div style="flex:1 1 360px;min-width:0;display:flex;flex-direction:column;gap:4px">
+          <strong style="font-size:18px">Invoice CHR-INV-00512 · ₦1,645,000.00</strong>
+          <span style="font-size:15px;color:#696666">Awaiting payment.</span>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="Invoice.dc.html">View invoice and pay</a><a class="btn o" href="SubmitPayment.dc.html">I have paid</a></div>
+      </div>
+
+      <div class="row">
+        <span class="b" style="background:#FFF6D6;color:#4D4637;border-color:#C99F0A"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Payment under review</span>
+        <div style="flex:1 1 360px;min-width:0;display:flex;flex-direction:column;gap:4px">
+          <strong style="font-size:18px">Invoice CHR-INV-00456 · ₦1,645,000.00</strong>
+          <span style="font-size:15px;color:#696666">Receipt received, under review. Charis is checking its bank account. Do not pay again. Paid twice? Contact Charis.</span>
+        </div>
+        <a class="btn o" href="OrderDetail.dc.html">View order</a>
+      </div>
+
+      <div class="row">
+        <span class="b" style="background:#4D4637;color:#fff;border-color:#4D4637"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFD336" stroke-width="2.2" aria-hidden="true"><path d="M1 6h13v10H1zM14 10h4l3 3v3h-7"/></svg>Ready for delivery</span>
+        <div style="flex:1 1 360px;min-width:0;display:flex;flex-direction:column;gap:4px">
+          <strong style="font-size:18px">Invoice CHR-INV-00431 · ₦920,000.00</strong>
+          <span style="font-size:15px;color:#696666">Delivery date: <strong style="color:#2D2D2D">Friday 2 October 2026</strong> to 14 Allen Avenue, Ikeja.</span>
+        </div>
+        <a class="btn o" href="OrderDetail.dc.html">View order</a>
+      </div>
+    </section>
+  </main>
+  <dc-import name="Footer" hint-size="100%,420px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1600}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

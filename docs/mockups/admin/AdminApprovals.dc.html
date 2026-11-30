@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Admin distributor approvals</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Nunito,system-ui,sans-serif;color:#2D2D2D;background:#fff}
+a{color:#4D4637}a:hover{color:#2D2D2D}
+:focus-visible{outline:2px solid #4D4637;outline-offset:3px}
+.pane{background:#fff;display:flex;flex-direction:column;gap:12px;padding:24px;border-radius:40px;border:1px solid #DCDCDC;box-sizing:border-box;min-width:0}
+.kv{display:flex;justify-content:space-between;gap:12px;font-size:15px;padding:4px 0}.kv span:first-child{color:#696666}
+.f{display:flex;flex-direction:column;gap:4px}.f label{font-weight:700;font-size:14px}.f small{font-size:13px;color:#696666}
+.in{font:400 15px Nunito,sans-serif;color:#2D2D2D;background:#fff;border:1px solid #DCDCDC;border-radius:15px;padding:11px 12px;box-sizing:border-box;width:100%;min-height:44px}
+.pill{display:inline-flex;align-items:center;gap:14px;background:#4D4637;color:#fff;border:0;border-radius:100px;padding:8px 36px 8px 8px;font:700 16px Nunito,sans-serif;text-decoration:none;cursor:pointer}
+.pill:hover{color:#fff;transform:scale(1.02)}
+.dot{width:48px;height:48px;border-radius:50%;background:#FFD336;color:#2D2D2D;display:flex;align-items:center;justify-content:center;flex:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;box-sizing:border-box;background:#fff;color:#C62828;font:600 15px Nunito,sans-serif;border:1px solid #C62828;border-radius:15px;padding:8px 16px;cursor:pointer}
+.row{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border-radius:20px;border:1px solid #DCDCDC;text-decoration:none;color:#2D2D2D;background:#fff}
+.row:hover{border-color:#4D4637;color:#2D2D2D}
+.row[aria-current=true]{border:2px solid #4D4637;background:#FFF6D6}
+@media (max-width:1024px){.g3{grid-template-columns:repeat(2,minmax(0,1fr))!important}.g6{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media (max-width:649px){main,.wrap{padding-left:20px!important;padding-right:20px!important}main h1,.wrap h1{font-size:34px!important;line-height:1.12!important}main h2{font-size:22px!important}.g2,.g3{grid-template-columns:minmax(0,1fr)!important}.g6{grid-template-columns:repeat(2,minmax(0,1fr))!important}.span2{grid-column:auto!important}.card,.pane,.panel{padding:22px 18px!important;border-radius:20px!important}.pics{display:none!important}.steps{grid-template-columns:minmax(0,1fr)!important;justify-items:start}.steps .sp{flex-direction:row!important;text-align:left!important}.pill{align-self:stretch!important}}
+</style>
+</helmet>
+<div style="width:100%;display:flex;flex-direction:column">
+  <dc-import name="Header" area="admin" hint-size="100%,190px"></dc-import>
+  <main style="box-sizing:border-box;width:100%;background:#F8F8F8;padding:28px 6% 64px;display:flex;flex-direction:column;gap:20px">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px">
+      <div style="display:flex;flex-direction:column;gap:4px"><h1 style="margin:0;font-size:34px;font-weight:900">Distributor applications</h1><span style="font-size:15px;color:#696666">Applicants have verified their email. They see products without prices until approved.</span></div>
+      <div role="group" aria-label="Show" style="display:flex;gap:8px;flex-wrap:wrap;font-size:15px">
+        <span style="border-radius:100px;padding:8px 14px;background:#4D4637;color:#fff;font-weight:700">Waiting (3)</span>
+        <span style="border-radius:100px;padding:8px 14px;border:1px solid #DCDCDC;font-weight:600">Approved</span>
+        <span style="border-radius:100px;padding:8px 14px;border:1px solid #DCDCDC;font-weight:600">Declined</span>
+        <a href="AdminDistributors.dc.html" style="border-radius:100px;padding:8px 14px;border:1px solid #DCDCDC;font-weight:600">Closed</a>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start">
+      <nav aria-label="Applications" style="flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:10px">
+        <a class="row" href="AdminApprovals.dc.html" aria-current="true"><strong style="font-size:16px">Ade Foods Ventures</strong><span style="font-size:14px;color:#696666">CHR-D-00123 · Lagos, Ikeja · applied 30 Nov</span><span style="font-size:13px;font-weight:700;color:#2E7D32">✓ Email verified</span></a>
+        <a class="row" href="AdminApprovals.dc.html"><strong style="font-size:16px">Zuma Mart</strong><span style="font-size:14px;color:#696666">CHR-D-00141 · FCT, Gwarinpa · applied 29 Nov</span><span style="font-size:13px;font-weight:700;color:#2E7D32">✓ Email verified</span></a>
+        <a class="row" href="AdminApprovals.dc.html"><strong style="font-size:16px">Eko Wholesale Hub</strong><span style="font-size:14px;color:#696666">CHR-D-00139 · Lagos, Lekki · applied 28 Nov</span><span style="font-size:13px;font-weight:700;color:#2E7D32">✓ Email verified</span></a>
+      </nav>
+
+      <section class="pane" style="flex:2 1 420px">
+        <h2 style="margin:0;font-size:22px">Ade Foods Ventures</h2>
+        <div class="kv"><span>Dealer reference</span><strong>CHR-D-00123</strong></div>
+        <div class="kv"><span>Contact</span><span>Adaeze Okafor</span></div>
+        <div class="kv"><span>Email</span><span>adaeze@adefoods.ng ✓ verified</span></div>
+        <div class="kv"><span>Phone</span><span>0803 123 4567</span></div>
+        <div class="kv"><span>State · City/LGA</span><span>Lagos · Ikeja</span></div>
+        <div class="kv"><span>Delivery address</span><span>14 Allen Avenue, Ikeja, Lagos</span></div>
+        <div class="kv"><span>Applied</span><span>30 Nov 2026, 2:41 am WAT</span></div>
+        <div role="alert" style="padding:12px 16px;border:1px solid #C62828;border-radius:15px;background:#FDECEC;color:#C62828;font-size:15px"><strong>Possible match:</strong> same phone as Ade Stores (CHR-D-00102), <strong>closed</strong> on 12 Aug 2026. <a href="AdminDistributors.dc.html" style="color:#C62828;font-weight:700">Open account</a></div>
+        <div class="kv"><span>Same business name or address</span><span>None found</span></div>
+      </section>
+
+      <section class="pane" style="flex:1 1 340px;border:2px solid #4D4637">
+        <h2 style="margin:0;font-size:22px">Decision</h2>
+        <div class="f"><label for="an">Internal note <span style="font-weight:400;color:#696666">(admin only)</span></label><textarea id="an" class="in" rows="2">Called Adaeze, confirmed shop location.</textarea></div>
+        <a class="pill" href="AdminQueues.dc.html" style="align-self:flex-start"><span class="dot"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>Approve distributor</a>
+        <span style="font-size:13px;color:#696666">Shows prices, opens checkout and emails the distributor. Saved with your name and time.</span>
+        <div style="border-top:1px solid #F0F0F0;padding-top:14px;display:flex;flex-direction:column;gap:10px">
+          <div class="f"><label for="dr">Message when declining <span style="font-weight:400;color:#696666">(the applicant will see this)</span></label><input id="dr" class="in" placeholder="e.g. We don't yet deliver to your area"></div>
+          <button class="btn" type="button" style="align-self:flex-start">Decline application</button>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Admin payment review</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Nunito,system-ui,sans-serif;color:#2D2D2D;background:#fff}
+a{color:#4D4637}a:hover{color:#2D2D2D}
+:focus-visible{outline:2px solid #4D4637;outline-offset:3px}
+.pane{background:#fff;display:flex;flex-direction:column;gap:12px;padding:24px;border-radius:40px;border:1px solid #DCDCDC;box-sizing:border-box;min-width:0}
+.kv{display:flex;justify-content:space-between;gap:12px;font-size:15px;padding:4px 0}.kv span:first-child{color:#696666}
+.f{display:flex;flex-direction:column;gap:4px}.f label{font-weight:700;font-size:14px}.f small{font-size:13px;color:#696666}
+.in{font:400 15px Nunito,sans-serif;color:#2D2D2D;background:#fff;border:1px solid #DCDCDC;border-radius:15px;padding:11px 12px;box-sizing:border-box;width:100%;min-height:44px}
+.pill{display:inline-flex;align-items:center;gap:14px;background:#4D4637;color:#fff;border:0;border-radius:100px;padding:8px 36px 8px 8px;font:700 16px Nunito,sans-serif;text-decoration:none;cursor:pointer}
+.pill:hover{color:#fff;transform:scale(1.02)}
+.dot{width:48px;height:48px;border-radius:50%;background:#FFD336;color:#2D2D2D;display:flex;align-items:center;justify-content:center;flex:none}
+.sec{display:inline-flex;align-items:center;justify-content:center;min-height:44px;box-sizing:border-box;background:#fff;color:#4D4637;font:600 15px Nunito,sans-serif;border:1px solid #4D4637;border-radius:15px;padding:8px 16px;cursor:pointer;text-decoration:none}
+.tab{flex:1;border:0;background:none;padding:12px;font:700 15px Nunito,sans-serif;color:#696666;border-bottom:3px solid #F0F0F0;cursor:pointer;min-height:44px}
+.tab[aria-selected=true]{color:#2D2D2D;border-bottom-color:#4D4637}
+@media (max-width:1024px){.g3{grid-template-columns:repeat(2,minmax(0,1fr))!important}.g6{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media (max-width:649px){main,.wrap{padding-left:20px!important;padding-right:20px!important}main h1,.wrap h1{font-size:34px!important;line-height:1.12!important}main h2{font-size:22px!important}.g2,.g3{grid-template-columns:minmax(0,1fr)!important}.g6{grid-template-columns:repeat(2,minmax(0,1fr))!important}.span2{grid-column:auto!important}.card,.pane,.panel{padding:22px 18px!important;border-radius:20px!important}.pics{display:none!important}.steps{grid-template-columns:minmax(0,1fr)!important;justify-items:start}.steps .sp{flex-direction:row!important;text-align:left!important}.pill{align-self:stretch!important}}
+</style>
+</helmet>
+<div style="width:100%;display:flex;flex-direction:column">
+  <dc-import name="Header" area="admin" hint-size="100%,190px"></dc-import>
+  <main style="box-sizing:border-box;width:100%;background:#F8F8F8;padding:28px 6% 64px;display:flex;flex-direction:column;gap:20px">
+    <a href="AdminQueues.dc.html" style="font-weight:700;font-size:15px;text-decoration:none">← Payments awaiting review</a>
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:14px">
+      <h1 style="margin:0;font-size:34px;font-weight:900">Review payment · CHR-INV-00456</h1>
+      <span style="display:inline-flex;align-items:center;gap:6px;border-radius:100px;padding:5px 12px;font-weight:700;font-size:14px;border:1px solid #C99F0A;background:#FFF6D6;color:#4D4637"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Payment under review</span>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px;align-items:start">
+      <section class="pane" aria-labelledby="h1a">
+        <h2 id="h1a" style="margin:0;font-size:20px">Invoice</h2>
+        <div class="kv"><span>Dealer</span><strong>CHR-D-00123</strong></div>
+        <div class="kv"><span>Distributor</span><span>Ade Foods Ventures · Lagos</span></div>
+        <div class="kv"><span>Order / invoice</span><span>CHR-ORD-00456 / CHR-INV-00456 v1</span></div>
+        <div class="kv"><span>Issued</span><span>28 Sep 2026, 10:05 am</span></div>
+        <div class="kv" style="border-top:1px solid #DCDCDC;padding-top:10px"><span>Amount due</span><strong style="font-size:24px;font-weight:900">₦1,645,000.00</strong></div>
+        <div style="font-size:14px;color:#696666;line-height:1.6">Syrup × 10 · Oats Mix × 20 · Multi Grain × 15 · Delivery Lagos</div>
+        <h3 style="margin:8px 0 0;font-size:16px">Other unpaid invoices for this dealer</h3>
+        <div style="font-size:14px;color:#696666">CHR-INV-00512 · ₦1,645,000.00 · Awaiting payment<br>CHR-INV-00498 · ₦840,000.00 · Needs attention</div>
+        <h3 style="margin:8px 0 0;font-size:16px">History</h3>
+        <div style="font-size:14px;color:#696666">No previous submissions or decisions on this invoice.</div>
+      </section>
+
+      <section class="pane" aria-labelledby="h1b">
+        <h2 id="h1b" style="margin:0;font-size:20px">Submitted evidence <span style="font-weight:400;font-size:15px;color:#696666">· #1, 30 Sep 4:12 pm</span></h2>
+        <div role="img" aria-label="Preview of uploaded receipt gtbank-transfer-30sep.pdf" style="background:#F8F8F8;border-radius:20px;padding:20px;display:flex;justify-content:center">
+          <div style="width:100%;max-width:260px;background:#fff;border:1px solid #DCDCDC;border-radius:15px;padding:16px;font-size:12px;color:#696666;display:flex;flex-direction:column;gap:6px">
+            <strong style="color:#2D2D2D;font-size:13px">Transfer confirmation</strong>
+            <span>Amount: ₦1,645,000.00</span><span>To: [CHARIS ACCOUNT NAME]</span><span>Narration: CHR-D-00123 CHR-INV-00456</span><span>Ref: FT26273XK91 · 30/09/2026</span>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><a href="AdminReview.dc.html" style="font-weight:700;font-size:14px">Open gtbank-transfer-30sep.pdf</a><span style="color:#696666;font-size:14px">· IMG_2041.jpg</span></div>
+        <div class="kv"><span>Reported amount</span><strong>₦1,645,000.00</strong></div>
+        <div class="kv"><span>Payment date</span><span>30 Sep 2026</span></div>
+        <div class="kv"><span>Payer</span><span>Ade Foods Ventures</span></div>
+        <div class="kv"><span>Bank txn ref</span><span>FT26273XK91</span></div>
+        <div class="kv"><span>Note</span><span style="color:#696666">—</span></div>
+        <div style="font-size:14px;font-weight:700;color:#2E7D32;background:#E8F3E9;border-radius:15px;padding:8px 12px">✓ Reported amount equals amount due</div>
+      </section>
+
+      <section class="pane" aria-labelledby="h1c" style="border:2px solid #4D4637">
+        <h2 id="h1c" style="margin:0;font-size:20px">Your decision</h2>
+<sc-if value="{{isAlready}}" hint-placeholder-val="{{ false }}"><div role="status" style="padding:14px;border-radius:15px;background:#E8F3E9;color:#2E7D32;font-weight:700">Already confirmed by Ngozi B. at 2:00 pm, 1 Oct 2026. Nothing was changed.</div></sc-if><sc-if value="{{isOpen}}" hint-placeholder-val="{{ true }}"><div role="tablist" style="display:flex"><button class="tab" role="tab" aria-selected="{{acceptSel}}" type="button" onClick="{{pickAccept}}">Accept payment</button><button class="tab" role="tab" aria-selected="{{flagSel}}" type="button" onClick="{{pickFlag}}">Flag payment</button></div><sc-if value="{{showAccept}}" hint-placeholder-val="{{ true }}"><p style="margin:0;font-size:14px;color:#696666">Check Charis's bank account first, then record what you found. Nothing is filled in for you.</p>
+        <fieldset style="border:1px solid #DCDCDC;border-radius:20px;padding:14px;margin:0;display:flex;flex-direction:column;gap:10px"><legend style="font-weight:700;font-size:14px;padding:0 6px">Bank credit 1</legend><div class="f"><label for="ref">Bank reference</label><input id="ref" class="in" ></div><div class="g2" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px"><div class="f"><label for="cd">Credit date</label><input id="cd" class="in" type="date"></div><div class="f"><label for="cw">Whole credit on the statement (₦)</label><input id="cw" class="in" inputmode="decimal"></div><div class="f"><label for="ca">Amount for this invoice (₦)</label><input id="ca" class="in" inputmode="decimal"></div></div></fieldset>
+        <button class="sec" type="button" style="align-self:flex-start">+ Add another credit</button>
+        <div class="kv" style="border-top:1px solid #DCDCDC"><span>Total for this invoice</span><strong>₦0.00 of ₦1,645,000.00</strong></div><sc-if value="{{isDiff}}" hint-placeholder-val="{{ false }}"><div role="alert" style="display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:15px;border:1px solid #C62828;background:#FDECEC;font-size:15px"><strong style="color:#C62828">₦100,000.00 less than the invoice. This cannot be accepted.</strong><span>Flag it as a part payment. If Charis agrees to take what was received, issue a different total now, then accept it here.</span><a href="AdminOrder.dc.html" style="font-weight:700">Issue a different total</a></div></sc-if><sc-if value="{{isSimilar}}" hint-placeholder-val="{{ false }}"><div role="alert" style="display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:15px;border:1px solid #C62828;background:#FDECEC;font-size:15px"><strong style="color:#C62828">CHR-INV-00471 was reconciled by hand with a credit of the same date and amount.</strong><label style="display:flex;gap:10px;align-items:flex-start;font-size:15px;font-weight:700;padding:12px;border-radius:15px;background:#FFF6D6"><input type="checkbox" style="width:20px;height:20px;accent-color:#4D4637;margin:1px 0 0;flex:none">I have checked: this is a different credit.</label><div class="f"><label for="simr">Reason <span style="font-weight:400;color:#696666">(admin only)</span></label><input id="simr" class="in"></div></div></sc-if><sc-if value="{{isShared}}" hint-placeholder-val="{{ false }}"><div role="alert" style="display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:15px;border:1px solid #C62828;background:#FDECEC;font-size:15px"><strong style="color:#C62828">This reference is already on CHR-INV-00512.</strong><label style="display:flex;gap:10px;align-items:flex-start;font-size:15px;font-weight:700;padding:12px;border-radius:15px;background:#FFF6D6"><input type="checkbox" style="width:20px;height:20px;accent-color:#4D4637;margin:1px 0 0;flex:none">This is one transfer that covers both invoices.</label><div class="f"><label for="sr">Reason <span style="font-weight:400;color:#696666">(admin only)</span></label><input id="sr" class="in" ></div></div></sc-if><div class="f"><label for="inote">Internal note <span style="font-weight:400;color:#696666">(admin only)</span></label><textarea id="inote" class="in" rows="2" ></textarea></div><label style="display:flex;gap:10px;align-items:flex-start;font-size:15px;font-weight:700;padding:12px;border-radius:15px;background:#FFF6D6"><input type="checkbox" style="width:20px;height:20px;accent-color:#4D4637;margin:1px 0 0;flex:none">I have checked this credit in Charis's bank account.</label><button class="pill" type="button" disabled style="align-self:flex-start;background:#DCDCDC;color:#696666;cursor:not-allowed;padding:16px 28px">Accept payment</button><p style="margin:0;font-size:13px;color:#696666">Opens when every field is filled and ticked. Saved with your name and the time (WAT). That time starts the delivery lead time; the credit date does not.</p><a href="AdminReconcile.dc.html" style="font-weight:700;font-size:15px">No bank reference? Reconcile by hand</a></sc-if><sc-if value="{{showFlag}}" hint-placeholder-val="{{ false }}"><div class="f"><label for="why">Situation <span style="font-weight:400;color:#696666">(they will see this)</span></label><select id="why" class="in"><option>No credit found: ask for a better receipt</option><option>Wrong receipt: ask for the right one</option><option>Nothing was paid: ask them to pay</option><option>Amount below invoice total</option><option>Amount above invoice total</option><option>One transfer for several invoices</option><option>Duplicate transfer</option></select></div><div class="g2" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px"><div class="f"><label for="flr">Received so far (₦)</label><input id="flr" class="in" inputmode="decimal"></div><div class="f"><label for="flp">Pending (₦)</label><input id="flp" class="in" inputmode="decimal"><small>Received + pending must equal the invoice. Both are 0 when asking for a receipt</small></div></div><div class="f"><label for="msg">Message to distributor <span style="font-weight:400;color:#696666">(they will see this)</span></label><textarea id="msg" class="in" rows="2" ></textarea></div><div class="f"><label for="fn">Internal note <span style="font-weight:400;color:#696666">(admin only)</span></label><textarea id="fn" class="in" rows="2" ></textarea></div><a class="pill" href="AdminQueues.dc.html" style="align-self:flex-start"><span class="dot"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>Flag payment</a><p style="margin:0;font-size:13px;color:#696666">Sets “Payment needs attention”. The evidence and this decision stay in history.</p></sc-if></sc-if><sc-if value="{{isFlagged}}" hint-placeholder-val="{{ false }}"><h3 style="margin:0;font-size:16px">Update amounts</h3><div class="f"><label for="upw">Situation <span style="font-weight:400;color:#696666">(they will see this)</span></label><select id="upw" class="in"><option>Amount below invoice total</option><option>All received</option><option>Nothing was paid: ask them to pay</option><option>No credit found: ask for a better receipt</option><option>Wrong receipt: ask for the right one</option></select></div><div class="g2" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px"><div class="f"><label for="upr">Received so far (₦)</label><input id="upr" class="in" inputmode="decimal"></div><div class="f"><label for="upp">Pending (₦)</label><input id="upp" class="in" inputmode="decimal"><small>0 if nothing more to pay</small></div></div><div class="f"><label for="upm">Message to distributor <span style="font-weight:400;color:#696666">(they will see this)</span></label><textarea id="upm" class="in" rows="2"></textarea></div><button class="sec" type="button" style="align-self:flex-start">Save amounts</button><h3 style="margin:8px 0 0;font-size:16px">Return to review</h3><p style="margin:0;font-size:15px">Flagged 1 Oct: no credit found. Reopen it if the money has now arrived. The distributor does not upload again.</p><div class="f"><label for="rr">Reason <span style="font-weight:400;color:#696666">(admin only)</span></label><textarea id="rr" class="in" rows="2" ></textarea></div><div class="f"><label for="rm">Message to distributor <span style="font-weight:400;color:#696666">(they will see this)</span></label><textarea id="rm" class="in" rows="2" ></textarea></div><p style="margin:0;padding:14px;border-radius:15px;background:#FFF6D6;font-size:15px"><strong>Check before you save:</strong> CHR-ORD-00456, Ade Foods Ventures, returns to review. They will be emailed not to pay again.</p><a class="pill" href="AdminReview.dc.html" style="align-self:flex-start"><span class="dot"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>Return to review</a><a href="AdminOrder.dc.html" style="font-weight:700;font-size:15px">Close this order instead</a></sc-if>
+      </section>
+    </div>
+
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"state":{"editor":"enum","options":["accept","amount differs","reference already used","similar unreferenced credit","needs attention","already confirmed"],"default":"accept"},"$preview":{"width":1440,"height":1469}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.props.state ?? 'accept';
+    const tab = (this.state && this.state.tab) || 'accept';
+    const open = st !== 'needs attention' && st !== 'already confirmed';
+    return { isOpen: open, isFlagged: st === 'needs attention', isAlready: st === 'already confirmed', isDiff: st === 'amount differs', isShared: st === 'reference already used', isSimilar: st === 'similar unreferenced credit', showAccept: tab === 'accept', showFlag: tab === 'flag', acceptSel: tab === 'accept' ? 'true' : 'false', flagSel: tab === 'flag' ? 'true' : 'false', pickAccept: () => this.setState({ tab: 'accept' }), pickFlag: () => this.setState({ tab: 'flag' }) };
+  }
+}
+</script>
+</body>
+</html>

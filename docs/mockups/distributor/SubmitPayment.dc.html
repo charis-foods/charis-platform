@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>I have paid — submit payment evidence</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Nunito,system-ui,sans-serif;color:#2D2D2D;background:#fff}
+a{color:#4D4637}a:hover{color:#2D2D2D}
+:focus-visible{outline:2px solid #4D4637;outline-offset:3px}
+.pill{display:inline-flex;align-items:center;gap:18px;background:#4D4637;color:#fff;border:0;border-radius:100px;padding:10px 50px 10px 10px;font:700 16px Nunito,sans-serif;text-decoration:none;cursor:pointer}
+.pill:hover{color:#fff;transform:scale(1.02)}
+.dot{width:60px;height:60px;border-radius:50%;background:#FFD336;color:#2D2D2D;display:flex;align-items:center;justify-content:center;flex:none}
+.card{background:#fff;border:1px solid #fff;border-radius:40px;box-shadow:0 10px 30px 5px rgba(212,212,212,.69)}
+.f{display:flex;flex-direction:column;gap:6px}
+.f label{font-weight:700;font-size:15px}.f small{color:#696666;font-size:14px}
+.in{font:400 16px Nunito,sans-serif;color:#2D2D2D;background:#fff;border:1px solid #DCDCDC;border-radius:15px;padding:14px 16px;width:100%;box-sizing:border-box}
+.file{display:flex;align-items:center;gap:12px;padding:12px 16px;border:1px solid #DCDCDC;border-radius:15px;font-size:15px}
+.chip{width:30px;height:30px;border-radius:50%;background:#FFD3362D;color:#4D4637;display:flex;align-items:center;justify-content:center;flex:none;font-weight:900}
+@media (max-width:1024px){.g3{grid-template-columns:repeat(2,minmax(0,1fr))!important}.g6{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media (max-width:649px){main,.wrap{padding-left:20px!important;padding-right:20px!important}main h1,.wrap h1{font-size:34px!important;line-height:1.12!important}main h2{font-size:22px!important}.g2,.g3{grid-template-columns:minmax(0,1fr)!important}.g6{grid-template-columns:repeat(2,minmax(0,1fr))!important}.span2{grid-column:auto!important}.card,.pane,.panel{padding:22px 18px!important;border-radius:20px!important}.pics{display:none!important}.steps{grid-template-columns:minmax(0,1fr)!important;justify-items:start}.steps .sp{flex-direction:row!important;text-align:left!important}.pill{align-self:stretch!important}}
+</style>
+</helmet>
+<div style="width:100%;display:flex;flex-direction:column">
+  <dc-import name="Header" area="distributor" cart-count="0" hint-size="100%,190px"></dc-import>
+  <main style="box-sizing:border-box;width:100%;padding:40px 10% 80px;display:flex;flex-direction:column;gap:28px">
+    <a href="Invoice.dc.html" style="font-weight:700;font-size:15px;text-decoration:none">← Back to payment details</a>
+    <h1 style="margin:0;font-size:48px;font-weight:900">Tell us you've paid</h1>
+
+    <div aria-label="Order being paid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;padding:22px 28px;border-radius:20px;background:#FFF6D6">
+      <div><span style="display:block;font-size:14px;color:#4D4637;font-weight:600">Order</span><strong style="font-size:18px">CHR-ORD-00456</strong></div>
+      <div><span style="display:block;font-size:14px;color:#4D4637;font-weight:600">Invoice</span><strong style="font-size:18px">CHR-INV-00456</strong></div>
+      <div><span style="display:block;font-size:14px;color:#4D4637;font-weight:600">Amount due</span><strong style="font-size:18px">₦1,645,000.00</strong></div>
+      <div><span style="display:block;font-size:14px;color:#4D4637;font-weight:600">Narration</span><strong style="font-size:18px">CHR-D-00123 CHR-INV-00456</strong></div>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start">
+      <form class="card" style="flex:999 1 560px;min-width:0;box-sizing:border-box;padding:40px;display:flex;flex-direction:column;gap:22px">
+        <div class="f">
+          <label for="rc">Receipt or proof of transfer</label>
+          <small id="rch">PDF, JPG or PNG · up to 3 files · 10 MB each. A clear phone photo is fine.</small>
+          <label for="rc" style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:28px;border:2px dashed #C6A42E;border-radius:20px;background:rgba(255,246,214,0.3);cursor:pointer;text-align:center;font-weight:400">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#4D4637" stroke-width="2" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>
+            <span style="font-weight:700;font-size:16px">Choose files or take a photo</span>
+            <span style="font-size:14px;color:#696666">or drag them here</span>
+          </label>
+          <input id="rc" type="file" accept=".pdf,.jpg,.jpeg,.png" multiple aria-describedby="rch" style="position:absolute;width:1px;height:1px;opacity:0">
+          <div class="file"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4D4637" stroke-width="2" aria-hidden="true"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/></svg><span style="flex:1;min-width:0">gtbank-transfer-30sep.pdf <span style="color:#696666">· 412 KB</span></span><span style="color:#2E7D32;font-weight:700;display:flex;align-items:center;gap:4px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Uploaded</span><button type="button" style="background:none;border:0;color:#696666;text-decoration:underline;font:600 14px Nunito,sans-serif;min-height:44px;cursor:pointer">Remove</button></div>
+          <div class="file" style="flex-wrap:wrap"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4D4637" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M21 17l-5-5-8 7"/></svg><span style="flex:1;min-width:0">IMG_2041.jpg <span style="color:#696666">· 2.1 MB</span></span><span style="font-weight:700;color:#4D4637">Uploading 64%</span><div role="progressbar" aria-valuenow="64" aria-valuemin="0" aria-valuemax="100" aria-label="Uploading IMG_2041.jpg" style="flex-basis:100%;height:6px;border-radius:100px;background:#F0F0F0"><div style="width:64%;height:6px;border-radius:100px;background:#C99F0A"></div></div></div>
+        </div>
+        <div class="g2" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px">
+          <div class="f"><label for="amt">Amount you paid (₦)</label><input id="amt" class="in" inputmode="decimal" value="1,645,000.00" aria-describedby="amth"><small id="amth" style="color:#2E7D32;font-weight:700">✓ Matches the amount due</small></div>
+          <div class="f"><label for="dt">Date of payment</label><input id="dt" class="in" type="date" value="2026-09-30"></div>
+          <div class="f"><label for="py">Payer name</label><input id="py" class="in" value="Ade Foods Ventures"><small>Name on the account that sent the money</small></div>
+          <div class="f"><label for="tx">Bank transaction reference <span style="font-weight:400;color:#696666">(optional)</span></label><input id="tx" class="in" value="FT26273XK91"></div>
+        </div>
+        <div class="f"><label for="nt">Note for Charis <span style="font-weight:400;color:#696666">(optional)</span></label><textarea id="nt" class="in" rows="3" style="resize:vertical" placeholder="Anything we should know about this payment"></textarea></div>
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:16px 24px">
+          <a class="pill" href="OrderDetail.dc.html"><span class="dot"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>Submit payment</a>
+          <a href="Invoice.dc.html" style="font-weight:700">Cancel</a>
+        </div>
+        <p style="margin:0;font-size:14px;color:#696666">Submit is disabled until every upload has finished. If your connection drops, nothing is marked as paid — just try again.</p>
+      </form>
+
+      <aside style="flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:18px;padding:32px;border-radius:40px;background:#F8F8F8;box-sizing:border-box">
+        <h2 style="margin:0;font-size:24px;font-weight:700">What happens next</h2>
+        <div style="display:flex;gap:12px"><span class="chip" aria-hidden="true">1</span><span style="font-size:16px;color:#696666"><strong style="display:block;color:#2D2D2D">Payment under review</strong>Charis checks the money has arrived in its bank account.</span></div>
+        <div style="display:flex;gap:12px"><span class="chip" aria-hidden="true">2</span><span style="font-size:16px;color:#696666"><strong style="display:block;color:#2D2D2D">Payment confirmed</strong>You get an email. If something doesn't match, we'll contact you.</span></div>
+        <div style="display:flex;gap:12px"><span class="chip" aria-hidden="true">3</span><span style="font-size:16px;color:#696666"><strong style="display:block;color:#2D2D2D">Delivery date set</strong>At least 7 days after confirmation. You'll see it on your order.</span></div>
+      </aside>
+    </div>
+  </main>
+  <dc-import name="Footer" hint-size="100%,420px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2000}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

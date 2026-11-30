@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Admin schedule delivery</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Nunito,system-ui,sans-serif;color:#2D2D2D;background:#fff}
+a{color:#4D4637}a:hover{color:#2D2D2D}
+:focus-visible{outline:2px solid #4D4637;outline-offset:3px}
+.pane{background:#fff;display:flex;flex-direction:column;gap:12px;padding:28px;border-radius:40px;border:1px solid #DCDCDC;box-sizing:border-box;min-width:0}
+.kv{display:flex;justify-content:space-between;gap:12px;font-size:15px;padding:4px 0}.kv span:first-child{color:#696666}
+.f{display:flex;flex-direction:column;gap:4px}.f label{font-weight:700;font-size:14px}
+.in{font:400 15px Nunito,sans-serif;color:#2D2D2D;background:#fff;border:1px solid #DCDCDC;border-radius:15px;padding:11px 12px;box-sizing:border-box;width:100%;min-height:44px}
+.pill{display:inline-flex;align-items:center;gap:14px;background:#4D4637;color:#fff;border:0;border-radius:100px;padding:8px 36px 8px 8px;font:700 16px Nunito,sans-serif;text-decoration:none;cursor:pointer}
+.pill:hover{color:#fff;transform:scale(1.02)}
+.dot{width:48px;height:48px;border-radius:50%;background:#FFD336;color:#2D2D2D;display:flex;align-items:center;justify-content:center;flex:none}
+.d{height:44px;border-radius:15px;border:1px solid transparent;font:700 15px Nunito,sans-serif;background:#fff;color:#2D2D2D;cursor:pointer}
+.d:disabled{color:#9A9A9A;background:#F8F8F8;cursor:not-allowed;text-decoration:line-through}
+@media (max-width:1024px){.g3{grid-template-columns:repeat(2,minmax(0,1fr))!important}.g6{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media (max-width:649px){main,.wrap{padding-left:20px!important;padding-right:20px!important}main h1,.wrap h1{font-size:34px!important;line-height:1.12!important}main h2{font-size:22px!important}.g2,.g3{grid-template-columns:minmax(0,1fr)!important}.g6{grid-template-columns:repeat(2,minmax(0,1fr))!important}.span2{grid-column:auto!important}.card,.pane,.panel{padding:22px 18px!important;border-radius:20px!important}.pics{display:none!important}.steps{grid-template-columns:minmax(0,1fr)!important;justify-items:start}.steps .sp{flex-direction:row!important;text-align:left!important}.pill{align-self:stretch!important}}
+</style>
+</helmet>
+<div style="width:100%;display:flex;flex-direction:column">
+  <dc-import name="Header" area="admin" hint-size="100%,190px"></dc-import>
+  <main style="box-sizing:border-box;width:100%;background:#F8F8F8;padding:28px 6% 64px;display:flex;flex-direction:column;gap:20px">
+    <a href="AdminQueues.dc.html" style="font-weight:700;font-size:15px;text-decoration:none">← Confirmed — to schedule</a>
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:14px">
+      <h1 style="margin:0;font-size:34px;font-weight:900">Schedule delivery · CHR-ORD-00456</h1>
+      <span style="display:inline-flex;align-items:center;gap:6px;border-radius:100px;padding:5px 12px;font-weight:700;font-size:14px;border:1px solid #2E7D32;background:#E8F3E9;color:#2E7D32"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Payment confirmed</span>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start">
+      <section class="pane" style="flex:1 1 380px">
+        <h2 style="margin:0;font-size:20px">Payment confirmation</h2>
+        <div class="kv"><span>Confirmed at</span><strong>Thu 1 Oct 2026, 2:00 pm WAT</strong></div>
+        <div class="kv"><span>Confirmed by</span><span>Tunde A.</span></div>
+        <div class="kv"><span>Verified amount</span><span>₦1,645,000.00 · credit 1 Oct · FT26273XK91</span></div>
+        <div class="kv"><span>Lead time for this order</span><span>7 calendar days (fixed at confirmation)</span></div>
+        <div style="display:flex;flex-direction:column;gap:4px;padding:18px;border-radius:20px;background:#FFF6D6;margin-top:6px">
+          <span style="font-size:14px;font-weight:700;color:#4D4637">Earliest allowed delivery date</span>
+          <strong style="font-size:28px;font-weight:900">Thu 8 Oct 2026</strong>
+        </div>
+        <h2 style="margin:10px 0 0;font-size:20px">Deliver to</h2>
+        <span style="font-size:15px">Ade Foods Ventures — Adaeze Okafor, 0803 123 4567</span>
+        <span style="font-size:15px;color:#696666">14 Allen Avenue, Ikeja, Lagos · 45 cartons</span>
+      </section>
+
+      <form class="pane" style="flex:1 1 460px;border:2px solid #4D4637">
+        <h2 style="margin:0;font-size:20px">Assign delivery date</h2>
+        <div role="group" aria-label="October 2026" style="display:flex;flex-direction:column;gap:6px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><strong style="font-size:16px">October 2026</strong><span style="font-size:13px;color:#696666">Dates before 8 Oct can't be chosen</span></div>
+          <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;font-size:13px;color:#696666;font-weight:700"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+          <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px">
+            <sc-for list="{{days}}" as="d" hint-placeholder-count="35">
+              <sc-if value="{{d.blank}}" hint-placeholder-val="{{ false }}"><span></span></sc-if>
+              <sc-if value="{{d.past}}" hint-placeholder-val="{{ false }}"><button class="d" type="button" disabled aria-label="{{d.aria}}">{{d.n}}</button></sc-if>
+              <sc-if value="{{d.open}}" hint-placeholder-val="{{ true }}"><button class="d" type="button" style="{{d.style}}" aria-label="{{d.aria}}">{{d.n}}</button></sc-if>
+            </sc-for>
+          </div>
+        </div>
+        <div class="f"><label for="dd">Delivery date</label><input id="dd" class="in" type="date" value="2026-10-09" min="2026-10-08"></div>
+        <div class="f"><label for="dn">Note to distributor <span style="font-weight:400;color:#696666">(optional, they will see this)</span></label><input id="dn" class="in" value="Our van will call ahead on the morning of delivery."></div>
+        <a class="pill" href="AdminComplete.dc.html" style="align-self:flex-start"><span class="dot"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M1 6h13v10H1zM14 10h4l3 3v3h-7"/></svg></span>Approve for delivery</a>
+        <p style="margin:0;font-size:13px;color:#696666">Sets “Ready for delivery” and emails the distributor. Changing the date later needs a message for the distributor and a reason; both dates are kept.</p>
+      </form>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1120}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const days = [{ blank: true }, { blank: true }, { blank: true }];
+    for (let n = 1; n <= 31; n++) {
+      const past = n < 8;
+      const sel = n === 9;
+      const earliest = n === 8;
+      days.push({
+        n, past, open: !past, blank: false,
+        aria: past ? n + ' October, not allowed' : n + ' October' + (sel ? ', selected' : '') + (earliest ? ', earliest allowed' : ''),
+        style: sel ? 'background:#4D4637;color:#fff' : earliest ? 'border-color:#C99F0A;background:#FFF6D6' : 'border-color:#F0F0F0'
+      });
+    }
+    return { days };
+  }
+}
+</script>
+</body>
+</html>

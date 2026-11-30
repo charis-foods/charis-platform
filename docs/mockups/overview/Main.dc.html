@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Charis portal — flow overview</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Nunito,system-ui,sans-serif;color:#2D2D2D;background:#fff}
+a{color:#4D4637}a:hover{color:#2D2D2D}
+:focus-visible{outline:2px solid #4D4637;outline-offset:3px}
+.b{display:inline-flex;align-items:center;gap:6px;border-radius:100px;padding:5px 12px;font-weight:700;font-size:13px;border:1px solid;white-space:nowrap}
+.scr{display:flex;flex-direction:column;gap:6px;padding:20px 22px;border-radius:20px;border:1px solid #DCDCDC;text-decoration:none;color:#2D2D2D;background:#fff;transition:transform .2s ease}
+.scr:hover{transform:scale(1.02);color:#2D2D2D;border-color:#4D4637}
+@media (max-width:1024px){.g3{grid-template-columns:repeat(2,minmax(0,1fr))!important}.g6{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media (max-width:649px){main,.wrap{padding-left:20px!important;padding-right:20px!important}main h1,.wrap h1{font-size:34px!important;line-height:1.12!important}main h2{font-size:22px!important}.g2,.g3{grid-template-columns:minmax(0,1fr)!important}.g6{grid-template-columns:repeat(2,minmax(0,1fr))!important}.span2{grid-column:auto!important}.card,.pane,.panel{padding:22px 18px!important;border-radius:20px!important}.pics{display:none!important}.steps{grid-template-columns:minmax(0,1fr)!important;justify-items:start}.steps .sp{flex-direction:row!important;text-align:left!important}.pill{align-self:stretch!important}}
+</style>
+</helmet>
+<div class="wrap" style="box-sizing:border-box;width:100%;padding:56px 10% 72px;display:flex;flex-direction:column;gap:48px;background:rgba(255,246,214,0.3)">
+  <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:24px">
+    <div style="display:flex;flex-direction:column;gap:10px;max-width:760px">
+      <img src="/_blob/632c4a77f22ee7a85ab8b609c6bc0dc9" alt="Charis Foods" style="height:70px;width:auto;align-self:flex-start">
+      <h1 style="margin:0;font-size:56px;font-weight:900;line-height:1.05">Distributor portal — the whole flow</h1>
+      <p style="margin:0;font-size:18px;color:#696666;line-height:1.5">Charis approves each new distributor, who then sees prices and orders on their own; Charis keeps control of payment confirmation, delivery dates and completion. Click any screen below to walk through it.</p>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px;padding:20px 24px;border-radius:20px;background:#fff;border:1px solid #DCDCDC;font-size:15px;color:#696666">
+      <strong style="color:#2D2D2D">Example identifiers</strong>
+      <span>Dealer reference <strong style="color:#2D2D2D">CHR-D-00123</strong> (permanent)</span>
+      <span>Order <strong style="color:#2D2D2D">CHR-ORD-00456</strong> · Invoice <strong style="color:#2D2D2D">CHR-INV-00456</strong></span>
+    </div>
+  </div>
+
+  <section style="display:flex;flex-direction:column;gap:18px">
+    <h2 style="margin:0;font-size:30px;font-weight:700">Order lifecycle (PRD §7)</h2>
+    <div class="g3" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px">
+      <div style="display:flex;flex-direction:column;gap:10px;padding:18px;border-radius:20px;background:#fff;border:1px solid #DCDCDC">
+        <span class="b" style="background:#F8F8F8;color:#2D2D2D;border-color:#9A9A9A;align-self:flex-start"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/></svg>Awaiting payment</span>
+        <span style="font-size:14px;color:#696666">Invoice PDF made at checkout. The account appears only when it is ready and matches the locked one.</span>
+        <span style="font-size:13px;font-weight:700;color:#4D4637">Next: distributor submits evidence, or admin closes it</span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;padding:18px;border-radius:20px;background:#fff;border:1px solid #DCDCDC">
+        <span class="b" style="background:#FFF6D6;color:#4D4637;border-color:#C99F0A;align-self:flex-start"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Payment under review</span>
+        <span style="font-size:14px;color:#696666">Receipt uploaded. Charis checks its bank. Delivery clock NOT started.</span>
+        <span style="font-size:13px;font-weight:700;color:#4D4637">Next: admin accepts or flags</span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;padding:18px;border-radius:20px;background:#fff;border:1px solid #DCDCDC">
+        <span class="b" style="background:#FDECEC;color:#C62828;border-color:#C62828;align-self:flex-start"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>Payment needs attention</span>
+        <span style="font-size:14px;color:#696666">Credit not found, wrong receipt or amount mismatch. Reason shown to distributor.</span>
+        <span style="font-size:13px;font-weight:700;color:#4D4637">Next: distributor re-submits, or admin reopens, closes or refunds</span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;padding:18px;border-radius:20px;background:#fff;border:1px solid #DCDCDC">
+        <span class="b" style="background:#E8F3E9;color:#2E7D32;border-color:#2E7D32;align-self:flex-start"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Payment confirmed</span>
+        <span style="font-size:14px;color:#696666">Bank credit verified by staff. Lead time (7 calendar days) starts now.</span>
+        <span style="font-size:13px;font-weight:700;color:#4D4637">Next: admin assigns delivery date</span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;padding:18px;border-radius:20px;background:#fff;border:1px solid #DCDCDC">
+        <span class="b" style="background:#4D4637;color:#fff;border-color:#4D4637;align-self:flex-start"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFD336" stroke-width="2.2" aria-hidden="true"><path d="M1 6h13v10H1zM14 10h4l3 3v3h-7"/></svg>Ready for delivery</span>
+        <span style="font-size:14px;color:#696666">Payment confirmed and delivery date set. Shown to distributor.</span>
+        <span style="font-size:13px;font-weight:700;color:#4D4637">Next: admin records actual delivery</span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;padding:18px;border-radius:20px;background:#fff;border:1px solid #DCDCDC">
+        <span class="b" style="background:#2E7D32;color:#fff;border-color:#2E7D32;align-self:flex-start"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Delivered / Done</span>
+        <span style="font-size:14px;color:#696666">Actual delivery date recorded. Order leaves active queues, stays searchable.</span>
+        <span style="font-size:13px;font-weight:700;color:#4D4637">End of journey</span>
+      </div>
+    </div>
+    <p style="margin:0;font-size:14px;color:#696666">Every status uses text + icon + colour. Also: <span class="b" style="background:#fff;color:#C62828;border-color:#C62828">Overdue</span> for a missed delivery date, <span class="b" style="background:#FDECEC;color:#C62828;border-color:#C62828">Cancelled</span> for an order an admin closed.</p>
+  </section>
+
+  <section style="display:flex;flex-direction:column;gap:18px">
+    <h2 style="margin:0;font-size:30px;font-weight:700">Distributor screens</h2>
+    <div class="g6" style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px">
+      <a class="scr" href="SignIn.dc.html"><strong style="font-size:18px">0 · Sign in</strong><span style="color:#696666;font-size:14px">Email &amp; password or Google; reset password</span></a>
+      <a class="scr" href="Register.dc.html"><strong style="font-size:18px">1 · Become a distributor</strong><span style="color:#696666;font-size:14px">Business details and email; password comes after verifying</span></a>
+      <a class="scr" href="CompleteProfile.dc.html"><strong style="font-size:18px">1c · Complete profile</strong><span style="color:#696666;font-size:14px">After the email link: check details, password, terms</span></a>
+      <a class="scr" href="AccountStates.dc.html"><strong style="font-size:18px">1d · Account messages</strong><span style="color:#696666;font-size:14px">Check email, new password, expired link, declined, admin account</span></a>
+      <a class="scr" href="Terms.dc.html"><strong style="font-size:18px">1e · Terms</strong><span style="color:#696666;font-size:14px">Terms and privacy notice, open to everyone</span></a>
+      <a class="scr" href="PendingApproval.dc.html"><strong style="font-size:18px">1b · Awaiting approval</strong><span style="color:#696666;font-size:14px">Products without prices until Charis approves</span></a>
+      <a class="scr" href="Dashboard.dc.html"><strong style="font-size:18px">2 · Dashboard</strong><span style="color:#696666;font-size:14px">Next action per order, dealer reference to copy</span></a>
+      <a class="scr" href="Products.dc.html"><strong style="font-size:18px">3 · Products</strong><span style="color:#696666;font-size:14px">Variants, unit/carton pricing, minimums</span></a>
+      <a class="scr" href="Cart.dc.html"><strong style="font-size:18px">4 · Cart &amp; checkout</strong><span style="color:#696666;font-size:14px">Quantities, delivery address, final total</span></a>
+      <a class="scr" href="Invoice.dc.html"><strong style="font-size:18px">5 · Invoice &amp; how to pay</strong><span style="color:#696666;font-size:14px">Stored PDF, locked bank account, narration; 10 states</span></a>
+      <a class="scr" href="SubmitPayment.dc.html"><strong style="font-size:18px">6 · I have paid</strong><span style="color:#696666;font-size:14px">Receipt upload, reported amount, payer</span></a>
+      <a class="scr" href="OrderDetail.dc.html"><strong style="font-size:18px">7 · Order detail</strong><span style="color:#696666;font-size:14px">Under review vs confirmed, timeline, delivery date</span></a>
+      <a class="scr" href="Orders.dc.html"><strong style="font-size:18px">8 · Order history</strong><span style="color:#696666;font-size:14px">All orders with status and next step</span></a>
+      <a class="scr" href="Profile.dc.html"><strong style="font-size:18px">9 · Profile</strong><span style="color:#696666;font-size:14px">Business details, delivery address, password</span></a>
+    </div>
+    <h2 style="margin:12px 0 0;font-size:30px;font-weight:700;display:flex;flex-wrap:wrap;align-items:center;gap:12px">Charis admin screens <span style="font-size:14px;font-weight:700;background:#4D4637;color:#fff;border-radius:100px;padding:5px 12px">Staff only · brown header + yellow staff bar</span></h2>
+    <div class="g6" style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px">
+      <a class="scr" href="AdminApprovals.dc.html"><strong style="font-size:18px">A0 · Approve distributors</strong><span style="color:#696666;font-size:14px">Review applications; warns about closed or declined matches</span></a>
+      <a class="scr" href="AdminQueues.dc.html"><strong style="font-size:18px">A1 · Queues</strong><span style="color:#696666;font-size:14px">Every queue, totals, bank account warning</span></a>
+      <a class="scr" href="AdminReview.dc.html"><strong style="font-size:18px">A2 · Review payment</strong><span style="color:#696666;font-size:14px">Invoice and receipt side by side; accept, flag or reopen</span></a>
+      <a class="scr" href="AdminSchedule.dc.html"><strong style="font-size:18px">A3 · Schedule delivery</strong><span style="color:#696666;font-size:14px">Confirmation time → earliest allowed date</span></a>
+      <a class="scr" href="AdminComplete.dc.html"><strong style="font-size:18px">A4 · Complete &amp; history</strong><span style="color:#696666;font-size:14px">Record actual delivery; full audit timeline</span></a>
+      <a class="scr" href="AdminSignIn.dc.html"><strong style="font-size:18px">A5 · Admin sign-in</strong><span style="color:#696666;font-size:14px">Password, second code, waiting, no access</span></a>
+      <a class="scr" href="AdminReconcile.dc.html"><strong style="font-size:18px">A6 · Reconcile by hand</strong><span style="color:#696666;font-size:14px">Accept a payment with no bank reference</span></a>
+      <a class="scr" href="AdminOrders.dc.html"><strong style="font-size:18px">A7 · Orders</strong><span style="color:#696666;font-size:14px">Search and filter every order</span></a>
+      <a class="scr" href="AdminOrder.dc.html"><strong style="font-size:18px">A8 · Order</strong><span style="color:#696666;font-size:14px">Versions, notes, emails; close, revise, correct, void</span></a>
+      <a class="scr" href="AdminDistributors.dc.html"><strong style="font-size:18px">A9 · Distributors</strong><span style="color:#696666;font-size:14px">Profile; close or reopen an account</span></a>
+      <a class="scr" href="AdminNotifications.dc.html"><strong style="font-size:18px">A10 · Notifications</strong><span style="color:#696666;font-size:14px">Unsent and all emails, resend</span></a>
+      <a class="scr" href="AdminSettings.dc.html"><strong style="font-size:18px">A11 · Settings</strong><span style="color:#696666;font-size:14px">Bank account, prices, zones, admins, history</span></a>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2088}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>All orders</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Nunito,system-ui,sans-serif;color:#2D2D2D;background:#fff}
+a{color:#4D4637}a:hover{color:#2D2D2D}
+:focus-visible{outline:2px solid #4D4637;outline-offset:3px}
+.pane{background:#fff;display:flex;flex-direction:column;gap:12px;padding:24px;border-radius:40px;border:1px solid #DCDCDC;box-sizing:border-box;min-width:0}
+.kv{display:flex;justify-content:space-between;gap:12px;font-size:15px;padding:4px 0}.kv span:first-child{color:#696666}
+.f{display:flex;flex-direction:column;gap:4px}.f label{font-weight:700;font-size:14px}.f small{font-size:13px;color:#696666}
+.in{font:400 15px Nunito,sans-serif;color:#2D2D2D;background:#fff;border:1px solid #DCDCDC;border-radius:15px;padding:11px 12px;box-sizing:border-box;width:100%;min-height:44px}
+.pill{display:inline-flex;align-items:center;gap:14px;background:#4D4637;color:#fff;border:0;border-radius:100px;padding:8px 36px 8px 8px;font:700 16px Nunito,sans-serif;text-decoration:none;cursor:pointer}
+.pill:hover{color:#fff;transform:scale(1.02)}
+.dot{width:48px;height:48px;border-radius:50%;background:#FFD336;color:#2D2D2D;display:flex;align-items:center;justify-content:center;flex:none}
+.sec{display:inline-flex;align-items:center;justify-content:center;min-height:44px;box-sizing:border-box;background:#fff;color:#4D4637;font:600 15px Nunito,sans-serif;border:1px solid #4D4637;border-radius:15px;padding:8px 16px;cursor:pointer;text-decoration:none}
+.tab{flex:1;border:0;background:none;padding:12px;font:700 15px Nunito,sans-serif;color:#696666;border-bottom:3px solid #F0F0F0;cursor:pointer;min-height:44px}
+.tab[aria-selected=true]{color:#2D2D2D;border-bottom-color:#4D4637}
+@media (max-width:1024px){.g3{grid-template-columns:repeat(2,minmax(0,1fr))!important}.g6{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media (max-width:649px){main,.wrap{padding-left:20px!important;padding-right:20px!important}main h1,.wrap h1{font-size:34px!important;line-height:1.12!important}main h2{font-size:22px!important}.g2,.g3{grid-template-columns:minmax(0,1fr)!important}.g6{grid-template-columns:repeat(2,minmax(0,1fr))!important}.span2{grid-column:auto!important}.card,.pane,.panel{padding:22px 18px!important;border-radius:20px!important}.pics{display:none!important}.steps{grid-template-columns:minmax(0,1fr)!important;justify-items:start}.steps .sp{flex-direction:row!important;text-align:left!important}.pill{align-self:stretch!important}}
+.b{display:inline-flex;align-items:center;border-radius:100px;padding:4px 12px;font-weight:700;font-size:13px;border:1px solid;white-space:nowrap}
+table{border-collapse:collapse;width:100%;min-width:720px;font-size:15px}th{text-align:left;color:#696666;font-size:13px;padding:10px;border-bottom:1px solid #DCDCDC}td{padding:12px 10px;border-bottom:1px solid #F0F0F0;vertical-align:top}
+.nv{display:flex;align-items:center;min-height:44px;padding:0 16px;border-radius:15px;font:600 16px Nunito,sans-serif;color:#2D2D2D;text-decoration:none;border:0;background:none;text-align:left;cursor:pointer}.nv[aria-current=true]{background:#FFF6D6;color:#4D4637}
+.cards{display:none}
+@media (max-width:649px){.cards{display:flex;flex-direction:column;gap:12px}.wide{display:none}}
+.sec.red{color:#C62828;border-color:#C62828}
+.card{background:#fff;border-radius:40px;box-shadow:0 10px 30px 5px rgba(212,212,212,.69)}
+</style>
+</helmet>
+<div style="width:100%;display:flex;flex-direction:column">
+  <dc-import name="Header" area="admin" cart-count="0" hint-size="100%,190px"></dc-import>
+  <main style="box-sizing:border-box;width:100%;padding:28px 6% 64px;background:#F8F8F8;display:flex;flex-direction:column;gap:20px">
+    <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between"><h1 style="margin:0;font-size:34px;font-weight:900">Orders</h1></div>
+    <section class="pane"><form role="search" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;align-items:end"><div class="f"><label for="s">Dealer ref, invoice, order, business or payer</label><input id="s" class="in" ></div><div class="f"><label for="st">Status</label><select id="st" class="in"><option>All</option><option>Awaiting payment</option><option>Under review</option><option>Needs attention</option><option>Confirmed</option><option>Ready</option><option>Delivered</option><option>Cancelled</option></select></div><div class="f"><label for="sa">State</label><select id="sa" class="in"><option>All states</option></select></div><div class="f"><label for="fr">From</label><input id="fr" class="in" type="date"></div><div class="f"><label for="to">To</label><input id="to" class="in" type="date"></div><button class="sec" type="button">Search</button></form><div class="cards"><article style="display:flex;flex-direction:column;gap:8px;padding:16px;border:1px solid #DCDCDC;border-radius:20px;align-items:flex-start"><strong>CHR-ORD-00512 · CHR-INV-00512</strong><span>Ade Foods Ventures, Lagos · Ikeja · ₦1,645,000.00</span><span class="b" style="background:#F8F8F8;color:#2D2D2D;border-color:#9A9A9A">Awaiting payment</span><a class="sec" href="AdminOrder.dc.html" style="align-self:flex-start">Open</a></article><article style="display:flex;flex-direction:column;gap:8px;padding:16px;border:1px solid #DCDCDC;border-radius:20px;align-items:flex-start"><strong>CHR-ORD-00456 · CHR-INV-00456</strong><span>Ade Foods Ventures, Lagos · Ikeja · ₦1,645,000.00</span><span class="b" style="background:#FFF6D6;color:#4D4637;border-color:#C99F0A">Payment under review</span><a class="sec" href="AdminReview.dc.html" style="align-self:flex-start">Open</a></article><article style="display:flex;flex-direction:column;gap:8px;padding:16px;border:1px solid #DCDCDC;border-radius:20px;align-items:flex-start"><strong>CHR-ORD-00471 · CHR-INV-00471</strong><span>Northgate Stores, FCT · Wuse · ₦960,000.00</span><span class="b" style="background:#FDECEC;color:#C62828;border-color:#C62828">Needs attention</span><a class="sec" href="AdminOrder.dc.html" style="align-self:flex-start">Open</a></article><article style="display:flex;flex-direction:column;gap:8px;padding:16px;border:1px solid #DCDCDC;border-radius:20px;align-items:flex-start"><strong>CHR-ORD-00431 · CHR-INV-00431</strong><span>Ade Foods Ventures, Lagos · Ikeja · ₦920,000.00</span><span class="b" style="background:#E8F3E9;color:#2E7D32;border-color:#2E7D32">Ready for delivery</span><a class="sec" href="AdminComplete.dc.html" style="align-self:flex-start">Open</a></article><article style="display:flex;flex-direction:column;gap:8px;padding:16px;border:1px solid #DCDCDC;border-radius:20px;align-items:flex-start"><strong>CHR-ORD-00340 · CHR-INV-00340</strong><span>Kola &amp; Sons, Oyo · Ibadan · ₦310,000.00</span><span class="b" style="background:#FDECEC;color:#C62828;border-color:#C62828">Cancelled</span><a class="sec" href="AdminOrder.dc.html" style="align-self:flex-start">Open</a></article></div><div class="wide"><div style="overflow-x:auto"><table><thead><tr><th scope="col">Order / invoice</th><th scope="col">Distributor</th><th scope="col">Total</th><th scope="col">Status</th><th scope="col"></th></tr></thead><tbody><tr><td>CHR-ORD-00512<br>CHR-INV-00512</td><td>Ade Foods Ventures<br>Lagos · Ikeja</td><td>₦1,645,000.00</td><td><span class="b" style="background:#F8F8F8;color:#2D2D2D;border-color:#9A9A9A">Awaiting payment</span></td><td><a class="sec" href="AdminOrder.dc.html" style="align-self:flex-start">Open</a></td></tr><tr><td>CHR-ORD-00456<br>CHR-INV-00456</td><td>Ade Foods Ventures<br>Lagos · Ikeja</td><td>₦1,645,000.00</td><td><span class="b" style="background:#FFF6D6;color:#4D4637;border-color:#C99F0A">Payment under review</span></td><td><a class="sec" href="AdminReview.dc.html" style="align-self:flex-start">Open</a></td></tr><tr><td>CHR-ORD-00471<br>CHR-INV-00471</td><td>Northgate Stores<br>FCT · Wuse</td><td>₦960,000.00</td><td><span class="b" style="background:#FDECEC;color:#C62828;border-color:#C62828">Needs attention</span></td><td><a class="sec" href="AdminOrder.dc.html" style="align-self:flex-start">Open</a></td></tr><tr><td>CHR-ORD-00431<br>CHR-INV-00431</td><td>Ade Foods Ventures<br>Lagos · Ikeja</td><td>₦920,000.00</td><td><span class="b" style="background:#E8F3E9;color:#2E7D32;border-color:#2E7D32">Ready for delivery</span></td><td><a class="sec" href="AdminComplete.dc.html" style="align-self:flex-start">Open</a></td></tr><tr><td>CHR-ORD-00340<br>CHR-INV-00340</td><td>Kola &amp; Sons<br>Oyo · Ibadan</td><td>₦310,000.00</td><td><span class="b" style="background:#FDECEC;color:#C62828;border-color:#C62828">Cancelled</span></td><td><a class="sec" href="AdminOrder.dc.html" style="align-self:flex-start">Open</a></td></tr></tbody></table></div></div></section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 840}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Charis portal header</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.hl{color:#2D2D2D;text-decoration:none;font-weight:600;font-size:16px;padding:10px 4px;border-bottom:3px solid transparent}
+.hl:hover{color:#4D4637;border-bottom-color:#FFD336}
+.hla{color:#fff;text-decoration:none;font-weight:600;font-size:16px;padding:10px 4px;border-bottom:3px solid transparent}
+.hla:hover{color:#fff;border-bottom-color:#FFD336}
+.pub{color:#696666;text-decoration:none;font-size:14px}.pub:hover{color:#2D2D2D;text-decoration:underline}
+.hamb{display:none;width:44px;height:44px;border-radius:15px;border:1px solid #DCDCDC;background:#fff;align-items:center;justify-content:center;color:#2D2D2D;cursor:pointer}
+.mi{display:block;padding:14px 20px;font-weight:600;font-size:16px;color:#2D2D2D;text-decoration:none;border-bottom:1px solid #F0F0F0}.mi:hover{background:#FFF6D6;color:#2D2D2D}
+.hbar :focus-visible{outline:2px solid #FFD336;outline-offset:3px}
+@media (max-width:649px){.hnav{display:none!important}.hamb{display:flex}.tsite{display:none}.tbar{padding:8px 20px!important;justify-content:flex-start!important}.tbar nav{gap:12px!important}.hbar{padding:12px 20px!important}.hlogo{height:48px!important}}
+@media (min-width:650px){.hmenu{display:none}}
+</style>
+</helmet>
+<header style="font-family:Nunito,system-ui,sans-serif;color:#2D2D2D;background:#fff;width:100%;box-sizing:border-box;border-bottom:1px solid #F0F0F0">
+  <sc-if value="{{isAdmin}}" hint-placeholder-val="{{ false }}">
+    <div class="tbar" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 20px;padding:8px 6%;background:#FFD336;font-size:14px;font-weight:700;color:#2D2D2D">
+      <span style="display:flex;align-items:center;gap:8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>CHARIS STAFF AREA — distributors can't see this</span>
+      <span class="tsite" style="font-weight:600">Signed in as Tunde A. · Admin · <a href="AdminSignIn.dc.html" style="color:#2D2D2D">Sign out</a></span>
+    </div>
+  </sc-if>
+  <sc-if value="{{notAdmin}}" hint-placeholder-val="{{ true }}">
+    <div class="tbar" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 20px;padding:8px 10%;background:#F8F8F8;font-size:14px">
+      <span class="tsite" style="color:#696666">foodsfromcharis.com</span>
+      <nav aria-label="Charis website" style="display:flex;flex-wrap:wrap;gap:20px">
+        <a class="pub" href="https://foodsfromcharis.com/">Home</a>
+        <a class="pub" href="https://foodsfromcharis.com/#products">Our Products</a>
+        <a class="pub" href="https://foodsfromcharis.com/about">About Us</a>
+        <a class="pub" href="https://foodsfromcharis.com/where">Where To Buy</a>
+      </nav>
+    </div>
+  </sc-if>
+  <div class="hbar" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px 32px;padding:{{barPad}};background:{{barBg}}">
+    <a href="{{homeHref}}" aria-label="Charis Foods home" style="display:flex;align-items:center;gap:14px;text-decoration:none">
+      <span style="display:flex;background:#fff;border-radius:15px;padding:{{logoPad}}"><img src="/_blob/632c4a77f22ee7a85ab8b609c6bc0dc9" alt="Charis Foods" class="hlogo" style="height:{{logoH}};width:auto"></span>
+      <span style="font-weight:700;font-size:14px;border-radius:100px;padding:4px 12px;{{chipStyle}}">{{areaLabel}}</span>
+    </a>
+    <sc-if value="{{isAdmin}}" hint-placeholder-val="{{ false }}">
+      <nav class="hnav" aria-label="Admin" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 28px">
+        <a class="hla" href="AdminQueues.dc.html">Queues</a>
+        <a class="hla" href="AdminApprovals.dc.html">Applications</a>
+        <a class="hla" href="AdminDistributors.dc.html">Distributors</a>
+        <a class="hla" href="AdminOrders.dc.html">Orders</a>
+        <a class="hla" href="AdminNotifications.dc.html">Notifications</a>
+        <a class="hla" href="AdminSettings.dc.html">Settings</a>
+        <span aria-hidden="true" style="width:36px;height:36px;border-radius:50%;background:#FFD336;color:#2D2D2D;display:flex;align-items:center;justify-content:center;font-weight:700">TA</span>
+      </nav>
+    </sc-if>
+    <sc-if value="{{isPublic}}" hint-placeholder-val="{{ false }}">
+      <nav class="hnav" aria-label="Account" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px">
+        <a class="hl" href="SignIn.dc.html">Sign in</a>
+        <a href="Register.dc.html" style="display:inline-flex;align-items:center;background:#4D4637;color:#fff;border-radius:15px;padding:10px 16px;text-decoration:none;font-weight:600;font-size:16px;min-height:44px;box-sizing:border-box">Become a distributor</a>
+      </nav>
+    </sc-if>
+    <sc-if value="{{isDistributor}}" hint-placeholder-val="{{ true }}">
+      <nav class="hnav" aria-label="Distributor" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 28px">
+        <a class="hl" href="Dashboard.dc.html">Dashboard</a>
+        <a class="hl" href="Products.dc.html">Products</a>
+        <a class="hl" href="Orders.dc.html">Orders</a>
+        <a class="hl" href="Profile.dc.html">Profile</a>
+        <a href="Cart.dc.html" style="display:inline-flex;align-items:center;gap:8px;background:#4D4637;color:#fff;border-radius:15px;padding:10px 16px;text-decoration:none;font-weight:600;font-size:16px;min-height:44px;box-sizing:border-box">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 11h11L21 8H6"/><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/></svg>
+          Cart <span style="background:#FFD336;color:#2D2D2D;border-radius:100px;padding:0 8px;font-weight:700;font-size:14px">{{cartCount}}</span>
+        </a>
+      </nav>
+    </sc-if>
+    <button class="hamb" type="button" aria-label="{{menuLabel}}" aria-expanded="{{menuOpen}}" onClick="{{toggleMenu}}">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+  </div>
+  <sc-if value="{{menuOpen}}" hint-placeholder-val="{{ false }}">
+    <nav class="hmenu" aria-label="Menu" style="background:#fff;box-shadow:0 0 2px 1px rgb(197,197,197);margin:12px;border-radius:15px;overflow:hidden">
+      <sc-for list="{{menuItems}}" as="m" hint-placeholder-count="4">
+        <a class="mi" href="{{m.href}}">{{m.label}}</a>
+      </sc-for>
+    </nav>
+  </sc-if>
+</header>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"area":{"editor":"enum","options":["distributor","admin","public"],"default":"distributor"},"cartCount":{"editor":"int","default":3},"$preview":{"width":1440,"height":190}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const area = this.props.area ?? 'distributor';
+    const admin = area === 'admin';
+    const open = !!(this.state && this.state.open);
+    const cart = this.props.cartCount ?? 3;
+    const items = {
+      distributor: [{ label: 'Dashboard', href: 'Dashboard.dc.html' }, { label: 'Products', href: 'Products.dc.html' }, { label: 'Orders', href: 'Orders.dc.html' }, { label: 'Profile', href: 'Profile.dc.html' }, { label: 'Cart (' + cart + ')', href: 'Cart.dc.html' }, { label: 'Charis website', href: 'https://foodsfromcharis.com/' }],
+      admin: [{ label: 'Queues', href: 'AdminQueues.dc.html' }, { label: 'Applications', href: 'AdminApprovals.dc.html' }, { label: 'Distributors', href: 'AdminDistributors.dc.html' }, { label: 'Orders', href: 'AdminOrders.dc.html' }, { label: 'Notifications', href: 'AdminNotifications.dc.html' }, { label: 'Settings', href: 'AdminSettings.dc.html' }, { label: 'Sign out', href: 'AdminSignIn.dc.html' }],
+      public: [{ label: 'Sign in', href: 'SignIn.dc.html' }, { label: 'Become a distributor', href: 'Register.dc.html' }, { label: 'Charis website', href: 'https://foodsfromcharis.com/' }]
+    };
+    return {
+      isAdmin: admin,
+      notAdmin: !admin,
+      isPublic: area === 'public',
+      isDistributor: area === 'distributor',
+      areaLabel: admin ? 'Staff admin' : 'Distributor portal',
+      chipStyle: admin ? 'background:#FFD336;color:#2D2D2D' : 'background:#FFD3362D;color:#4D4637',
+      barBg: admin ? '#4D4637' : '#fff',
+      barPad: admin ? '14px 6%' : '20px 10% 14px',
+      logoPad: admin ? '6px 10px' : '0',
+      logoH: admin ? '48px' : '70px',
+      homeHref: admin ? 'AdminQueues.dc.html' : area === 'public' ? 'SignIn.dc.html' : 'Dashboard.dc.html',
+      cartCount: cart,
+      menuOpen: open,
+      menuLabel: open ? 'Close menu' : 'Open menu',
+      toggleMenu: () => this.setState({ open: !open }),
+      menuItems: items[area] || items.distributor
+    };
+  }
+}
+</script>
+</body>
+</html>

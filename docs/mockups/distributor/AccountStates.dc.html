@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Account messages</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Nunito,system-ui,sans-serif;color:#2D2D2D;background:#fff}
+a{color:#4D4637}a:hover{color:#2D2D2D}
+:focus-visible{outline:2px solid #4D4637;outline-offset:3px}
+.pane{background:#fff;display:flex;flex-direction:column;gap:12px;padding:24px;border-radius:40px;border:1px solid #DCDCDC;box-sizing:border-box;min-width:0}
+.kv{display:flex;justify-content:space-between;gap:12px;font-size:15px;padding:4px 0}.kv span:first-child{color:#696666}
+.f{display:flex;flex-direction:column;gap:4px}.f label{font-weight:700;font-size:14px}.f small{font-size:13px;color:#696666}
+.in{font:400 15px Nunito,sans-serif;color:#2D2D2D;background:#fff;border:1px solid #DCDCDC;border-radius:15px;padding:11px 12px;box-sizing:border-box;width:100%;min-height:44px}
+.pill{display:inline-flex;align-items:center;gap:14px;background:#4D4637;color:#fff;border:0;border-radius:100px;padding:8px 36px 8px 8px;font:700 16px Nunito,sans-serif;text-decoration:none;cursor:pointer}
+.pill:hover{color:#fff;transform:scale(1.02)}
+.dot{width:48px;height:48px;border-radius:50%;background:#FFD336;color:#2D2D2D;display:flex;align-items:center;justify-content:center;flex:none}
+.sec{display:inline-flex;align-items:center;justify-content:center;min-height:44px;box-sizing:border-box;background:#fff;color:#4D4637;font:600 15px Nunito,sans-serif;border:1px solid #4D4637;border-radius:15px;padding:8px 16px;cursor:pointer;text-decoration:none}
+.tab{flex:1;border:0;background:none;padding:12px;font:700 15px Nunito,sans-serif;color:#696666;border-bottom:3px solid #F0F0F0;cursor:pointer;min-height:44px}
+.tab[aria-selected=true]{color:#2D2D2D;border-bottom-color:#4D4637}
+@media (max-width:1024px){.g3{grid-template-columns:repeat(2,minmax(0,1fr))!important}.g6{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media (max-width:649px){main,.wrap{padding-left:20px!important;padding-right:20px!important}main h1,.wrap h1{font-size:34px!important;line-height:1.12!important}main h2{font-size:22px!important}.g2,.g3{grid-template-columns:minmax(0,1fr)!important}.g6{grid-template-columns:repeat(2,minmax(0,1fr))!important}.span2{grid-column:auto!important}.card,.pane,.panel{padding:22px 18px!important;border-radius:20px!important}.pics{display:none!important}.steps{grid-template-columns:minmax(0,1fr)!important;justify-items:start}.steps .sp{flex-direction:row!important;text-align:left!important}.pill{align-self:stretch!important}}
+.b{display:inline-flex;align-items:center;border-radius:100px;padding:4px 12px;font-weight:700;font-size:13px;border:1px solid;white-space:nowrap}
+table{border-collapse:collapse;width:100%;min-width:720px;font-size:15px}th{text-align:left;color:#696666;font-size:13px;padding:10px;border-bottom:1px solid #DCDCDC}td{padding:12px 10px;border-bottom:1px solid #F0F0F0;vertical-align:top}
+.nv{display:flex;align-items:center;min-height:44px;padding:0 16px;border-radius:15px;font:600 16px Nunito,sans-serif;color:#2D2D2D;text-decoration:none;border:0;background:none;text-align:left;cursor:pointer}.nv[aria-current=true]{background:#FFF6D6;color:#4D4637}
+.sec.red{color:#C62828;border-color:#C62828}
+.card{background:#fff;border-radius:40px;box-shadow:0 10px 30px 5px rgba(212,212,212,.69)}
+</style>
+</helmet>
+<div style="width:100%;display:flex;flex-direction:column">
+  <dc-import name="Header" area="public" cart-count="0" hint-size="100%,190px"></dc-import>
+  <main style="box-sizing:border-box;width:100%;padding:56px 10% 80px;background:rgba(255,246,214,0.3);display:flex;flex-direction:column;gap:20px">
+    <section class="card panel" style="width:100%;max-width:640px;margin:0 auto;box-sizing:border-box;padding:40px;display:flex;flex-direction:column;gap:18px;align-items:stretch"><sc-if value="{{a}}" hint-placeholder-val="{{ true }}"><h1 style="margin:0;font-size:36px;font-weight:900;line-height:1.15">Check your email</h1><p style="margin:0;font-size:17px;line-height:1.5;color:#696666">If that address can be used, a link is on its way. Open it to finish your application. It works for 1 hour.</p><p style="margin:0;font-size:17px;line-height:1.5;color:#696666">If you already have an account, sign in or use Forgot password.</p><a class="sec" href="CompleteProfile.dc.html" style="align-self:flex-start">Send again</a><a class="sec" href="SignIn.dc.html" style="align-self:flex-start">Sign in</a></sc-if><sc-if value="{{b}}" hint-placeholder-val="{{ false }}"><h1 style="margin:0;font-size:36px;font-weight:900;line-height:1.15">Set a new password</h1><div class="f"><label for="np">New password</label><input id="np" class="in" type="password" autocomplete="new-password"><small>At least 12 characters.</small></div><div class="f"><label for="np2">Confirm new password</label><input id="np2" class="in" type="password" autocomplete="new-password"></div><a class="pill" href="SignIn.dc.html" style="align-self:flex-start"><span class="dot"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M5 12h14M13 5l7 7-7 7"/></svg></span>Save password</a></sc-if><sc-if value="{{c}}" hint-placeholder-val="{{ false }}"><h1 style="margin:0;font-size:36px;font-weight:900;line-height:1.15">This link has expired</h1><p style="margin:0;font-size:17px;line-height:1.5;color:#696666">Links work once, for 1 hour. Ask for a new one.</p><a class="pill" href="SignIn.dc.html" style="align-self:flex-start"><span class="dot"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M5 12h14M13 5l7 7-7 7"/></svg></span>Send a new link</a></sc-if><sc-if value="{{d}}" hint-placeholder-val="{{ false }}"><span class="b" style="background:#FDECEC;color:#C62828;border-color:#C62828;align-self:flex-start">Application declined</span><h1 style="margin:0;font-size:36px;font-weight:900;line-height:1.15">Charis could not approve your application</h1><p style="margin:0;font-size:17px;color:#2D2D2D"><strong>From Charis:</strong> &quot;We don&#39;t yet deliver to your area.&quot;</p><p style="margin:0;font-size:17px;line-height:1.5;color:#696666">If something has changed, contact Charis: [CHARIS PHONE] · [CHARIS EMAIL]</p><a class="sec" href="SignIn.dc.html" style="align-self:flex-start">Sign out</a></sc-if><sc-if value="{{g}}" hint-placeholder-val="{{ false }}"><h1 style="margin:0;font-size:36px;font-weight:900;line-height:1.15">This is an admin account</h1><p style="margin:0;font-size:17px;line-height:1.5;color:#696666">Admin accounts can't order. Use a separate distributor account with a different email. You have been signed out.</p><a class="sec" href="SignIn.dc.html" style="align-self:flex-start">Back to sign in</a></sc-if></section>
+  </main>
+  <dc-import name="Footer" hint-size="100%,420px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"state": {"editor": "enum", "options": ["check your email", "new password", "link expired", "declined", "admin account"], "default": "check your email"}, "$preview": {"width": 1440, "height": 1035}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.props.state ?? "check your email";
+    return { a: st === "check your email", b: st === "new password", c: st === "link expired", d: st === "declined", g: st === "admin account" };
+  }
+}
+</script>
+</body>
+</html>

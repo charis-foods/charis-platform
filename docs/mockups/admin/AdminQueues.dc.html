@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Admin dashboard queues</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Nunito,system-ui,sans-serif;color:#2D2D2D;background:#fff}
+a{color:#4D4637}a:hover{color:#2D2D2D}
+:focus-visible{outline:2px solid #4D4637;outline-offset:3px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;box-sizing:border-box;background:#4D4637;color:#fff;font:600 15px Nunito,sans-serif;border:1px solid #4D4637;border-radius:15px;padding:8px 14px;text-decoration:none;cursor:pointer;white-space:nowrap}
+.btn:hover{color:#fff}
+.q{display:flex;flex-direction:column;gap:6px;padding:18px 20px;border-radius:20px;border:1px solid #DCDCDC;background:#fff;text-decoration:none;color:#2D2D2D}
+.q:hover{border-color:#4D4637;color:#2D2D2D}
+.q[aria-current=true]{border:2px solid #4D4637;background:#FFF6D6}
+.f{display:flex;flex-direction:column;gap:4px}.f label{font-weight:700;font-size:14px}
+.in{font:400 15px Nunito,sans-serif;color:#2D2D2D;background:#fff;border:1px solid #DCDCDC;border-radius:15px;padding:10px 12px;box-sizing:border-box;min-height:44px}
+.b{display:inline-flex;align-items:center;gap:5px;border-radius:100px;padding:4px 10px;font-weight:700;font-size:13px;border:1px solid;white-space:nowrap}
+table{border-collapse:collapse;width:100%;min-width:1000px;font-size:15px}
+th{text-align:left;color:#696666;font-weight:700;font-size:13px;padding:12px;border-bottom:1px solid #DCDCDC;background:#F8F8F8}
+td{padding:14px 12px;border-bottom:1px solid #F0F0F0}
+.cards{display:none}
+@media (max-width:649px){.cards{display:flex;flex-direction:column;gap:12px}.wide{display:none}}
+@media (max-width:1024px){.g3{grid-template-columns:repeat(2,minmax(0,1fr))!important}.g6{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media (max-width:649px){main,.wrap{padding-left:20px!important;padding-right:20px!important}main h1,.wrap h1{font-size:34px!important;line-height:1.12!important}main h2{font-size:22px!important}.g2,.g3{grid-template-columns:minmax(0,1fr)!important}.g6{grid-template-columns:repeat(2,minmax(0,1fr))!important}.span2{grid-column:auto!important}.card,.pane,.panel{padding:22px 18px!important;border-radius:20px!important}.pics{display:none!important}.steps{grid-template-columns:minmax(0,1fr)!important;justify-items:start}.steps .sp{flex-direction:row!important;text-align:left!important}.pill{align-self:stretch!important}}
+</style>
+</helmet>
+<div style="width:100%;display:flex;flex-direction:column;background:#fff">
+  <dc-import name="Header" area="admin" hint-size="100%,190px"></dc-import>
+  <main style="box-sizing:border-box;width:100%;background:#F8F8F8;padding:32px 6% 64px;display:flex;flex-direction:column;gap:24px">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px">
+      <div style="display:flex;flex-direction:column;gap:4px"><h1 style="margin:0;font-size:36px;font-weight:900">Orders dashboard</h1><span style="font-size:15px;color:#696666">Times shown in Nigerian time (WAT)</span></div>
+      <div style="display:flex;flex-wrap:wrap;gap:24px;font-size:15px;color:#696666">
+        <span>Placed this month <strong style="display:block;font-size:22px;color:#2D2D2D">₦18,420,000.00</strong></span>
+        <span>Cancelled this month <strong style="display:block;font-size:22px;color:#2D2D2D">₦310,000.00</strong></span>
+        <span>Refunded this month <strong style="display:block;font-size:22px;color:#2D2D2D">₦0.00</strong></span>
+        <span>Confirmed payments this month <strong style="display:block;font-size:22px;color:#2D2D2D">₦14,955,000.00</strong></span>
+      </div>
+    </div>
+    <div role="alert" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:12px 16px;border-radius:15px;border:1px solid #C62828;background:#FDECEC;color:#C62828;font-weight:700;font-size:15px">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+      <span style="flex:1;min-width:240px">2 emails were not sent. The orders themselves are saved.</span>
+      <a href="AdminNotifications.dc.html" class="btn" style="background:#fff;color:#C62828;border-color:#C62828">View and resend</a>
+    </div>
+<sc-if value="{{notReady}}" hint-placeholder-val="{{ false }}"><div role="alert" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:12px 16px;border-radius:15px;border:1px solid #C62828;background:#FDECEC;color:#C62828;font-weight:700;font-size:15px"><span style="flex:1;min-width:240px">Ordering is paused: the bank account does not match the one approved by the lead developer. No distributor can see an account or get an invoice.</span><a href="AdminSettings.dc.html" class="btn" style="background:#fff;color:#C62828;border-color:#C62828">Bank account</a></div></sc-if>
+    <nav aria-label="Queues" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px">
+      <a class="q" href="AdminApprovals.dc.html"><span style="font-size:14px;font-weight:700;color:#4D4637">Distributor applications</span><strong style="font-size:32px;font-weight:900">3</strong><span style="font-size:13px;font-weight:700;color:#696666">Oldest 5 hours</span></a>
+      <a class="q" href="AdminQueues.dc.html" aria-current="true"><span style="font-size:14px;font-weight:700;color:#4D4637">Payments awaiting review</span><strong style="font-size:32px;font-weight:900">7</strong><span style="font-size:13px;font-weight:700;color:#C62828">Oldest 26 hours · over 24 hours</span></a>
+      <a class="q" href="AdminReview.dc.html"><span style="font-size:14px;font-weight:700;color:#C62828">Needs attention</span><strong style="font-size:32px;font-weight:900">2</strong><span style="font-size:13px;font-weight:700;color:#696666">Oldest 9 hours</span></a>
+      <a class="q" href="AdminOrder.dc.html"><span style="font-size:14px;font-weight:700;color:#4D4637">Invoices needing a new version</span><strong style="font-size:32px;font-weight:900">2</strong></a>
+      <a class="q" href="AdminOrder.dc.html"><span style="font-size:14px;font-weight:700;color:#C62828">Invoice PDFs not ready</span><strong style="font-size:32px;font-weight:900">1</strong></a>
+      <a class="q" href="AdminSchedule.dc.html"><span style="font-size:14px;font-weight:700;color:#2E7D32">Confirmed — to schedule</span><strong style="font-size:32px;font-weight:900">4</strong></a>
+      <a class="q" href="AdminComplete.dc.html"><span style="font-size:14px;font-weight:700;color:#4D4637">Upcoming deliveries</span><strong style="font-size:32px;font-weight:900">9</strong></a>
+      <a class="q" href="AdminComplete.dc.html"><span style="font-size:14px;font-weight:700;color:#C62828">Overdue deliveries</span><strong style="font-size:32px;font-weight:900">1</strong></a>
+      <a class="q" href="AdminComplete.dc.html"><span style="font-size:14px;font-weight:700;color:#696666">Completed (30 days)</span><strong style="font-size:32px;font-weight:900">23</strong></a>
+    </nav>
+
+    <section class="pane" style="display:flex;flex-direction:column;gap:14px;padding:24px;border-radius:40px;border:1px solid #DCDCDC;background:#fff">
+      <h2 style="margin:0;font-size:24px;font-weight:700">Payments awaiting review</h2>
+      <form role="search" style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end">
+        <div class="f" style="flex:2 1 260px"><label for="s">Dealer ref, invoice, order, business or payer</label><input id="s" class="in" placeholder="e.g. CHR-D-00123"></div>
+        <div class="f" style="flex:1 1 150px"><label for="stt">State</label><select id="stt" class="in"><option>All states</option><option>Lagos</option><option>FCT</option></select></div>
+        <div class="f" style="flex:1 1 150px"><label for="from">Received from</label><input id="from" class="in" type="date" value="2026-09-24"></div>
+        <div class="f" style="flex:1 1 150px"><label for="to">To</label><input id="to" class="in" type="date" value="2026-09-30"></div>
+        <button class="btn" type="button" style="min-height:44px">Filter</button>
+      </form>
+      <div class="cards">
+        <sc-for list="{{rows}}" as="r" hint-placeholder-count="5"><article style="display:flex;flex-direction:column;gap:8px;padding:16px;border:1px solid #DCDCDC;border-radius:20px"><strong style="font-size:17px">{{r.name}}</strong><span style="font-size:14px;color:#696666">{{r.dealer}} · {{r.inv}} · {{r.when}}</span><span style="font-size:15px">Due <strong>{{r.due}}</strong> · reported <strong>{{r.rep}}</strong></span><span class="b" style="{{r.style}};align-self:flex-start;white-space:normal">{{r.check}}</span><a class="btn" href="AdminReview.dc.html" style="min-height:44px">Review</a></article></sc-for>
+      </div>
+      <div class="wide" style="overflow-x:auto;position:relative">
+        <table>
+          <thead><tr><th scope="col">Received</th><th scope="col">Dealer</th><th scope="col">Distributor · state</th><th scope="col">Invoice</th><th scope="col" style="text-align:right">Amount due</th><th scope="col" style="text-align:right">Reported</th><th scope="col">Check</th><th scope="col"><span style="position:absolute;width:1px;height:1px;overflow:hidden">Action</span></th></tr></thead>
+          <tbody>
+            <sc-for list="{{rows}}" as="r" hint-placeholder-count="5">
+              <tr><td style="color:#696666;white-space:nowrap">{{r.when}}</td><td style="font-weight:700;white-space:nowrap">{{r.dealer}}</td><td>{{r.name}}<span style="display:block;font-size:13px;color:#696666">{{r.state}}</span></td><td style="white-space:nowrap">{{r.inv}}</td><td style="text-align:right;white-space:nowrap">{{r.due}}</td><td style="text-align:right;white-space:nowrap;font-weight:700">{{r.rep}}</td><td><span class="b" style="{{r.style}}">{{r.check}}</span></td><td style="text-align:right"><a class="btn" href="AdminReview.dc.html">Review</a></td></tr>
+            </sc-for>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"bankAccount":{"editor":"enum","options":["ready","not ready"],"default":"ready"},"$preview":{"width":1440,"height":1392}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const ok = 'background:#E8F3E9;color:#2E7D32;border-color:#2E7D32';
+    const warn = 'background:#FDECEC;color:#C62828;border-color:#C62828';
+    const multi = 'background:#FFF6D6;color:#4D4637;border-color:#C99F0A';
+    return { notReady: this.props.bankAccount === 'not ready', rows: [
+      { when: '30 Sep, 4:12 pm', dealer: 'CHR-D-00123', name: 'Ade Foods Ventures', state: 'Lagos · Ikeja', inv: 'CHR-INV-00456', due: '₦1,645,000.00', rep: '₦1,645,000.00', check: 'Reported amount matches invoice', style: ok },
+      { when: '30 Sep, 1:40 pm', dealer: 'CHR-D-00087', name: 'Northgate Stores', state: 'FCT · Wuse', inv: 'CHR-INV-00471', due: '₦960,000.00', rep: '₦900,000.00', check: 'Short by ₦60,000', style: warn },
+      { when: '29 Sep, 6:05 pm', dealer: 'CHR-D-00112', name: 'Bright Basket Ltd', state: 'Rivers · Port Harcourt', inv: 'CHR-INV-00468', due: '₦540,000.00', rep: '₦540,000.00', check: 'Reported amount matches invoice', style: ok },
+      { when: '29 Sep, 9:30 am', dealer: 'CHR-D-00045', name: 'Kola & Sons', state: 'Oyo · Ibadan', inv: 'CHR-INV-00462', due: '₦780,000.00', rep: '₦1,560,000.00', check: 'Reported above invoice', style: multi },
+      { when: '28 Sep, 3:18 pm', dealer: 'CHR-D-00131', name: 'Mama Tee Provisions', state: 'Lagos · Surulere', inv: 'CHR-INV-00459', due: '₦420,000.00', rep: '₦420,000.00', check: 'Correction #2', style: multi }
+    ] };
+  }
+}
+</script>
+</body>
+</html>

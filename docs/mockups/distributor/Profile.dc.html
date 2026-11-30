@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Distributor profile</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Nunito,system-ui,sans-serif;color:#2D2D2D;background:#fff}
+a{color:#4D4637}a:hover{color:#2D2D2D}
+:focus-visible{outline:2px solid #4D4637;outline-offset:3px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;box-sizing:border-box;background:#4D4637;color:#fff;font:600 16px Nunito,sans-serif;border:1px solid #4D4637;border-radius:15px;padding:10px 18px;text-decoration:none;cursor:pointer}
+.btn:hover{color:#fff;transform:scale(1.02)}
+.btn.o{background:#fff;color:#4D4637}.btn.o:hover{color:#2D2D2D}
+.card{background:#fff;border:1px solid #fff;border-radius:40px;box-shadow:0 10px 30px 5px rgba(212,212,212,.69)}
+.f{display:flex;flex-direction:column;gap:6px}
+.f label{font-weight:700;font-size:15px}.f small{color:#696666;font-size:14px}
+.in{font:400 16px Nunito,sans-serif;color:#2D2D2D;background:#fff;border:1px solid #DCDCDC;border-radius:15px;padding:14px 16px;width:100%;box-sizing:border-box}
+.copy{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid #DCDCDC;border-radius:15px;padding:10px 14px;font:600 15px Nunito,sans-serif;color:#4D4637;cursor:pointer;min-height:44px}
+.nav{display:block;padding:12px 16px;border-radius:15px;text-decoration:none;color:#2D2D2D;font-weight:600;font-size:16px}
+.nav:hover{background:#F8F8F8;color:#2D2D2D}
+.nav[aria-current=true]{background:#FFF6D6;color:#2D2D2D;font-weight:700}
+@media (max-width:1024px){.g3{grid-template-columns:repeat(2,minmax(0,1fr))!important}.g6{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media (max-width:649px){main,.wrap{padding-left:20px!important;padding-right:20px!important}main h1,.wrap h1{font-size:34px!important;line-height:1.12!important}main h2{font-size:22px!important}.g2,.g3{grid-template-columns:minmax(0,1fr)!important}.g6{grid-template-columns:repeat(2,minmax(0,1fr))!important}.span2{grid-column:auto!important}.card,.pane,.panel{padding:22px 18px!important;border-radius:20px!important}.pics{display:none!important}.steps{grid-template-columns:minmax(0,1fr)!important;justify-items:start}.steps .sp{flex-direction:row!important;text-align:left!important}.pill{align-self:stretch!important}}
+</style>
+</helmet>
+<div style="width:100%;display:flex;flex-direction:column">
+  <dc-import name="Header" area="distributor" cart-count="3" hint-size="100%,190px"></dc-import>
+  <main style="box-sizing:border-box;width:100%;padding:48px 10% 80px;display:flex;flex-direction:column;gap:28px">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px">
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <h1 style="margin:0;font-size:48px;font-weight:900">Your profile</h1>
+        <span style="font-size:16px;color:#696666">Ade Foods Ventures · distributor since 30 Nov 2026</span>
+      </div>
+      <span style="display:inline-flex;align-items:center;gap:6px;border-radius:100px;padding:6px 14px;font-weight:700;font-size:14px;border:1px solid #2E7D32;background:#E8F3E9;color:#2E7D32"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Approved — you can order</span>
+    </div>
+
+    <div role="status" style="display:flex;gap:10px;align-items:center;padding:14px 18px;border-radius:20px;background:#E8F3E9;color:#2E7D32;font-weight:700;font-size:16px">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Profile saved. New orders will use these details.
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start">
+      <nav aria-label="Profile sections" style="flex:1 1 220px;min-width:0;display:flex;flex-direction:column;gap:4px">
+        <a class="nav" href="#biz" aria-current="true">Business details</a>
+        <a class="nav" href="#addr">Delivery address</a>
+        <a class="nav" href="#sec">Password &amp; sign-in</a>
+        <a class="nav" href="Orders.dc.html">Orders &amp; invoices</a>
+      </nav>
+
+      <div style="flex:999 1 620px;min-width:0;display:flex;flex-direction:column;gap:28px">
+        <section aria-label="Dealer reference" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;padding:24px 28px;border-radius:40px;background:#FFF6D6">
+          <div style="display:flex;flex-direction:column;gap:4px">
+            <span style="font-weight:700;font-size:15px;color:#4D4637">Dealer reference</span>
+            <span style="font-weight:900;font-size:30px;letter-spacing:.04em">CHR-D-00123</span>
+            <span style="font-size:14px;color:#4D4637">Permanent — it doesn't change when you edit your profile.</span>
+          </div>
+          <button class="copy" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Copy</button>
+        </section>
+
+        <form id="biz" class="card" style="padding:36px;display:flex;flex-direction:column;gap:20px">
+          <h2 style="margin:0;font-size:24px;font-weight:700">Business details</h2>
+          <div class="g2" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px">
+            <div class="f"><label for="cn">Contact name</label><input id="cn" class="in" value="Adaeze Okafor"></div>
+            <div class="f"><label for="bn">Business or trading name</label><input id="bn" class="in" value="Ade Foods Ventures"></div>
+            <div class="f"><label for="ph">Phone number</label><input id="ph" class="in" type="tel" value="0803 123 4567"></div>
+            <div class="f"><label for="em">Email</label><input id="em" class="in" type="email" value="adaeze@adefoods.ng" aria-describedby="emh"><small id="emh">Changing your email sends a link to the old and new addresses. Both must be opened.</small></div>
+          </div>
+
+          <h2 id="addr" style="margin:12px 0 0;font-size:24px;font-weight:700">Delivery address</h2>
+          <div class="g2" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px">
+            <div class="f"><label for="st">State or FCT</label><select id="st" class="in"><option>Lagos</option><option>FCT – Abuja</option><option>Rivers</option><option>Oyo</option></select></div>
+            <div class="f"><label for="lga">City / LGA</label><select id="lga" class="in"><option>Ikeja</option><option>Surulere</option></select></div>
+          </div>
+          <div class="f"><label for="ad">Street address</label><textarea id="ad" class="in" rows="2" style="resize:vertical">14 Allen Avenue, Ikeja, Lagos</textarea></div>
+          <p style="margin:0;padding:12px 16px;border-radius:15px;background:#F8F8F8;font-size:14px;color:#696666">Changes apply to new orders only. Invoices you already have keep the details they were issued with.</p>
+          <div style="display:flex;flex-wrap:wrap;gap:12px">
+            <button class="btn" type="button">Save changes</button>
+            <button class="btn o" type="button">Cancel</button>
+          </div>
+        </form>
+
+        <section id="sec" class="card" style="padding:36px;display:flex;flex-direction:column;gap:16px">
+          <h2 style="margin:0;font-size:24px;font-weight:700">Password &amp; sign-in</h2>
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px">
+            <span style="font-size:16px;color:#696666"><strong style="color:#2D2D2D">Password</strong> · your current password is needed to change it</span>
+            <button class="btn o" type="button">Change password</button>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid #F0F0F0;padding-top:16px">
+            <span style="display:flex;align-items:center;gap:10px;font-size:16px;color:#696666"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span><strong style="color:#2D2D2D">Google sign-in</strong> · not connected</span></span>
+            <button class="btn o" type="button">Connect Google account</button>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid #F0F0F0;padding-top:16px">
+            <span style="font-size:16px;color:#696666">Signed in as adaeze@adefoods.ng</span>
+            <a class="btn o" href="SignIn.dc.html">Sign out</a>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+  <dc-import name="Footer" hint-size="100%,420px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2260}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

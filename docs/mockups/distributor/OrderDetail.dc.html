@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Order detail and status</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Nunito,system-ui,sans-serif;color:#2D2D2D;background:#fff}
+a{color:#4D4637}a:hover{color:#2D2D2D}
+:focus-visible{outline:2px solid #4D4637;outline-offset:3px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;box-sizing:border-box;background:#4D4637;color:#fff;font:600 16px Nunito,sans-serif;border:1px solid #4D4637;border-radius:15px;padding:10px 18px;text-decoration:none;cursor:pointer}
+.btn:hover{color:#fff;transform:scale(1.02)}
+.btn.o{background:#fff;color:#4D4637}.btn.o:hover{color:#2D2D2D}
+.card{background:#fff;border:1px solid #fff;border-radius:40px;box-shadow:0 10px 30px 5px rgba(212,212,212,.69)}
+.b{display:inline-flex;align-items:center;gap:6px;border-radius:100px;padding:6px 14px;font-weight:700;font-size:14px;border:1px solid;white-space:nowrap}
+.sp{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;font-size:14px;font-weight:700}
+.sp i{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:900;font-size:15px;box-sizing:border-box}
+.kv{display:flex;justify-content:space-between;gap:12px;font-size:15px;color:#696666;padding:6px 0}
+@media (max-width:1024px){.g3{grid-template-columns:repeat(2,minmax(0,1fr))!important}.g6{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media (max-width:649px){main,.wrap{padding-left:20px!important;padding-right:20px!important}main h1,.wrap h1{font-size:34px!important;line-height:1.12!important}main h2{font-size:22px!important}.g2,.g3{grid-template-columns:minmax(0,1fr)!important}.g6{grid-template-columns:repeat(2,minmax(0,1fr))!important}.span2{grid-column:auto!important}.card,.pane,.panel{padding:22px 18px!important;border-radius:20px!important}.pics{display:none!important}.steps{grid-template-columns:minmax(0,1fr)!important;justify-items:start}.steps .sp{flex-direction:row!important;text-align:left!important}.pill{align-self:stretch!important}}
+</style>
+</helmet>
+<div style="width:100%;display:flex;flex-direction:column">
+  <dc-import name="Header" area="distributor" cart-count="0" hint-size="100%,190px"></dc-import>
+  <main style="box-sizing:border-box;width:100%;padding:40px 10% 80px;display:flex;flex-direction:column;gap:28px">
+    <a href="Orders.dc.html" style="font-weight:700;font-size:15px;text-decoration:none">← All orders</a>
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px">
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <h1 style="margin:0;font-size:48px;font-weight:900">Order CHR-ORD-00456</h1>
+        <span style="font-size:16px;color:#696666">Invoice CHR-INV-00456 · placed 28 Sep 2026 · ₦1,645,000.00</span>
+      </div>
+      <span class="b" style="{{badgeStyle}}">{{badgeText}}</span>
+    </div>
+
+    <sc-if value="{{isReview}}" hint-placeholder-val="{{ true }}">
+      <section role="status" style="display:flex;flex-wrap:wrap;gap:20px;align-items:center;padding:28px 32px;border-radius:40px;background:#FFF6D6;border:2px solid #C99F0A">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#4D4637" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        <div style="flex:1 1 400px;display:flex;flex-direction:column;gap:6px"><strong style="font-size:24px">Receipt received, under review</strong><span style="font-size:16px;color:#4D4637">Charis is checking its bank account. Do not pay again. Paid twice? Contact Charis. Your delivery lead time starts only when Charis confirms the payment.</span></div>
+      </section>
+    </sc-if>
+    <sc-if value="{{isAttention}}" hint-placeholder-val="{{ false }}">
+      <section role="alert" style="display:flex;flex-wrap:wrap;gap:20px;align-items:center;padding:28px 32px;border-radius:40px;background:#FDECEC;border:2px solid #C62828">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#C62828" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+        <div style="flex:1 1 400px;display:flex;flex-direction:column;gap:6px"><strong style="font-size:24px;color:#C62828">Charis needs another receipt. Do not pay again.</strong><span style="font-size:16px;color:#2D2D2D"><strong>From Charis, 1 Oct 2026:</strong> "We can't find a credit for ₦1,645,000 with narration CHR-D-00123 CHR-INV-00456. Please upload the bank's transfer confirmation showing the transaction reference."</span></div>
+        <a class="btn" href="SubmitPayment.dc.html">Send corrected receipt</a>
+      </section>
+    </sc-if>
+    <sc-if value="{{isConfirmed}}" hint-placeholder-val="{{ false }}">
+      <section role="status" style="display:flex;flex-wrap:wrap;gap:20px;align-items:center;padding:28px 32px;border-radius:40px;background:#E8F3E9;border:2px solid #2E7D32">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#2E7D32" stroke-width="2.4" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M17 8.5 10.5 15 7 11.5"/></svg>
+        <div style="flex:1 1 400px;display:flex;flex-direction:column;gap:6px"><strong style="font-size:24px;color:#2E7D32">Payment confirmed</strong><span style="font-size:16px;color:#2D2D2D">Charis confirmed ₦1,645,000.00 on 1 Oct 2026, 2:00 pm. Delivery is at least 7 days after Charis confirms payment, from <strong>Thu 8 Oct 2026</strong>. Charis will set your date.</span></div>
+      </section>
+    </sc-if>
+    <sc-if value="{{isReady}}" hint-placeholder-val="{{ false }}">
+      <section role="status" style="display:flex;flex-wrap:wrap;gap:20px;align-items:center;padding:28px 32px;border-radius:40px;background:#4D4637;color:#fff">
+        <span style="width:60px;height:60px;border-radius:50%;background:#FFD336;display:flex;align-items:center;justify-content:center;flex:none"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#2D2D2D" stroke-width="2" aria-hidden="true"><path d="M1 6h13v10H1zM14 10h4l3 3v3h-7"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg></span>
+        <div style="flex:1 1 400px;display:flex;flex-direction:column;gap:6px"><strong style="font-size:24px">Payment confirmed. Delivery date: Fri 9 Oct 2026</strong><span style="font-size:16px">Payment confirmed and delivery date set. To 14 Allen Avenue, Ikeja, Lagos. We'll let you know if this changes.</span></div>
+      </section>
+    </sc-if>
+    <sc-if value="{{isDelivered}}" hint-placeholder-val="{{ false }}">
+      <section role="status" style="display:flex;flex-wrap:wrap;gap:20px;align-items:center;padding:28px 32px;border-radius:40px;background:#2E7D32;color:#fff">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M17 8.5 10.5 15 7 11.5"/></svg>
+        <div style="flex:1 1 400px;display:flex;flex-direction:column;gap:6px"><strong style="font-size:24px">Delivered on Friday 9 October 2026</strong><span style="font-size:16px">This order is complete. Your invoice and receipts stay available here.</span></div>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{isAwait}}" hint-placeholder-val="{{ false }}"><section role="status" style="display:flex;flex-wrap:wrap;gap:20px;align-items:center;padding:28px 32px;border-radius:40px;background:#F8F8F8;border:2px solid #9A9A9A"><div style="flex:1 1 400px;display:flex;flex-direction:column;gap:6px"><strong style="font-size:24px">Awaiting payment</strong><span style="font-size:16px">Your invoice is ready.</span></div><a class="btn" href="Invoice.dc.html">View invoice and pay</a></section></sc-if><sc-if value="{{isCancelled}}" hint-placeholder-val="{{ false }}"><section role="status" style="display:flex;flex-wrap:wrap;gap:20px;align-items:center;padding:28px 32px;border-radius:40px;background:#FDECEC;border:2px solid #C62828"><div style="flex:1 1 400px;display:flex;flex-direction:column;gap:6px"><strong style="font-size:24px;color:#C62828">Cancelled. Do not pay.</strong><span style="font-size:16px"><strong>From Charis, 3 Oct 2026:</strong> &quot;Closed at your request.&quot;</span></div><a class="btn" href="SubmitPayment.dc.html">I have already paid</a></section></sc-if>
+    <sc-if value="{{isClosedReceipt}}" hint-placeholder-val="{{ false }}"><section role="status" style="display:flex;flex-wrap:wrap;gap:20px;align-items:center;padding:28px 32px;border-radius:40px;background:#FDECEC;border:2px solid #C62828"><div style="flex:1 1 400px;display:flex;flex-direction:column;gap:6px"><strong style="font-size:24px">Cancelled. Do not pay. Charis is checking your receipt.</strong><span style="font-size:16px">We received your receipt on 4 Oct 2026. You do not need to send it again.</span></div></section></sc-if><sc-if value="{{isRefunded}}" hint-placeholder-val="{{ false }}"><section role="status" style="display:flex;flex-wrap:wrap;gap:20px;align-items:center;padding:28px 32px;border-radius:40px;background:#FDECEC;border:2px solid #C62828"><div style="flex:1 1 400px;display:flex;flex-direction:column;gap:6px"><strong style="font-size:24px">Cancelled and refunded. Do not pay.</strong><span style="font-size:16px"><strong>From Charis, 6 Oct 2026:</strong> &quot;We could not supply this order. We sent ₦1,645,000.00 back on 6 Oct.&quot;</span></div></section></sc-if>
+    <sc-if value="{{isPart}}" hint-placeholder-val="{{ false }}"><section role="alert" style="display:flex;flex-wrap:wrap;gap:20px;align-items:center;padding:28px 32px;border-radius:40px;background:#FFF6D6;border:2px solid #C99F0A"><div style="flex:1 1 400px;display:flex;flex-direction:column;gap:6px"><strong style="font-size:24px">Received ₦1,545,000.00. Pending ₦100,000.00.</strong><span style="font-size:16px"><strong>From Charis, 1 Oct 2026:</strong> &quot;Thank you. Please send the remaining ₦100,000.&quot;</span></div><a class="btn" href="Invoice.dc.html">View invoice and pay</a></section></sc-if>
+<sc-if value="{{isFull}}" hint-placeholder-val="{{ false }}"><section role="status" style="display:flex;flex-wrap:wrap;gap:20px;align-items:center;padding:28px 32px;border-radius:40px;background:#FFF6D6;border:2px solid #C99F0A"><div style="flex:1 1 400px;display:flex;flex-direction:column;gap:6px"><strong style="font-size:24px">Nothing more to pay. Charis is confirming your payment.</strong></div></section></sc-if><sc-if value="{{isNotPaid}}" hint-placeholder-val="{{ false }}"><section role="status" style="display:flex;flex-wrap:wrap;gap:20px;align-items:center;padding:28px 32px;border-radius:40px;background:#FFF6D6;border:2px solid #C99F0A"><div style="flex:1 1 400px;display:flex;flex-direction:column;gap:6px"><strong style="font-size:24px">We did not receive a payment.</strong></div><a class="btn" href="Invoice.dc.html">View invoice and pay</a></section></sc-if><sc-if value="{{isLate}}" hint-placeholder-val="{{ false }}"><section role="status" style="display:flex;flex-wrap:wrap;gap:20px;align-items:center;padding:28px 32px;border-radius:40px;background:#FFF6D6;border:2px solid #C99F0A"><div style="flex:1 1 400px;display:flex;flex-direction:column;gap:6px"><strong style="font-size:24px">Payment confirmed. Your delivery date, Fri 9 Oct 2026, has passed. Contact Charis.</strong></div><a class="btn" href="https://foodsfromcharis.com/contact">Contact Charis</a></section></sc-if>
+    <ol class="steps" aria-label="Order progress" style="list-style:none;margin:0;padding:24px 8px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;border-top:1px solid #F0F0F0;border-bottom:1px solid #F0F0F0">
+      <sc-for list="{{steps}}" as="s" hint-placeholder-count="5">
+        <li class="sp"><i style="{{s.dotStyle}}">{{s.mark}}</i><span>{{s.label}}</span><span style="font-weight:400;color:#696666;font-size:13px">{{s.state}}</span></li>
+      </sc-for>
+    </ol>
+
+    <div style="display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start">
+      <section class="card" style="flex:999 1 520px;min-width:0;padding:32px;display:flex;flex-direction:column;gap:16px;box-sizing:border-box">
+        <h2 style="margin:0;font-size:24px;font-weight:700">Timeline</h2>
+        <ol style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column">
+          <sc-for list="{{events}}" as="e" hint-placeholder-count="4">
+            <li style="display:flex;gap:16px;padding:12px 0;border-bottom:1px solid #F0F0F0"><span style="width:12px;height:12px;border-radius:50%;background:#FFD336;border:2px solid #4D4637;margin-top:5px;flex:none"></span><div style="display:flex;flex-direction:column;gap:2px"><strong style="font-size:16px">{{e.title}}</strong><span style="font-size:14px;color:#696666">{{e.when}}</span></div></li>
+          </sc-for>
+        </ol>
+      </section>
+      <aside style="flex:1 1 320px;min-width:0;display:flex;flex-direction:column;gap:20px">
+        <section class="card" style="padding:28px;display:flex;flex-direction:column;gap:4px">
+          <h2 style="margin:0 0 8px;font-size:24px;font-weight:700">Summary</h2>
+          <div class="kv"><span>Syrup × 10 cartons</span><span>₦480,000.00</span></div>
+          <div class="kv"><span>Oats Mix × 20 cartons</span><span>₦600,000.00</span></div>
+          <div class="kv"><span>Multi Grain × 15 cartons</span><span>₦540,000.00</span></div>
+          <div class="kv"><span>Delivery (Lagos)</span><span>₦25,000.00</span></div>
+          <div class="kv" style="color:#2D2D2D;font-weight:900;font-size:18px;border-top:1px solid #DCDCDC;padding-top:12px"><span>Total</span><span>₦1,645,000.00</span></div>
+          <sc-if value="{{canDownload}}" hint-placeholder-val="{{ true }}"><a class="btn o" href="Invoice.dc.html" style="margin-top:12px">Download invoice (PDF)</a></sc-if><sc-if value="{{noDownload}}" hint-placeholder-val="{{ false }}"><p style="margin:12px 0 0;font-size:15px;color:#696666">Invoice not available to download</p></sc-if>
+        </section>
+        <section class="card" style="padding:28px;display:flex;flex-direction:column;gap:10px">
+          <h2 style="margin:0;font-size:24px;font-weight:700">Your payment submissions</h2>
+          <div style="font-size:15px;color:#696666"><strong style="color:#2D2D2D">#1 · 30 Sep 2026</strong><br>Reported ₦1,645,000.00 · paid 30 Sep · Ade Foods Ventures<br><a href="SubmitPayment.dc.html">gtbank-transfer-30sep.pdf</a></div>
+        </section>
+      </aside>
+    </div>
+  </main>
+  <dc-import name="Footer" hint-size="100%,420px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"status":{"editor":"enum","options":["awaiting","cancelled","review","attention","confirmed","ready","delivered","part payment","nothing more to pay","not paid","delivery date passed","cancelled, receipt received","cancelled and refunded"],"default":"review"},"$preview":{"width":1440,"height":1800}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const raw = this.props.status ?? 'review';
+    const st = raw === 'delivery date passed' ? 'ready' : raw === 'part payment' || raw === 'nothing more to pay' || raw === 'not paid' ? 'attention' : raw.startsWith('cancelled') ? 'cancelled' : raw;
+    const badges = {
+      awaiting: ['Awaiting payment', 'background:#F8F8F8;color:#2D2D2D;border-color:#9A9A9A'],
+      cancelled: ['Cancelled', 'background:#FDECEC;color:#C62828;border-color:#C62828'],
+      review: ['Payment under review', 'background:#FFF6D6;color:#4D4637;border-color:#C99F0A'],
+      attention: ['Payment needs attention', 'background:#FDECEC;color:#C62828;border-color:#C62828'],
+      confirmed: ['Payment confirmed', 'background:#E8F3E9;color:#2E7D32;border-color:#2E7D32'],
+      ready: ['Ready for delivery', 'background:#4D4637;color:#fff;border-color:#4D4637'],
+      delivered: ['Delivered / Done', 'background:#2E7D32;color:#fff;border-color:#2E7D32']
+    };
+    const pos = { awaiting: 1, cancelled: 1, attention: 1, review: 2, confirmed: 3, ready: 4, delivered: 5 }[st];
+    const evPos = { awaiting: 1, cancelled: 1, attention: 2, review: 2, confirmed: 3, ready: 4, delivered: 5 }[st];
+    const labels = ['Order placed', 'Payment submitted', 'Payment confirmed', 'Delivery scheduled', 'Delivered'];
+    const steps = labels.map((label, i) => {
+      const done = i < pos || (st === 'delivered');
+      const cur = !done && i === pos;
+      const warn = st === 'attention' && i === 1;
+      return {
+        label,
+        mark: warn ? '!' : done ? '✓' : String(i + 1),
+        state: st === 'cancelled' && !done ? 'Stopped' : warn ? 'Needs attention' : done ? 'Done' : cur ? 'In progress' : 'Upcoming',
+        dotStyle: warn ? 'background:#C62828;color:#fff' : done ? 'background:#2E7D32;color:#fff' : cur ? 'background:#FFD336;color:#2D2D2D' : 'background:#fff;color:#696666;border:2px solid #DCDCDC'
+      };
+    });
+    const all = [
+      { title: 'Order placed and invoice issued', when: '28 Sep 2026, 10:05 am', k: 0 },
+      { title: 'Payment evidence submitted (₦1,645,000.00)', when: '30 Sep 2026, 4:12 pm', k: 1 },
+      { title: 'Charis asked for corrected evidence', when: '1 Oct 2026, 11:20 am', k: 9 },
+      { title: 'Payment confirmed by Charis', when: '1 Oct 2026, 2:00 pm', k: 2 },
+      { title: 'Cancelled by Charis', when: '3 Oct 2026, 10:00 am', k: 8 },
+      { title: 'Delivery scheduled for Fri 9 Oct 2026', when: '2 Oct 2026, 9:30 am', k: 3 },
+      { title: 'Delivered', when: '9 Oct 2026, 3:45 pm', k: 4 }
+    ];
+    const events = all.filter((e) => e.k === 9 ? st === 'attention' :  e.k === 8 ? st === 'cancelled' : e.k < evPos).reverse();
+    return { canDownload: !raw.startsWith('cancelled'), noDownload: raw.startsWith('cancelled'),
+      badgeText: badges[st][0], badgeStyle: badges[st][1], steps, events,
+      isFull: raw === 'nothing more to pay', isNotPaid: raw === 'not paid', isLate: raw === 'delivery date passed', isAwait: st === 'awaiting', isCancelled: raw === 'cancelled', isPart: raw === 'part payment', isClosedReceipt: raw === 'cancelled, receipt received', isRefunded: raw === 'cancelled and refunded', isReview: st === 'review', isAttention: raw === 'attention', isConfirmed: st === 'confirmed', isReady: raw === 'ready', isDelivered: raw === 'delivered'
+    };
+  }
+}
+</script>
+</body>
+</html>

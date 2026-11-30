@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sign in</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Nunito,system-ui,sans-serif;color:#2D2D2D;background:#fff}
+a{color:#4D4637}a:hover{color:#2D2D2D}
+:focus-visible{outline:2px solid #4D4637;outline-offset:3px}
+.f{display:flex;flex-direction:column;gap:6px}
+.f label{font-weight:700;font-size:15px}.f small{color:#696666;font-size:14px}
+.in{font:400 16px Nunito,sans-serif;color:#2D2D2D;background:#fff;border:1px solid #DCDCDC;border-radius:15px;padding:14px 16px;width:100%;box-sizing:border-box}
+.gbtn{display:flex;align-items:center;justify-content:center;gap:12px;min-height:56px;background:#fff;color:#2D2D2D;border:1px solid #DCDCDC;border-radius:15px;font-weight:700;font-size:17px;text-decoration:none}
+.gbtn:hover{border-color:#4D4637;color:#2D2D2D}
+.main{display:flex;align-items:center;justify-content:center;gap:10px;min-height:56px;background:#4D4637;color:#fff;border-radius:15px;font-weight:700;font-size:17px;text-decoration:none}
+.main:hover{color:#fff;transform:scale(1.02)}
+@media (max-width:1024px){.g3{grid-template-columns:repeat(2,minmax(0,1fr))!important}.g6{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media (max-width:649px){main,.wrap{padding-left:20px!important;padding-right:20px!important}main h1,.wrap h1{font-size:34px!important;line-height:1.12!important}main h2{font-size:22px!important}.g2,.g3{grid-template-columns:minmax(0,1fr)!important}.g6{grid-template-columns:repeat(2,minmax(0,1fr))!important}.span2{grid-column:auto!important}.card,.pane,.panel{padding:22px 18px!important;border-radius:20px!important}.pics{display:none!important}.steps{grid-template-columns:minmax(0,1fr)!important;justify-items:start}.steps .sp{flex-direction:row!important;text-align:left!important}.pill{align-self:stretch!important}}
+</style>
+</helmet>
+<div style="width:100%;display:flex;flex-direction:column">
+  <dc-import name="Header" area="public" cart-count="0" hint-size="100%,190px"></dc-import>
+  <main style="box-sizing:border-box;width:100%;padding:64px 10% 88px;background:rgba(255,246,214,0.3);display:flex;flex-wrap:wrap;gap:56px;align-items:center">
+    <section style="flex:1 1 380px;min-width:0;display:flex;flex-direction:column;gap:20px">
+      <h1 style="margin:0;font-size:64px;line-height:1.02;font-weight:900">Welcome back</h1>
+      <p style="margin:0;font-size:20px;line-height:1.5;color:#696666">Sign in to order Charis products, pay your invoices and track deliveries.</p>
+      <div class="pics" style="display:flex;gap:16px;align-items:flex-end;margin-top:12px">
+        <div style="width:150px;height:170px;border-radius:40px;background:#FFF6D6;display:flex;align-items:center;justify-content:center"><img src="/_blob/c93938f03221a9a70e8251fcb5b770f5" alt="" style="max-width:120px;max-height:150px;object-fit:contain"></div>
+        <div style="width:150px;height:200px;border-radius:40px;background:#FFD336;display:flex;align-items:center;justify-content:center"><img src="/_blob/3786c677132af438a70e1a3051cdf847" alt="" style="max-width:120px;max-height:170px;object-fit:contain"></div>
+        <div style="width:150px;height:170px;border-radius:40px;background:#FFF6D6;display:flex;align-items:center;justify-content:center"><img src="/_blob/5e772a57ceeac325ccbd90dbe8ab0d76" alt="" style="max-width:120px;max-height:150px;object-fit:contain"></div>
+      </div>
+    </section>
+
+    <div class="panel" style="flex:1 1 460px;min-width:0;box-sizing:border-box;background:#fff;border-radius:40px;box-shadow:0 10px 30px 5px rgba(212,212,212,.69);padding:44px 40px;display:flex;flex-direction:column;gap:20px">
+      <sc-if value="{{isReset}}" hint-placeholder-val="{{ false }}">
+        <form style="display:flex;flex-direction:column;gap:18px" aria-labelledby="rh">
+          <h2 id="rh" style="margin:0;font-size:30px;font-weight:700">Reset your password</h2>
+          <p style="margin:0;font-size:16px;color:#696666">Enter your email and we'll send a reset link. It works for 1 hour.</p>
+          <div class="f"><label for="re">Email</label><input id="re" class="in" type="email" value="adaeze@adefoods.ng"></div>
+          <div role="status" style="padding:12px 16px;border-radius:15px;background:#E8F3E9;color:#2E7D32;font-weight:700;font-size:15px">✓ If that email has an account, a reset link is on its way.</div>
+          <a class="main" href="AccountStates.dc.html">Send reset link</a>
+          <a href="SignIn.dc.html" style="font-weight:700;font-size:15px;text-align:center">← Back to sign in</a>
+          <p style="margin:0;font-size:14px;color:#696666;text-align:center">Signed up with Google? You don't need a password — use “Continue with Google”.</p>
+        </form>
+      </sc-if>
+      <sc-if value="{{isSignIn}}" hint-placeholder-val="{{ true }}">
+        <form style="display:flex;flex-direction:column;gap:18px" aria-labelledby="sh">
+          <h2 id="sh" style="margin:0;font-size:30px;font-weight:700">Sign in</h2>
+          <a class="gbtn" href="Dashboard.dc.html"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>Continue with Google</a>
+          <div aria-hidden="true" style="display:flex;align-items:center;gap:12px;font-size:15px;font-weight:700;color:#696666"><span style="flex:1;height:1px;background:#DCDCDC"></span>or sign in with email<span style="flex:1;height:1px;background:#DCDCDC"></span></div>
+          <sc-if value="{{isError}}" hint-placeholder-val="{{ false }}">
+            <div role="alert" style="display:flex;gap:10px;align-items:flex-start;padding:12px 16px;border-radius:15px;border:1px solid #C62828;background:#FDECEC;color:#C62828;font-weight:700;font-size:15px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true" style="flex:none;margin-top:1px"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>{{errorText}}</div>
+          </sc-if>
+          <div class="f"><label for="se">Email</label><input id="se" class="in" type="email" autocomplete="email" value="adaeze@adefoods.ng"></div>
+          <div class="f">
+            <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px"><label for="sp">Password</label><a href="SignIn.dc.html" style="font-weight:700;font-size:14px">Forgot password?</a></div>
+            <input id="sp" class="in" type="password" autocomplete="current-password" value="••••••••••" style="{{pwStyle}}">
+          </div>
+          <label style="display:flex;gap:10px;align-items:center;font-size:15px"><input type="checkbox" style="width:20px;height:20px;accent-color:#4D4637;margin:0">Keep me signed in on this device</label>
+          <a class="main" href="Dashboard.dc.html">Sign in</a>
+          <p style="margin:0;font-size:15px;color:#696666;text-align:center">New to Charis? <a href="Register.dc.html" style="font-weight:700">Become a distributor</a></p>
+        </form>
+      </sc-if>
+    </div>
+  </main>
+  <dc-import name="Footer" hint-size="100%,420px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"state":{"editor":"enum","options":["sign in","wrong password","account closed","reset password"],"default":"sign in"},"$preview":{"width":1440,"height":1460}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.props.state ?? 'sign in';
+    return {
+      isReset: st === 'reset password',
+      isSignIn: st !== 'reset password',
+      isError: st === 'wrong password' || st === 'account closed',
+      errorText: "We couldn't sign you in. Check your email and password, or contact Charis.",
+      pwStyle: st === 'wrong password' ? 'border:2px solid #C62828' : ''
+    };
+  }
+}
+</script>
+</body>
+</html>

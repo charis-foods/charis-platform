@@ -1,0 +1,61 @@
+# Charis Platform
+
+Ordering system for Charis Foods distributors in Nigeria. One repo, two web apps, one Supabase database:
+- **Distributor portal** (`apps/portal`) at `distributors.foodsfromcharis.com`, linked from the public website (`foodsfromcharis.com`, repo `charis-foods/charis-website`).
+- **Staff admin** (`apps/admin`) at `admin.foodsfromcharis.com`, for Charis staff only and not linked from any public page.
+
+## Read first
+- `docs/PRD.md`: the requirements. Work one requirement (FR-xx) at a time and check its acceptance criteria.
+- `docs/DESIGN.md`: the verified fonts, colours, components and assets from the public website. Both apps must look like the website. Use these values; don't invent new ones.
+- `docs/ARCHITECTURE.md`: how the apps, database, functions and deployment fit together, and the build order. Follow it; if something needs to change, update it in the same change.
+- `docs/mockups/`: the agreed screens (`distributor/` for the portal, `admin/` for the admin app).
+
+## Stack (decided; this overrides PRD sections 14.3 and 14.4)
+- **React + Vite + TypeScript**, using react-router-dom and react-icons (same as the website).
+- **Supabase**: Postgres, Auth, Storage and Edge Functions. There's no separate backend server.
+- **Plain CSS with the CSS variables from `docs/DESIGN.md`**. No Tailwind or default UI-library styling. If a ready-made component is used, restyle it to match DESIGN.md.
+- **npm workspaces:** `apps/portal`, `apps/admin`, `packages/shared`.
+- **Hosting (at launch): Cloudflare.** Each app is a Cloudflare Worker serving static assets (`wrangler.jsonc` in each app, `assets.directory: "./dist"`, `not_found_handling: "single-page-application"`), deployed by Workers Builds from GitHub. The domain's DNS is on Cloudflare. `admin.foodsfromcharis.com` is behind Cloudflare Access; the portal is not.
+- **Email:** Resend, called from Supabase Edge Functions (also set as Supabase Auth SMTP).
+- **Tests:** pgTAP for database rules, Playwright for distributor and admin journeys (including a 375px mobile viewport), Vitest for small helpers.
+- **Local first.** Build and test everything on the local Supabase stack (`supabase start`) with both apps on localhost. Nothing is deployed until the full journey passes locally. Launch steps are in `docs/ARCHITECTURE.md` §11.1.
+- **No extra machinery.** Don't add libraries, services, background jobs or infrastructure that `docs/ARCHITECTURE.md` doesn't list. §1.1 there lists what was deliberately left out; ask before adding any of it.
+
+## Structure
+- `apps/portal/`: distributor routes (`/`, `/products`, `/cart`, `/orders`, `/orders/:id`, `/orders/:id/invoice`, `/orders/:id/pay`, `/profile`, `/register`, `/sign-in`, `/complete-profile`, `/reset-password`, `/update-password`, `/terms`). Header and Footer match the website (DESIGN.md section 4); links to public pages go to pages that exist there (ARCHITECTURE §2).
+- `apps/admin/`: staff routes (`/`, `/applications`, `/orders`, `/orders/:id` and its review, reconcile, schedule and complete screens, `/distributors`, `/notifications`, `/settings/*`). Staff layout from the admin mockups: yellow "CHARIS STAFF AREA" strip, brown bar, grey work surface. There is one staff role, **admin**. Admins sign in with email and password (no Google) plus a second factor (ARCHITECTURE §5.4); other accounts are turned away.
+- `packages/shared/`: only what both apps need: CSS tokens and base styles, shared components, Supabase client factory, typed RPC wrappers, generated database types, money/date/status helpers, and the on-screen invoice view.
+- **Apps never import from each other.** The portal build must contain no admin code.
+- `supabase/`: ONE database for both apps. `migrations/` holds all schema, RLS policies and database functions as SQL migrations. Never change the database by hand, except through the owner-only functions and hand steps listed in ARCHITECTURE §7. Migrations must stay compatible with the apps currently live, because the two apps deploy separately.
+- `brand/`: logo and icons copied from the website. Move them into `packages/shared/assets` and each app's `public/` when scaffolding.
+
+## Security and business rules (non-negotiable)
+- **RLS is on for every table.** A distributor can read only their own profile, orders, invoices, payment submissions and receipt files. Write the RLS policies in the same migration as each table.
+- **Orders, invoices, payments and delivery records are never written directly from the browser.** Every state change goes through a Postgres function called with `supabase.rpc`, for example `place_order`, `submit_payment`, `flag_payment`, `confirm_payment`, `schedule_delivery`, `complete_order`. Each function:
+  - checks the caller's role and that they own the record
+  - checks the status change is valid (PRD section 7 as extended by ARCHITECTURE 6.2)
+  - calculates totals itself, never trusting values sent by the browser
+  - is safe to repeat: `place_order` and `submit_payment` take an idempotency key; the others send the order version the screen showed, so a repeat or stale screen is refused (ARCHITECTURE §7.2)
+  - writes an audit event in the same transaction.
+- `confirm_payment` saves the verified payment, the confirmation timestamp (`private.clock_now()`, ARCHITECTURE §7), the lead time in force, the audit event and the notification job **in one transaction**. The delivery clock starts only at that timestamp.
+- Keep **reported** payment (from the receipt) and **confirmed** payment (from the bank check) in separate tables and columns.
+- Invoices snapshot prices, quantities, buyer details and bank instructions at checkout. Later changes never rewrite them.
+- Receipts and invoice PDFs go in **private** Storage buckets with no browser read policy. They are opened only through `get-receipt` and `invoice-pdf`, which check permission on every request. No signed links.
+- **The bank account is locked in the database** (ARCHITECTURE §5.5). No app, admin, migration or service key can change or read the lock. An account is shown, and an invoice issued, only when the admin setting equals it. Account details never go in emails.
+- **A distributor pays only from an issued invoice whose PDF is ready.** Revised invoices are issued by hand.
+- **Prices are hidden until approval.** Closed accounts cannot sign in or read anything.
+- **RLS limits rows, not columns.** Staff-only data never sits on a row a distributor can read. Every view follows ARCHITECTURE §5.3.
+- Every helper and function checks that the token's session still exists (ARCHITECTURE §5.2). A token alone is never enough.
+- Roles and account statuses are stored in the database and checked in RLS and functions. Hiding buttons is not security.
+- The **service role key is never used in frontend code**. Only `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` and `VITE_GOOGLE_ENABLED` go in either app. `.env*` files are git-ignored, and `.env.example` lists variable names only.
+- Test data lives only in the local Supabase stack. Production is a separate Supabase project; never point local work or tests at it.
+
+## UI rules
+- Nunito everywhere. Use the colours, radii and shadows only through the CSS variables in DESIGN.md.
+- Use real `<button>` and `<a>` elements, a visible label on every field, visible focus, and errors shown beside the field.
+- Statuses use text plus colour, and "Payment under review" must look clearly different from "Payment confirmed".
+- Mobile first. Checkout and receipt upload must work at 375px wide, with no horizontal scrolling.
+- Money is always NGN and formatted with `Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN' })`. Dates use Nigerian time (`Africa/Lagos`).
+
+## Business decisions
+Every decision is in `docs/ARCHITECTURE.md` §14. Facts only Charis can supply (prices, minimums, charges, covered places, legal and bank details, final terms) are never invented: leave them as settings or a clearly marked TODO. Lead time is calendar days. There is no VAT, tax or discount in this release; don't add fields or lines for them, except the agreed reduction on an invoice version (ARCHITECTURE §7.4).

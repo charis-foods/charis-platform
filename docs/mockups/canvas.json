@@ -1,0 +1,658 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-11-30T02:10:11Z"
+ },
+ "title": "Charis Distributor Portal — Mockups & Flow",
+ "launch": {
+  "view": "canvas",
+  "page": "overview"
+ },
+ "pages": [
+  {
+   "id": "overview",
+   "name": "Overview & shared"
+  },
+  {
+   "id": "distributor",
+   "name": "Distributor"
+  },
+  {
+   "id": "admin",
+   "name": "Admin (Charis staff)"
+  }
+ ],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 2088,
+   "title": "0 · Flow overview & status lifecycle",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "overview"
+  },
+  "Register.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 1820,
+   "title": "1 · Become a distributor (FR-01)",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "distributor"
+  },
+  "Dashboard.dc.html": {
+   "x": 6080,
+   "y": 0,
+   "w": 1440,
+   "h": 1600,
+   "title": "2 · Distributor dashboard",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "distributor"
+  },
+  "Products.dc.html": {
+   "x": 7600,
+   "y": 0,
+   "w": 1440,
+   "h": 1933,
+   "title": "3 · Product catalogue (FR-02)",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "distributor"
+  },
+  "Cart.dc.html": {
+   "x": 9120,
+   "y": 0,
+   "w": 1440,
+   "h": 1600,
+   "title": "4 · Cart & checkout review (FR-03)",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "distributor"
+  },
+  "Invoice.dc.html": {
+   "x": 0,
+   "y": 2660,
+   "w": 1440,
+   "h": 1862,
+   "title": "5 · Invoice & payment instructions (FR-04)",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "distributor"
+  },
+  "SubmitPayment.dc.html": {
+   "x": 1520,
+   "y": 2660,
+   "w": 1440,
+   "h": 2000,
+   "title": "6 · I have paid — submit evidence (FR-05)",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "distributor"
+  },
+  "OrderDetail.dc.html": {
+   "x": 3040,
+   "y": 2660,
+   "w": 1440,
+   "h": 1800,
+   "title": "7 · Order detail — status & timeline",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "distributor"
+  },
+  "Orders.dc.html": {
+   "x": 4560,
+   "y": 2660,
+   "w": 1440,
+   "h": 1452,
+   "title": "8 · Order history",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "distributor"
+  },
+  "MobileCheckout.dc.html": {
+   "x": 0,
+   "y": 5060,
+   "w": 390,
+   "h": 1080,
+   "title": "M1 · Checkout at phone width",
+   "is_interactive": true,
+   "page": "distributor"
+  },
+  "MobileInvoice.dc.html": {
+   "x": 470,
+   "y": 5060,
+   "w": 390,
+   "h": 1000,
+   "title": "M2 · Payment instructions",
+   "is_interactive": true,
+   "page": "distributor"
+  },
+  "MobileUpload.dc.html": {
+   "x": 940,
+   "y": 5060,
+   "w": 390,
+   "h": 980,
+   "title": "M3 · Receipt upload from phone",
+   "is_interactive": true,
+   "page": "distributor"
+  },
+  "MobileStatus.dc.html": {
+   "x": 1410,
+   "y": 5060,
+   "w": 390,
+   "h": 880,
+   "title": "M4 · Order status",
+   "is_interactive": true,
+   "page": "distributor"
+  },
+  "AdminQueues.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 1392,
+   "title": "A1 · Admin dashboard queues",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "admin"
+  },
+  "AdminReview.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 1469,
+   "title": "A2 · Payment review & confirm (FR-06/07)",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "admin"
+  },
+  "AdminSchedule.dc.html": {
+   "x": 4560,
+   "y": 0,
+   "w": 1440,
+   "h": 1120,
+   "title": "A3 · Schedule delivery (FR-08)",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "admin"
+  },
+  "AdminComplete.dc.html": {
+   "x": 6080,
+   "y": 0,
+   "w": 1440,
+   "h": 1200,
+   "title": "A4 · Complete delivery & timeline (FR-09)",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "admin"
+  },
+  "Header.dc.html": {
+   "x": 0,
+   "y": 2584,
+   "w": 1440,
+   "h": 190,
+   "title": "Shared header (distributor / admin)",
+   "expand": "fill",
+   "page": "overview"
+  },
+  "Footer.dc.html": {
+   "x": 1520,
+   "y": 2584,
+   "w": 1440,
+   "h": 420,
+   "title": "Shared footer",
+   "expand": "fill",
+   "page": "overview"
+  },
+  "PendingApproval.dc.html": {
+   "x": 4560,
+   "y": 0,
+   "w": 1440,
+   "h": 1500,
+   "title": "1b · Application under review (approval)",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "distributor"
+  },
+  "AdminApprovals.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "A0 · Approve distributor applications",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "admin"
+  },
+  "Profile.dc.html": {
+   "x": 10640,
+   "y": 0,
+   "w": 1440,
+   "h": 2260,
+   "title": "9 · Profile (after sign-up)",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "distributor"
+  },
+  "GoogleComplete.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 1580,
+   "title": "1a · Finish application after Google sign-up",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "distributor"
+  },
+  "SignIn.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 1460,
+   "title": "0 · Sign in (email or Google)",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "distributor"
+  },
+  "PhoneSignIn.dc.html": {
+   "x": 0,
+   "y": 6540,
+   "w": 390,
+   "h": 1916,
+   "title": "Phone · Sign in",
+   "is_interactive": true,
+   "page": "distributor"
+  },
+  "PhoneRegister.dc.html": {
+   "x": 470,
+   "y": 6540,
+   "w": 390,
+   "h": 2902,
+   "title": "Phone · Become a distributor",
+   "is_interactive": true,
+   "page": "distributor"
+  },
+  "PhoneDashboard.dc.html": {
+   "x": 940,
+   "y": 6540,
+   "w": 390,
+   "h": 2749,
+   "title": "Phone · Dashboard",
+   "is_interactive": true,
+   "page": "distributor"
+  },
+  "PhoneProducts.dc.html": {
+   "x": 1410,
+   "y": 6540,
+   "w": 390,
+   "h": 4421,
+   "title": "Phone · Products",
+   "is_interactive": true,
+   "page": "distributor"
+  },
+  "PhoneCart.dc.html": {
+   "x": 1880,
+   "y": 6540,
+   "w": 390,
+   "h": 3250,
+   "title": "Phone · Cart",
+   "is_interactive": true,
+   "page": "distributor"
+  },
+  "PhoneOrderDetail.dc.html": {
+   "x": 2350,
+   "y": 6540,
+   "w": 390,
+   "h": 2835,
+   "title": "Phone · Order detail",
+   "is_interactive": true,
+   "page": "distributor"
+  },
+  "PhoneProfile.dc.html": {
+   "x": 2820,
+   "y": 6540,
+   "w": 390,
+   "h": 3211,
+   "title": "Phone · Profile",
+   "is_interactive": true,
+   "page": "distributor"
+  },
+  "PhoneAdminQueues.dc.html": {
+   "x": 0,
+   "y": 3582,
+   "w": 390,
+   "h": 3516,
+   "title": "Phone · Admin queues",
+   "is_interactive": true,
+   "page": "admin"
+  },
+  "PhoneAdminReview.dc.html": {
+   "x": 470,
+   "y": 3582,
+   "w": 390,
+   "h": 2837,
+   "title": "Phone · Admin payment review",
+   "is_interactive": true,
+   "page": "admin"
+  },
+  "CompleteProfile.dc.html": {
+   "x": 12160,
+   "y": 0,
+   "w": 1440,
+   "h": 1589,
+   "title": "1c · Complete profile after the email link",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "distributor"
+  },
+  "AccountStates.dc.html": {
+   "x": 13680,
+   "y": 0,
+   "w": 1440,
+   "h": 1035,
+   "title": "1d · Account messages",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "distributor"
+  },
+  "PhoneCompleteProfile.dc.html": {
+   "x": 3750,
+   "y": 6540,
+   "w": 390,
+   "h": 2363,
+   "title": "Phone · Complete profile",
+   "is_interactive": true,
+   "page": "distributor"
+  },
+  "PhoneInvoice.dc.html": {
+   "x": 4220,
+   "y": 6540,
+   "w": 390,
+   "h": 3474,
+   "title": "Phone · Invoice",
+   "is_interactive": true,
+   "page": "distributor"
+  },
+  "PhoneAccountStates.dc.html": {
+   "x": 4690,
+   "y": 6540,
+   "w": 390,
+   "h": 1533,
+   "title": "Phone · Account messages",
+   "is_interactive": true,
+   "page": "distributor"
+  },
+  "AdminSignIn.dc.html": {
+   "x": 0,
+   "y": 1960,
+   "w": 1440,
+   "h": 852,
+   "title": "A5 · Admin sign-in and second code",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "admin"
+  },
+  "AdminReconcile.dc.html": {
+   "x": 1520,
+   "y": 1960,
+   "w": 1440,
+   "h": 1179,
+   "title": "A6 · Reconcile by hand",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "admin"
+  },
+  "AdminOrders.dc.html": {
+   "x": 3040,
+   "y": 1960,
+   "w": 1440,
+   "h": 840,
+   "title": "A7 · Orders",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "admin"
+  },
+  "AdminOrder.dc.html": {
+   "x": 4560,
+   "y": 1960,
+   "w": 1440,
+   "h": 1170,
+   "title": "A8 · One order: revise, close, correct, void",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "admin"
+  },
+  "AdminDistributors.dc.html": {
+   "x": 6080,
+   "y": 1960,
+   "w": 1440,
+   "h": 975,
+   "title": "A9 · Distributors and closing accounts",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "admin"
+  },
+  "AdminNotifications.dc.html": {
+   "x": 7600,
+   "y": 1960,
+   "w": 1440,
+   "h": 849,
+   "title": "A10 · Notifications",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "admin"
+  },
+  "AdminSettings.dc.html": {
+   "x": 9120,
+   "y": 1960,
+   "w": 1440,
+   "h": 805,
+   "title": "A11 · Settings and bank account",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "admin"
+  },
+  "PhoneAdminOrders.dc.html": {
+   "x": 940,
+   "y": 3582,
+   "w": 390,
+   "h": 1806,
+   "title": "Phone · Admin orders",
+   "is_interactive": true,
+   "page": "admin"
+  },
+  "PhoneAdminSignIn.dc.html": {
+   "x": 1410,
+   "y": 3582,
+   "w": 390,
+   "h": 877,
+   "title": "Phone · Admin sign-in",
+   "is_interactive": true,
+   "page": "admin"
+  },
+  "Terms.dc.html": {
+   "x": 15200,
+   "y": 0,
+   "w": 1440,
+   "h": 1607,
+   "title": "1e · Terms and privacy notice",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "distributor"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "SignIn.dc.html",
+  "Register.dc.html",
+  "GoogleComplete.dc.html",
+  "PendingApproval.dc.html",
+  "Dashboard.dc.html",
+  "Products.dc.html",
+  "Cart.dc.html",
+  "Invoice.dc.html",
+  "SubmitPayment.dc.html",
+  "OrderDetail.dc.html",
+  "Orders.dc.html",
+  "Profile.dc.html",
+  "MobileCheckout.dc.html",
+  "MobileInvoice.dc.html",
+  "MobileUpload.dc.html",
+  "MobileStatus.dc.html",
+  "AdminApprovals.dc.html",
+  "AdminQueues.dc.html",
+  "AdminReview.dc.html",
+  "AdminSchedule.dc.html",
+  "AdminComplete.dc.html",
+  "Header.dc.html",
+  "Footer.dc.html",
+  "PhoneSignIn.dc.html",
+  "PhoneRegister.dc.html",
+  "PhoneDashboard.dc.html",
+  "PhoneProducts.dc.html",
+  "PhoneCart.dc.html",
+  "PhoneOrderDetail.dc.html",
+  "PhoneProfile.dc.html",
+  "PhoneAdminQueues.dc.html",
+  "PhoneAdminReview.dc.html",
+  "CompleteProfile.dc.html",
+  "AccountStates.dc.html",
+  "PhoneCompleteProfile.dc.html",
+  "PhoneInvoice.dc.html",
+  "PhoneAccountStates.dc.html",
+  "AdminSignIn.dc.html",
+  "AdminReconcile.dc.html",
+  "AdminOrders.dc.html",
+  "AdminOrder.dc.html",
+  "AdminDistributors.dc.html",
+  "AdminNotifications.dc.html",
+  "AdminSettings.dc.html",
+  "PhoneAdminOrders.dc.html",
+  "PhoneAdminSignIn.dc.html",
+  "Terms.dc.html"
+ ],
+ "notes": {
+  "t0": {
+   "x": 0,
+   "y": -300,
+   "text": "Charis Distributor Portal — mockups & full flow",
+   "kind": "title1",
+   "maxW": 1440,
+   "page": "overview"
+  },
+  "s0": {
+   "x": 1520,
+   "y": 0,
+   "text": "Names, prices, quantities and dates are EXAMPLES. Values in [square brackets] are facts Charis still has to supply.\n\nDecided 30 November 2026: prices hidden until approval; a stored PDF invoice before paying; bank account locked by the lead developer; one admin role; no VAT or discounts.\n\nScreens with several conditions have a state Tweak. Press Play on any blue-marked artboard to click through.",
+   "w": 380,
+   "fill": "orange",
+   "size": "m",
+   "page": "overview"
+  },
+  "t1": {
+   "x": 0,
+   "y": -260,
+   "text": "1 · Sign in / apply → verify → approval → dashboard → products → cart → profile",
+   "kind": "title1",
+   "maxW": 16640,
+   "page": "distributor"
+  },
+  "t2": {
+   "x": 0,
+   "y": 2400,
+   "text": "2 · Invoice → I have paid → under review → history",
+   "kind": "title1",
+   "maxW": 6000,
+   "page": "distributor"
+  },
+  "t3": {
+   "x": 0,
+   "y": 4800,
+   "text": "3 · Phone-first screens (must pass at 375px)",
+   "kind": "title1",
+   "maxW": 1800,
+   "page": "distributor"
+  },
+  "t4": {
+   "x": 0,
+   "y": -260,
+   "text": "Admin — approve distributors → queues → review payment → schedule → complete",
+   "kind": "title1",
+   "maxW": 7520,
+   "page": "admin"
+  },
+  "t5": {
+   "x": 0,
+   "y": 2344,
+   "text": "5 · Shared components",
+   "kind": "title1",
+   "maxW": 2960,
+   "page": "overview"
+  },
+  "s1": {
+   "x": 6080,
+   "y": 2660,
+   "text": "Order detail, Invoice, Cart, Products, Sign in and Account messages each have a Tweak. Switch it to see every condition: awaiting, under review, attention, confirmed, ready, delivered, cancelled, preparing the PDF, account hidden.",
+   "w": 360,
+   "fill": "green",
+   "size": "m",
+   "page": "distributor"
+  },
+  "s2": {
+   "x": 1880,
+   "y": 5060,
+   "text": "Phone screens: checkout → payment instructions → receipt upload (camera or file) → status. Everything fits 390px with 44px touch targets and no sideways scrolling.",
+   "w": 360,
+   "fill": "blue",
+   "size": "m",
+   "page": "distributor"
+  },
+  "t6": {
+   "x": 0,
+   "y": 6280,
+   "text": "4 · Distributor pages at phone width (390px)",
+   "kind": "title1",
+   "maxW": 5080,
+   "page": "distributor"
+  },
+  "s3": {
+   "x": 3290,
+   "y": 6540,
+   "text": "These frames show the same pages as above, rendered at phone width — not separate designs. Under 650px: the header becomes a menu button (tap it in Play), forms go single-column, steps stack, wide tables scroll inside their box. Tablet (≤1024px) uses 2–3 column grids.",
+   "w": 380,
+   "fill": "blue",
+   "size": "m",
+   "page": "distributor"
+  },
+  "t7": {
+   "x": 0,
+   "y": 3322,
+   "text": "Admin at phone width",
+   "kind": "title1",
+   "maxW": 860,
+   "page": "admin"
+  },
+  "s4": {
+   "x": 7600,
+   "y": 0,
+   "text": "Admin looks clearly different: a yellow 'Charis staff area' bar, a brown header, a grey work surface and denser tables. It is a separate app at admin.foodsfromcharis.com. There is one role, admin, and every admin needs a second code. The database checks every action.",
+   "w": 400,
+   "fill": "purple",
+   "size": "m",
+   "page": "admin"
+  },
+  "t8": {
+   "x": 0,
+   "y": 1700,
+   "text": "Admin — sign in, reconcile, orders, distributors, notifications, settings",
+   "kind": "title1",
+   "maxW": 10560,
+   "page": "admin"
+  }
+ },
+ "designSystems": []
+}

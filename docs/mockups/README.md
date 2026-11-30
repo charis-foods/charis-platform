@@ -1,0 +1,97 @@
+# Distributor portal — mockups and flow
+
+Saved on 30 November 2026 from the Claude Design canvas **"Charis Distributor Portal — Mockups & Flow"**:
+https://claude.ai/artifact/2RWTeDx8f9CvaWMFSFeXhh
+
+This folder is a snapshot of that canvas, so the agreed screens stay in the repo even if the canvas changes. The live canvas is the easiest way to view them: open it and press **Play** on any screen to click through the flow.
+
+All names, prices, quantities, dates and bank details in the mockups are **examples**, and `[square brackets]` mark facts Charis still has to supply. There is no tax or discount in this release. Decisions are in `ARCHITECTURE.md` §14.
+
+## Decisions shown in the mockups
+
+These came up while designing. `CLAUDE.md` and `ARCHITECTURE.md` record them where they affect the build:
+
+- **Charis approves new distributors before they can order.** Applicants get their dealer reference straight away and can browse products without prices, but checkout stays closed until a staff member approves them. Staff can decline with a reason the applicant sees.
+- **Google sign-up and sign-in**, as well as email and password (Supabase Auth). Google users finish a short business-details form and don't need a password. Email users can connect Google later from their profile.
+- **A sign-in page**, with "forgot password" (the reset link lasts 1 hour) and a wrong-password error.
+- **A profile page**, covering business details, the delivery address (changes apply to new orders only), password, Google sign-in and sign out.
+- **Every page is responsive.** Under 650px the header becomes a menu button, forms go to one column, the order steps stack, and wide tables scroll inside their box. Up to 1024px, the grids use 2–3 columns.
+
+## Redrawn on 30 November 2026
+
+Every screen was redrawn to match `ARCHITECTURE.md` v14 and its decisions. Screens with several conditions have a **state** tweak. Only DESIGN.md colours and corner sizes are used. Values in square brackets are facts Charis still has to supply.
+
+## Admin vs distributor
+
+The two areas are deliberately distinct, both in how they look and in how they're built.
+
+| | Distributor portal | Admin (Charis staff) |
+|---|---|---|
+| Who | Approved distributors (applicants see products without prices) | Admins |
+| Header | White bar, Charis logo, "Distributor portal" badge, Cart button | Yellow "CHARIS STAFF AREA" strip, brown bar with white links, "Staff admin" badge |
+| Pages | Cream and white, roomy cards, one clear next step | Grey work surface, white panels, denser tables and filters |
+| Routes (real app) | `/`, `/products`, `/cart`, `/orders`, `/orders/:id`, `/profile`, `/sign-in`, `/register` | Separate app at `admin.foodsfromcharis.com` (see `ARCHITECTURE.md` §4.2) |
+| Access | Row-level security: own records only | Role stored in the database and checked in RLS and every function, not just hidden in the UI |
+
+On the canvas, the screens are split into three pages: **Overview & shared**, **Distributor** and **Admin (Charis staff)**.
+
+## TypeScript
+
+The portal itself is built in **TypeScript** (React + Vite, `.tsx` files), as set in `CLAUDE.md`. The small bits of logic inside these `.dc.html` mockups are plain JavaScript only because the Claude Design canvas runs that format. They're design references, not app code, and none of them will be copied into `src/`.
+
+## Screens
+
+| File | Screen |
+|---|---|
+| **Overview & shared** | |
+| `Main.dc.html` | Flow overview, order status lifecycle, links to every screen |
+| **Distributor** | |
+| `SignIn.dc.html` | Sign in (email or Google); has a "state" setting for wrong password / reset password |
+| `Register.dc.html` | Become a distributor (apply) |
+| `GoogleComplete.dc.html` | Finish application after Google sign-up |
+| `PendingApproval.dc.html` | Application under review (waiting for Charis approval) |
+| `Dashboard.dc.html` | Distributor dashboard: next action for each order |
+| `Products.dc.html` | Product catalogue |
+| `Cart.dc.html` | Cart and checkout review |
+| `Invoice.dc.html` | Invoice and bank payment instructions |
+| `SubmitPayment.dc.html` | "I have paid": receipt upload |
+| `CompleteProfile.dc.html` | After the email link: details, password, terms |
+| `Terms.dc.html` | Terms and privacy notice |
+| `AccountStates.dc.html` | Check email, new password, expired link, declined, admin account |
+| `OrderDetail.dc.html` | Order status and timeline; has a "status" setting for each order state |
+| `Orders.dc.html` | Order history |
+| `Profile.dc.html` | Distributor profile |
+| `MobileCheckout.dc.html`, `MobileInvoice.dc.html`, `MobileUpload.dc.html`, `MobileStatus.dc.html` | Screens designed specifically for phones |
+| **Admin (Charis staff)** | |
+| `AdminApprovals.dc.html` | Admin: approve or decline distributor applications |
+| `AdminQueues.dc.html` | Admin: dashboard queues |
+| `AdminReview.dc.html` | Admin: review and confirm payment, or request correction |
+| `AdminSchedule.dc.html` | Admin: schedule delivery (earliest allowed date) |
+| `AdminComplete.dc.html` | Admin: record delivery, audit timeline |
+| `AdminSignIn.dc.html` | Admin: password, second code, waiting, no access |
+| `AdminReconcile.dc.html` | Admin: accept a payment with no bank reference |
+| `AdminOrders.dc.html` | Admin: search every order |
+| `AdminOrder.dc.html` | Admin: one order; revise, close, reinstate, correct, void, reopen |
+| `AdminDistributors.dc.html` | Admin: distributors; close or reopen an account |
+| `AdminNotifications.dc.html` | Admin: alerts, emails, resend |
+| `AdminSettings.dc.html` | Admin: bank account, prices, zones, contacts, admins, history |
+| **Shared** | |
+| `Header.dc.html`, `Footer.dc.html` | Shared header (distributor / admin / signed-out) and footer |
+| `Phone*.dc.html` | Desktop pages shown at 390px phone width (`PhoneAdmin*` are admin) |
+| `canvas.json` | Where each screen sits on the canvas, plus the notes |
+
+## Files and images
+
+- The `.dc.html` files are Claude Design components. They render inside the Design canvas, not as plain web pages. Use them as the design reference when building the real React screens, together with `docs/DESIGN.md`.
+- Images in the files point to the canvas's uploads (`/_blob/...`). The same images are in `assets/`:
+
+| In the files | File in `assets/` |
+|---|---|
+| `/_blob/632c4a77f22ee7a85ab8b609c6bc0dc9` | `charis-logo.png` (taken from `brand/CharisLogo.svg`) |
+| `/_blob/c93938f03221a9a70e8251fcb5b770f5` | `syrup1.png` |
+| `/_blob/3786c677132af438a70e1a3051cdf847` | `oats1.png` |
+| `/_blob/5e772a57ceeac325ccbd90dbe8ab0d76` | `multigrain1.png` |
+| `/_blob/9a3ba002758af68e765fd74604ee6c32` | `wholemeal1.png` |
+| `/_blob/19803761c899e5382cc12b8e3140e5d8` | `datesseed.png` |
+
+The product photos are resized copies of the website's `src/assets/*.png`.

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Admin settings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Nunito,system-ui,sans-serif;color:#2D2D2D;background:#fff}
+a{color:#4D4637}a:hover{color:#2D2D2D}
+:focus-visible{outline:2px solid #4D4637;outline-offset:3px}
+.pane{background:#fff;display:flex;flex-direction:column;gap:12px;padding:24px;border-radius:40px;border:1px solid #DCDCDC;box-sizing:border-box;min-width:0}
+.kv{display:flex;justify-content:space-between;gap:12px;font-size:15px;padding:4px 0}.kv span:first-child{color:#696666}
+.f{display:flex;flex-direction:column;gap:4px}.f label{font-weight:700;font-size:14px}.f small{font-size:13px;color:#696666}
+.in{font:400 15px Nunito,sans-serif;color:#2D2D2D;background:#fff;border:1px solid #DCDCDC;border-radius:15px;padding:11px 12px;box-sizing:border-box;width:100%;min-height:44px}
+.pill{display:inline-flex;align-items:center;gap:14px;background:#4D4637;color:#fff;border:0;border-radius:100px;padding:8px 36px 8px 8px;font:700 16px Nunito,sans-serif;text-decoration:none;cursor:pointer}
+.pill:hover{color:#fff;transform:scale(1.02)}
+.dot{width:48px;height:48px;border-radius:50%;background:#FFD336;color:#2D2D2D;display:flex;align-items:center;justify-content:center;flex:none}
+.sec{display:inline-flex;align-items:center;justify-content:center;min-height:44px;box-sizing:border-box;background:#fff;color:#4D4637;font:600 15px Nunito,sans-serif;border:1px solid #4D4637;border-radius:15px;padding:8px 16px;cursor:pointer;text-decoration:none}
+.tab{flex:1;border:0;background:none;padding:12px;font:700 15px Nunito,sans-serif;color:#696666;border-bottom:3px solid #F0F0F0;cursor:pointer;min-height:44px}
+.tab[aria-selected=true]{color:#2D2D2D;border-bottom-color:#4D4637}
+@media (max-width:1024px){.g3{grid-template-columns:repeat(2,minmax(0,1fr))!important}.g6{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media (max-width:649px){main,.wrap{padding-left:20px!important;padding-right:20px!important}main h1,.wrap h1{font-size:34px!important;line-height:1.12!important}main h2{font-size:22px!important}.g2,.g3{grid-template-columns:minmax(0,1fr)!important}.g6{grid-template-columns:repeat(2,minmax(0,1fr))!important}.span2{grid-column:auto!important}.card,.pane,.panel{padding:22px 18px!important;border-radius:20px!important}.pics{display:none!important}.steps{grid-template-columns:minmax(0,1fr)!important;justify-items:start}.steps .sp{flex-direction:row!important;text-align:left!important}.pill{align-self:stretch!important}}
+.b{display:inline-flex;align-items:center;border-radius:100px;padding:4px 12px;font-weight:700;font-size:13px;border:1px solid;white-space:nowrap}
+table{border-collapse:collapse;width:100%;min-width:720px;font-size:15px}th{text-align:left;color:#696666;font-size:13px;padding:10px;border-bottom:1px solid #DCDCDC}td{padding:12px 10px;border-bottom:1px solid #F0F0F0;vertical-align:top}
+.nv{display:flex;align-items:center;min-height:44px;padding:0 16px;border-radius:15px;font:600 16px Nunito,sans-serif;color:#2D2D2D;text-decoration:none;border:0;background:none;text-align:left;cursor:pointer}.nv[aria-current=true]{background:#FFF6D6;color:#4D4637}
+.sec.red{color:#C62828;border-color:#C62828}
+.card{background:#fff;border-radius:40px;box-shadow:0 10px 30px 5px rgba(212,212,212,.69)}
+</style>
+</helmet>
+<div style="width:100%;display:flex;flex-direction:column">
+  <dc-import name="Header" area="admin" cart-count="0" hint-size="100%,190px"></dc-import>
+  <main style="box-sizing:border-box;width:100%;padding:28px 6% 64px;background:#F8F8F8;display:flex;flex-direction:column;gap:20px">
+    <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between"><h1 style="margin:0;font-size:34px;font-weight:900">Settings</h1></div>
+<div style="display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start"><nav class="pane" aria-label="Settings" style="flex:1 1 220px;gap:4px"><sc-for list="{{tabs}}" as="x" hint-placeholder-count="6"><button class="nv" type="button" aria-current="{{x.cur}}" onClick="{{x.pick}}">{{x.label}}</button></sc-for></nav><section class="pane" style="flex:4 1 560px"><h2 style="margin:0;font-size:24px">{{title}}</h2><sc-if value="{{bank}}" hint-placeholder-val="{{ true }}"><p style="margin:0;font-size:16px">Distributors see this account only while it equals the one approved by the lead developer.</p><sc-if value="{{bankok}}" hint-placeholder-val="{{ true }}"><div role="status" style="padding:12px 16px;border:1px solid #2E7D32;border-radius:15px;background:#E8F3E9;color:#2E7D32;font-weight:700">Ready. Matches the approved account.</div></sc-if><sc-if value="{{bankbad}}" hint-placeholder-val="{{ false }}"><div role="alert" style="display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:15px;border:1px solid #C62828;background:#FDECEC;font-size:15px"><strong style="color:#C62828">This does not match the account approved by the lead developer. Nothing was changed.</strong></div></sc-if><sc-if value="{{bankoff}}" hint-placeholder-val="{{ false }}"><div role="alert" style="display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:15px;border:1px solid #C62828;background:#FDECEC;font-size:15px"><strong style="color:#C62828">Ordering is paused. The approved account has changed. Enter the new one.</strong></div></sc-if><div class="f"><label for="b">Bank</label><input id="b" class="in" value="[BANK NAME]"></div><div class="f"><label for="n">Account name</label><input id="n" class="in" value="[CHARIS ACCOUNT NAME]"></div><div class="f"><label for="a">Account number</label><input id="a" class="in" value="[10-DIGIT NUBAN]" inputmode="numeric"></div><button class="sec" type="button" style="align-self:flex-start">Save account</button><p style="margin:0;font-size:14px;color:#696666">Only the lead developer can approve a different account. Every attempt is recorded.</p></sc-if><sc-if value="{{prod}}" hint-placeholder-val="{{ false }}"><div style="overflow-x:auto"><table><thead><tr><th scope="col">Variant</th><th scope="col">Sold per</th><th scope="col">Minimum</th><th scope="col">Step</th><th scope="col">Price</th><th scope="col">Available</th></tr></thead><tbody><tr><td>Premium Date Fruit Syrup 500 ml</td><td>Carton of 12</td><td>[MIN]</td><td>[STEP]</td><td>[PRICE]</td><td>No</td></tr><tr><td>Oats Cereal Mix 500 g</td><td>Carton of 12</td><td>[MIN]</td><td>[STEP]</td><td>[PRICE]</td><td>No</td></tr></tbody></table></div><p style="margin:0;font-size:14px;color:#696666">A variant cannot be made available without a unit, minimum, step and price. Yoghurt is not sold in the portal.</p><a class="sec" href="AdminSettings.dc.html" style="align-self:flex-start">Add product</a></sc-if><sc-if value="{{zone}}" hint-placeholder-val="{{ false }}"><div style="overflow-x:auto"><table><thead><tr><th scope="col">State</th><th scope="col">City / LGA</th><th scope="col">Charge</th><th scope="col">Enabled</th></tr></thead><tbody><tr><td>Lagos</td><td>All</td><td>[CHARGE]</td><td>No</td></tr><tr><td>Lagos</td><td>Eti-Osa</td><td>[CHARGE]</td><td>No</td></tr></tbody></table></div><p style="margin:0;font-size:14px;color:#696666">A city row wins over its state. No row, no charge or disabled means no delivery there.</p><a class="sec" href="AdminSettings.dc.html" style="align-self:flex-start">Add zone</a><a class="sec" href="AdminSettings.dc.html" style="align-self:flex-start">Add a missing place</a></sc-if><sc-if value="{{lead}}" hint-placeholder-val="{{ false }}"><div class="f"><label for="l">Lead time, calendar days</label><input id="l" class="in" type="number" min="7" value="7"><small>At least 7. Changes never move an order already confirmed.</small></div><div class="f"><label for="sl">Seller legal name and RC number</label><input id="sl" class="in" ></div><div class="f"><label for="sc">Seller address, phone and email</label><input id="sc" class="in" ></div><div class="f"><label for="nr">Notification recipients</label><input id="nr" class="in" ><small>At least one.</small></div><button class="sec" type="button" style="align-self:flex-start">Save</button></sc-if><sc-if value="{{adm}}" hint-placeholder-val="{{ false }}"><div style="overflow-x:auto"><table><thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Status</th><th scope="col"></th></tr></thead><tbody><tr><td>Tunde A.</td><td>tunde@[CHARIS]</td><td><span class="b" style="background:#E8F3E9;color:#2E7D32;border-color:#2E7D32">Active</span></td><td>You</td></tr><tr><td>Ngozi B.</td><td>ngozi@[CHARIS]</td><td><span class="b" style="background:#E8F3E9;color:#2E7D32;border-color:#2E7D32">Active</span></td><td><button class="sec red" type="button">Remove access</button></td></tr></tbody></table></div><div style="display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:15px;background:#FFF6D6;font-size:15px"><strong>Check before you save:</strong> remove Ngozi B., ngozi@[CHARIS]. They are signed out at once. Only the lead developer can add them back.<div class="f"><label for="rmv">Reason <span style="font-weight:400;color:#696666">(sent to the project owner)</span></label><input id="rmv" class="in"></div><button class="sec red" type="button" style="align-self:flex-start">Remove access now</button></div><p style="margin:0;font-size:14px;color:#696666">The lead developer adds and recovers admins. The last admin cannot be removed.</p></sc-if><sc-if value="{{hist}}" hint-placeholder-val="{{ false }}"><div style="overflow-x:auto"><table><thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">What</th><th scope="col">Before</th><th scope="col">After</th></tr></thead><tbody><tr><td>3 Oct, 9:12 am</td><td>Tunde A.</td><td>Bank account: refused</td><td>[OLD]</td><td>[DIFFERENT]</td></tr><tr><td>2 Oct, 4:40 pm</td><td>Lead developer</td><td>Admin added</td><td></td><td>Ngozi B.</td></tr><tr><td>1 Oct, 11:00 am</td><td>Ngozi B.</td><td>Oats Cereal Mix price</td><td>₦29,000.00</td><td>₦30,000.00</td></tr></tbody></table></div></sc-if></section></div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"section": {"editor": "enum", "options": ["bank account", "products and prices", "delivery zones", "lead time and contacts", "admins", "change history"], "default": "bank account"}, "account": {"editor": "enum", "options": ["ready", "refused", "not ready"], "default": "ready"}, "$preview": {"width": 1440, "height": 805}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const labels = ["bank account", "products and prices", "delivery zones", "lead time and contacts", "admins", "change history"];
+    const ids = ["bank", "prod", "zone", "lead", "adm", "hist"];
+    const sel = (this.state && this.state.sel) || this.props.section || labels[0];
+    const ac = this.props.account ?? 'ready';
+    const v = { title: sel.charAt(0).toUpperCase() + sel.slice(1), bankok: ac === 'ready', bankbad: ac === 'refused', bankoff: ac === 'not ready' };
+    labels.forEach((l, i) => { v[ids[i]] = l === sel; });
+    v.tabs = labels.map((l) => ({ label: l.charAt(0).toUpperCase() + l.slice(1), cur: l === sel ? 'true' : 'false', pick: () => this.setState({ sel: l }) }));
+    return v;
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mobile order status</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#4D4637}a:hover{color:#2D2D2D}
+:focus-visible{outline:2px solid #4D4637;outline-offset:3px}
+.ib{width:44px;height:44px;border-radius:15px;border:1px solid #DCDCDC;background:#fff;display:flex;align-items:center;justify-content:center;color:#2D2D2D;cursor:pointer}
+.vs{display:flex;gap:14px;align-items:flex-start;padding:10px 0}
+.vs i{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:900;font-size:14px;flex:none;box-sizing:border-box}
+</style>
+</helmet>
+<div style="width:390px;height:880px;box-sizing:border-box;font-family:Nunito,system-ui,sans-serif;color:#2D2D2D;background:#fff;display:flex;flex-direction:column;overflow:hidden">
+  <header style="display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid #F0F0F0">
+    <a class="ib" href="MobileInvoice.dc.html" aria-label="Back to orders"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
+    <strong style="font-size:18px">Order CHR-ORD-00456</strong>
+  </header>
+  <main style="padding:16px;display:flex;flex-direction:column;gap:16px">
+    <div role="status" style="display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:15px;background:#E8F3E9;color:#2E7D32;font-weight:700;font-size:15px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Payment submitted. Thank you!</div>
+    <section style="padding:20px 18px;border-radius:40px;background:#FFF6D6;border:2px solid #C99F0A;display:flex;flex-direction:column;gap:10px">
+      <span style="display:inline-flex;align-items:center;gap:6px;align-self:flex-start;border-radius:100px;padding:5px 12px;font-weight:700;font-size:13px;border:1px solid #C99F0A;background:#fff;color:#4D4637"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Payment under review</span>
+      <strong style="font-size:20px;line-height:1.25">Receipt received, under review</strong>
+      <span style="font-size:15px;color:#4D4637;line-height:1.5">Charis is checking its bank account. Do not pay again. Paid twice? Contact Charis. Your delivery lead time starts from that confirmation.</span>
+    </section>
+    <section aria-label="Progress" style="display:flex;flex-direction:column;padding:0 4px">
+      <div class="vs"><i style="background:#2E7D32;color:#fff">✓</i><div><strong style="display:block;font-size:16px">Order placed</strong><span style="font-size:14px;color:#696666">28 Sep 2026, 10:05 am</span></div></div>
+      <div class="vs"><i style="background:#2E7D32;color:#fff">✓</i><div><strong style="display:block;font-size:16px">Payment submitted</strong><span style="font-size:14px;color:#696666">30 Sep 2026, 4:12 pm · ₦1,645,000.00</span></div></div>
+      <div class="vs"><i style="background:#FFD336;color:#2D2D2D">3</i><div><strong style="display:block;font-size:16px">Payment confirmed by Charis</strong><span style="font-size:14px;color:#696666">In progress</span></div></div>
+      <div class="vs"><i style="background:#fff;color:#696666;border:2px solid #DCDCDC">4</i><div><strong style="display:block;font-size:16px">Delivery date assigned</strong><span style="font-size:14px;color:#696666">Set after confirmation</span></div></div>
+      <div class="vs"><i style="background:#fff;color:#696666;border:2px solid #DCDCDC">5</i><div><strong style="display:block;font-size:16px">Delivered</strong><span style="font-size:14px;color:#696666">Upcoming</span></div></div>
+    </section>
+    <section style="padding:16px;border-radius:20px;background:#F8F8F8;display:flex;flex-direction:column;gap:6px;font-size:15px">
+      <div style="display:flex;justify-content:space-between"><span style="color:#696666">Total</span><strong>₦1,645,000.00</strong></div>
+      <div style="display:flex;justify-content:space-between"><span style="color:#696666">Receipt</span><a href="MobileUpload.dc.html" style="font-weight:700">IMG_2041.jpg</a></div>
+      <div style="display:flex;justify-content:space-between"><span style="color:#696666">Invoice</span><a href="MobileInvoice.dc.html" style="font-weight:700">Download PDF</a></div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":880}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

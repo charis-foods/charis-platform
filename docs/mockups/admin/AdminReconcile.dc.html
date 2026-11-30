@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Reconcile a payment by hand</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Nunito,system-ui,sans-serif;color:#2D2D2D;background:#fff}
+a{color:#4D4637}a:hover{color:#2D2D2D}
+:focus-visible{outline:2px solid #4D4637;outline-offset:3px}
+.pane{background:#fff;display:flex;flex-direction:column;gap:12px;padding:24px;border-radius:40px;border:1px solid #DCDCDC;box-sizing:border-box;min-width:0}
+.kv{display:flex;justify-content:space-between;gap:12px;font-size:15px;padding:4px 0}.kv span:first-child{color:#696666}
+.f{display:flex;flex-direction:column;gap:4px}.f label{font-weight:700;font-size:14px}.f small{font-size:13px;color:#696666}
+.in{font:400 15px Nunito,sans-serif;color:#2D2D2D;background:#fff;border:1px solid #DCDCDC;border-radius:15px;padding:11px 12px;box-sizing:border-box;width:100%;min-height:44px}
+.pill{display:inline-flex;align-items:center;gap:14px;background:#4D4637;color:#fff;border:0;border-radius:100px;padding:8px 36px 8px 8px;font:700 16px Nunito,sans-serif;text-decoration:none;cursor:pointer}
+.pill:hover{color:#fff;transform:scale(1.02)}
+.dot{width:48px;height:48px;border-radius:50%;background:#FFD336;color:#2D2D2D;display:flex;align-items:center;justify-content:center;flex:none}
+.sec{display:inline-flex;align-items:center;justify-content:center;min-height:44px;box-sizing:border-box;background:#fff;color:#4D4637;font:600 15px Nunito,sans-serif;border:1px solid #4D4637;border-radius:15px;padding:8px 16px;cursor:pointer;text-decoration:none}
+.tab{flex:1;border:0;background:none;padding:12px;font:700 15px Nunito,sans-serif;color:#696666;border-bottom:3px solid #F0F0F0;cursor:pointer;min-height:44px}
+.tab[aria-selected=true]{color:#2D2D2D;border-bottom-color:#4D4637}
+@media (max-width:1024px){.g3{grid-template-columns:repeat(2,minmax(0,1fr))!important}.g6{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media (max-width:649px){main,.wrap{padding-left:20px!important;padding-right:20px!important}main h1,.wrap h1{font-size:34px!important;line-height:1.12!important}main h2{font-size:22px!important}.g2,.g3{grid-template-columns:minmax(0,1fr)!important}.g6{grid-template-columns:repeat(2,minmax(0,1fr))!important}.span2{grid-column:auto!important}.card,.pane,.panel{padding:22px 18px!important;border-radius:20px!important}.pics{display:none!important}.steps{grid-template-columns:minmax(0,1fr)!important;justify-items:start}.steps .sp{flex-direction:row!important;text-align:left!important}.pill{align-self:stretch!important}}
+.b{display:inline-flex;align-items:center;border-radius:100px;padding:4px 12px;font-weight:700;font-size:13px;border:1px solid;white-space:nowrap}
+table{border-collapse:collapse;width:100%;min-width:720px;font-size:15px}th{text-align:left;color:#696666;font-size:13px;padding:10px;border-bottom:1px solid #DCDCDC}td{padding:12px 10px;border-bottom:1px solid #F0F0F0;vertical-align:top}
+.nv{display:flex;align-items:center;min-height:44px;padding:0 16px;border-radius:15px;font:600 16px Nunito,sans-serif;color:#2D2D2D;text-decoration:none;border:0;background:none;text-align:left;cursor:pointer}.nv[aria-current=true]{background:#FFF6D6;color:#4D4637}
+.sec.red{color:#C62828;border-color:#C62828}
+.card{background:#fff;border-radius:40px;box-shadow:0 10px 30px 5px rgba(212,212,212,.69)}
+</style>
+</helmet>
+<div style="width:100%;display:flex;flex-direction:column">
+  <dc-import name="Header" area="admin" cart-count="0" hint-size="100%,190px"></dc-import>
+  <main style="box-sizing:border-box;width:100%;padding:28px 6% 64px;background:#F8F8F8;display:flex;flex-direction:column;gap:20px">
+    <a href="AdminReview.dc.html" style="font-weight:700;text-decoration:none">← Review payment</a>
+    <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between"><h1 style="margin:0;font-size:34px;font-weight:900">Reconcile by hand · CHR-INV-00456</h1><span class="b" style="background:#FFF6D6;color:#4D4637;border-color:#C99F0A">Payment under review</span></div>
+<div style="display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start"><section class="pane" style="flex:1 1 340px"><h2 style="margin:0;font-size:20px">Before you use this</h2><p style="margin:0;font-size:16px;line-height:1.5">A bank reference is required to accept a payment. Use this only when the bank gives none for at least one credit and you have checked the statement yourself. Add a row for each credit.</p><div class="kv"><span>Distributor</span><span style="text-align:right">Ade Foods Ventures · CHR-D-00123</span></div><div class="kv"><span>Amount due</span><span style="text-align:right"><strong>₦1,645,000.00</strong></span></div><div class="kv"><span>Reported</span><span style="text-align:right">₦1,645,000.00 · 30 Sep 2026</span></div></section><section class="pane" style="flex:2 1 480px;border:2px solid #4D4637"><h2 style="margin:0;font-size:20px">What you found</h2><div class="g2" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px"><div class="f"><label for="a">Credit date</label><input id="a" class="in" type="date"></div><div class="f"><label for="bw">Whole credit on the statement (₦)</label><input id="bw" class="in" inputmode="decimal"></div><div class="f"><label for="b">Amount for this invoice (₦)</label><input id="b" class="in" inputmode="decimal"></div></div><div class="f"><label for="c">Payer on the statement</label><input id="c" class="in" ></div><div class="f"><label for="d">Statement line, exactly as shown</label><input id="d" class="in" ></div><sc-if value="{{similar}}" hint-placeholder-val="{{ false }}"><div role="alert" style="display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:15px;border:1px solid #C62828;background:#FDECEC;font-size:15px"><strong style="color:#C62828">CHR-INV-00512 has a credit with the same date and amount.</strong><label style="display:flex;gap:10px;align-items:flex-start;font-size:15px;font-weight:700;padding:12px;border-radius:15px;background:#FFF6D6"><input type="checkbox" style="width:20px;height:20px;accent-color:#4D4637;margin:1px 0 0;flex:none">I have checked: this is a different credit.</label></div></sc-if><div class="f"><label for="e">Why are you sure this is the payment? <span style="font-weight:400;color:#696666">(admin only)</span></label><textarea id="e" class="in" rows="2" ></textarea></div><div class="f"><label for="f">Internal note <span style="font-weight:400;color:#696666">(admin only)</span></label><textarea id="f" class="in" rows="2" ></textarea></div><label style="display:flex;gap:10px;align-items:flex-start;font-size:15px;font-weight:700;padding:12px;border-radius:15px;background:#FFF6D6"><input type="checkbox" style="width:20px;height:20px;accent-color:#4D4637;margin:1px 0 0;flex:none">I have checked this credit in Charis's bank account.</label><button class="pill" type="button" disabled style="align-self:flex-start;background:#DCDCDC;color:#696666;cursor:not-allowed;padding:16px 28px">Accept as manually reconciled</button><p style="margin:0;font-size:13px;color:#696666">Labelled “Manually reconciled” everywhere, with your name and the time.</p></section></div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"state": {"editor": "enum", "options": ["normal", "similar credit found"], "default": "normal"}, "$preview": {"width": 1440, "height": 1179}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.props.state ?? "normal";
+    return { normal: st === "normal", similar: st === "similar credit found" };
+  }
+}
+</script>
+</body>
+</html>
