@@ -1,14 +1,10 @@
-import { expect, test } from '@playwright/test'
-import { removeEverythingFor } from '../../auth/local'
-import { fillCart, newDistributor } from '../../auth/orders'
-import { expectNoSideScroll, smallTargets } from '../checks'
-import { distributorIn } from '../world'
-
-const emails: string[] = []
-test.afterEach(() => { for (const email of emails.splice(0)) removeEverythingFor(email) })
+import { fillCart, newDistributor } from '../../../auth/orders'
+import { expectNoSideScroll, smallTargets } from '../../support/checks'
+import { expect, remember, test } from '../../support/test'
+import { distributorIn } from '../../support/world'
 
 test('the signed-in header with a full cart fits at every width', async ({ page }) => {
-  const who = await newDistributor((email) => { emails.push(email) })
+  const who = await newDistributor(remember)
   await fillCart(who)
   await distributorIn(page, who.email, who.password)
   for (const width of [320, 375, 649, 650, 700, 768, 820, 880, 960, 1024, 1440]) {
