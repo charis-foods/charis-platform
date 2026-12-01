@@ -55,11 +55,16 @@
 .footer-title { color: var(--text-strong); font-size: 18px; font-weight: 700; }
 .footer-bottom { padding-top: 18px; border-top: 1px solid var(--border); }
 
+@media (min-width: 650px) and (max-width: 960px) {
+  .header-bar { flex-wrap: wrap; }
+}
 @media (max-width: 649px) {
   .strip-site, .header-nav { display: none; }
   .strip-links { gap: 8px 12px; }
   .header-bar { padding: 12px var(--page-padding-x); gap: 12px; }
-  .header-brand { gap: 10px; }
+  .header-brand { gap: 10px; min-width: 0; }
+  .header-badge { min-width: 0; white-space: normal; }
+  .header-bar .menu-button { flex: none; }
   .header-logo { height: 48px; }
   .page h1 { font-size: 34px; }
 }

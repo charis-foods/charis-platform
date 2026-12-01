@@ -125,3 +125,11 @@ test('the shared pieces for sign-up look right', async ({ page }) => {
   expect(await smallTargets(page)).toEqual([])
   await expectNoSideScroll(page)
 })
+
+test('nothing spills over at 320 wide in a wider font, before Nunito has loaded', async ({ page }) => {
+  await page.route(/\.woff2?(\?|$)/, (route) => route.abort())
+  await page.setViewportSize({ width: 320, height: 900 })
+  await page.goto('/nowhere')
+  await page.addStyleTag({ content: '* { font-family: Verdana, "DejaVu Sans", sans-serif !important; }' })
+  await expectNoSideScroll(page)
+})
