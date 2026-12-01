@@ -123,7 +123,10 @@ export const Profile = (): ReactElement => {
   const profile = useProfile()
   return (
     <Page title="Profile">
-      <h1>Your profile</h1>
+      <div className="title-row">
+        <h1>Your profile</h1>
+        <button type="button" className="button button-secondary" onClick={() => { void signOut() }}>Sign out</button>
+      </div>
       <Load query={profile}>
         {(saved) => (
           <>
@@ -136,7 +139,6 @@ export const Profile = (): ReactElement => {
           </>
         )}
       </Load>
-      <button type="button" className="button button-secondary button-start" onClick={() => { void signOut() }}>Sign out</button>
     </Page>
   )
 }
