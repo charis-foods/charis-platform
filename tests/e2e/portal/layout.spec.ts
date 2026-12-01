@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { checkMenu, expectHeadless, expectNoSideScroll, expectNunito, isPhone, lowContrast, smallTargets, style, tabStops, watchProblems, watchRequests } from '../checks'
+import { checkMenu, expectHeadless, expectNoSideScroll, expectNunito, isPhone, lowContrast, smallTargets, style, tabStops, watchProblems, watchRequests } from '../support/checks'
 
 const pages = [
   { path: '/sign-in', title: 'Sign in', heading: 'Welcome back', background: 'rgba(255, 246, 214, 0.3)' },

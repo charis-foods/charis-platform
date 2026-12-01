@@ -113,3 +113,9 @@ export const checkMenu = async (page: Page, names: readonly string[], nav: strin
   await menu.getByRole('link').last().click()
   await expect(menu).toHaveCount(0)
 }
+
+export const fits = async (page: Page): Promise<void> => {
+  await expectNoSideScroll(page)
+  expect(await lowContrast(page)).toEqual([])
+  expect(await smallTargets(page)).toEqual([])
+}

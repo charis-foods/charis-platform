@@ -1,7 +1,7 @@
 import { testEnv } from '../../env'
 import { expect, test, type Page } from '@playwright/test'
-import { resetSeedStaff } from '../world'
-import { checkMenu, expectHeadless, expectNoSideScroll, expectNunito, isPhone, lowContrast, smallTargets, style, tabStops, watchProblems, watchRequests } from '../checks'
+import { resetSeedStaff } from '../support/world'
+import { checkMenu, expectHeadless, expectNoSideScroll, expectNunito, isPhone, lowContrast, smallTargets, style, tabStops, watchProblems, watchRequests } from '../support/checks'
 
 const enter = async (page: Page): Promise<void> => {
   resetSeedStaff()
