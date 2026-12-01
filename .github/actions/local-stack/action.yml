@@ -20,12 +20,21 @@ runs:
     - shell: bash
       run: node scripts/ci-key.ts
     - if: inputs.browsers != ''
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-${{ runner.os }}-${{ inputs.browsers }}-${{ hashFiles('package-lock.json') }}
+    - if: inputs.browsers != ''
       shell: bash
       env:
         BROWSERS: ${{ inputs.browsers }}
       run: |
         for attempt in 1 2 3; do
-          if timeout 300 npx --no-install playwright install --with-deps $BROWSERS; then exit 0; fi
-          echo "The browser download did not finish (attempt $attempt)"
+          if timeout 480 npx --no-install playwright install --with-deps $BROWSERS; then exit 0; fi
+          echo "The browser install did not finish (attempt $attempt)"
+          sudo pkill -9 -x apt-get || true
+          sudo pkill -9 -x dpkg || true
+          sudo rm -f /var/lib/apt/lists/lock /var/lib/dpkg/lock /var/lib/dpkg/lock-frontend /var/cache/apt/archives/lock
+          sudo dpkg --configure -a
         done
         exit 1
