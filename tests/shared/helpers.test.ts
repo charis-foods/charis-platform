@@ -27,6 +27,7 @@ test.each([['2026-09-30T22:59:59Z', '2026-09-30', '30 Sept 2026'], ['2026-09-30T
 test('dates add, compare and read the same in any time zone', () => {
   expect([addDays('2026-10-31', 1), addDays('2026-12-31', 1), addDays('2028-02-28', 1), addDays('2026-03-01', -1), addDays('2026-10-01', -90)]).toEqual(['2026-11-01', '2027-01-01', '2028-02-29', '2026-02-28', '2026-07-03'])
   expect(laterOf('2026-10-08', '2026-10-07')).toBe('2026-10-08')
+  expect(laterOf('2026-10-07', '2026-10-08')).toBe('2026-10-08')
   expect(dateWords('2026-10-09').replace(',', '')).toBe('Friday 9 October 2026')
   expect(lagosTime('2026-10-01T13:00:00Z').toLowerCase().replace(/ /g, ' ')).toBe('1 oct 2026, 2:00 pm')
 })
