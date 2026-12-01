@@ -21,13 +21,13 @@ export const Amounts = ({ order: o }: Readonly<{ order: FullOrder }>): ReactElem
   <div className="table-box" tabIndex={0} role="region" aria-label="Items and amounts">
     <table className="table">
       <caption>Items</caption>
-      <thead><tr><th scope="col">Item</th><th scope="col">Quantity</th><th scope="col" className="amount">Unit price</th><th scope="col" className="amount">Line total</th></tr></thead>
+      <thead><tr><th scope="col">Item</th><th scope="col" className="wide-only">Quantity</th><th scope="col" className="amount wide-only">Unit price</th><th scope="col" className="amount">Line total</th></tr></thead>
       <tbody>
-        {o.order_items.map((i) => <tr key={i.id}><td><strong>{i.product_name}</strong>, {i.variant_label}<br /><span className="muted">{unitWords(i.ordering_unit, i.units_per_ordering_unit)}</span></td><td>{i.qty}</td><td className="amount">{money(i.unit_price_kobo)}</td><td className="amount">{money(i.line_total_kobo)}</td></tr>)}
-        <tr><th scope="row" colSpan={3}>Subtotal</th><td className="amount">{money(o.subtotal_kobo)}</td></tr>
-        <tr><th scope="row" colSpan={3}>Delivery</th><td className="amount">{money(o.delivery_charge_kobo)}</td></tr>
-        {o.invoice.adjustment_kobo !== 0 && <tr><th scope="row" colSpan={3}>Agreed adjustment: {o.invoice.adjustment_reason}</th><td className="amount">{money(o.invoice.adjustment_kobo)}</td></tr>}
-        <tr><th scope="row" colSpan={3}>Invoice total</th><td className="amount"><strong>{money(o.invoice.total_kobo)}</strong></td></tr>
+        {o.order_items.map((i) => <tr key={i.id}><td><strong>{i.product_name}</strong>, {i.variant_label}<br /><span className="muted">{unitWords(i.ordering_unit, i.units_per_ordering_unit)}</span><span className="muted phone-only">{i.qty} × {money(i.unit_price_kobo)}</span></td><td className="wide-only">{i.qty}</td><td className="amount wide-only">{money(i.unit_price_kobo)}</td><td className="amount">{money(i.line_total_kobo)}</td></tr>)}
+        <tr><th scope="row">Subtotal</th><td className="wide-only" /><td className="wide-only" /><td className="amount">{money(o.subtotal_kobo)}</td></tr>
+        <tr><th scope="row">Delivery</th><td className="wide-only" /><td className="wide-only" /><td className="amount">{money(o.delivery_charge_kobo)}</td></tr>
+        {o.invoice.adjustment_kobo !== 0 && <tr><th scope="row">Agreed adjustment: {o.invoice.adjustment_reason}</th><td className="wide-only" /><td className="wide-only" /><td className="amount">{money(o.invoice.adjustment_kobo)}</td></tr>}
+        <tr><th scope="row">Invoice total</th><td className="wide-only" /><td className="wide-only" /><td className="amount"><strong>{money(o.invoice.total_kobo)}</strong></td></tr>
       </tbody>
     </table>
   </div>

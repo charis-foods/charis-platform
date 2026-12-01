@@ -47,4 +47,5 @@
 }
 @media (max-width: 649px) {
   .settings { grid-template-columns: minmax(0, 1fr); }
+  .calendar-top strong { flex: 1 0 100%; order: -1; text-align: center; }
 }
