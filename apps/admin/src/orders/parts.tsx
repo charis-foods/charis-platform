@@ -15,6 +15,8 @@ import { Page, Work } from '../ui/Page'
 export const net = (o: Order): number => o.received_kobo - o.refunded_kobo
 export const due = (o: Order): number => o.total_kobo - net(o)
 
+export const reportedWords = (reported: number, owed: number): string => reported === owed ? 'Reported amount matches invoice' : `Reported ${reported < owed ? 'less' : 'more'} than is due`
+
 export const Balance = ({ order: o }: Readonly<{ order: Order }>): ReactElement => {
   if (due(o) === 0) return <span>Level</span>
   return <strong>{due(o) > 0 ? `Customer owes ${money(due(o))}` : `Charis owes the customer ${money(-due(o))}`}</strong>
@@ -59,7 +61,7 @@ export const Submissions = ({ order: o }: Readonly<{ order: Order }>): ReactElem
         <article key={s.id} className="submission">
           <h3>Submission {list.length - index}, {lagosTime(s.submitted_at)}{index === 0 && list.length > 1 ? ' (latest)' : ''}</h3>
           <Facts rows={[['Reported amount', money(s.reported_amount_kobo)], ['Payment date', shortDate(s.payment_date)], ['Payer', s.payer_name], ['Bank reference', s.bank_txn_ref ?? 'None'], ['Note', s.note ?? 'None']]} />
-          {index === 0 && <Badge words={s.reported_amount_kobo === due(o) ? 'Reported amount matches invoice' : `Reported amount is ${s.reported_amount_kobo < due(o) ? 'less' : 'more'} than the amount due`} look="awaiting" />}
+          {index === 0 && o.status === 'payment_under_review' && <Badge words={reportedWords(s.reported_amount_kobo, due(o))} look="awaiting" />}
           {s.submission_files.map((f) => <Receipt key={f.id} id={f.id} type={f.mime_type} size={f.size_bytes} />)}
         </article>
       ))}

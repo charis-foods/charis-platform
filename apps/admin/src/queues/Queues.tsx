@@ -1,3 +1,4 @@
+import { reportedWords } from '../orders/parts'
 import { noConnection } from '@charis/shared/auth/messages'
 import { Badge } from '@charis/shared/components/Badge'
 import { age, dateWords, lagosDay, lagosTime } from '@charis/shared/lib/dates'
@@ -26,8 +27,7 @@ const verb: Readonly<Partial<Record<Queue, string>>> = { review: 'Review', to_sc
 
 const reported = (o: ListedOrder): string => {
   if (o.reported_amount_kobo === null) return ''
-  const due = o.total_kobo - (o.received_kobo - o.refunded_kobo)
-  return o.reported_amount_kobo === due ? 'Reported amount matches invoice' : `Reported amount is ${o.reported_amount_kobo < due ? 'less' : 'more'} than the invoice`
+  return reportedWords(o.reported_amount_kobo, o.total_kobo - (o.received_kobo - o.refunded_kobo))
 }
 
 export const QueueRow = ({ order: o, queue }: Readonly<{ order: ListedOrder; queue: Queue }>): ReactElement => (
