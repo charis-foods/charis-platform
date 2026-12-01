@@ -1,0 +1,33 @@
+import { admin, placed, portal, second, two } from '../../support/orders'
+import { expect, test } from '../../support/test'
+import { orderState, report, staffIn } from '../../support/world'
+
+test('cancel, a receipt after cancelling, mark it seen, reopen', async ({ page, browser }) => {
+  const staff = await second(browser, page)
+  const { id } = await placed(page)
+  await staffIn(staff)
+  await staff.goto(`${admin}/orders/${id}`)
+  await staff.getByText('Cancel order', { exact: true }).first().click()
+  await staff.getByRole('button', { name: 'Cancel order', exact: true }).click()
+  await expect(staff.locator('.field-error')).toHaveText(['Write a message for the distributor', 'Write the reason'])
+  await staff.reload()
+  await two(staff, 'Cancel order', 'Yes, cancel order', 'Closed at your request')
+  await expect.poll(() => orderState(id)).toBe('cancelled')
+  await page.goto(`${portal}/orders/${id}/invoice`)
+  await expect(page.getByText('Cancelled. Do not pay.', { exact: true })).toBeVisible()
+  await expect(page.getByText('From Charis: Closed at your request')).toBeVisible()
+  await expect(page.locator('main')).not.toContainText('0000000000')
+  await expect(page.getByText('Invoice not available to download')).toBeVisible()
+  await page.getByRole('link', { name: 'I have already paid' }).click()
+  await report(page, '102500')
+  await expect(page.getByText('Cancelled. Do not pay. Charis is checking your receipt.')).toBeVisible()
+  expect(orderState(id)).toBe('cancelled')
+  await staff.goto(`${admin}/?queue=attention`)
+  await expect(staff.getByText('Cancelled, receipt received').first()).toBeVisible()
+  await staff.goto(`${admin}/orders/${id}`)
+  await staff.getByRole('button', { name: 'Mark receipt seen' }).click()
+  await expect(staff.getByRole('button', { name: 'Mark receipt seen' })).toHaveCount(0)
+  await two(staff, 'Reopen order', 'Yes, reopen order')
+  await expect.poll(() => orderState(id)).toBe('payment_under_review')
+  await staff.context().close()
+})

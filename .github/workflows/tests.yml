@@ -65,9 +65,9 @@ jobs:
           - { project: portal-safari, engine: webkit }
           - { project: admin-desktop, engine: chromium }
           - { project: admin-phone, engine: chromium }
-          - { project: journey-desktop, engine: chromium }
-          - { project: journey-phone, engine: chromium }
-          - { project: journey-safari, engine: webkit }
+          - { project: scenarios-desktop, engine: chromium }
+          - { project: scenarios-phone, engine: chromium }
+          - { project: scenarios-safari, engine: webkit }
     env:
       PLAYWRIGHT_HEADLESS: '1'
     steps:

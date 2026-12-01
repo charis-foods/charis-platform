@@ -1,42 +1,9 @@
+import { fits } from '../../support/checks'
 import { randomUUID } from 'node:crypto'
-import { expect, test, type Locator, type Page } from '@playwright/test'
-import { removeEverythingFor, sql } from '../../auth/local'
-import { newDistributor } from '../../auth/orders'
-import { expectNoSideScroll, lowContrast, smallTargets } from '../checks'
-import { distributorIn, png, staffIn } from '../world'
-
-const portal = 'http://localhost:4173'
-const emails: string[] = []
-test.afterEach(() => { for (const email of emails.splice(0)) removeEverythingFor(email) })
-
-const loaded = (photo: Locator): Promise<boolean> => photo.evaluate((e) => e instanceof HTMLImageElement && e.complete && e.naturalWidth > 0)
-const shows = async (box: Locator, file: RegExp): Promise<void> => {
-  const photo = box.locator('img')
-  await expect(photo).toHaveAttribute('src', file)
-  await expect.poll(() => loaded(photo)).toBe(true)
-  expect(await photo.evaluate((e) => getComputedStyle(e).objectFit)).toBe('contain')
-  const inside = await photo.boundingBox()
-  const frame = await box.boundingBox()
-  if (inside === null || frame === null) throw new Error('the photo is not shown')
-  expect(inside.width).toBeGreaterThan(20)
-  expect(inside.height).toBeGreaterThan(20)
-  expect(inside.x).toBeGreaterThanOrEqual(frame.x)
-  expect(inside.x + inside.width).toBeLessThanOrEqual(frame.x + frame.width)
-  expect(inside.y).toBeGreaterThanOrEqual(frame.y)
-  expect(inside.y + inside.height).toBeLessThanOrEqual(frame.y + frame.height)
-}
-const fits = async (page: Page): Promise<void> => {
-  await expectNoSideScroll(page)
-  expect(await lowContrast(page)).toEqual([])
-  expect(await smallTargets(page)).toEqual([])
-}
-const card = (page: Page, name: string): Locator => page.getByRole('list', { name: 'Products' }).getByRole('listitem').filter({ has: page.getByRole('heading', { name, exact: true }) }).locator('.photo')
-const buyer = async (page: Page): Promise<string> => {
-  const who = await newDistributor((email) => { emails.push(email) })
-  await distributorIn(page, who.email, who.password)
-  return who.distributorId
-}
-const add = (distributor: string, variant: string, qty: number): void => { sql(`insert into public.carts (distributor_id) values ('${distributor}') on conflict do nothing; insert into public.cart_items (cart_id, variant_id, qty) select id, '${variant}', ${String(qty)} from public.carts where distributor_id = '${distributor}'`) }
+import { sql } from '../../../auth/local'
+import { add, buyer, card, loaded, portal, shows } from '../../support/photos'
+import { expect, test, removeRemembered } from '../../support/test'
+import { png, staffIn } from '../../support/world'
 
 test('every website product shows its photo, and an unknown product shows an empty box', async ({ page }) => {
   const mark = randomUUID().slice(0, 8)
@@ -63,20 +30,6 @@ test('every website product shows its photo, and an unknown product shows an emp
   } finally {
     sql(`delete from public.products where category = '${mark}'`)
   }
-})
-
-test('the cart shows a photo beside each item', async ({ page }) => {
-  const who = await buyer(page)
-  add(who, '00000000-0000-4000-8000-00000000b001', 10)
-  add(who, '00000000-0000-4000-8000-00000000b002', 5)
-  await page.goto(`${portal}/cart`)
-  const line = (name: string): Locator => page.getByRole('list', { name: 'Cart' }).getByRole('listitem').filter({ hasText: name }).locator('.photo')
-  await shows(line('Premium Date Fruit Syrup'), /\/syrup1/)
-  await shows(line('Oats Cereal Mix'), /\/oats1/)
-  const size = (page.viewportSize()?.width ?? 0) < 650 ? 64 : 88
-  const frame = await line('Oats Cereal Mix').boundingBox()
-  expect([frame?.width, frame?.height]).toEqual([size, size])
-  await fits(page)
 })
 
 test('a photo staff upload replaces the website photo on the card and in the cart', async ({ page, browser }) => {
@@ -108,7 +61,7 @@ test('a photo staff upload replaces the website photo on the card and in the car
     await expect.poll(() => loaded(line)).toBe(true)
     await staff.context().close()
   } finally {
-    for (const email of emails.splice(0)) removeEverythingFor(email)
+    removeRemembered()
     sql(`delete from public.variant_prices where variant_id in (select v.id from public.product_variants v join public.products p on p.id = v.product_id where p.category = '${mark}')`)
     sql(`delete from public.product_variants where product_id in (select id from public.products where category = '${mark}')`)
     sql(`delete from public.products where category = '${mark}'`)

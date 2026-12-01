@@ -1,0 +1,58 @@
+import { sql } from '../../../auth/local'
+import { placed, portal } from '../../support/orders'
+import { expect, test } from '../../support/test'
+import { lagosToday, orderState, receipt, report } from '../../support/world'
+
+test('the connection is lost between two uploads, then the missing one is sent', async ({ page }) => {
+  const { id } = await placed(page)
+  await page.goto(`${portal}/orders/${id}/pay`)
+  await page.getByLabel('Receipt or proof of transfer').setInputFiles(receipt('1.png'))
+  await expect(page.getByText('Uploaded', { exact: true })).toHaveCount(1)
+  await page.route('**/storage/v1/object/receipts/**', (route) => route.abort())
+  await page.getByLabel('Receipt or proof of transfer').setInputFiles(receipt('2.png'))
+  await expect(page.getByText('Not uploaded. Try again.')).toBeVisible()
+  await page.getByLabel('Amount you paid (₦)').fill('102500')
+  await page.getByLabel('Date of payment').fill(lagosToday())
+  await page.getByLabel('Payer name').fill('Ada')
+  await page.getByRole('button', { name: 'Submit payment' }).click()
+  await expect(page.locator('.field-error').first()).toHaveText('Add 1 to 3 files, and wait until each is uploaded')
+  expect(orderState(id)).toBe('awaiting_payment')
+  await page.unroute('**/storage/v1/object/receipts/**')
+  await page.getByRole('button', { name: 'Try 2.png again' }).click()
+  await expect(page.getByText('Uploaded', { exact: true })).toHaveCount(2)
+  await page.getByRole('button', { name: 'Submit payment' }).click()
+  await expect(page).toHaveURL(`${portal}/orders/${id}`)
+  expect(sql(`select count(*) from public.submission_files f join public.payment_submissions s on s.id = f.submission_id where s.order_id = '${id}'`)).toBe('2')
+})
+
+test('the reply to Submit payment is lost, then a refresh finds it', async ({ page }) => {
+  const { id } = await placed(page)
+  await page.goto(`${portal}/orders/${id}/pay`)
+  await page.route('**/rpc/submit_payment', async (route) => { await route.fetch(); await route.abort() })
+  await report(page, '102500')
+  await expect(page.getByRole('alert')).toContainText("We couldn't reach Charis.")
+  expect(orderState(id)).toBe('payment_under_review')
+  await page.unroute('**/rpc/submit_payment')
+  await page.reload()
+  await expect(page.getByText('Charis has your receipt.', { exact: false })).toBeVisible()
+  expect(sql(`select count(*) from public.payment_submissions where order_id = '${id}'`)).toBe('1')
+})
+
+test('Submit payment never arrives: a refresh sends nothing, keeps everything, and a new press sends one', async ({ page }) => {
+  const { id } = await placed(page)
+  await page.goto(`${portal}/orders/${id}/pay`)
+  await page.route('**/rpc/submit_payment', (route) => route.abort())
+  await report(page, '102,500')
+  await expect(page.getByRole('alert')).toContainText("We couldn't reach Charis.")
+  await page.unroute('**/rpc/submit_payment')
+  await page.reload()
+  await expect(page.getByText('Your last try did not reach Charis.', { exact: false })).toBeVisible()
+  await expect(page.getByLabel('Amount you paid (₦)')).toHaveValue('102,500')
+  await expect(page.getByLabel('Payer name')).toHaveValue('Ada Test')
+  await expect(page.getByText('Uploaded', { exact: true })).toHaveCount(1)
+  await page.waitForTimeout(800)
+  expect(orderState(id)).toBe('awaiting_payment')
+  await page.getByRole('button', { name: 'Submit payment' }).dblclick()
+  await expect(page).toHaveURL(`${portal}/orders/${id}`)
+  expect(sql(`select count(*) from public.payment_submissions where order_id = '${id}'`)).toBe('1')
+})

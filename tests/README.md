@@ -9,34 +9,34 @@ Every test runs against the local Supabase stack and refuses any other address. 
 | `tests/functions` | The three server functions, their packages and locks |
 | `tests/shared` | Money, dates, words and rules, under three time zones |
 | `tests/e2e/portal`, `tests/e2e/admin` | Each app's screens, desktop, 375px, and Safari's engine |
-| `tests/e2e/journey` | Both apps together, desktop, 375px, and Safari's engine |
+| `tests/e2e/scenarios` | Both apps together, desktop, 375px, and Safari's engine |
 
 ## Where each requirement is checked
 
 | Requirement | Where |
 |---|---|
-| AC-01.1 to 01.4, 01.8 | `tests/auth/registration`, `e2e/portal/signup` |
-| AC-01.5 | `e2e/journey` (profile), `orders.test.sql` (copies never move) |
-| AC-01.6, 01.7 | `orders.test.sql`, `payments.test.sql`, `e2e/journey` (another distributor's order) |
-| AC-01.9 | `staff_actions.test.sql`, `auth/concurrency`, `e2e/journey` (close and reopen) |
+| AC-01.1 to 01.4, 01.8 | `tests/auth/registration`, `e2e/portal/account` |
+| AC-01.5 | `e2e/scenarios` (profile), `orders.test.sql` (copies never move) |
+| AC-01.6, 01.7 | `orders.test.sql`, `payments.test.sql`, `e2e/scenarios` (another distributor's order) |
+| AC-01.9 | `staff_actions.test.sql`, `auth/concurrency`, `e2e/scenarios` (close and reopen) |
 | AC-01.10, 01.12 | Hand steps of ARCHITECTURE §5.1 and §7: **not rehearsed yet** (stage 6) |
 | AC-01.11 | `admins.test.sql`, `auth/admins` |
-| AC-02.1 to 02.6 | `catalogue.test.sql`, `orders.test.sql`, `shared/helpers`, `e2e/journey` |
-| AC-03.1 to 03.8 | `orders.test.sql`, `auth/concurrency`, `e2e/journey` (cart, price change, lost replies) |
-| AC-04.1 to 04.13 | `orders.test.sql`, `payments.test.sql`, `functions/invoice_pdf`, `e2e/journey` (bank account changes, new invoice, Retry) |
-| AC-05.1 to 05.11 | `payments.test.sql`, `functions/get_receipt`, `auth/concurrency`, `e2e/journey` (reporting, uploads, lost replies) |
-| AC-06.1 to 06.13 | `payments.test.sql`, `effects.test.sql`, `auth/concurrency`, `e2e/journey`, `e2e/journey/staff` (search) |
-| AC-07.1 to 07.10 | `payments.test.sql`, `effects.test.sql`, `e2e/journey` |
-| AC-08.1 to 08.8, AC-09.1 to 09.7 | `delivery.test.sql`, `effects.test.sql`, `auth/concurrency`, `e2e/journey` |
-| AC-10.1 | Email and password only: `auth/admins`, `e2e/journey/staff`. **The second code and Cloudflare Access are not built** |
+| AC-02.1 to 02.6 | `catalogue.test.sql`, `orders.test.sql`, `shared/helpers`, `e2e/scenarios` |
+| AC-03.1 to 03.8 | `orders.test.sql`, `auth/concurrency`, `e2e/scenarios` (cart, price change, lost replies) |
+| AC-04.1 to 04.13 | `orders.test.sql`, `payments.test.sql`, `functions/invoice_pdf`, `e2e/scenarios` (bank account changes, new invoice, Retry) |
+| AC-05.1 to 05.11 | `payments.test.sql`, `functions/get_receipt`, `auth/concurrency`, `e2e/scenarios` (reporting, uploads, lost replies) |
+| AC-06.1 to 06.13 | `payments.test.sql`, `effects.test.sql`, `auth/concurrency`, `e2e/scenarios`, `e2e/scenarios/staff-work` (search) |
+| AC-07.1 to 07.10 | `payments.test.sql`, `effects.test.sql`, `e2e/scenarios` |
+| AC-08.1 to 08.8, AC-09.1 to 09.7 | `delivery.test.sql`, `effects.test.sql`, `auth/concurrency`, `e2e/scenarios` |
+| AC-10.1 | Email and password only: `auth/admins`, `e2e/scenarios/staff-work`. **The second code and Cloudflare Access are not built** |
 | AC-10.2, 10.3 | **Not built** (`docs/BUILD-PLAN.md`, before anything is hosted) |
-| AC-10.4 | `catalogue.test.sql`, `orders.test.sql`, `auth/concurrency`, `e2e/journey` (bank account changes) |
+| AC-10.4 | `catalogue.test.sql`, `orders.test.sql`, `auth/concurrency`, `e2e/scenarios` (bank account changes) |
 | AC-10.5 | Bank lock, owner contact and lost PDF notices: `settings.test.sql`, `catalogue.test.sql`, `orders.test.sql`. **Admin removal and enrolment notices are not built** |
-| PRD §10 settings and history | `catalogue.test.sql`, `staff_actions.test.sql`, `e2e/journey/staff` |
-| DASH-01, 06, 07 | `delivery.test.sql`, `shared/helpers`, `e2e/journey/staff` |
-| DASH-02 to 05 | `e2e/journey/staff`, `effects.test.sql`, `payments.test.sql` |
-| NOT-01 to 04 | `delivery.test.sql`, `staff_actions.test.sql`, `functions/send_notifications`, `e2e/journey/staff` |
-| NOT-05, 06 | `e2e/journey` (signed-out link), `functions/get_receipt`, `functions/invoice_pdf` |
+| PRD §10 settings and history | `catalogue.test.sql`, `staff_actions.test.sql`, `e2e/scenarios/staff-work` |
+| DASH-01, 06, 07 | `delivery.test.sql`, `shared/helpers`, `e2e/scenarios/staff-work` |
+| DASH-02 to 05 | `e2e/scenarios/staff-work`, `effects.test.sql`, `payments.test.sql` |
+| NOT-01 to 04 | `delivery.test.sql`, `staff_actions.test.sql`, `functions/send_notifications`, `e2e/scenarios/staff-work` |
+| NOT-05, 06 | `e2e/scenarios` (signed-out link), `functions/get_receipt`, `functions/invoice_pdf` |
 | DES-01 to 04, 06 to 09 | `e2e/portal/layout`, `e2e/admin/layout`, and the fit, contrast and target checks in every journey |
 | DES-05, DES-10 | By hand, by Charis: **not done yet** |
 

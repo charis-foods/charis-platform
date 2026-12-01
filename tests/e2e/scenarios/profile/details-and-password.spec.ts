@@ -1,0 +1,30 @@
+import { fits } from '../../support/checks'
+import { placed, portal } from '../../support/orders'
+import { expect, test } from '../../support/test'
+
+test('the profile: edit details, change the password, and the reference stays', async ({ page }) => {
+  const { who, id } = await placed(page)
+  await page.goto(`${portal}/profile`)
+  const reference = await page.locator('.reference').textContent()
+  await fits(page)
+  await page.getByLabel('Contact name').fill('')
+  await page.getByRole('button', { name: 'Save changes' }).click()
+  await expect(page.locator('.field-error')).toHaveText('Enter your contact name')
+  await page.getByLabel('Contact name').fill('Ada Changed')
+  await page.getByLabel('Delivery address').fill('99 New Street')
+  await page.getByRole('button', { name: 'Save changes' }).click()
+  await expect(page.getByText('Saved. New orders will use these details.')).toBeVisible()
+  await expect(page.locator('.reference')).toHaveText(reference ?? '')
+  await page.goto(`${portal}/orders/${id}/invoice`)
+  await expect(page.locator('main')).toContainText('14 Test Street')
+  await expect(page.locator('main')).not.toContainText('99 New Street')
+  await page.goto(`${portal}/profile`)
+  await page.getByLabel('Current password').fill('wrong-password-1')
+  await page.getByLabel(/^New password$/).fill('a-brand-new-password')
+  await page.getByLabel(/^Confirm/).fill('a-brand-new-password')
+  await page.getByRole('button', { name: 'Change password' }).click()
+  await expect(page.locator('.field-error')).toHaveText('That is not your current password.')
+  await page.getByLabel('Current password').fill(who.password)
+  await page.getByRole('button', { name: 'Change password' }).click()
+  await expect(page.getByText('Saved. Your password is changed.')).toBeVisible()
+})

@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test'
-import { sql } from '../auth/local'
-import { testEnv } from '../env'
+import { sql } from '../../auth/local'
+import { testEnv } from '../../env'
 
 export const resetSeedStaff = (): void => { sql(`update public.admins set status = 'active' where email in ('staff@example.test', 'staff-two@example.test')`) }
 
