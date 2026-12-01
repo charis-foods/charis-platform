@@ -10,6 +10,11 @@ Ordering system for Charis Foods distributors in Nigeria. One repo, two web apps
 - `docs/ARCHITECTURE.md`: how the apps, database, functions and deployment fit together, and the build order. Follow it; if something needs to change, update it in the same change.
 - `docs/mockups/`: the agreed screens (`distributor/` for the portal, `admin/` for the admin app).
 
+## Git
+- **Never push to `main`.** Always work on a branch, push the branch and open a pull request into `main`. This holds for every change, however small, including documents.
+- Never force-push `main`, and never merge a pull request unless the project owner asks for that one to be merged.
+- GitHub does not enforce this, so check the branch with `git branch --show-current` before every commit and push.
+
 ## Stack (decided; this overrides PRD sections 14.3 and 14.4)
 - **React + Vite + TypeScript**, using react-router-dom and react-icons (same as the website).
 - **Supabase**: Postgres, Auth, Storage and Edge Functions. There's no separate backend server.
