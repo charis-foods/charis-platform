@@ -23,4 +23,9 @@ runs:
       shell: bash
       env:
         BROWSERS: ${{ inputs.browsers }}
-      run: npx --no-install playwright install --with-deps $BROWSERS
+      run: |
+        for attempt in 1 2 3; do
+          if timeout 300 npx --no-install playwright install --with-deps $BROWSERS; then exit 0; fi
+          echo "The browser download did not finish (attempt $attempt)"
+        done
+        exit 1
