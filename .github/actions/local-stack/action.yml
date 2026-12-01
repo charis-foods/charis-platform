@@ -1,9 +1,6 @@
 name: Local stack
-description: Install packages and, unless told not to, start a throwaway local Supabase
+description: Install packages and start a throwaway local Supabase
 inputs:
-  database:
-    description: Start Supabase
-    default: 'true'
   browsers:
     description: Playwright browsers to install, separated by spaces
     default: ''
@@ -18,11 +15,9 @@ runs:
       run: npm ci
     - shell: bash
       run: node scripts/ci-env.ts
-    - if: inputs.database == 'true'
-      shell: bash
+    - shell: bash
       run: npm run -s db:start
-    - if: inputs.database == 'true'
-      shell: bash
+    - shell: bash
       run: node scripts/ci-key.ts
     - if: inputs.browsers != ''
       shell: bash
