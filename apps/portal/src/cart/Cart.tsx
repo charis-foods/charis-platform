@@ -3,7 +3,7 @@ import { money } from '@charis/shared/lib/money'
 import { unitsOf, unitWords } from '@charis/shared/lib/status'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
-import { BiCheck } from 'react-icons/bi'
+import { BiRightArrowAlt } from 'react-icons/bi'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAccount } from '../auth/account'
 import { attempts } from '../data/attempts'
@@ -35,15 +35,17 @@ const Row = ({ line: l, locked }: Readonly<{ line: Line; locked: boolean }>): Re
     <li className="cart-line">
       <Photo name={l.product_name} path={l.image_path} className="cart-photo" />
       <div className="order-words">
-        <strong>{l.product_name}</strong>
-        <span>{l.variant_label}{l.ordering_unit !== null && l.units_per_ordering_unit !== null ? `, ${unitWords(l.ordering_unit, l.units_per_ordering_unit)}` : ''}</span>
-        {l.unit_price_kobo !== null && <span className="muted">{money(l.unit_price_kobo)} per {l.ordering_unit}</span>}
+        <strong className="cart-name">{l.product_name}</strong>
+        <span className="muted">{l.variant_label}{l.ordering_unit !== null && l.units_per_ordering_unit !== null ? `, ${unitWords(l.ordering_unit, l.units_per_ordering_unit)}` : ''}</span>
+        <span className="muted">{l.unit_price_kobo === null ? '' : `${money(l.unit_price_kobo)} per ${l.ordering_unit ?? ''} · `}{`min ${String(min)}${step > 1 ? `, steps of ${String(step)}` : ''}`}</span>
         {words !== null && <span className="field-error" role="alert">{words}</span>}
       </div>
       {l.problem !== 'unavailable' && <Quantity name={name} value={qty} min={min} step={step} disabled={locked || change.isPending} error={good ? undefined : `Order ${String(min)} or more${step > 1 ? `, in steps of ${String(step)}` : ''}`}
         change={(value) => { const button = validQty(value, min, step) && Math.abs(Number(value) - Number(qty)) >= step && validQty(qty, min, step); setQty(value); if (button) save(value) }} commit={() => { save(qty) }} />}
-      {l.line_total_kobo !== null && <strong className="amount">{money(l.line_total_kobo)}</strong>}
-      <button type="button" className="button button-secondary" aria-label={`Remove ${name}`} disabled={locked || change.isPending} onClick={() => { change.mutate({ variantId: l.variant_id, qty: 0 }) }}>Remove</button>
+      <div className="cart-end">
+        {l.line_total_kobo !== null && <strong className="amount">{money(l.line_total_kobo)}</strong>}
+        <button type="button" className="link-button" aria-label={`Remove ${name}`} disabled={locked || change.isPending} onClick={() => { change.mutate({ variantId: l.variant_id, qty: 0 }) }}>Remove</button>
+      </div>
       {change.isError && <span className="field-error" role="alert">{noConnection}</span>}
     </li>
   )
@@ -102,7 +104,7 @@ const Checkout = ({ quote: q, userId }: Readonly<{ quote: Quote; userId: string 
       {result?.result === 'different' && <div className="panel panel-waiting" role="status">An order was already placed. <Link to={`/orders/${result.order_id}`}>View order</Link></div>}
       {place.isError && <div className="panel panel-error" role="alert">{noConnection} Nothing is shown as ordered until Charis has it.</div>}
       <Blocks quote={q} />
-      <button type="button" className="pill" disabled={blocked || place.isPending} onClick={() => { if (hash !== undefined) place.mutate(hash) }}><span className="pill-dot"><BiCheck size={24} aria-hidden /></span>Place order</button>
+      <button type="button" className="pill pill-big" disabled={blocked || place.isPending} onClick={() => { if (hash !== undefined) place.mutate(hash) }}><span className="pill-dot"><BiRightArrowAlt size={28} aria-hidden /></span>Place order</button>
     </>
   )
 }
@@ -119,28 +121,35 @@ export const Cart = (): ReactElement => {
           const unit = new Set(q.lines.map((l) => l.ordering_unit)).size === 1 ? q.lines[0]?.ordering_unit ?? null : null
           const empty = q.lines.length === 0
           return (
-            <>
-              {empty
-                ? <p>Nothing here yet. <Link to="/products">Browse products</Link></p>
-                : <ul className="plain-list" aria-label="Cart">{q.lines.map((l) => <Row key={`${l.variant_id}-${String(l.qty)}`} line={l} locked={false} />)}</ul>}
-              {!empty && <Link to="/products">+ Add more products</Link>}
-              {q.deliver_to !== undefined && !empty && (
-                <section className="card stack"><h2>Deliver to</h2><p>{q.deliver_to.business_name}, {q.deliver_to.contact_name}, {q.deliver_to.phone}<br />{q.deliver_to.delivery_address}, {q.deliver_to.city_lga}, {q.deliver_to.state}</p><Link to="/profile">Change address</Link></section>
-              )}
-              <section className="card stack">
+            <div className="split">
+              <div className="stack split-main">
+                <section className="card cart-card" aria-label="Items">
+                  {empty
+                    ? <p>Nothing here yet. <Link to="/products">Browse products</Link></p>
+                    : <ul className="cart-lines" aria-label="Cart">{q.lines.map((l) => <Row key={`${l.variant_id}-${String(l.qty)}`} line={l} locked={false} />)}</ul>}
+                  {!empty && <Link className="back" to="/products">+ Add more products</Link>}
+                </section>
+                {q.deliver_to !== undefined && !empty && (
+                  <section className="card cart-to">
+                    <div className="stack"><h2>Deliver to</h2><p>{q.deliver_to.business_name}, {q.deliver_to.contact_name}, {q.deliver_to.phone}<br /><span className="muted">{q.deliver_to.delivery_address}, {q.deliver_to.city_lga}, {q.deliver_to.state}</span></p></div>
+                    <Link className="button button-secondary" to="/profile">Change address</Link>
+                  </section>
+                )}
+              </div>
+              <section className="card stack cart-summary">
                 <h2>Order summary</h2>
                 {q.approved && !empty && (
-                  <dl className="facts">
-                    <dt>Items ({unit === null ? String(units) : unitsOf(unit, units)})</dt><dd>{q.subtotal_kobo === null || q.subtotal_kobo === undefined ? '–' : money(q.subtotal_kobo)}</dd>
-                    <dt>Delivery{q.deliver_to === undefined ? '' : `, ${q.deliver_to.state}`}</dt><dd>{q.delivery_charge_kobo === null || q.delivery_charge_kobo === undefined ? '–' : money(q.delivery_charge_kobo)}</dd>
-                    <dt>Total to pay</dt><dd><strong className="big">{q.total_kobo === null || q.total_kobo === undefined ? '–' : money(q.total_kobo)}</strong></dd>
+                  <dl className="money-lines">
+                    <div><dt>Items ({unit === null ? String(units) : unitsOf(unit, units)})</dt><dd>{q.subtotal_kobo === null || q.subtotal_kobo === undefined ? '–' : money(q.subtotal_kobo)}</dd></div>
+                    <div><dt>Delivery{q.deliver_to === undefined ? '' : `, ${q.deliver_to.state}`}</dt><dd>{q.delivery_charge_kobo === null || q.delivery_charge_kobo === undefined ? '–' : money(q.delivery_charge_kobo)}</dd></div>
+                    <div className="money-total"><dt>Total to pay</dt><dd>{q.total_kobo === null || q.total_kobo === undefined ? '–' : money(q.total_kobo)}</dd></div>
                   </dl>
                 )}
                 {!empty && q.approved && <p className="muted">Prices, availability and delivery are re-checked by Charis when you place the order.</p>}
                 {account.state === 'member' && <Checkout quote={q} userId={account.userId} />}
                 {q.approved && <p className="muted">You'll get a PDF invoice with the bank account to pay. Pay by transfer, then upload your receipt. Your order isn't paid until Charis confirms the money in its bank.{q.lead_time_days === undefined ? '' : ` Delivery is at least ${String(q.lead_time_days)} days after Charis confirms payment.`}</p>}
               </section>
-            </>
+            </div>
           )
         }}
       </Load>

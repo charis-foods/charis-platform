@@ -6,14 +6,15 @@ import { addDays, lagosDate, today } from '@charis/shared/lib/dates'
 import { money, parseNaira } from '@charis/shared/lib/money'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useId, useState, type ReactElement, type SubmitEvent } from 'react'
-import { BiCheck } from 'react-icons/bi'
+import { BiCheck, BiFile, BiUpload } from 'react-icons/bi'
 import { Link, useNavigate } from 'react-router-dom'
 import { z } from 'zod'
 import { useAccount } from '../auth/account'
 import { db } from '../auth/client'
 import { attempts, type PaymentAttempt } from '../data/attempts'
 import { myAttempt, submitPayment, type FullOrder } from '../data/data'
-import { OrderScreen } from '../orders/parts'
+import { HowToPay, payable } from '../orders/HowToPay'
+import { Message, OrderScreen, Retry } from '../orders/parts'
 import { words } from '../orders/words'
 
 const types = ['application/pdf', 'image/jpeg', 'image/png']
@@ -128,48 +129,53 @@ const Form = ({ order: o, userId, saved, wasSent }: Readonly<{ order: FullOrder;
   return (
     <form ref={form} className="form" noValidate onSubmit={(event: SubmitEvent) => { event.preventDefault(); if (check()) send.mutate() }}>
       {wasSent && !showError && <div className="panel panel-waiting" role="status">Your last try did not reach Charis. Your details and files are below. Press Submit payment to send them.</div>}
-      <dl className="facts"><dt>Order</dt><dd>{o.order_number}</dd><dt>Invoice</dt><dd>{o.invoice_number}</dd><dt>Amount due</dt><dd>{money(Math.max(o.due_kobo, 0))}</dd><dt>Narration</dt><dd>{o.buyer_snapshot.dealer_ref} {o.invoice_number}</dd></dl>
       <div className="field">
         <span className="label-like" id={`${fileId}-label`}>Receipt or proof of transfer</span>
         <span className="muted">PDF, JPG or PNG, up to 3 files, 10 MB each. On an iPhone, a screenshot works best.</span>
-        <label className="picker" htmlFor={fileId}>
+        <label className="picker" htmlFor={fileId} onDragOver={(event) => { event.preventDefault() }} onDrop={(event) => { event.preventDefault(); if (!busy) choose(event.dataTransfer.files) }}>
+          <BiUpload size={28} aria-hidden />
           <span>Choose files or take a photo</span>
+          <span className="muted picker-hint">or drag them here</span>
           <input id={fileId} type="file" multiple accept={types.join(',')} disabled={busy} aria-labelledby={`${fileId}-label`} aria-invalid={errors['files'] === undefined ? undefined : true} aria-describedby={errors['files'] === undefined ? undefined : `${fileId}-error`} onChange={(event) => { choose(event.target.files); event.target.value = '' }} />
         </label>
         {errors['files'] !== undefined && <span id={`${fileId}-error`} className="field-error">{bad('files')}</span>}
         {refusedFiles.map((text) => <span key={text} className="field-error" role="alert">{text}</span>)}
         <ul className="plain-list" aria-label="Your files">
           {items.map((i) => (
-            <li key={i.key} className="file-row"><span>{i.name} · {size(i.size)}</span><span role="status">{stateWords[i.state]}</span>
+            <li key={i.key} className="file-row"><BiFile size={20} aria-hidden /><span className="file-name">{i.name} · {size(i.size)}</span><span role="status" className="file-state">{stateWords[i.state]}</span>
               <span className="actions">
                 {i.state === 'failed' && <button type="button" className="button button-secondary" aria-label={`Try ${i.name} again`} onClick={() => { begin(i) }}>Try again</button>}
-                <button type="button" className="button button-secondary" aria-label={`Remove ${i.name}`} disabled={busy || i.state === 'uploading'} onClick={() => { remove(i.key) }}>Remove</button>
+                <button type="button" className="link-button" aria-label={`Remove ${i.name}`} disabled={busy || i.state === 'uploading'} onClick={() => { remove(i.key) }}>Remove</button>
               </span>
             </li>
           ))}
         </ul>
       </div>
-      <Field label="Amount you paid (₦)" error={bad('amount')} help={amount === null || amount === 0 ? undefined : amount === o.due_kobo ? 'The same as the amount due' : `The amount due is ${money(Math.max(o.due_kobo, 0))}`}>
-        {(props) => <input {...props} inputMode="decimal" autoComplete="off" disabled={busy} value={entries.amount} onChange={(event) => { set({ amount: event.target.value }) }} />}
-      </Field>
-      <Field label="Date of payment" error={bad('payment_date')}>
-        {(props) => <input {...props} type="date" min={earliest} max={today()} disabled={busy} value={entries.date} onChange={(event) => { set({ date: event.target.value }) }} />}
-      </Field>
-      <Field label="Payer name" error={bad('payer')} help="Name on the account that sent the money">
-        {(props) => <input {...props} autoComplete="off" disabled={busy} value={entries.payer} onChange={(event) => { set({ payer: event.target.value }) }} />}
-      </Field>
-      <Field label="Bank transaction reference (optional)" error={bad('bank_ref')}>
-        {(props) => <input {...props} autoComplete="off" disabled={busy} value={entries.ref} onChange={(event) => { set({ ref: event.target.value }) }} />}
-      </Field>
+      <div className="form-grid">
+        <Field label="Amount you paid (₦)" error={bad('amount')} help={amount === null || amount === 0 ? undefined : amount === o.due_kobo ? 'The same as the amount due' : `The amount due is ${money(Math.max(o.due_kobo, 0))}`}>
+          {(props) => <input {...props} inputMode="decimal" autoComplete="off" disabled={busy} value={entries.amount} onChange={(event) => { set({ amount: event.target.value }) }} />}
+        </Field>
+        <Field label="Date of payment" error={bad('payment_date')}>
+          {(props) => <input {...props} type="date" min={earliest} max={today()} disabled={busy} value={entries.date} onChange={(event) => { set({ date: event.target.value }) }} />}
+        </Field>
+        <Field label="Payer name" error={bad('payer')} help="Name on the account that sent the money">
+          {(props) => <input {...props} autoComplete="off" disabled={busy} value={entries.payer} onChange={(event) => { set({ payer: event.target.value }) }} />}
+        </Field>
+        <Field label="Bank transaction reference (optional)" error={bad('bank_ref')}>
+          {(props) => <input {...props} autoComplete="off" disabled={busy} value={entries.ref} onChange={(event) => { set({ ref: event.target.value }) }} />}
+        </Field>
+      </div>
       <Field label="Note for Charis (optional)" error={bad('note')}>
         {(props) => <textarea {...props} rows={2} disabled={busy} value={entries.note} onChange={(event) => { set({ note: event.target.value }) }} />}
       </Field>
       {failed.length > 0 && <div className="panel panel-error" role="alert">{failed.length === 1 ? 'A file was' : 'Some files were'} not uploaded, so nothing is submitted. Try again or remove {failed.length === 1 ? 'it' : 'them'}.</div>}
       {showError && <div className="panel panel-error" role="alert">{noConnection} Nothing is shown as submitted until Charis has it.</div>}
       {send.data?.result === 'not_now' && <div className="panel panel-waiting" role="status">This order changed, so no receipt is needed now. <Link to={`/orders/${o.id}`}>View order</Link></div>}
-      <button type="submit" className="pill" disabled={busy || waiting}><span className="pill-dot"><BiCheck size={24} aria-hidden /></span>Submit payment</button>
+      <div className="pill-row">
+        <button type="submit" className="pill pill-big" disabled={busy || waiting}><span className="pill-dot"><BiCheck size={28} aria-hidden /></span>Submit payment</button>
+        <Link to={`/orders/${o.id}/invoice`}>Cancel</Link>
+      </div>
       {waiting && <span className="muted">Wait until every file is uploaded.</span>}
-      <Link to={`/orders/${o.id}/invoice`}>Cancel</Link>
       <p className="muted">If your connection drops, nothing is marked as paid. Just try again.</p>
     </form>
   )
@@ -200,18 +206,44 @@ const Resume = ({ order: o, userId }: Readonly<{ order: FullOrder; userId: strin
   return <Form order={o} userId={userId} saved={saved ?? fresh} wasSent={saved?.sent === true} />
 }
 
+const Summary = ({ order: o }: Readonly<{ order: FullOrder }>): ReactElement => (
+  <dl className="pay-summary" aria-label="Order being paid">
+    {[['Order', o.order_number], ['Invoice', o.invoice_number], ['Amount due', money(Math.max(o.due_kobo, 0))], ['Narration', `${o.buyer_snapshot.dealer_ref} ${o.invoice_number}`]].map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}
+  </dl>
+)
+
+const NextSteps = ({ days }: Readonly<{ days: number }>): ReactElement => (
+  <aside className="next-steps" aria-labelledby="next-steps">
+    <h2 id="next-steps">What happens next</h2>
+    <ol>
+      {[['Payment under review', 'Charis checks the money has arrived in its bank account.'], ['Payment confirmed', "You get an email. If something doesn't match, we'll contact you."], ['Delivery date set', `At least ${String(days)} days after confirmation. You'll see it on your order.`]].map(([name, text], n) => (
+        <li key={name}><span className="chip" aria-hidden>{n + 1}</span><span><strong>{name}</strong>{text}</span></li>
+      ))}
+    </ol>
+  </aside>
+)
+
 export const Pay = (): ReactElement => {
   const account = useAccount()
   return (
-    <OrderScreen title={() => "Tell us you've paid"}>
+    <OrderScreen title={() => "Tell us you've paid"} head={(o) => <div className="title-words"><Link className="back" to={`/orders/${o.id}/invoice`}>← Back to payment details</Link><h1>Tell us you&apos;ve paid</h1></div>}>
       {(o) => {
         const open = o.may_report && ['awaiting_payment', 'payment_needs_attention', 'cancelled'].includes(o.status)
         const resuming = account.state === 'member' && attempts.payment(account.userId, o.id)?.sent === true
         return (
           <>
-            <Link to={`/orders/${o.id}/invoice`}>← Back to payment details</Link>
             {account.state === 'member' && (open || resuming)
-              ? <section className="card stack"><p>{words(o, false)}</p><Resume key={o.id} order={o} userId={account.userId} /></section>
+              ? (
+                <>
+                  <Message order={o} full>{o.wording === 'preparing' && <Retry order={o} />}</Message>
+                  <Summary order={o} />
+                  <div className={o.status === 'cancelled' ? undefined : 'pay-grid'}>
+                    {payable(o) && <HowToPay order={o} step={null} />}
+                    <section className="card pay-form"><Resume key={o.id} order={o} userId={account.userId} /></section>
+                    {o.status !== 'cancelled' && <NextSteps days={o.lead_time_snapshot.days} />}
+                  </div>
+                </>
+              )
               : <div className="panel panel-waiting" role="status">{o.may_report ? words(o, false) : 'Preparing your invoice. You can report a payment once it is ready.'} <Link to={`/orders/${o.id}`}>View order</Link></div>}
           </>
         )
