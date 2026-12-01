@@ -1,6 +1,9 @@
-import fontkit from '@pdf-lib/fontkit'
-import { PDFDocument, rgb, type PDFFont, type PDFPage } from 'pdf-lib'
+import fontkit from '@pdf-lib/fontkit/dist/fontkit.umd.min.js'
+import type { PDFFont, PDFPage } from 'pdf-lib'
+import lib from 'pdf-lib/dist/pdf-lib.min.js'
 import { z } from 'zod'
+
+const { PDFDocument, rgb } = lib
 
 const kobo = z.int()
 export const snapshotSchema = z.object({
