@@ -1,0 +1,101 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit:
+    name: Types, lint and unit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/local-stack
+      - run: npm run -s typecheck
+      - run: npm run -s lint
+      - run: npm run -s test:shared
+
+  database:
+    name: Database
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/local-stack
+      - run: npm run -s test:db
+
+  server:
+    name: Sign-in and functions (${{ matrix.suite }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: ['test:auth', 'test:functions']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/local-stack
+      - run: npm run -s "${{ matrix.suite }}"
+      - if: failure()
+        run: docker logs --tail 300 supabase_edge_runtime_charis
+
+  browser:
+    name: Browser (${{ matrix.project }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { project: portal-desktop, engine: chromium }
+          - { project: portal-phone, engine: chromium }
+          - { project: portal-safari, engine: webkit }
+          - { project: admin-desktop, engine: chromium }
+          - { project: admin-phone, engine: chromium }
+          - { project: journey-desktop, engine: chromium }
+          - { project: journey-phone, engine: chromium }
+          - { project: journey-safari, engine: webkit }
+    env:
+      PLAYWRIGHT_HEADLESS: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/local-stack
+        with:
+          browsers: ${{ matrix.engine }}
+      - run: npm run -s build
+      - run: npx --no-install playwright test --project=${{ matrix.project }} --workers=1
+      - if: failure()
+        run: docker logs --tail 400 supabase_edge_runtime_charis
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: failures-${{ matrix.project }}
+          path: test-results
+          retention-days: 5
+
+  all:
+    name: All tests
+    if: always()
+    needs: [unit, database, server, browser]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          for result in $RESULTS; do test "$result" = success; done
