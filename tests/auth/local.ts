@@ -1,0 +1,201 @@
+import { execFileSync, spawn } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
+import { z } from 'zod'
+import type { Database } from '../../packages/shared/lib/database.types'
+
+const localUrl = z.url({ protocol: /^http$/, hostname: /^(127\.0\.0\.1|localhost)$/, error: 'local Supabase only' })
+
+const statusSchema = z.object({
+  API_URL: localUrl,
+  PUBLISHABLE_KEY: z.string().startsWith('sb_publishable_'),
+  SECRET_KEY: z.string().startsWith('sb_secret_'),
+})
+
+export type LocalSupabase = Readonly<{ apiUrl: string; publishableKey: string; secretKey: string }>
+
+export const parseStatus = (raw: string): LocalSupabase => {
+  const status = statusSchema.parse(JSON.parse(raw))
+  return { apiUrl: status.API_URL, publishableKey: status.PUBLISHABLE_KEY, secretKey: status.SECRET_KEY }
+}
+
+export const local: LocalSupabase = parseStatus(
+  execFileSync('npx', ['--no-install', 'supabase', 'status', '-o', 'json'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }),
+)
+
+type JsonValue = string | number | boolean | null | readonly JsonValue[] | { readonly [key: string]: JsonValue }
+
+type Request = Readonly<{
+  path: `/${string}`
+  method?: 'GET' | 'POST' | 'PUT' | 'DELETE'
+  key?: string
+  token?: string
+  profile?: string
+  body?: { readonly [key: string]: JsonValue }
+}>
+
+export type Reply<T> = Readonly<{ status: number; data: T }>
+
+export const call = async <S extends z.ZodType>(schema: S, request: Request): Promise<Reply<z.infer<S>>> => {
+  const { path, method = 'POST', key = local.publishableKey, token, profile, body = {} } = request
+  const headers = new Headers({ apikey: key, 'content-type': 'application/json' })
+  if (token !== undefined) headers.set('authorization', `Bearer ${token}`)
+  if (profile !== undefined) headers.set('content-profile', profile)
+  const response = await fetch(local.apiUrl + path, { method, headers, redirect: 'manual', body: method === 'DELETE' || method === 'GET' ? null : JSON.stringify(body) })
+  const text = await response.text()
+  const json: unknown = text === '' ? null : JSON.parse(text)
+  return { status: response.status, data: schema.parse(json) }
+}
+
+export const userSchema = z.object({ id: z.uuid(), email: z.email() })
+export const sessionSchema = z.object({ access_token: z.jwt() })
+export const errorSchema = z.object({ code: z.string() })
+export const emptySchema = z.union([z.null(), z.strictObject({})])
+
+const claimsSchema = z.object({ sub: z.uuid(), session_id: z.uuid(), exp: z.int().positive() })
+export type Claims = z.infer<typeof claimsSchema>
+
+export const readClaims = (token: string): Claims => {
+  const payload = z.string().min(1).parse(token.split('.')[1])
+  return claimsSchema.parse(JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')))
+}
+
+export type Credentials = Readonly<{ email: string; password: string }>
+export type TestUser = Credentials & Readonly<{ id: string }>
+
+export const newEmail = (): string => `t-${randomUUID()}@example.test`
+
+export const sql = (statement: string): string =>
+  execFileSync('docker', ['exec', '-i', 'supabase_db_charis', 'psql', '-U', 'postgres', '-d', 'postgres', '-Atq', '-v', 'ON_ERROR_STOP=1'], {
+    encoding: 'utf8',
+    input: statement,
+    stdio: ['pipe', 'pipe', 'pipe'],
+  }).trim()
+
+export const sqlLater = (statement: string): Promise<string> =>
+  new Promise((resolve) => {
+    const child = spawn('docker', ['exec', '-i', 'supabase_db_charis', 'psql', '-U', 'postgres', '-d', 'postgres', '-Atq', '-v', 'ON_ERROR_STOP=1'])
+    let output = ''
+    const add = (chunk: Buffer): void => { output += chunk.toString('utf8') }
+    child.stdout.on('data', add)
+    child.stderr.on('data', add)
+    child.on('close', () => { resolve(output.trim()) })
+    child.stdin.end(statement)
+  })
+
+const testEmail = z.string().regex(/^t-[0-9a-f-]{36}@example\.test$/)
+
+export const removeEverythingFor = (email: string): void => {
+  const safe = testEmail.parse(email)
+  sql(`begin;
+    set local session_replication_role = replica;
+    create temp table gone on commit drop as select o.id from public.orders o join public.distributors d on d.id = o.distributor_id where d.email = '${safe}';
+    delete from public.submission_files where submission_id in (select s.id from public.payment_submissions s where s.order_id in (select id from gone));
+    delete from public.notification_jobs where order_id in (select id from gone);
+    delete from public.admin_notifications where order_id in (select id from gone);
+    delete from public.payment_confirmations where order_id in (select id from gone);
+    delete from public.payment_reviews where order_id in (select id from gone);
+    delete from public.payment_submissions where order_id in (select id from gone);
+    delete from public.payment_credits where order_id in (select id from gone);
+    delete from public.refunds where order_id in (select id from gone);
+    delete from public.staff_notes where order_id in (select id from gone);
+    delete from public.order_closures where order_id in (select id from gone);
+    delete from public.delivery_schedules where order_id in (select id from gone);
+    delete from public.delivery_completions where order_id in (select id from gone);
+    delete from public.order_events where order_id in (select id from gone);
+    delete from public.order_items where order_id in (select id from gone);
+    delete from public.invoices where order_id in (select id from gone);
+    delete from public.orders where id in (select id from gone);
+    delete from public.cart_items where cart_id in (select c.id from public.carts c join public.distributors d on d.id = c.distributor_id where d.email = '${safe}');
+    delete from public.carts where distributor_id in (select d.id from public.distributors d where d.email = '${safe}');
+    delete from public.distributor_reviews where distributor_id in (select d.id from public.distributors d where d.email = '${safe}');
+    set local session_replication_role = origin;
+    delete from public.admins where email = '${safe}';
+    delete from public.notification_jobs j using public.distributors d where d.id = j.distributor_id and d.email = '${safe}';
+    delete from public.admin_notifications n using public.distributors d where d.id = n.distributor_id and d.email = '${safe}';
+    delete from public.distributor_events e using public.distributors d where d.id = e.distributor_id and d.email = '${safe}';
+    delete from public.distributors where email = '${safe}';
+    delete from auth.users where email = '${safe}';
+    commit;`)
+}
+
+export const setStatus = (email: string, status: 'pending' | 'approved' | 'declined' | 'closed', message = ''): void => {
+  const safe = testEmail.parse(email)
+  const text = z.string().regex(/^[A-Za-z .]*$/).parse(message)
+  sql(`update public.distributors set approval_status = '${status}', status_message = nullif('${text}', '') where email = '${safe}'`)
+}
+
+export const createUser = async (email: string = newEmail()): Promise<TestUser> => {
+  const password = randomUUID()
+  const created = await call(userSchema, { path: '/auth/v1/admin/users', key: local.secretKey, body: { email, email_confirm: true } })
+  const id = created.data.id
+  await call(userSchema, { path: `/auth/v1/admin/users/${id}`, key: local.secretKey, method: 'PUT', body: { password } })
+  return { id, email, password }
+}
+
+export const makeStaff = ({ id, email }: TestUser, status: 'enrolling' | 'active' | 'removed' = 'active'): void => {
+  sql(`insert into public.admins (user_id, display_name, email, status) values ('${z.uuid().parse(id)}', 'Test Person', '${testEmail.parse(email)}', '${status}')
+    on conflict (user_id) do update set status = excluded.status`)
+}
+
+export const signIn = async ({ email, password }: Credentials): Promise<string> => {
+  const { data } = await call(sessionSchema, { path: '/auth/v1/token?grant_type=password', body: { email, password } })
+  return data.access_token
+}
+
+type Functions = Database['public']['Functions']
+export const rpc = <S extends z.ZodType, F extends keyof Functions>(
+  schema: S,
+  name: F,
+  args: Functions[F]['Args'] extends Record<PropertyKey, never> ? null : { readonly [K in keyof Functions[F]['Args']]: JsonValue },
+  token?: string,
+): Promise<Reply<z.infer<S>>> => call(schema, { path: `/rest/v1/rpc/${name}`, body: args ?? {}, ...(token === undefined ? {} : { token }) })
+
+const inboxSchema = z.object({ messages: z.array(z.object({ ID: z.string(), Created: z.iso.datetime({ offset: true }) })) })
+const messageSchema = z.object({ Subject: z.string(), Text: z.string() })
+const inbox = 'http://127.0.0.1:54324/api/v1'
+
+const readJson = async <S extends z.ZodType>(schema: S, url: string): Promise<z.infer<S>> => {
+  const json: unknown = await (await fetch(url)).json()
+  return schema.parse(json)
+}
+
+export const emailsTo = async (email: string): Promise<readonly string[]> => {
+  const found = await readJson(inboxSchema, `${inbox}/search?query=${encodeURIComponent(`to:"${email}"`)}`)
+  const newestFirst = [...found.messages].sort((a, b) => b.Created.localeCompare(a.Created))
+  return Promise.all(newestFirst.map(async ({ ID }) => (await readJson(messageSchema, `${inbox}/message/${ID}`)).Text))
+}
+
+const linkSchema = z.url({ protocol: /^http$/, hostname: /^(127\.0\.0\.1|localhost)$/ })
+
+export const followLink = async (text: string): Promise<URLSearchParams> => {
+  const link = linkSchema.parse(/https?:\/\/\S+\/auth\/v1\/verify\?[^\s)]+/.exec(text)?.[0])
+  const response = await fetch(link, { redirect: 'manual' })
+  const target = new URL(z.string().parse(response.headers.get('location')))
+  return new URLSearchParams(target.hash.slice(1))
+}
+
+const jobSchema = z.strictObject({
+  id: z.uuid(),
+  recipient: z.string(),
+  template: z.string(),
+  status: z.enum(['pending', 'sending', 'sent', 'failed', 'unknown', 'skipped']),
+  last_error: z.string().nullable(),
+  subject: z.string(),
+  text: z.string(),
+  path: z.string().nullable(),
+})
+export type SavedEmail = z.infer<typeof jobSchema>
+
+export const savedEmails = (distributorEmail: string): readonly SavedEmail[] =>
+  z.array(jobSchema).parse(JSON.parse(sql(`select coalesce(json_agg(json_build_object('id', j.id, 'recipient', j.recipient, 'template', j.template, 'status', j.status,
+    'last_error', j.last_error, 'subject', j.payload ->> 'subject', 'text', j.payload ->> 'text', 'path', j.payload ->> 'path') order by j.recipient), '[]')
+    from public.notification_jobs j join public.distributors d on d.id = j.distributor_id where d.email = '${testEmail.parse(distributorEmail)}'`)))
+
+export const waitFor = async <T>(read: () => T, done: (value: T) => boolean): Promise<T> => {
+  const end = Date.now() + 20_000
+  for (;;) {
+    const value = read()
+    if (done(value) || Date.now() > end) return value
+    await new Promise((resolve) => setTimeout(resolve, 250))
+  }
+}

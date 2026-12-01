@@ -1,0 +1,53 @@
+@media (min-width: 650px) {
+  :root { --page-padding-x: 6%; }
+}
+
+.app { background: var(--surface-alt); }
+
+.staff-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 20px;
+  min-height: 44px;
+  padding: 8px var(--page-padding-x);
+  background: var(--charis-yellow);
+  color: var(--text-strong);
+  font-size: 14px;
+  font-weight: 700;
+}
+.staff-strip svg { flex: none; }
+.strip-words, .strip-who { display: flex; align-items: center; gap: 8px; }
+.strip-who { font-weight: 600; }
+.strip-out { min-height: 44px; padding: 0 8px; border: 0; background: none; color: var(--text-strong); font-size: 14px; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.bar-nav .button { display: none; }
+
+.bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; padding: 14px var(--page-padding-x); background: var(--charis-brown); }
+.bar :focus-visible { outline-color: var(--surface); }
+.bar-brand { display: flex; align-items: center; gap: 14px; text-decoration: none; }
+.bar-tile { padding: 6px 10px; border-radius: var(--radius-md); background: var(--surface); }
+.bar-logo { height: 48px; width: auto; }
+.bar-badge { background: var(--charis-yellow); color: var(--text-strong); }
+.bar-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 28px; }
+.bar-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 3px 4px 0;
+  border-bottom: 3px solid transparent;
+  color: var(--surface);
+  font-weight: 600;
+  text-decoration: none;
+}
+.bar-link:hover, .bar-link[aria-current="page"] { border-bottom-color: var(--charis-yellow); color: var(--surface); }
+
+.page { display: flex; flex-direction: column; gap: 24px; padding: 28px var(--page-padding-x) 64px; }
+.page h1 { font-size: 34px; font-weight: 900; line-height: 1.12; }
+.work-panel { display: flex; flex-direction: column; gap: 16px; min-width: 0; padding: 24px; border: 1px solid var(--border); border-radius: var(--radius-xl); background: var(--surface); }
+
+@media (max-width: 649px) {
+  .bar-nav { display: none; }
+  .bar { flex-wrap: nowrap; gap: 12px; }
+  .work-panel { padding: 22px 18px; border-radius: var(--radius-lg); }
+}

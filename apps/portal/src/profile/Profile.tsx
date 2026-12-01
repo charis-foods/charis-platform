@@ -1,0 +1,143 @@
+import { checkEmail, checkPasswords, noConnection, passwordError, tooMany, tooManyTries } from '@charis/shared/auth/messages'
+import { PasswordFields } from '@charis/shared/auth/Passwords'
+import { useFocusError } from '@charis/shared/auth/useFocusError'
+import { Badge } from '@charis/shared/components/Badge'
+import { CopyButton } from '@charis/shared/components/CopyButton'
+import { Field } from '@charis/shared/components/Field'
+import { Refused, call } from '@charis/shared/lib/call'
+import { lagosDay } from '@charis/shared/lib/dates'
+import { checkProfile } from '@charis/shared/lib/profile'
+import type { FieldErrors, Profile as Details } from '@charis/shared/lib/rpc'
+import { isAuthApiError } from '@supabase/supabase-js'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useState, type ReactElement, type SubmitEvent } from 'react'
+import { z } from 'zod'
+import { useAccount } from '../auth/account'
+import { ApplicationFields } from '../auth/Application'
+import { db } from '../auth/client'
+import { useProfile, type Profile as Saved } from '../data/data'
+import { Load } from '../data/Load'
+import { Page } from '../layout/Page'
+
+const DetailsForm = ({ saved }: Readonly<{ saved: Saved }>): ReactElement => {
+  const client = useQueryClient()
+  const start = { contact_name: saved.contact_name, business_name: saved.business_name, phone: saved.phone, state: saved.state, location_id: String(saved.location_id), delivery_address: saved.delivery_address }
+  const [entries, setEntries] = useState(start)
+  const [errors, setErrors] = useState<FieldErrors>({})
+  const [attempt, setAttempt] = useState(0)
+  const form = useFocusError(attempt)
+  const save = useMutation({
+    mutationFn: (fields: Details) => call(db, z.looseObject({}), 'update_profile', { fields }),
+    onSuccess: () => client.invalidateQueries(),
+    onError: (error) => {
+      if (error instanceof Refused) setErrors(z.partialRecord(z.enum(['contact_name', 'business_name', 'phone', 'location_id', 'delivery_address']), z.enum(['required', 'too_long', 'invalid'])).catch({}).parse(error.fields))
+      setAttempt((count) => count + 1)
+    },
+  })
+  const submit = (event: SubmitEvent): void => {
+    event.preventDefault()
+    const checked = checkProfile(entries)
+    setErrors('errors' in checked ? checked.errors : {})
+    setAttempt((count) => count + 1)
+    if ('profile' in checked) save.mutate(checked.profile)
+  }
+  return (
+    <form ref={form} className="form" noValidate onSubmit={submit}>
+      <ApplicationFields entries={entries} errors={errors} disabled={save.isPending} change={(changes) => { save.reset(); setEntries((now) => ({ ...now, ...changes })) }} email={<Field label="Email" help="Change it below">{(props) => <input {...props} readOnly value={saved.email} />}</Field>} />
+      <p className="muted">Changes apply to new orders only. Invoices you already have keep the details they were issued with.</p>
+      {save.isSuccess && <div className="panel panel-success" role="status">Saved. New orders will use these details.</div>}
+      {save.isError && !(save.error instanceof Refused) && <div className="panel panel-error" role="alert">{noConnection}</div>}
+      <div className="actions"><button type="submit" className="button" disabled={save.isPending}>Save changes</button><button type="button" className="button button-secondary" disabled={save.isPending} onClick={() => { setEntries(start); setErrors({}); save.reset() }}>Cancel</button></div>
+    </form>
+  )
+}
+
+const PasswordForm = (): ReactElement => {
+  const [current, setCurrent] = useState('')
+  const [entries, setEntries] = useState({ password: '', again: '' })
+  const [errors, setErrors] = useState<Readonly<{ password?: string; again?: string; current?: string }>>({})
+  const [attempt, setAttempt] = useState(0)
+  const form = useFocusError(attempt)
+  const save = useMutation({
+    mutationFn: async () => {
+      const { error } = await db.auth.updateUser({ password: entries.password, current_password: current })
+      if (error !== null) throw error
+    },
+    onSuccess: () => { setCurrent(''); setEntries({ password: '', again: '' }) },
+    onError: (error) => {
+      const words = passwordError(error)
+      if (words !== null) setErrors({ password: words })
+      else if (isAuthApiError(error) && error.status >= 400 && error.status < 500 && error.status !== 429) setErrors({ current: 'That is not your current password.' })
+      setAttempt((count) => count + 1)
+    },
+  })
+  const submit = (event: SubmitEvent): void => {
+    event.preventDefault()
+    const bad = { ...checkPasswords(entries.password, entries.again), ...(current === '' ? { current: 'Enter your current password.' } : {}) }
+    setErrors(bad)
+    setAttempt((count) => count + 1)
+    if (Object.keys(bad).length === 0) save.mutate()
+  }
+  const known = Object.keys(errors).length > 0
+  return (
+    <form ref={form} className="form" noValidate onSubmit={submit}>
+      <Field label="Current password" error={errors.current}>{(props) => <input {...props} type="password" autoComplete="current-password" disabled={save.isPending} value={current} onChange={(event) => { setCurrent(event.target.value) }} />}</Field>
+      <PasswordFields fresh={false} entries={entries} errors={errors} disabled={save.isPending} change={(changes) => { setEntries((now) => ({ ...now, ...changes })) }} />
+      {save.isSuccess && <div className="panel panel-success" role="status">Saved. Your password is changed.</div>}
+      {save.isError && !known && <div className="panel panel-error" role="alert">{tooManyTries(save.error) ? tooMany : noConnection}</div>}
+      <button type="submit" className="button button-start" disabled={save.isPending}>Change password</button>
+    </form>
+  )
+}
+
+const EmailForm = ({ now }: Readonly<{ now: string }>): ReactElement => {
+  const [email, setEmail] = useState('')
+  const [error, setError] = useState<string>()
+  const [attempt, setAttempt] = useState(0)
+  const form = useFocusError(attempt)
+  const save = useMutation({
+    mutationFn: async () => {
+      const { error: wrong } = await db.auth.updateUser({ email: email.trim().toLowerCase() }, { emailRedirectTo: `${location.origin}/profile` })
+      if (wrong !== null && !(isAuthApiError(wrong) && wrong.code === 'email_exists')) throw wrong
+    },
+  })
+  const submit = (event: SubmitEvent): void => {
+    event.preventDefault()
+    const bad = checkEmail(email) ?? (email.trim().toLowerCase() === now ? 'That is already your email' : undefined)
+    setError(bad)
+    setAttempt((count) => count + 1)
+    if (bad === undefined) save.mutate()
+  }
+  return (
+    <form ref={form} className="form" noValidate onSubmit={submit}>
+      <Field label="New email" error={error} help="Changing your email sends a link to the old and new addresses. Both must be opened.">{(props) => <input {...props} type="email" autoComplete="email" disabled={save.isPending} value={email} onChange={(event) => { setEmail(event.target.value) }} />}</Field>
+      {save.isSuccess && <div className="panel panel-neutral" role="status">If that address can be used, links are on their way. Open the one in each mailbox.</div>}
+      {save.isError && <div className="panel panel-error" role="alert">{tooManyTries(save.error) ? tooMany : noConnection}</div>}
+      <button type="submit" className="button button-start" disabled={save.isPending}>Change email</button>
+    </form>
+  )
+}
+
+export const Profile = (): ReactElement => {
+  const { signOut } = useAccount()
+  const profile = useProfile()
+  return (
+    <Page title="Profile">
+      <h1>Your profile</h1>
+      <Load query={profile}>
+        {(saved) => (
+          <>
+            <p>{saved.business_name} · distributor since {lagosDay(saved.created_at)}</p>
+            <div className="badges">{saved.approval_status === 'approved' ? <Badge words="Approved, you can order" look="confirmed" /> : <Badge words="Application under review" look="review" />}</div>
+            <section className="card stack"><h2>Dealer reference</h2><strong className="reference">{saved.dealer_ref}</strong><p className="muted">Permanent. It doesn't change when you edit your profile.</p><CopyButton label="Copy reference" value={saved.dealer_ref} /></section>
+            <section className="card stack"><h2>Business details</h2><DetailsForm key={saved.dealer_ref} saved={saved} /></section>
+            <section className="card stack"><h2>Password</h2><PasswordForm /></section>
+            <section className="card stack"><h2>Email</h2><EmailForm now={saved.email} /></section>
+          </>
+        )}
+      </Load>
+      <button type="button" className="button button-secondary button-start" onClick={() => { void signOut() }}>Sign out</button>
+    </Page>
+  )
+}
+

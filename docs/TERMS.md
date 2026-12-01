@@ -16,6 +16,6 @@
 
 1. **What we keep:** your name, business, email, phone, address, orders, invoices, payment details and receipts you upload.
 2. **Why:** to approve and run your account, deliver orders, check payments and keep business records.
-3. **Who sees it:** Charis staff and the companies that run the portal for us (hosting, database and email).
+3. **Who sees it:** Charis staff and the companies that run the portal for us (hosting, database and email), and Google if you sign in with it.
 4. **How long:** [CHARIS TO SUPPLY]
 5. **Your rights:** you can ask to see or correct your data, or ask us to remove your personal details. We keep order and payment records, including issued invoices with the name and address on them. Contact [EMAIL].

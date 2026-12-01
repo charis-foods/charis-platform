@@ -18,7 +18,7 @@ Ordering system for Charis Foods distributors in Nigeria. One repo, two web apps
 - **Hosting (at launch): Cloudflare.** Each app is a Cloudflare Worker serving static assets (`wrangler.jsonc` in each app, `assets.directory: "./dist"`, `not_found_handling: "single-page-application"`), deployed by Workers Builds from GitHub. The domain's DNS is on Cloudflare. `admin.foodsfromcharis.com` is behind Cloudflare Access; the portal is not.
 - **Email:** Resend, called from Supabase Edge Functions (also set as Supabase Auth SMTP).
 - **Tests:** pgTAP for database rules, Playwright for distributor and admin journeys (including a 375px mobile viewport), Vitest for small helpers.
-- **Local first.** Build and test everything on the local Supabase stack (`supabase start`) with both apps on localhost. Nothing is deployed until the full journey passes locally. Launch steps are in `docs/ARCHITECTURE.md` §11.1.
+- **Local first.** Build and test everything on the local Supabase stack (`supabase start`) with both apps on localhost. Nothing is deployed until the full journey passes locally, except the hosted proof in ARCHITECTURE §13. Launch steps are in `docs/ARCHITECTURE.md` §11.1.
 - **No extra machinery.** Don't add libraries, services, background jobs or infrastructure that `docs/ARCHITECTURE.md` doesn't list. §1.1 there lists what was deliberately left out; ask before adding any of it.
 
 ## Structure
@@ -31,13 +31,13 @@ Ordering system for Charis Foods distributors in Nigeria. One repo, two web apps
 
 ## Security and business rules (non-negotiable)
 - **RLS is on for every table.** A distributor can read only their own profile, orders, invoices, payment submissions and receipt files. Write the RLS policies in the same migration as each table.
-- **Orders, invoices, payments and delivery records are never written directly from the browser.** Every state change goes through a Postgres function called with `supabase.rpc`, for example `place_order`, `submit_payment`, `flag_payment`, `confirm_payment`, `schedule_delivery`, `complete_order`. Each function:
+- **Orders, invoices, payments and delivery records are never written directly from the browser.** Every state change goes through a Postgres function called with `supabase.rpc`, for example `place_order`, `submit_payment`, `flag_payment`, `record_payment`, `schedule_delivery`, `complete_order`. Each function:
   - checks the caller's role and that they own the record
   - checks the status change is valid (PRD section 7 as extended by ARCHITECTURE 6.2)
   - calculates totals itself, never trusting values sent by the browser
   - is safe to repeat: `place_order` and `submit_payment` take an idempotency key; the others send the order version the screen showed, so a repeat or stale screen is refused (ARCHITECTURE §7.2)
   - writes an audit event in the same transaction.
-- `confirm_payment` saves the verified payment, the confirmation timestamp (`private.clock_now()`, ARCHITECTURE §7), the lead time in force, the audit event and the notification job **in one transaction**. The delivery clock starts only at that timestamp.
+- Accepting a payment (`record_payment`, or `go_ahead_short`) saves the credits, the confirmation timestamp (`private.clock_now()`, ARCHITECTURE §7), the lead time in force, the audit event and the notification job **in one transaction**. The delivery clock starts only at that timestamp.
 - Keep **reported** payment (from the receipt) and **confirmed** payment (from the bank check) in separate tables and columns.
 - Invoices snapshot prices, quantities, buyer details and bank instructions at checkout. Later changes never rewrite them.
 - Receipts and invoice PDFs go in **private** Storage buckets with no browser read policy. They are opened only through `get-receipt` and `invoice-pdf`, which check permission on every request. No signed links.
@@ -47,8 +47,8 @@ Ordering system for Charis Foods distributors in Nigeria. One repo, two web apps
 - **RLS limits rows, not columns.** Staff-only data never sits on a row a distributor can read. Every view follows ARCHITECTURE §5.3.
 - Every helper and function checks that the token's session still exists (ARCHITECTURE §5.2). A token alone is never enough.
 - Roles and account statuses are stored in the database and checked in RLS and functions. Hiding buttons is not security.
-- The **service role key is never used in frontend code**. Only `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` and `VITE_GOOGLE_ENABLED` go in either app. `.env*` files are git-ignored, and `.env.example` lists variable names only.
-- Test data lives only in the local Supabase stack. Production is a separate Supabase project; never point local work or tests at it.
+- The **service role key is never used in frontend code**. Only `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` and `VITE_GOOGLE_ENABLED` go in either app. `.env.local` holds the local values and is git-ignored; production values are kept in Cloudflare and Supabase, never in a file here. `.env.local.example` and `.env.production.example` list variable names only.
+- Test data lives only in the local Supabase stack, or in that throwaway hosted proof. Production is a separate Supabase project; never point local work or tests at it.
 
 ## UI rules
 - Nunito everywhere. Use the colours, radii and shadows only through the CSS variables in DESIGN.md.
@@ -58,4 +58,4 @@ Ordering system for Charis Foods distributors in Nigeria. One repo, two web apps
 - Money is always NGN and formatted with `Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN' })`. Dates use Nigerian time (`Africa/Lagos`).
 
 ## Business decisions
-Every decision is in `docs/ARCHITECTURE.md` §14. Facts only Charis can supply (prices, minimums, charges, covered places, legal and bank details, final terms) are never invented: leave them as settings or a clearly marked TODO. Lead time is calendar days. There is no VAT, tax or discount in this release; don't add fields or lines for them, except the agreed reduction on an invoice version (ARCHITECTURE §7.4).
+Every decision is in `docs/ARCHITECTURE.md` §14. Facts only Charis can supply (prices, minimums, charges, covered places, legal and bank details, final terms) are never invented: leave them as settings or a clearly marked TODO. Lead time is calendar days. There is no VAT, tax or discount in this release; don't add fields or lines for them, except the agreed adjustment on an invoice version (ARCHITECTURE §7.4).

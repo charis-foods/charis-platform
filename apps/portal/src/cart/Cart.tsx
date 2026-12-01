@@ -1,0 +1,149 @@
+import { contactUrl, noConnection } from '@charis/shared/auth/messages'
+import { money } from '@charis/shared/lib/money'
+import { unitsOf, unitWords } from '@charis/shared/lib/status'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState, type ReactElement } from 'react'
+import { BiCheck } from 'react-icons/bi'
+import { Link, useNavigate } from 'react-router-dom'
+import { useAccount } from '../auth/account'
+import { attempts } from '../data/attempts'
+import { myAttempt, placeOrder, useCartChange, useQuote, type Line, type Quote } from '../data/data'
+import { Load } from '../data/Load'
+import { Page } from '../layout/Page'
+import { Photo } from '../catalogue/Photo'
+import { Quantity, validQty } from '../catalogue/Quantity'
+
+const problem = (l: Line): string | null => {
+  switch (l.problem) {
+    case 'unavailable': return `${l.product_name} is not available now. Remove it to continue.`
+    case 'restricted': return `${l.product_name} can't be delivered to your area. Remove it to continue.`
+    case 'quantity': return `Order ${String(l.min_qty ?? 1)} or more${(l.qty_increment ?? 1) > 1 ? `, in steps of ${String(l.qty_increment)}` : ''}`
+    case null: return null
+  }
+}
+
+const Row = ({ line: l, locked }: Readonly<{ line: Line; locked: boolean }>): ReactElement => {
+  const change = useCartChange()
+  const [qty, setQty] = useState(String(l.qty))
+  const min = l.min_qty ?? 1
+  const step = l.qty_increment ?? 1
+  const name = `${l.product_name}, ${l.variant_label}`
+  const good = validQty(qty, min, step)
+  const save = (value: string): void => { if (validQty(value, min, step) && Number(value) !== l.qty) change.mutate({ variantId: l.variant_id, qty: Number(value) }) }
+  const words = problem(l)
+  return (
+    <li className="cart-line">
+      <Photo name={l.product_name} path={l.image_path} className="cart-photo" />
+      <div className="order-words">
+        <strong>{l.product_name}</strong>
+        <span>{l.variant_label}{l.ordering_unit !== null && l.units_per_ordering_unit !== null ? `, ${unitWords(l.ordering_unit, l.units_per_ordering_unit)}` : ''}</span>
+        {l.unit_price_kobo !== null && <span className="muted">{money(l.unit_price_kobo)} per {l.ordering_unit}</span>}
+        {words !== null && <span className="field-error" role="alert">{words}</span>}
+      </div>
+      {l.problem !== 'unavailable' && <Quantity name={name} value={qty} min={min} step={step} disabled={locked || change.isPending} error={good ? undefined : `Order ${String(min)} or more${step > 1 ? `, in steps of ${String(step)}` : ''}`}
+        change={(value) => { const button = validQty(value, min, step) && Math.abs(Number(value) - Number(qty)) >= step && validQty(qty, min, step); setQty(value); if (button) save(value) }} commit={() => { save(qty) }} />}
+      {l.line_total_kobo !== null && <strong className="amount">{money(l.line_total_kobo)}</strong>}
+      <button type="button" className="button button-secondary" aria-label={`Remove ${name}`} disabled={locked || change.isPending} onClick={() => { change.mutate({ variantId: l.variant_id, qty: 0 }) }}>Remove</button>
+      {change.isError && <span className="field-error" role="alert">{noConnection}</span>}
+    </li>
+  )
+}
+
+const Blocks = ({ quote: q }: Readonly<{ quote: Quote }>): ReactElement | null => {
+  const words: ReactElement[] = []
+  if (q.blocks.includes('not_approved')) words.push(<p key="a">Charis is reviewing your application. You can order once it is approved.</p>)
+  if (q.blocks.includes('no_delivery')) words.push(<p key="d">We can't deliver to your area yet. <a href={contactUrl}>Contact Charis</a>.</p>)
+  if (q.blocks.includes('lines')) words.push(<p key="l">Fix the marked products above to continue.</p>)
+  if (q.blocks.includes('paused')) words.push(<p key="p">Ordering is paused for a short time. Please try again later or <a href={contactUrl}>contact Charis</a>.</p>)
+  return words.length === 0 ? null : <div className="panel panel-waiting" role="status">{words}</div>
+}
+
+const Checkout = ({ quote: q, userId }: Readonly<{ quote: Quote; userId: string }>): ReactElement => {
+  const client = useQueryClient()
+  const navigate = useNavigate()
+  const [saved] = useState(() => attempts.order(userId))
+  const asked = useQuery({ queryKey: ['mine', userId, 'attempt', 'order', saved?.key ?? ''], queryFn: () => myAttempt('order', null, saved?.key ?? ''), enabled: saved !== null, staleTime: Infinity })
+  const open = async (id: string): Promise<void> => {
+    attempts.clearOrder(userId)
+    await client.invalidateQueries()
+    void navigate(`/orders/${id}/invoice?placed=1`)
+  }
+  const place = useMutation({
+    mutationFn: (hash: string) => {
+      const key = attempts.order(userId)?.key ?? crypto.randomUUID()
+      attempts.saveOrder(userId, { key, hash })
+      return placeOrder(key, hash)
+    },
+    onSuccess: async (placed) => {
+      if (placed.result === 'placed') {
+        await open(placed.order_id)
+        return
+      }
+      attempts.clearOrder(userId)
+      await client.invalidateQueries()
+    },
+  })
+  if (saved !== null && asked.data === undefined) {
+    if (asked.isError && !asked.isFetching) return <div className="panel panel-error" role="alert">{noConnection} <button type="button" className="button button-secondary" onClick={() => { void asked.refetch() }}>Try again</button></div>
+    return <p role="status">Loading…</p>
+  }
+  const before = asked.data
+  if (before?.found === true && before.order_id !== null) {
+    const id = before.order_id
+    return <div className="panel panel-neutral" role="status"><p>Your order was placed.</p><button type="button" className="button" onClick={() => { void open(id) }}>View invoice</button></div>
+  }
+  const result = place.data
+  const hash = q.quote_hash
+  const blocked = q.blocks.length > 0 || hash === undefined
+  return (
+    <>
+      {before?.found === false && place.isIdle && <div className="panel panel-waiting" role="status">Your last try did not reach Charis, and nothing was ordered. Check the total, then place the order again.</div>}
+      {result?.result === 'changed' && <div className="panel panel-waiting" role="status">Something changed since you last saw this total. Check the details below, then place the order again.</div>}
+      {result?.result === 'different' && <div className="panel panel-waiting" role="status">An order was already placed. <Link to={`/orders/${result.order_id}`}>View order</Link></div>}
+      {place.isError && <div className="panel panel-error" role="alert">{noConnection} Nothing is shown as ordered until Charis has it.</div>}
+      <Blocks quote={q} />
+      <button type="button" className="pill" disabled={blocked || place.isPending} onClick={() => { if (hash !== undefined) place.mutate(hash) }}><span className="pill-dot"><BiCheck size={24} aria-hidden /></span>Place order</button>
+    </>
+  )
+}
+
+export const Cart = (): ReactElement => {
+  const account = useAccount()
+  const quote = useQuote()
+  return (
+    <Page title="Cart">
+      <h1>Your cart</h1>
+      <Load query={quote}>
+        {(q) => {
+          const units = q.lines.reduce((sum, l) => sum + l.qty, 0)
+          const unit = new Set(q.lines.map((l) => l.ordering_unit)).size === 1 ? q.lines[0]?.ordering_unit ?? null : null
+          const empty = q.lines.length === 0
+          return (
+            <>
+              {empty
+                ? <p>Nothing here yet. <Link to="/products">Browse products</Link></p>
+                : <ul className="plain-list" aria-label="Cart">{q.lines.map((l) => <Row key={`${l.variant_id}-${String(l.qty)}`} line={l} locked={false} />)}</ul>}
+              {!empty && <Link to="/products">+ Add more products</Link>}
+              {q.deliver_to !== undefined && !empty && (
+                <section className="card stack"><h2>Deliver to</h2><p>{q.deliver_to.business_name}, {q.deliver_to.contact_name}, {q.deliver_to.phone}<br />{q.deliver_to.delivery_address}, {q.deliver_to.city_lga}, {q.deliver_to.state}</p><Link to="/profile">Change address</Link></section>
+              )}
+              <section className="card stack">
+                <h2>Order summary</h2>
+                {q.approved && !empty && (
+                  <dl className="facts">
+                    <dt>Items ({unit === null ? String(units) : unitsOf(unit, units)})</dt><dd>{q.subtotal_kobo === null || q.subtotal_kobo === undefined ? '–' : money(q.subtotal_kobo)}</dd>
+                    <dt>Delivery{q.deliver_to === undefined ? '' : `, ${q.deliver_to.state}`}</dt><dd>{q.delivery_charge_kobo === null || q.delivery_charge_kobo === undefined ? '–' : money(q.delivery_charge_kobo)}</dd>
+                    <dt>Total to pay</dt><dd><strong className="big">{q.total_kobo === null || q.total_kobo === undefined ? '–' : money(q.total_kobo)}</strong></dd>
+                  </dl>
+                )}
+                {!empty && q.approved && <p className="muted">Prices, availability and delivery are re-checked by Charis when you place the order.</p>}
+                {account.state === 'member' && <Checkout quote={q} userId={account.userId} />}
+                {q.approved && <p className="muted">You'll get a PDF invoice with the bank account to pay. Pay by transfer, then upload your receipt. Your order isn't paid until Charis confirms the money in its bank.{q.lead_time_days === undefined ? '' : ` Delivery is at least ${String(q.lead_time_days)} days after Charis confirms payment.`}</p>}
+              </section>
+            </>
+          )
+        }}
+      </Load>
+    </Page>
+  )
+}

@@ -1,0 +1,65 @@
+.header { border-bottom: 1px solid var(--border-soft); background: var(--surface); }
+
+.strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 20px;
+  padding: 8px var(--page-padding-x);
+  background: var(--surface-alt);
+  color: var(--text-body);
+  font-size: 14px;
+}
+.strip-links { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.strip-links a { color: var(--text-body); text-decoration: none; }
+.strip-links a:hover { color: var(--text-strong); text-decoration: underline; }
+
+.header-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px 32px; padding: 20px var(--page-padding-x) 14px; }
+.header-brand { display: flex; align-items: center; gap: 14px; text-decoration: none; }
+.header-logo { height: 70px; width: auto; }
+.header-badge { background: var(--charis-yellow-tint); color: var(--charis-brown); }
+.header-nav { display: flex; align-items: center; gap: 8px 20px; }
+.header-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 3px 4px 0;
+  border-bottom: 3px solid transparent;
+  color: var(--text-strong);
+  font-weight: 600;
+  text-decoration: none;
+}
+.header-link:hover { border-bottom-color: var(--charis-yellow); }
+.header-link[aria-current="page"] { border-bottom-color: var(--charis-brown); }
+
+.page { display: flex; flex-direction: column; gap: 28px; padding: 48px var(--page-padding-x) 80px; }
+.page-soft { background: var(--charis-cream-soft); }
+.page h1 { font-size: 48px; font-weight: 900; line-height: 1.12; }
+.page p { font-size: 18px; }
+
+.footer {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  padding: 56px var(--page-padding-x) 28px;
+  background: var(--surface-alt);
+  color: var(--text-body);
+}
+.footer a { color: var(--text-body); text-decoration: none; }
+.footer a:hover { color: var(--text-strong); text-decoration: underline; }
+.footer-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 32px; }
+.footer-brand { display: flex; flex-direction: column; gap: 10px; }
+.footer-logo { width: 150px; height: auto; }
+.footer-name { color: var(--text-strong); font-size: 32px; font-weight: 700; line-height: 1.25; }
+.footer-column { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.footer-title { color: var(--text-strong); font-size: 18px; font-weight: 700; }
+.footer-bottom { padding-top: 18px; border-top: 1px solid var(--border); }
+
+@media (max-width: 649px) {
+  .strip-site, .header-nav { display: none; }
+  .strip-links { gap: 8px 12px; }
+  .header-bar { padding: 12px var(--page-padding-x); gap: 12px; }
+  .header-brand { gap: 10px; }
+  .header-logo { height: 48px; }
+  .page h1 { font-size: 34px; }
+}

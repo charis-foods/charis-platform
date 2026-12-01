@@ -164,7 +164,7 @@
    "x": 3040,
    "y": 0,
    "w": 1440,
-   "h": 1469,
+   "h": 1487,
    "title": "A2 · Payment review & confirm (FR-06/07)",
    "expand": "fill",
    "is_interactive": true,
@@ -262,7 +262,7 @@
    "x": 0,
    "y": 6540,
    "w": 390,
-   "h": 1916,
+   "h": 1898,
    "title": "Phone · Sign in",
    "is_interactive": true,
    "page": "distributor"
@@ -271,7 +271,7 @@
    "x": 470,
    "y": 6540,
    "w": 390,
-   "h": 2902,
+   "h": 2884,
    "title": "Phone · Become a distributor",
    "is_interactive": true,
    "page": "distributor"
@@ -280,7 +280,7 @@
    "x": 940,
    "y": 6540,
    "w": 390,
-   "h": 2749,
+   "h": 2731,
    "title": "Phone · Dashboard",
    "is_interactive": true,
    "page": "distributor"
@@ -289,7 +289,7 @@
    "x": 1410,
    "y": 6540,
    "w": 390,
-   "h": 4421,
+   "h": 4403,
    "title": "Phone · Products",
    "is_interactive": true,
    "page": "distributor"
@@ -298,7 +298,7 @@
    "x": 1880,
    "y": 6540,
    "w": 390,
-   "h": 3250,
+   "h": 3214,
    "title": "Phone · Cart",
    "is_interactive": true,
    "page": "distributor"
@@ -307,7 +307,7 @@
    "x": 2350,
    "y": 6540,
    "w": 390,
-   "h": 2835,
+   "h": 2817,
    "title": "Phone · Order detail",
    "is_interactive": true,
    "page": "distributor"
@@ -316,7 +316,7 @@
    "x": 2820,
    "y": 6540,
    "w": 390,
-   "h": 3211,
+   "h": 3193,
    "title": "Phone · Profile",
    "is_interactive": true,
    "page": "distributor"
@@ -334,7 +334,7 @@
    "x": 470,
    "y": 3582,
    "w": 390,
-   "h": 2837,
+   "h": 2852,
    "title": "Phone · Admin payment review",
    "is_interactive": true,
    "page": "admin"
@@ -363,7 +363,7 @@
    "x": 3750,
    "y": 6540,
    "w": 390,
-   "h": 2363,
+   "h": 2345,
    "title": "Phone · Complete profile",
    "is_interactive": true,
    "page": "distributor"
@@ -372,7 +372,7 @@
    "x": 4220,
    "y": 6540,
    "w": 390,
-   "h": 3474,
+   "h": 3417,
    "title": "Phone · Invoice",
    "is_interactive": true,
    "page": "distributor"
@@ -381,7 +381,7 @@
    "x": 4690,
    "y": 6540,
    "w": 390,
-   "h": 1533,
+   "h": 1515,
    "title": "Phone · Account messages",
    "is_interactive": true,
    "page": "distributor"
@@ -400,7 +400,7 @@
    "x": 1520,
    "y": 1960,
    "w": 1440,
-   "h": 1179,
+   "h": 1312,
    "title": "A6 · Reconcile by hand",
    "expand": "fill",
    "is_interactive": true,
@@ -450,7 +450,7 @@
    "x": 9120,
    "y": 1960,
    "w": 1440,
-   "h": 805,
+   "h": 860,
    "title": "A11 · Settings and bank account",
    "expand": "fill",
    "is_interactive": true,

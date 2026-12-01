@@ -49,7 +49,7 @@ Decisions made by or for the project owner on 30 November 2026 are marked. `docs
 
 | Capability | Distributor | Administrator |
 |---|---|---|
-| Edit own profile | Yes | No, except changing a lost login email after a phone check |
+| Edit own profile | Yes | No |
 | Place an order | Own account | Not in initial scope |
 | View invoices and receipts | Own orders | All orders |
 | Submit payment evidence | Own orders | No |
@@ -60,7 +60,7 @@ Decisions made by or for the project owner on 30 November 2026 are marked. `docs
 | Add or recover administrators | No | No (lead developer) |
 | Remove an administrator's access | No | Yes, with a reason |
 | Approve, decline, close or reopen a distributor | No | Yes |
-| Issue a revised invoice, or one with a different agreed total | No | Yes |
+| Issue a revised invoice, or a new one for what was received | No | Yes |
 | Record a refund made outside the system | No | Yes |
 | Remove personal data | No | No (lead developer, by hand) |
 
@@ -90,7 +90,7 @@ An invoice captures the prices, quantities, charges, buyer details, and payment 
 
 Later changes to products, prices, addresses, or bank settings must not silently rewrite an existing invoice.
 
-**Decided 30 November 2026:** An issued order's items, quantities and prices cannot be edited. The only change to what is owed is an agreed lower total on a new invoice version (AC-04.11). Before payment, a replacement order can be created and Charis cancels the original when asked; the screen says to contact Charis. After payment, an order that will not be delivered is closed as cancelled and refunded outside the system.
+**Decided 30 November 2026:** An issued order's items, quantities and prices cannot be edited. What is owed changes only through a new invoice version made when a payment is recorded (AC-04.11). Before payment, a replacement order can be created and Charis cancels the original when asked; the screen says to contact Charis. After payment, an order that will not be delivered is closed as cancelled and refunded outside the system.
 
 ### 4.3 Payment confirmation
 
@@ -98,7 +98,7 @@ Payment confirmation requires a manual bank check by authorised staff.
 
 The receipt's stated amount is the **reported amount**. The amount staff verify in the bank is the **confirmed amount**. These must be stored separately.
 
-**Decided 30 November 2026 (project owner):** administrators check the bank, contact the distributor if needed, and decide whether to accept the payment. The accepted amount always equals the current invoice. If Charis agrees to take less, which is a one-off, a new invoice with the lower total and the reason replaces the old one. The system records the bank references; it does not match or allocate money. A bank reference is required unless an administrator reconciles the payment by hand. 
+**Decided 30 November 2026 (project owner):** administrators check the bank, contact the distributor if needed, and decide whether to accept the payment. If the amount is less or more than the invoice, they choose to create a new invoice that replaces the old one, to wait for the balance, or to record that the customer is due a refund. Moving an order to delivery is always a manual decision. The system records the bank references; it does not match or allocate money. A bank reference is required unless an administrator reconciles the payment by hand. 
 
 ### 4.4 Delivery lead time
 
@@ -150,7 +150,7 @@ Required profile information:
 
 - **AC-01.8:** A wrong password, an unknown email and a closed account show the same sign-in message.
 - **AC-01.9:** A closed account cannot sign in or read anything, at once; it can be reopened. Its orders and history are kept. If the person paid but had not sent a receipt, the account is reopened briefly to receive it.
-- **AC-01.10:** A distributor who has lost their email phones Charis. An administrator calls the number on file, confirms who they are, records that and a reason, and sets the new email. The old mailbox, password, sessions, linked Google account and unused sign-in codes no longer give access. The reference, orders and invoices are kept, and the old address, new address and project owner are told.
+- **AC-01.10:** A distributor who has lost their email phones Charis, who calls the number on file and confirms them. The email is then changed by hand. The old mailbox, password, sessions, linked Google account and unused sign-in codes no longer give access; the reference, orders and invoices are kept.
 - **AC-01.11:** A login is a distributor or an administrator, never both.
 - **AC-01.12:** Personal data is removed on request, by hand from a checklist; order and payment records, including issued invoices, stay.
 
@@ -230,8 +230,8 @@ The invoice contains:
 - **AC-04.10 (added 30 November 2026):** Account details are shown, and invoices issued, only while the administrator's account equals the one locked in the database by the lead developer.
 - **AC-04.8:** Changes to bank settings flag affected unpaid invoices for staff handling rather than silently replacing their original instructions.
 
-- **AC-04.11:** As a one-off, when Charis agrees to accept less, an administrator issues a new invoice with a lower total and the reason, which replaces the old one and shows the reduction. A mistyped total can be replaced again, never above the original and never below what was received. The distributor is emailed, also when nothing more is owed.
-- **AC-04.12:** An invoice issued after part of the money arrived shows what was received and what is pending, and asks only for the pending amount.
+- **AC-04.11:** When the money received is less or more than the invoice, an administrator can create a new invoice for exactly that amount, with the reason. It replaces the old one, which Charis keeps.
+- **AC-04.12:** An invoice shows what was received and what is due. With nothing due it says Paid and shows no account.
 - **AC-04.13:** Revised invoices after a bank account change are issued by hand, per order.
 
 ### FR-05: Submit payment evidence
@@ -259,7 +259,7 @@ Optional information:
 - **AC-05.1:** The submission screen clearly identifies the selected order and invoice.
 - **AC-05.2:** Missing information or invalid files prevent submission and show a useful error.
 - **AC-05.3:** A file-upload failure does not mark the payment as submitted.
-- **AC-05.4:** Successful submission changes the order to "Payment under review", except for a cancelled order, which goes to "Payment needs attention" for a manual decision (FR-07).
+- **AC-05.4:** Successful submission changes the order to "Payment under review", except for a cancelled order, which stays cancelled and is shown to staff (FR-07).
 - **AC-05.5:** Submission creates a dashboard notification and an email notification event.
 - **AC-05.6:** The customer sees that payment is awaiting bank verification.
 - **AC-05.7:** Repeated submission of the same request does not create duplicate records.
@@ -292,14 +292,15 @@ Staff check the bank outside the portal, then record their decision.
 - **AC-06.2:** Confirmation requires the verified amount, bank credit date, and a bank transaction identifier or reconciliation note.
 - **AC-06.3:** Staff must explicitly acknowledge that they checked the bank credit.
 - **AC-06.4:** The system records the confirming staff member and an uneditable confirmation timestamp.
-- **AC-06.5:** Successful full-payment confirmation, against the current invoice, starts the delivery lead time once; a repeat does not move it. Withdrawing an accepted payment clears it, and a later acceptance starts a new one.
+- **AC-06.5:** Accepting a payment starts the delivery lead time once: an exact payment, a new invoice, an overpayment, or going ahead without the balance. Waiting for the balance does not. A repeat does not move it. Withdrawing an accepted payment clears it, and a later acceptance starts a new one.
 - **AC-06.6:** Backdating the bank credit date does not backdate the delivery-clock start.
 - **AC-06.7:** Two staff members attempting confirmation simultaneously cannot create two accepted confirmations.
 - **AC-06.8:** A previously allocated bank transaction cannot confirm another invoice through the standard flow.
 - **AC-06.9:** Admin can request correction with a mandatory reason visible to the distributor.
 - **AC-06.10:** Internal reconciliation notes remain separate from customer-visible explanations.
 
-- **AC-06.11:** The accepted amount equals the current invoice's total exactly. Several credits may make it up. A smaller or larger amount cannot be accepted.
+- **AC-06.11:** For an amount below the invoice the administrator is asked: create a new invoice, or wait for the balance? Above it: create a new invoice, or is the customer due a refund?
+- **AC-06.13:** The parts taken from one bank credit may not exceed it.
 - **AC-06.12:** A bank reference is required unless an administrator reconciles by hand with the payer, statement line and reason. A reference, or an unreferenced credit of the same date and whole amount, already used on another invoice needs an acknowledgement and a reason.
 
 ### FR-07: Handle payment discrepancies
@@ -312,9 +313,9 @@ Staff must be able to record why an order cannot proceed without presenting an u
 |---|---|
 | Receipt uploaded but no credit located | Mark "Payment needs attention" and explain what is needed. |
 | Wrong receipt | Request corrected evidence; retain the original. |
-| Amount below invoice total | Record received and pending (AC-07.6); block delivery. It cannot be accepted until the rest arrives, a lower invoice is issued (AC-04.11), or it is refunded. |
-| Nothing was paid | Say so, and show the account and the full amount again. |
-| Amount above invoice total | Flag the excess for reconciliation; do not automatically refund or apply it elsewhere. |
+| Amount below invoice total | Ask the administrator (AC-06.11). Not delivered unless staff deliberately go ahead, with a reason; the customer then still owes the balance. |
+| Anything else | Mark "other" and explain. |
+| Amount above invoice total | Ask the administrator (AC-06.11). The order may go ahead; until refunded, Charis owes the customer. |
 | One transfer covers several invoices | Require explicit allocation; never infer allocation from dealer reference alone. |
 | Same transfer submitted twice | Prevent duplicate allocation. |
 | Payment arrives for a cancelled invoice | Route to manual review; do not discard the payment report. |
@@ -324,13 +325,13 @@ Staff must be able to record why an order cannot proceed without presenting an u
 - **AC-07.1:** Every discrepancy records a reason, staff member, and timestamp.
 - **AC-07.2:** The distributor can see the action required without seeing internal staff notes.
 - **AC-07.3:** Corrected evidence returns the order to review and preserves earlier decisions.
-- **AC-07.4:** An unresolved discrepancy prevents "Ready for delivery".
+- **AC-07.4:** An unresolved discrepancy prevents "Ready for delivery", unless staff go ahead without the balance.
 - **AC-07.5:** Any correction to a confirmed payment retains the original record and the correction reason.
 
-- **AC-07.6:** For a part payment the administrator records received and pending, which add up to the invoice, and can update them. The distributor is asked only for the pending amount.
-- **AC-07.7:** A distributor asked for another receipt is told not to pay again and can send it from that screen; no account or amount is shown. Asking for a receipt and asking for money are separate choices for the administrator.
-- **AC-07.8:** Refunds are made outside the system first, then recorded with amount and date, up to what was received. A refund is final; a mistake is put right in a staff note. A receipt sent after a refund is checked and the order closed again.
-- **AC-07.9:** Nothing is delivered unpaid: an accepted payment cannot be withdrawn after delivery.
+- **AC-07.6:** Every order has a balance: received, less refunded, less the invoice. Distributor and staff see who owes what. While waiting for the balance the distributor is asked only for the pending amount.
+- **AC-07.7:** A payment that cannot be accepted has one of four situations: no payment found, wrong receipt, short payment, other. Someone who has already paid is always told not to pay again.
+- **AC-07.8:** Refunds are made outside the system first, then recorded with amount and date, up to what was received. Closing an order as refunded is final; a mistake is put right in a staff note.
+- **AC-07.9:** Nothing moves to delivery by itself. A payment cannot be withdrawn after delivery.
 - **AC-07.10:** Every action with lasting effect (`docs/ARCHITECTURE.md` §4.2 lists them) first repeats its names and figures and says what the distributor will be emailed.
 
 **First-release boundary (decided 30 November 2026):** administrators resolve these manually outside the system and record the decision when they accept or flag the payment. A shared transfer is accepted on each invoice separately, naming the others.
@@ -393,7 +394,7 @@ Admin marks the order "Delivered / Done" after delivery occurs.
 
 Payment confirmation and scheduling may be presented as one admin form, but the system must record them as separate events.
 
-**Decided 30 November 2026:** an administrator can cancel an order awaiting payment, or one flagged with nothing received; can reopen an order cancelled by mistake if no receipt has arrived since; and, after refunding outside the system, closes a paid or part-paid order as refunded with the amount, which is final. For a part payment the administrator records what was received and what is pending. A payment cannot be withdrawn after delivery. Invoices do not expire. `docs/ARCHITECTURE.md` §6.2 adds the further transitions for reopening a review, corrections and cancelled orders.
+**Decided 30 November 2026:** an administrator can cancel an order awaiting payment, or one flagged with nothing received; can reopen a cancelled order; and, after refunding outside the system, closes a paid or part-paid order as refunded with the amount, which is final. Every order shows what was received and who owes what. A payment cannot be withdrawn after delivery. Invoices do not expire. `docs/ARCHITECTURE.md` §6.2 adds the further transitions.
 
 ## 8. Dashboard and history
 
@@ -434,7 +435,7 @@ Provide separate queues for:
 
 | Trigger | Recipient | Required content |
 |---|---|---|
-| Invoice ready, revised or with a different total | Distributor | Link to the invoice and how to pay. Never account details. |
+| Invoice ready, revised or new | Distributor | Link to the invoice and how to pay. Never account details. |
 | Bank account changed | Distributors with invoices to pay | Do not pay until the new invoice arrives. |
 | Payment submitted | Admin | Dealer, invoice, reported amount, link to review. |
 | Payment submitted | Distributor | Submission received; confirmation pending. |
@@ -484,7 +485,7 @@ The first release must demonstrate:
 - Recovery from interrupted checkout or upload.
 - Continued operation of the dashboard when email fails.
 - A retained audit history for payment and delivery changes.
-- Verified backup and restoration: the database and files are copied, encrypted, outside Supabase every week and before each migration. The lead developer proves the restore from the written steps alone; with nobody else, that it is not independent is accepted.
+- Verified backup and restoration: Supabase's daily production backups, restored once into a separate project before launch.
 
 ## 12. Business decisions still required
 

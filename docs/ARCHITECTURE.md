@@ -1,6 +1,6 @@
 # Charis Platform — Architecture
 
-**Status:** Draft v14, 30 November 2026 (v8 to v14: the project owner's decisions of 30 November, §14; v5 to v14: fixes from architecture reviews; v2: admin split into its own app; v3: Cloudflare for DNS and hosting; v4: build and test everything locally first, and cut features the first release doesn't need — see §1.1)
+**Status:** Draft v16, 30 November 2026 (v8 to v16: the project owner's decisions of 30 November, §14; v5 to v16: fixes from architecture reviews; v2: admin split into its own app; v3: Cloudflare for DNS and hosting; v4: build and test everything locally first, and cut features the first release doesn't need — see §1.1)
 **Repo:** `charis-foods/charis-platform`
 **Read with:** `docs/PRD.md` (what), `docs/DESIGN.md` (how it looks), `CLAUDE.md` (rules for building), `docs/mockups/` (agreed screens)
 
@@ -35,7 +35,7 @@ The items below were considered and cut or simplified. Each can be added later w
 | Left out | What we do instead | Add it when |
 |---|---|---|
 | A background job runner with automatic email retries | Saving an email job triggers the sending function straight away (a Supabase database webhook). Failed, stuck and uncertain emails are listed in the admin site with a Resend button (§9), which covers NOT-02/03 | Failed emails become common |
-| A separate discrepancy system | One status, *Payment needs attention*, with a reason category (no credit found, wrong receipt, short, over, combined, duplicate, cancelled order) and a message to the distributor. It already blocks scheduling (AC-07.4). Staff can reopen the review (§6.2) | Charis wants the app to allocate money itself |
+| A separate discrepancy system | One status, *Payment needs attention*, with a reason category (no payment found, wrong receipt, short payment, other) and a message to the distributor. It already blocks scheduling (AC-07.4). Staff can reopen the review (§6.2) | Charis wants the app to allocate money itself |
 | Live-updating admin queues | Queues refresh when the page is focused and every 60 seconds | Staff ask for it |
 | Idempotency keys on every action | Keys for `place_order` and `submit_payment`. Other order actions send the version shown, so a repeat or a stale screen is refused (§7.2) | — |
 | A cloud staging database | The local Supabase stack is the test environment. One cloud project (production) at launch | Real users exist and changes need a rehearsal |
@@ -71,7 +71,7 @@ flowchart LR
     AUTH["Auth<br/>email+password · Google"]
     DB["Postgres<br/>tables · RLS · RPC functions"]
     ST["Storage<br/>receipts and invoices (private) · product images (public)"]
-    EF["Edge Functions<br/>send-notifications · invoice-pdf · get-receipt · change-login-email"]
+    EF["Edge Functions<br/>send-notifications · invoice-pdf · get-receipt"]
     HOOK["Database webhook<br/>on new email job or invoice"]
   end
 
@@ -161,15 +161,16 @@ charis-platform/
 │   ├── config.toml
 │   ├── migrations/                   # all schema, RLS, functions, storage policies
 │   ├── seed.sql                      # test products, test staff — local/test only
-│   ├── functions/                    # Deno: send-notifications, invoice-pdf, get-receipt, change-login-email; exact imports, deno.lock
+│   ├── functions/                    # Deno: send-notifications, invoice-pdf, get-receipt; exact imports, deno.lock
 │   └── tests/                        # pgTAP tests for RLS and RPCs
 ├── tests/e2e/
 │   ├── portal/                       # distributor journeys, 375px and desktop
 │   ├── admin/                        # staff journeys, desktop and phone
 │   └── journey.spec.ts               # end-to-end: portal + admin together (PRD §13)
-├── scripts/backup.mjs · restore-files.mjs · check-auth.mjs   # §8, §11.1
+├── scripts/check-auth.mjs            # §11.1
 ├── brand/                            # moved into packages/shared/assets when scaffolding
-├── .env.example                      # VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, VITE_GOOGLE_ENABLED
+├── .env.local.example                # names only; .env.local (git-ignored) holds every local value
+├── .env.production.example           # names only; the values live in Cloudflare and Supabase
 └── package.json                      # workspaces: apps/*, packages/*
 ```
 
@@ -206,11 +207,11 @@ Sign-in returns to the page that was asked for, only if it is a path inside the 
 
 **Payment wording is the same on the dashboard, order list, order page, invoice and pay page:**
 
-Terms used throughout: an order is **closed** when it is cancelled, or needs attention with `order_cancelled`. It is **payable** when it is awaiting payment, or needs attention (not closed) with a pending amount above zero. The **amount to pay** is the total of the current invoice version, or, in needs attention, the pending amount the admin recorded. An order **needs a receipt** when it needs attention (not closed) with `no_credit_found` or `wrong_receipt`; those always have nothing received and nothing pending. The invoice and pay pages show the **full** wording and, where the column says so, the account. The dashboard, order list and order page never show an account; where the account is shown they say the **short** text and link to the invoice. A current version with nothing pending at issue on an order that now has money pending is **out of date**. The first row that fits applies:
+Terms used throughout: an order is **closed** when it is cancelled. **Balance** = received − refunded − current invoice total: below zero the customer owes Charis, above zero Charis owes the customer. An order is **payable** when it is awaiting payment, or needs attention with `no_payment_found` or `short_payment`. The **amount to pay** is what the customer owes. The invoice and pay pages show the **full** wording and, where the column says so, the account. The dashboard, order list and order page never show an account; where the account is shown they say the **short** text and link to the invoice. The first row that fits applies. On a confirmed, ready or delivered order with a balance, add "You still owe ₦X. Contact Charis." or "Charis owes you ₦X.":
 
 | Order | Account details | Wording |
 |---|---|---|
-| Closed as refunded (also after closing again) | hidden | "Cancelled and refunded. Do not pay.", the amount refunded and Charis's message. If the order is in needs attention, also "Charis is checking your receipt."; otherwise "I have already paid" |
+| Closed as refunded | hidden | "Cancelled and refunded. Do not pay.", the amount refunded and Charis's message. With a receipt since, also "Receipt received."; otherwise "I have already paid" |
 | Closed, no receipt since closing | hidden | "Cancelled. Do not pay." with Charis's message and, if any PDF was ever ready, "I have already paid" |
 | Closed, receipt received since | hidden | "Cancelled. Do not pay. Charis is checking your receipt." |
 | Delivered | hidden | "Delivered on {date}" |
@@ -218,14 +219,13 @@ Terms used throughout: an order is **closed** when it is cancelled, or needs att
 | Ready | hidden | "Payment confirmed. Delivery date: {date}" |
 | Confirmed | hidden | "Payment confirmed. Delivery is at least {n} days after Charis confirms payment, from {earliest date}. Charis will set your date." |
 | Under review | hidden | "Receipt received, under review. Charis is checking its bank account. Do not pay again. Paid twice? Contact Charis." |
-| Needs a receipt | hidden | "Charis needs another receipt. Do not pay again." with "Send corrected receipt" |
-| Needs attention, `fully_received` | hidden | "Nothing more to pay. Charis is confirming your payment." |
-| Payable, current PDF not ready or out of date | hidden | "Preparing your invoice", with "Retry"; "I have already paid" if an earlier version was ready |
+| Needs attention, `wrong_receipt` | hidden | "Charis needs another receipt. Do not pay again." with "Send corrected receipt" |
+| Needs attention, `other` | hidden | "Charis needs to speak to you about this payment. Do not pay again." with "Send another receipt" |
+| Payable, current PDF not ready | hidden | "Preparing your invoice", with "Retry"; "I have already paid" if an earlier version was ready |
 | Payable, account not allowed | hidden | "Charis is updating its bank details. Do not pay until you receive a new invoice."; "I have already paid" |
-| Needs attention, payable, something received | shown | Full: "Received ₦X. Pending ₦Y. Pay only ₦Y to this exact account by bank transfer outside this site, then tell us." with "I have paid". The total is labelled "Invoice total" with no copy button; only ₦Y has one. Short: "Received ₦X. Pending ₦Y." with "View invoice and pay" |
-| Needs attention, `not_paid` | shown | Full: "We did not receive a payment. Pay ₦Y to this exact account by bank transfer outside this site, then tell us." with "I have paid". Short: "We did not receive a payment." with "View invoice and pay" |
+| Needs attention, `short_payment` | shown | Full: "Received ₦X. Pending ₦Y. Pay only ₦Y to this exact account by bank transfer outside this site, then tell us." with "I have paid". Only ₦Y has a copy button. Short: "Received ₦X. Pending ₦Y." with "View invoice and pay" |
+| Needs attention, `no_payment_found` | shown | Full: "We can't find your payment. If you have paid, do not pay again: send another receipt. If you have not paid, pay ₦Y to this exact account by bank transfer outside this site, then tell us." with "Send another receipt". Short: "We can't find your payment." with "View invoice" |
 | Awaiting payment | shown | Full: "Pay this exact account by bank transfer outside this site, then tell us." with "I have paid" and "One transfer for each invoice is easiest. If one transfer covers several invoices, say so in the note. Ordered by mistake? Contact Charis before paying." Short: "Awaiting payment." with "View invoice and pay" |
-| Needs attention, anything else | hidden | "Charis is checking your payment. Do not pay again. You do not need to do anything unless Charis asks." with a smaller "Send another receipt" |
 
 In needs attention Charis's message is **always** shown as well. Every screen shows the PDF button only when §4.6 allows the download; otherwise "Invoice not available to download". The text above, "Retry" included, is exact, and it wins over a mockup that differs.
 
@@ -252,27 +252,27 @@ Look: yellow "CHARIS STAFF AREA" strip, brown bar with white links and a "Staff 
 | `/` | Queues with counts: applications, payments awaiting review, needs attention, invoices needing a new version (with "Tell distributors they can pay", §5.5), invoice PDFs not ready, awaiting scheduling, upcoming, overdue, completed. Totals this month: placed, cancelled, confirmed, refunded. Unsent emails. A warning when the bank account is not ready (AdminQueues) | §8, DASH-01/02/06, AC-04.8 |
 | `/applications` | Approve / decline (AdminApprovals), with a warning naming any other account with the same phone, business name or address, and whether it is closed or declined | Decision |
 | `/orders` | Search by dealer reference, invoice or order number, business name or reported payer; filter by distributor, state, status, date | AC-06.1, DASH-02 |
-| `/orders/:id` | Detail, every invoice version, full timeline, internal notes, emails sent with Resend; "Cancel order", "Close as refunded", "Undo cancellation", "Reinstate after receipt", "Close again", "Issue revised invoice", "Issue a different total" | DASH-03/04 |
-| `/orders/:id/review` | Invoice, amount due, receipts and earlier submissions side by side; accept, flag with the amounts received and pending, update the situation and those amounts, or "Return to review"; correct or void (AdminReview) | FR-06, FR-07 |
+| `/orders/:id` | Detail, every invoice version, full timeline, internal notes, emails sent with Resend; "Cancel order", "Record more money", "Record a refund" (and close), "Go ahead without the balance", "Reopen", "Issue revised invoice" | DASH-03/04 |
+| `/orders/:id/review` | Invoice, amount due, receipts and earlier submissions side by side; record the payment (§7.4), or flag it (no payment found, wrong receipt, other); correct or void (AdminReview) | FR-06, FR-07 |
 | `/orders/:id/reconcile` | Accept a payment that has no bank reference | AC-06.2 |
-| `/orders/:id/schedule` | Confirmation time, earliest date; set or change delivery date (AdminSchedule) | FR-08 |
+| `/orders/:id/schedule` | Confirmation time, earliest date; set or change delivery date (AdminSchedule), with staff notes | FR-08 |
 | `/orders/:id/complete` | Actual delivery date; "Undo delivery record" (AdminComplete) | FR-09 |
-| `/distributors`, `/distributors/:id` | Profile, orders, emails with Resend; close or reopen the account, listing its open orders; change a lost login email (§5.1) | §8 |
+| `/distributors`, `/distributors/:id` | Profile, orders, emails with Resend; close or reopen the account, listing its open orders | §8 |
 | `/notifications` | Dashboard alerts; unsent emails; all emails, searchable by recipient, with Resend | NOT-03/04 |
-| `/settings/*` | Products, prices, units, minimums, zones, locations, bank account, lead time, notification recipients, admins (list and Remove access), change history | §10 |
+| `/settings/*` | Products, prices, units, minimums, zones, locations, bank account, lead time, notification recipients, admins (list and Remove access), product description and image, delivery restrictions, change history | §10 |
 
 Screen behaviour that matters for correctness:
-- **Accepting a payment** needs the amount received for this invoice, one or more bank credits (reference, date, amount), and the "I checked the bank" tick (AC-06.2/06.3). **All start empty and unticked and are never filled from the receipt or invoice.** The amounts must add up to the current invoice exactly. If a reference is already on another invoice, or an unreferenced credit has the same date and amount, the screen shows it and needs a tick and a reason (§7.4). The queue says "Reported amount matches invoice".
+- **Recording a payment** (§7.4) needs one or more bank credits (reference, date, amount) and the "I checked the bank" tick (AC-06.2/06.3). **All start empty and unticked and are never filled from the receipt or invoice.** If the amount is not the invoice total, the screen asks the one question in §7.4. If a reference is already on another invoice, or an unreferenced credit has the same date and amount, the screen shows it and needs a tick and a reason. The queue says "Reported amount matches invoice". The order list can be filtered by who owes money: customer, Charis, nobody.
 - **Accept and schedule** may appear as one form, but it calls two functions, so two events are recorded (PRD §7).
 - **Empty, loading, success and disabled** states use these words everywhere: "Nothing here yet." (empty), "Loading…", "Saved." or the new status (success), and a disabled button says beside it what is missing (DES-07).
-- **Actions with lasting effect** (cancel, close as refunded, undo, reinstate, return to review, void, issue a different total, close an account, change a login email, remove an admin) first show a confirmation that repeats the names and figures and says what the distributor will be emailed.
-- **Queues** show the age of their oldest item and highlight anything waiting more than 24 hours.
+- **Actions with lasting effect** (cancel, close as refunded, reopen, undo delivery, void, create a new invoice, go ahead without the balance, record a refund, close an account, remove an admin, flag, schedule, deliver) first show a confirmation that repeats the names and figures and says what the distributor will be emailed.
+- **Queues** show the age of their oldest item and highlight anything waiting more than 24 hours since it entered the queue (overdue: since the delivery date; upcoming and completed have no age).
 - **Internal and customer text** are separate labelled fields (AC-06.10). In every function `internal_note` and `reason` are admin-only; `customer_message`, `customer_note` and `reason_category` are shown to the distributor.
 - A repeat or stale call is shown as information ("Already confirmed by … at …"), not as a failure.
 
 ### 4.3 Data access pattern (both apps)
 
-- **Reads:** `supabase.from('<view or table>').select(...)`, under the rules in §5.3. Admin screens read `admin_queue_counts`, `admin_order_list`, `admin_unsent_jobs` and `admin_money_totals`, so counts always reflect real states (DASH-01). Totals are for the current Lagos month, shown separately (DASH-06): **placed** = current invoice totals of orders issued in the month that are not closed; **cancelled** = totals of those that are closed; **refunded** = `refunded_kobo` of refunds recorded in the month, each counted once; **confirmed** = amounts of active confirmations made in the month.
+- **Reads:** `supabase.from('<view or table>').select(...)`, under the rules in §5.3. Admin screens read `admin_queue_counts`, `admin_order_list`, `admin_unsent_jobs` and `admin_money_totals`, so counts always reflect real states (DASH-01). Totals are for the current Lagos month, shown separately (DASH-06): **placed** = current invoice totals of orders issued in the month that are not closed; **cancelled** = totals of those that are closed; **refunded** = refunds recorded in the month; **confirmed** = amounts of active credits recorded in the month.
 - **Writes:** only `supabase.rpc('<function>', {...})`. The only direct table writes allowed from the browser are the distributor's own cart rows.
 - **Request state:** TanStack Query. No other state library. Query keys include the user id, and the cache is cleared on sign-out or user change.
 - **Admin refresh:** queues refetch when the page is focused and every 60 seconds. No live connection (§1.1).
@@ -297,9 +297,9 @@ If step 2 fails, nothing is submitted (AC-05.3). Uploads that are never submitte
 
 **Decision:** a distributor pays only from an issued invoice that they can download, and Charis keeps the same file.
 
-- `place_order` issues invoice version 1 from the checkout snapshot. Admins issue later versions by hand: when the bank account changes (§5.5), or, as a one-off, when Charis agrees a lower total, or corrects one that was mistyped (§7.4). Items, quantities and prices are the same on every version. Each version snapshots its bank details, issue date, any agreed reduction with its reason, its total, and the amounts received and pending at issue.
+- `place_order` issues invoice version 1 from the checkout snapshot. Admins issue later versions by hand: when the bank account changes (§5.5), or when recording a payment that is less or more than the invoice, if they choose a new invoice (§7.4). Items, quantities and prices are the same on every version. Each version snapshots its bank details, issue date, any adjustment with its reason, its total, and the amount received at issue. **A new version replaces the old one:** the distributor sees and downloads only the new one; Charis keeps the old one, marked replaced.
 - Each version has one PDF in the private `invoices` bucket, made by the `invoice-pdf` Edge Function from the saved snapshot with `pdf-lib`, `@pdf-lib/fontkit` and an embedded Nunito font (exact versions pinned). Before stage 3 is built, a sample must show the ₦ sign, logo and Nunito correctly on iPhone, Android and desktop.
-- The PDF shows everything in PRD FR-04 (no tax or discount lines), the account, the transfer narration, version, issue date, any "Agreed reduction" with the reason, the **Invoice total**, and **Amount due**. If something had been received at issue it also shows "Received" and "Pending", Amount due is the pending amount, and the status is "Status at issue: Part paid"; otherwise "Status at issue: Unpaid". When the received amount equals the total it says "Nothing more to pay" and shows no account. It always says "Check the portal before paying. This invoice may have been replaced."
+- The PDF shows everything in PRD FR-04 (no tax or discount lines), the transfer narration, version, issue date, any "Agreed adjustment" with the reason, the **Invoice total**, what had been received, and **Amount due**. With nothing due it says "Paid" and shows no account; otherwise it shows the account and "Unpaid" or "Part paid". It always says "Check the portal before paying. This invoice may have been replaced."
 - **Made once.** The function takes an invoice id, renders, and uploads without overwrite. If the file is already there (a lost reply, or two calls at once) it uses that file. It always downloads the stored file and hashes **those** bytes, then calls `finish_invoice_pdf(id, sha256)`, which marks it ready, and, in the same transaction, queues the "invoice ready" email. The same webhook mechanism as email (§9) starts it; the distributor and admins can also press Retry (`can_make_invoice_pdf`, §5.2). `admin_queue_counts` shows any not ready after 5 minutes.
 - **Until the current version is ready, account details are hidden.** A distributor can report a payment once **any** version has been ready, because they may have paid from it (AC-04.9). The order itself is safe.
 - **Who can download (Decision):** admins, any version. The distributor, only the current version, when it is ready, the order is not closed, and either the payment is confirmed or the account on it is allowed (AC-04.3). Otherwise they wait for the revised invoice. Copies already downloaded cannot be recalled, which is why the PDF says to check the portal.
@@ -334,18 +334,13 @@ flowchart TD
   - The link opens `/complete-profile`: review the details (or an empty form on another device), set a password, read the terms at `/terms` and tick them (the tick starts empty), and call `register_distributor`. Only then do the profile and dealer reference exist. Google users do the same without a password.
   - Somebody who loses that session uses "Forgot password" and returns to the same screen.
 - Registering an existing verified email creates nothing, and registering an unverified one only re-sends the link (AC-01.2). `register_distributor` requires a verified email and an **accepted** terms version, stores it, locks the Auth user row, and returns the existing profile if called again. The terms text and its version live in `packages/shared`; a migration adds the new version to `terms_versions` in the same release. Earlier versions stay accepted until a later migration retires them, so the live app and a rollback keep working.
-- **Profile changes.** Email change uses Supabase Auth with secure email change on (links to both addresses). **If the mailbox is lost (Decision),** an admin calls the phone number **on file**, confirms the person, and uses "Change login email": new email, reason, and a tick "I called the number on file and confirmed who they are". The screen shows when that number last changed, and warns if it was in the last 30 days. It calls the `change-login-email` Edge Function with the admin's own session:
-  1. `begin_email_change` (as the admin; §7) locks the distributor, refuses an email used by another login (the same email is allowed, to clear a lost second code) or an account that is declined or closed, and in one transaction bans the login, deletes every session, every second factor, every non-email identity (so a linked Google account cannot get in), every `auth.flow_state` and `auth.one_time_tokens` row and every pending token of that user (a sign-in code already obtained would otherwise work for five minutes, ban or no ban), sets the password to null and records the change as unfinished.
-  2. The function sets the new address through the Auth admin API.
-  3. `finish_email_change` (server key only) in one transaction deletes all of those and clears the password again, marks it finished and lifts the ban, unless the account was closed meanwhile.
-  
-  If a step fails the login stays banned and the screen offers Retry. The person then uses "Forgot password" with the new address, which proves they own it. The old and new addresses and the project owner are all emailed. The dealer reference, orders and invoices are kept. An admin's own login cannot be changed this way (§5.4). Password change asks for the current password, or sets a first one for a Google user from a recent sign-in; Auth itself enforces both (§11.1), so a call that skips the screen is refused. "Connect Google" uses Auth manual linking; same-email Google sign-in links automatically. "Keep me signed in" starts unticked; without it the session is kept in `sessionStorage`.
+- **Profile changes.** Email change uses Supabase Auth with secure email change on (links to both addresses). **If the mailbox is lost (Decision): by hand.** Charis phones the number **on file** and confirms the person. Then an admin closes the account, the lead developer changes the email in the Supabase dashboard, and the admin reopens it, with a staff message saying why. Closing and reopening clear every old way in (below). The person uses "Forgot password" with the new address. The reference, orders and invoices are kept. There is no feature for this in the app. Password change asks for the current password, or sets a first one for a Google user from a recent sign-in; Auth itself enforces both (§11.1), so a call that skips the screen is refused. "Connect Google" uses Auth manual linking; same-email Google sign-in links automatically. "Keep me signed in" starts unticked; without it the session is kept in `sessionStorage`.
 - The login email in `auth.users` is the authoritative email. A trigger copies it to `distributors`; nobody edits that copy.
 - **Allowed changes:** pending → approved, pending → declined, declined → approved, approved → closed, closed → approved. Each requires the version the screen showed. A mistaken approval is undone by closing the account with a message.
 - **Declined:** sees the reason and contact details only. No products, prices or cart.
-- **Closing (Decision).** `close_distributor` sets the status, bans the Auth user and deletes their sessions in one transaction. Auth refuses a banned user even with an unexpired token, and the database helpers below return nothing for a closed account, so access stops at once. A token issued before the closure stays refused after reopening (§5.2). Nothing is deleted. Open orders stay in the admin queues. If the person had paid but sent no receipt, an admin reopens the account, the receipt is sent, and the account is closed again; otherwise the orders are closed or finished as usual; their emails still go out, without account details. Closing also deletes their sign-in codes and pending tokens (as in step 1 above), and `reopen_distributor` deletes sessions, codes and tokens again before lifting the ban. **While a login email change is unfinished, reopening keeps the ban**; only Retry finishing the change lifts it. A reopened account is a normal approved account until it is closed again.
+- **Closing (Decision).** `close_distributor` sets the status, bans the Auth user and deletes their sessions in one transaction. Auth refuses a banned user even with an unexpired token, and the database helpers below return nothing for a closed account, so access stops at once. A token issued before the closure stays refused after reopening (§5.2). Nothing is deleted. Open orders stay in the admin queues. If the person had paid but sent no receipt, an admin reopens the account, the receipt is sent, and the account is closed again; otherwise the orders are closed or finished as usual; their emails still go out, without account details. Both closing and reopening clear the login in the same transaction: sessions, second factors, non-email identities (a linked Google account), `auth.flow_state` and `auth.one_time_tokens` rows, pending tokens and the password (a sign-in code already obtained would otherwise work for five minutes, ban or no ban). Reopening then lifts the ban, and the person uses "Forgot password". A reopened account is a normal approved account until it is closed again.
 - A closed person can register again with another email. Approval is the control: the application shows matches on phone, business name or address.
-- **Password recovery has two screens.** `/reset-password` (signed out) asks for the email; the link opens `/update-password`, which needs the recovery session. Both apps have both. Supabase refuses a password change without the second factor once one is enrolled, so an admin recovery session goes to `/second-factor` first. Distributors are not offered a second factor; if one exists, the portal says "Contact Charis", and an admin clears it with "Change login email". Links last 1 hour.
+- **Password recovery has two screens.** `/reset-password` (signed out) asks for the email; the link opens `/update-password`, which needs the recovery session. Both apps have both. Supabase refuses a password change without the second factor once one is enrolled, so an admin recovery session goes to `/second-factor` first. Distributors are not offered a second factor; if one exists, the portal says "Contact Charis", and closing and reopening the account clears it. Links last 1 hour.
 
 ### 5.2 Roles
 
@@ -381,7 +376,7 @@ RLS decides **rows**. It cannot hide or protect **columns**, so admin-only data 
 | `orders`, `order_items` | — | read own | read all |
 | `payment_submissions`, `submission_files` | — | read own | read all |
 | `invoices` | — | — (`my_invoices`, no account details) | read |
-| `payment_confirmations`, `confirmation_credits`, `payment_reviews`, `staff_notes`, `order_events`, `delivery_schedules`, `delivery_completions` | — | — (views below) | read |
+| `payment_confirmations`, `payment_credits`, `refunds`, `payment_reviews`, `staff_notes`, `order_events`, `delivery_schedules`, `delivery_completions` | — | — (views below) | read |
 | `order_closures`, `terms_versions`, `notification_jobs`, `admin_notifications`, `settings`, `settings_history`, `admins` | — | — | read |
 | `admin_*` views | no rows | no rows | read |
 | Storage `receipts` | — | insert into own folder; no read, update or delete | no direct access |
@@ -391,13 +386,15 @@ RLS decides **rows**. It cannot hide or protect **columns**, so admin-only data 
 - A closed account gets nothing. Declined accounts and people with no profile get nothing except `my_account_status()` (status; for a declined account its reason; Charis's contact details) and, with a verified email and no profile, `register_distributor`.
 - The cart policies check, on insert and update, that the cart belongs to `current_distributor_id()` and the variant is active; `qty` is an integer from 1 to 100,000 (a check constraint).
 - Browser roles have no insert, update or delete grant on any table except the two cart tables, so audit rows cannot be changed or removed through the API.
-- **Customer views** run with their owner's rights, are `security_barrier`, list their columns explicitly and filter by `approved_distributor_id()` in the view (`my_profile` by `current_distributor_id()`): `my_order_events` (only `visibility = 'customer'`; actor shown as "You" or "Charis"), `my_invoices`, `my_payment_confirmations` (amount, time, earliest date), `my_closures` (kind, amount refunded, date, customer message), `my_deliveries` (dates, customer notes, actual date). None returns `reason` or `internal_note`.
+- **Customer views** run with their owner's rights, are `security_barrier`, list their columns explicitly and filter by `approved_distributor_id()` in the view (`my_profile` by `current_distributor_id()`): `my_order_events` (only `visibility = 'customer'`; actor shown as "You" or "Charis"), `my_invoices`, `my_payment_confirmations` (time, earliest date), `my_balances` (invoice total, received, refunded, balance), `my_closures` (kind, amount refunded, date, customer message), `my_deliveries` (dates, customer notes, actual date). None returns `reason` or `internal_note`.
 - **Admin views** use `security_invoker = true` and also `where is_admin()` (aggregates `having is_admin()`).
 - `public_settings` exposes only `lead_time_days` and Charis's public contact details, to signed-in distributors.
-- **Grants fail closed.** The first migration revokes default privileges on tables, sequences and functions in `public` from `anon`, `authenticated` and `service_role`, and function `execute` from `PUBLIC` for the migration role everywhere. Each migration then grants exactly what is listed: `anon` only `locations` (and it has no session to check); `authenticated` its RPCs, views and helpers; `service_role` only what the four Edge Functions need (`claim_notification_job`, `finish_notification_job`, `finish_invoice_pdf`, `finish_email_change` and their reads, executable by it alone). Trigger functions and every owner-only function live in a `private` schema that the API does not expose and `service_role` cannot use. pgTAP compares actual grants with the list, and checks that every table in §6.1 is in the table above.
+- **Grants fail closed.** The first migration revokes default privileges on tables, sequences and functions in `public` from `anon`, `authenticated` and `service_role`, and function `execute` from `PUBLIC` for the migration role everywhere. Each migration then grants exactly what is listed: `anon` only `locations` (and it has no session to check); `authenticated` its RPCs, views and helpers; `service_role` only what the three Edge Functions need (`claim_notification_job`, `finish_notification_job`, `finish_invoice_pdf` and their reads, executable by it alone). Trigger functions and every owner-only function live in a `private` schema that the API does not expose and `service_role` cannot use. pgTAP compares actual grants with the list, and checks that every table in §6.1 is in the table above.
 - RPCs return only fields their caller may read.
 
 ### 5.4 Admin sign-in and the lead developer's checklists
+
+**Built in two parts (Decision, 1 December 2026).** Basic sign-in comes first: email and password, for a login with an active row in `admins`. `is_admin()` then checks a live session and that row, and `my_admin_status()` says only whether the login is active staff. **Later:** the second factor (`aal2`), enrolling and "Waiting for access", `open_admin_enrolment`, `activate_admin`, `remove_admin`, and their notices. Until then the only admins are test logins from the local seed, and a password alone is enough for them. The rest of this section, and every other mention of the second factor, describes the finished design, which does not change. The later part is built and tested before anything is hosted, the throwaway project in §13 included.
 
 Both apps use the same Supabase Auth, whose address is public. Cloudflare Access protects the **admin site**, not the data or the sign-in service. The data is protected as follows:
 
@@ -433,7 +430,7 @@ If email is down, step 4 waits; another admin works meanwhile.
 - **The account is ready** only while the saved setting equals the lock. If not, no order can be placed, no invoice or revised invoice issued, and no distributor sees any account. Admins see a warning. Both tables are empty at first, which is also not ready.
 - **An invoice's account is allowed** only while it equals the ready account. `my_payment_instructions(order_id)` is the only way an account reaches a distributor's screen (the PDF has its own rule, §4.6). It returns the amount to pay (§4.1) and checks all of: own order, approved, current version, PDF ready, allowed account, and payable (§4.1).
 - **If the lock is set back** (for example after a typing mistake) and the account is ready again, an admin presses "Tell distributors they can pay" on the same queue, which lists payable orders that were sent the do-not-pay email, have an allowed account, and have had no invoice email since. `notify_can_pay(order_id, expected_version)` sends a new "invoice ready" email.
-- **Changing account:** the developer sets the lock. In the same transaction, distributors with payable orders are emailed not to pay until they receive a new invoice. Nobody else is, so a distributor who has paid is not told to pay again. Everything above now hides the old account. An admin enters the new account; ordering resumes. Payable orders whose invoice has another account, or is out of date, appear in "Invoices needing a new version", worked out live from the data, so none is missed. **An admin issues each revised invoice by hand** with `issue_revised_invoice` (AC-04.8); the old version is marked superseded and kept.
+- **Changing account:** the developer sets the lock. In the same transaction, distributors with payable orders are emailed not to pay until they receive a new invoice. Nobody else is, so a distributor who has paid is not told to pay again. Everything above now hides the old account. An admin enters the new account; ordering resumes. Payable orders whose invoice has another account appear in "Invoices needing a new version", worked out live from the data, so none is missed. **An admin issues each revised invoice by hand** with `issue_revised_invoice` (AC-04.8); the old version is marked superseded and kept.
 - Setting the lock and placing an order or issuing an invoice lock the same row, so no invoice can be issued with an account that has just changed.
 - If a distributor paid the old account, they can still submit the receipt; an admin checks and decides.
 - Emails never contain account details; they link to the portal.
@@ -492,24 +489,24 @@ erDiagram
 - `orders`
   - identity: `order_number` (`CHR-ORD-…`), `invoice_number` (`CHR-INV-…`), both from sequences; `distributor_id`; `issued_at`; `idempotency_key` (unique per distributor); `request_hash`; `version` (goes up with every change)
   - status: `status` (enum below), `status_changed_at`
-  - amounts (immutable, as placed): `subtotal_kobo`, `delivery_charge_kobo`, `total_kobo`. What is owed is the current invoice version's total. **Decision:** no VAT or tax, and no discounts, in this release; there are no fields or lines for them. The agreed one-off reduction on an invoice version (§7.4) is the only exception
+  - amounts (immutable, as placed): `subtotal_kobo`, `delivery_charge_kobo`, `total_kobo`. What is owed is the current invoice version's total. **Decision:** no VAT or tax, and no discounts, in this release; there are no fields or lines for them. The agreed adjustment on an invoice version (§7.4) is the only exception
   - snapshots (`jsonb`, immutable): `buyer_snapshot`, `seller_snapshot` (legal and contact details only, never bank fields), `delivery_address_snapshot`, `lead_time_snapshot`
   - payment: `payment_confirmed_at`, `lead_time_days_applied`, `lead_time_basis_applied`, `earliest_delivery_date` (set by the confirmation that started the clock)
   - delivery: `delivery_date`, `delivered_on` (from the active schedule and completion)
-  - attention: `attention_category` (`no_credit_found` / `wrong_receipt` / `not_paid` / `short_payment` / `fully_received` / `overpayment` / `combined_transfer` / `duplicate_transfer` / `order_cancelled`) and `attention_message`, with `attention_received_kobo` and `attention_pending_kobo`, which the admin enters; shown to the distributor as §4.1 says
+  - attention: `attention_category` (`no_payment_found` / `wrong_receipt` / `short_payment` / `other`) and `attention_message`
 - `order_items` — snapshot per line: product name, variant label, ordering unit and units in it, `unit_price_kobo`, `qty`, `line_total_kobo`.
-- `invoices` — admin-only: `id`, `order_id`, `version_no` (unique together), `issued_at`, `issued_by`, `reason`, `total_kobo`, `reduction_kobo`, `reduction_reason` (shown to the distributor), `received_at_issue_kobo`, `pending_at_issue_kobo`, `bank_snapshot`, `pdf_status` (`pending` / `ready`), `pdf_sha256`, `pdf_ready_at`, `superseded_at`. The row and its file never change apart from the PDF and superseded fields.
+- `invoices` — admin-only: `id`, `order_id`, `version_no` (unique together), `issued_at`, `issued_by`, `reason`, `total_kobo`, `adjustment_kobo` (difference from version 1) and `adjustment_reason` (shown to the distributor), `received_at_issue_kobo`, `bank_snapshot`, `pdf_status` (`pending` / `ready`), `pdf_sha256`, `pdf_ready_at`, `superseded_at`. The row and its file never change apart from the PDF and superseded fields.
 
 **Payments**
 - `payment_submissions` — what the distributor *reported*, never updated: `order_id`, `idempotency_key` (unique with `order_id`), `request_hash`, `reported_amount_kobo`, `payment_date`, `payer_name`, `bank_txn_ref`, `note`, `submitted_at` (AC-05.8).
 - `submission_files` — `id`, `submission_id`, `storage_path` (unique), `mime_type`, `size_bytes`.
-- `payment_reviews` — append-only: `order_id`, `submission_id`, `outcome` (`flagged` / `reopened` / `confirmed` / `corrected` / `voided`), `reason_category`, `received_kobo`, `pending_kobo`, `reason`, `customer_message`, `by`, `at` (AC-07.1, AC-07.3); outcomes also include `amounts_updated`.
+- `payment_reviews` — append-only: `order_id`, `submission_id`, `outcome` (`flagged` / `reopened` / `recorded` / `corrected` / `voided` / `went_ahead`), `reason_category`, `decision` (`exact` / `new_invoice` / `wait` / `refund_due`), `reason`, `customer_message`, `by`, `at` (AC-07.1, AC-07.3).
 - `staff_notes` — append-only: `id` (chosen by the app, so a repeat adds nothing), `order_id`, `context`, `note`, `by`, `at`.
-- `payment_confirmations` — what an admin *accepted*: `order_id`, `invoice_id` (the version accepted), `confirmed_amount_kobo` (equals its total), `manual_reconciliation` (true when there is no bank reference), `reconciliation_reason`, `bank_checked` (must be true), `confirmed_by`, `confirmed_at`, `lead_time_days`, `lead_time_basis`, `superseded_by`, `voided_at`, `correction_reason` (AC-07.5). Partial unique index on `order_id` for rows neither superseded nor voided.
-- `confirmation_credits` — `confirmation_id`, `bank_txn_ref` (as typed), `ref_key` (normalised), `manual` (true when the bank gave no reference), `credit_date`, `bank_amount_kobo` (the whole credit on the bank statement), `amount_kobo` (the part for this invoice, never more than the whole), `payer` and `statement_line` (required when manual), `shared_with` (order ids acknowledged), `shared_reason`, `similar_to` (order ids acknowledged as different credits), `similar_reason`. Unique (`confirmation_id`, `ref_key`).
+- `payment_confirmations` — the acceptance that started the delivery clock: `order_id`, `invoice_id`, `short_reason` (when going ahead without the balance), `confirmed_by`, `confirmed_at`, `lead_time_days`, `lead_time_basis`, `voided_at`. Partial unique index on `order_id` for rows not voided.
+- `payment_credits` — money received, as the bank shows it: `order_id`, `bank_txn_ref` (as typed), `ref_key` (normalised), `manual` (true when the bank gave no reference), `manual_reason`, `credit_date`, `bank_amount_kobo` (the whole credit on the statement), `amount_kobo` (the part for this order, never more than the whole), `payer` and `statement_line` (required when manual), `shared_with`, `shared_reason`, `similar_to`, `similar_reason`, `bank_checked` (must be true), `by`, `at`, `corrects`, `voided_at`, `correction_reason`. A correction adds a row and voids the old one (AC-07.5).
+- `refunds` — append-only: `order_id`, `amount_kobo`, `refund_date`, `note`, `by`, `at`.
 
-- `order_closures` — append-only: `order_id`, `kind` (`unpaid` / `refunded` / `closed_again`), `previous_status`, `previous_category`, `previous_message`, `previous_received_kobo`, `previous_pending_kobo`, `refunded_kobo`, `refund_date`, `refund_note` (the last three only on a `refunded` row, of which an order has at most one), `reason`, `customer_message`, `by`, `at`, `reopened_by`, `reopened_at`.
-- `email_changes` — admin-only: `distributor_id`, `old_email`, `new_email`, `reason`, `phone_called`, `by`, `at`, `finished_at`.
+- `order_closures` — append-only: `order_id`, `kind` (`unpaid` / `refunded`), `reason`, `customer_message`, `by`, `at`, `reopened_by`, `reopened_at`.
 
 **Delivery and history**
 - `delivery_schedules` — every date ever assigned: `order_id`, `delivery_date`, `customer_note`, `reason` (admin-only, required when it replaces a date that is still active), `set_by`, `set_at`, `voided_at` (AC-08.6).
@@ -518,7 +515,7 @@ erDiagram
 - `notification_jobs` — `event_type`, `order_id` or `distributor_id` or neither (test), `recipient`, `template`, `payload`, `status` (`pending` / `sending` / `sent` / `failed` / `unknown` / `skipped`), `claimed_at`, `last_error`, `sent_at`, `replaced_by`.
 - `admin_notifications` — dashboard notifications, with `read_at`.
 
-**Money and quantity checks, enforced by the database.** Prices, credits, confirmed, reported and refunded amounts are above zero. Charges, received, pending and reductions are zero or more. When pending is above zero, received plus pending equals the current invoice total. By category: `no_credit_found` and `wrong_receipt`: both zero; `not_paid`: received zero, pending the total; `short_payment`: both above zero; `fully_received`: received the total, pending zero; `overpayment`: received above the total, pending zero; `combined_transfer` and `duplicate_transfer`: pending zero; `order_cancelled`: not checked. These hold after **every** function that changes them. A refund is at most what was received or confirmed. `bank_amount_kobo` is at least `amount_kobo`. Minimum and increment are at least 1, and allowed quantities are minimum + k × increment. The screens turn typed naira into kobo with whole-number arithmetic (no floating point) and refuse more than two decimals.
+**Money and quantity checks, enforced by the database.** Prices, credits, reported and refunded amounts are above zero. Refunds never exceed what was received. `bank_amount_kobo` is at least `amount_kobo`. Received is the sum of credits not voided. Minimum and increment are at least 1, and allowed quantities are minimum + k × increment. The screens turn typed naira into kobo with whole-number arithmetic (no floating point) and refuse more than two decimals.
 
 ### 6.2 Order status
 
@@ -528,30 +525,29 @@ stateDiagram-v2
   awaiting_payment --> payment_under_review: submit_payment
   awaiting_payment --> cancelled: cancel_order
   payment_under_review --> payment_needs_attention: flag_payment
-  payment_under_review --> payment_confirmed: confirm_payment / reconcile_payment
-  payment_needs_attention --> payment_under_review: submit_payment (not if closed) / reopen_review
-  payment_needs_attention --> payment_needs_attention: submit_payment (if closed) / update_amounts
-  payment_needs_attention --> cancelled: cancel_order (nothing received) / close_refunded (something received)
-  cancelled --> payment_needs_attention: submit_payment (order_cancelled)
-  cancelled --> payment_under_review: reopen_review (closed again)
-  cancelled --> awaiting_payment: reopen_order
-  cancelled --> payment_needs_attention: reopen_order
+  payment_under_review --> payment_confirmed: record_payment
+  payment_under_review --> payment_needs_attention: record_payment (wait for the balance)
+  payment_needs_attention --> payment_confirmed: record_payment / go_ahead_short
+  payment_needs_attention --> payment_under_review: submit_payment
+  payment_needs_attention --> payment_needs_attention: record_payment (still short)
+  payment_needs_attention --> cancelled: cancel_order (nothing received) / record_refund (close)
+  cancelled --> payment_under_review: reopen_order (has a receipt)
+  cancelled --> awaiting_payment: reopen_order (no receipt)
   payment_confirmed --> ready_for_delivery: schedule_delivery
-  payment_confirmed --> payment_under_review: void_confirmation
-  payment_confirmed --> cancelled: close_refunded
+  payment_confirmed --> payment_under_review: void_payment
+  payment_confirmed --> cancelled: record_refund (close)
   ready_for_delivery --> ready_for_delivery: reschedule_delivery
-  ready_for_delivery --> payment_under_review: void_confirmation
-  ready_for_delivery --> cancelled: close_refunded
+  ready_for_delivery --> payment_under_review: void_payment
+  ready_for_delivery --> cancelled: record_refund (close)
   ready_for_delivery --> delivered: complete_order
   delivered --> ready_for_delivery: reopen_delivery
 ```
 
 - **Overdue** is derived: `ready_for_delivery` and `delivery_date` before today in Lagos (AC-08.8). Nothing is auto-marked delivered.
-- **Nothing is delivered unpaid (Decision).** Every payment is reconciled by an admin before an order can be scheduled, and a payment cannot be voided once the order is delivered. If the delivery was recorded by mistake, reopen it first, then void. If goods really left and the money is later found to belong to another order, the other order is accepted with the shared reference acknowledged and a reason, and Charis settles the difference outside the app.
-- **Part payments (Decision).** The admin records how much was received and how much is pending, and can update both as money arrives. They must add up to the current invoice; the database refuses figures that do not, and the screen names both. When the rest arrives the admin accepts the payment with every credit. If Charis agrees to take less, which should be a one-off, the admin issues a new invoice for the lower total, with the reason, that replaces the old one (§7.4). A mistyped total is replaced the same way. If the distributor and Charis disagree, Charis refunds outside the app and the admin closes the order as refunded.
-- `reopen_review` returns the **existing** submission to review, for example when a credit arrives late, or reinstates an order that was closed unpaid and then paid. It is the **only** way a receipt reopens a closed order: further receipts are recorded and change nothing else. It is refused for an order closed as refunded, and it marks every open closure of the order reopened.
-- **Closing (Decision):** `cancel_order` from awaiting payment, or from needs attention when nothing was received (`received_kobo = 0`, which includes a closed order). **Refunding is a manual process:** Charis sends the money back first, then an admin records it with `close_refunded` and the amount, from payment confirmed, ready for delivery, or needs attention with something received. It keeps the confirmation and its credits as history and voids any schedule. It is **final**; the confirmation screen repeats the order, distributor and amount before saving. A mistake found later is recorded in a staff note. Neither closing works while under review or delivered. A receipt sent for a closed order is kept and goes to, or stays in, needs attention with `order_cancelled`, never straight to review (FR-07). Every closing sets received and pending to zero (the earlier figures stay in `order_closures`), and a receipt for a closed order leaves them zero. Closing it again ("Close again", `cancel_order`) keeps the earlier kind, so a receipt sent after a refund is checked, noted and closed again.
-- **Undoing a closing (Decision):** `reopen_order` returns an order closed unpaid, with no receipt since, to the status, category, message and amounts it had. It is refused if that was `order_cancelled`; "Reinstate after receipt" (`reopen_review`) works there, also after closing again. A refund is final.
+- **Staff decide what goes to delivery (Decision).** Moving an order to delivery is always done by hand. A short order is not processed unless an admin deliberately goes ahead without the balance, with a reason; the customer then still owes it. If goods left and the money is later found to belong to another order, Charis settles it outside the app and records a staff note.
+- **Balance (Decision).** The balance (§4.1) stays on its own order. Recording more money or a refund updates it. Charis's message is replaced each time the situation changes, and cleared when the order is closed or leaves needs attention.
+- **Closing (Decision):** `cancel_order` from awaiting payment, or from needs attention when nothing was received. **Refunding is a manual process:** Charis sends the money back first, then an admin records it with `record_refund`. On its own that only updates the balance; with "close the order" it also closes it as refunded, from payment confirmed, ready for delivery, or needs attention with something received, and voids any schedule. Closing as refunded is **final**. A mistake found later is recorded in a staff note. Neither closing works while under review or delivered. A receipt sent for a cancelled order is kept and shown in the needs-attention queue as "cancelled, receipt received"; the order **stays cancelled** until an admin decides (FR-07). An admin can mark it seen.
+- **Reopen (Decision):** one action, `reopen_order`, with a reason, on an order cancelled unpaid. With a receipt it goes to review; without one, to awaiting payment. To leave it cancelled, do nothing. An order closed as refunded cannot be reopened.
 - Nothing expires and no stock is reserved (**Decision**).
 
 ---
@@ -570,33 +566,29 @@ Every function runs in one transaction, in this order: lock the rows it needs �
 | `place_order(idem_key, quote_hash)` | approved, verified | §7.2; recomputes the quote; if the hash differs returns the new quote and creates nothing (AC-03.6); refuses if anything blocks, including the bank account not being ready (AC-04.6); creates order, items, snapshots and invoice version 1; removes the ordered items | FR-03, FR-04 |
 | `my_payment_instructions(order_id)` | approved, owner | the account, if allowed (§5.5); otherwise a wording code (§4.1) | FR-04 |
 | `submit_payment(order_id, idem_key, amount, date, payer, ref, note, file_paths)` | approved, owner | awaiting payment, needs attention or cancelled, once any version's PDF has been ready; validates (§4.5); moves the order as §6.2 says; raises the version; admin alert and emails; never touches the delivery clock (AC-05.10) | FR-05 |
-| `flag_payment(order_id, expected_version, reason_category, received, pending, customer_message, internal_note)` | admin | *under review* → *needs attention*. Category, both amounts and a message are required (AC-06.9), under the §6.1 category rules; refuses `order_cancelled` | FR-06, FR-07 |
-| `update_amounts(order_id, expected_version, reason_category, received, pending, customer_message)` | admin | needs attention, not closed; same rules as `flag_payment`; review row; email | FR-07 |
-| `reopen_review(order_id, expected_version, reason, customer_message)` | admin | both texts required; *needs attention*, or *cancelled* whose latest closure is `closed_again`, → *under review* with the latest submission; not for a refund closure; emails the distributor not to pay again | FR-07 |
-| `confirm_payment(order_id, expected_version, invoice_id, credits[], shared_with, shared_reason, similar_to, similar_reason, internal_note, bank_checked)` | admin | §7.4; every credit referenced; `invoice_id` is the current version and the credits add up to its total. *Under review*: sets the clock and lead time once (AC-06.5); → *payment confirmed*; email | FR-06, FR-07 |
-| `reconcile_payment(order_id, expected_version, invoice_id, credits[], shared_with, shared_reason, similar_to, similar_reason, reconciliation_reason, internal_note, bank_checked)` | admin | the override: at least one credit is manual (no reference; payer and statement line required). Same statuses, total rule and effects. §7.4 | AC-06.2 |
-| `correct_confirmation(order_id, expected_version, credits[], shared_with, shared_reason, similar_to, similar_reason, reconciliation_reason, reason, bank_checked)` | admin | confirmed, ready or delivered. Credits may be referenced or manual and still add up to the accepted invoice. Replaces the details under the §7.4 rules; keeps the original, `confirmed_at` and the clock | AC-07.5 |
-| `void_confirmation(order_id, expected_version, reason, customer_message)` | admin | confirmed or ready only. Both texts required. Voids the confirmation and any active schedule, clears the clock and dates, → *under review*; the credit can be used on the right order; email. A later acceptance starts a new clock | AC-07.5 |
+| `flag_payment(order_id, expected_version, reason_category, customer_message, internal_note)` | admin | *under review* → *needs attention*. `no_payment_found`, `wrong_receipt` or `other`; `short_payment` is set only by `record_payment`. A message is required (AC-06.9); email | FR-06, FR-07 |
+| `record_payment(order_id, expected_version, invoice_id, credits[], decision, adjustment_reason, shared_with, shared_reason, similar_to, similar_reason, manual_reason, customer_message, internal_note, bank_checked)` | admin | §7.4. *Under review* or *needs attention* (not closed); also *confirmed*, *ready* and *delivered*, where it only adds the money and updates the balance. `invoice_id` is the current version; email | FR-06, FR-07 |
+| `go_ahead_short(order_id, expected_version, reason, customer_message)` | admin | *needs attention*, `short_payment`; → *payment confirmed*, starting the clock; the customer still owes the balance; both texts required; email | Decision |
+| `correct_payment(credit_id, expected_version, details, shared_with, shared_reason, similar_to, similar_reason, manual_reason, reason, bank_checked)` | admin | replaces a wrong credit under the §7.4 rules; keeps the original and the clock; the balance follows | AC-07.5 |
+| `void_payment(credit_id, expected_version, reason, customer_message)` | admin | for money put on the wrong order. Not once delivered. Both texts required. Voids the credit; from confirmed or ready also the confirmation and any schedule, → *under review*; email. A later acceptance starts a new clock | AC-07.5 |
 | `cancel_order(order_id, expected_version, reason, customer_message)` | admin | §6.2; both texts required; records the closure; event; email | Decision |
-| `close_refunded(order_id, expected_version, refunded_amount, refund_date, refund_note, reason, customer_message)` | admin | §6.2; all required, date not in the future; event; email | Decision |
-| `reopen_order(order_id, expected_version, reason, customer_message)` | admin | §6.2; event; email | Decision |
-| `issue_revised_invoice(order_id, expected_version, reason, customer_message)` | admin | payable (§4.1), account ready, and the current version has another account or is out of date (§4.1); new version with the same total, old one superseded (§5.5) | AC-04.8 |
-| `issue_reduced_invoice(order_id, expected_version, new_total, received, reduction_reason, reason, customer_message)` | admin | awaiting payment; needs attention except closed, `no_credit_found` and `wrong_receipt` (update the situation first); or **under review**, when `received` must equal `new_total` (the order stays under review, to be accepted next, and nobody is asked for the difference). `received` is stored only as `received_at_issue_kobo`, and must be null in every other status, where the recorded amount is used (zero while awaiting payment). Account ready. `new_total` differs from the current total, is above zero, not below what was received, and **never above the order's original total**, so a mistyped one can be put right. All texts required (the reduction reason is not needed when the total returns to the original). New version, old one superseded. In needs attention it sets pending to the new total less what was received and the category to `not_paid`, `short_payment` or `fully_received` to match, and writes a review row. When fully received, the admin then uses `reopen_review` to accept. Email | Decision |
+| `record_refund(order_id, expected_version, amount, refund_date, note, close, reason, customer_message)` | admin | §6.2; all required, date not in the future, at most what was received and not yet refunded; email | Decision |
+| `reopen_order(order_id, expected_version, reason, customer_message)` | admin | *cancelled* (unpaid) → *under review* if it has a receipt, otherwise *awaiting payment*; both texts required; email | Decision |
+| `issue_revised_invoice(order_id, expected_version, reason, customer_message)` | admin | payable (§4.1), account ready, and the current version has another account; new version with the same total, old one superseded (§5.5) | AC-04.8 |
 | `schedule_delivery(order_id, expected_version, date, customer_note)` | admin | *payment confirmed* and the date rule; → *ready*; email | FR-08 |
 | `reschedule_delivery(order_id, expected_version, date, customer_note, reason)` | admin | *ready*, date rule, both texts required; keeps the old date; email | FR-08 |
 | `complete_order(order_id, expected_version, delivered_on, received_by, internal_note)` | admin | *ready* and the date rule; → *delivered*; email | FR-09 |
 | `reopen_delivery(order_id, expected_version, customer_message, reason)` | admin | *delivered* → *ready*, schedule kept. Both texts required. Keeps the voided completion; email | FR-09 |
 | `add_staff_note(note_id, order_id, note)` | admin | any status; a repeated id adds nothing | DASH-03 |
-| `begin_email_change(distributor_id, expected_version, new_email, phone_called, reason)` | admin, through `change-login-email` | §5.1 | Decision |
 | `notify_can_pay(order_id, expected_version)` | admin | §5.5; payable, current PDF ready, account allowed; email | AC-04.8 |
 | `set_bank_account(bank, name, number, expected_version)` | admin | §5.5 | §10 |
 | `create_*` / `update_*` for product, variant, price, zone, location; `set_variant_restriction`; `update_settings` (everything except the bank account and terms) | admin | against the version shown; history by trigger. A variant cannot be made available without unit, units in it, price, minimum and increment. Seller details and recipients cannot be emptied | §10 |
 | `remove_admin(user_id, reason)` | admin | §5.4 | §3 |
 | `mark_notification_read(id)`, `resend_notification(job_id, confirm_possible_duplicate)`, `send_test_notification()` | admin | §9 | NOT-03/04 |
 
-Owner-only functions, in `private`: `open_admin_enrolment`, `activate_admin`, `set_bank_account_lock`, `set_owner_contact`, `mark_pdf_missing`, `after_restore`. Each writes history and sends an owner notice. **The only changes ever made to production by hand** are these, and: creating an Auth user for a new admin (§5.4), setting or rotating the two kinds of Vault value (function addresses and the webhook secret, with `vault.create_secret` / `vault.update_secret`, written in the runbook, followed by a test notification and a dated note), the Auth settings in §11.1, the personal data checklist below, and the steps of §8's recovery. The Access list and Cloudflare settings are outside the database and are changed only as §5.4 and §11.1 say. CLAUDE.md points here.
+Owner-only functions, in `private`: `open_admin_enrolment`, `activate_admin`, `set_bank_account_lock`, `set_owner_contact`, `mark_pdf_missing` (so Retry can make a lost PDF again). Each writes history and sends an owner notice. **The only changes ever made to production by hand** are these, and: creating an Auth user for a new admin (§5.4), setting or rotating the two kinds of Vault value (function addresses and the webhook secret, with `vault.create_secret` / `vault.update_secret`, written in the runbook, followed by a test notification and a dated note), the Auth settings in §11.1, changing a lost login email (§5.1), the personal data checklist below, and §8's restore. The Access list and Cloudflare settings are outside the database and are changed only as §5.4 and §11.1 say. CLAUDE.md points here.
 
-**Removing personal data (Decision): by hand, on request.** There is no built function in this release. The lead developer checks that no order is open and that any period the law or Charis requires has passed, takes a backup, then, recording each step and the request in a dated note kept with the owner notices: (1) closes the account if it is approved; (2) deletes its receipt files **through the Storage API** (Supabase says SQL leaves them behind) and from the off-site copies; (3) replaces names, email, phone, address, payer, note and free text in the profile, events, snapshots' contact fields, submissions, credits, deliveries, notes, jobs and email changes, for that person's rows only; (4) deletes the Auth user (`distributors.user_id` is nullable, `on delete set null`; actor ids have no foreign key). Copies in the weekly dumps age out after 8 weeks. Amounts, dates, references, order lines and **issued invoice PDFs, with the buyer's name and address on them**, stay as business records (said in the terms; Charis's adviser confirms it before launch). The snapshots' immutability trigger allows only this owner step. It is rehearsed once in stage 6. The note also says to repeat the steps after any restore from an older backup.
+**Removing personal data (Decision): by hand, on request.** There is no built function in this release. The lead developer checks that no order is open and that any period the law or Charis requires has passed, then, recording each step and the request in a dated note kept with the owner notices: (1) closes the account if it is approved; (2) deletes its receipt files **through the Storage API** (Supabase says SQL leaves them behind); (3) replaces names, email, phone, address, payer, note and free text in the profile, events, snapshots' contact fields, submissions, credits, deliveries, notes, jobs, and the messages and reasons in reviews, closures and confirmations, for that person's rows only; (4) deletes the Auth user (`distributors.user_id` is nullable, `on delete set null`; actor ids have no foreign key). Supabase's backups age out after 7 days. Amounts, dates, references, order lines and **issued invoice PDFs, with the buyer's name and address on them**, stay as business records (said in the terms; Charis's adviser confirms it before launch). The snapshots' immutability trigger allows only this owner step. It is rehearsed once in stage 6.
 
 ### 7.1 Date rules
 
@@ -607,7 +599,7 @@ earliest_delivery_date :=
 ```
 
 - A delivery date must be on or after the later of `earliest_delivery_date` and today in Lagos.
-- `delivered_on` must be on or after the Lagos date of the order's **first** confirmation, voided or not, and not after today in Lagos. **Decision:** it may be before the earliest date; the true date is recorded.
+- `delivered_on` must be on or after the Lagos date of the day the order was placed, and not after today in Lagos. **Decision:** it may be before the earliest date; the true date is recorded.
 - A credit date must not be after today in Lagos.
 - Lead time and basis are copied at confirmation, so later settings changes never move an order (AC-08.5). Credit dates are never used here (AC-06.6).
 - Screens, invoices and emails say "at least {n} days after Charis confirms payment". Invoices always print the number saved at issue, followed by "The lead time in force when payment is confirmed applies"; order screens show `lead_time_days_applied` once confirmed. Only the scheduled date is shown as the delivery date.
@@ -617,9 +609,9 @@ earliest_delivery_date :=
 
 - **`place_order`:** locks the bank lock and settings rows `for share`, then the cart row, looks up `(distributor_id, idem_key)`, then locks the cart items and computes the quote from them. Same key and hash → the original order, even though the cart is now empty. Same key, different hash → refused, with a link to the original. A second tab with another key waits, then finds the items gone. Only the items read are removed.
 - **`submit_payment`:** locks the order, then looks up `(order_id, idem_key)` **before** the status check. Same request → the original. Different content → refused.
-- **Version.** Orders can return to an earlier status, so status alone is not enough. Every admin order function except `add_staff_note` requires `expected_version` to match. On any mismatch, including a repeat of the caller's own successful call, nothing changes and the current state is returned ("Already confirmed by X at …"). `place_order` also locks the distributor row `for share`, and `close_distributor` locks it `for update`, so an order is placed either before the closing or not at all. An admin call that was waiting when its admin was removed is refused, because the caller is checked after the locks. `submit_payment` also raises the version, so an admin cannot close or decide an order on a screen that has not shown the new receipt.
-- **Bank account.** `set_bank_account_lock` and `set_bank_account` lock the lock and settings rows `for update`; `place_order`, `issue_revised_invoice` and `issue_reduced_invoice` lock them `for share`.
-- **Lock order** is always bank lock, settings, distributor, cart or order, then bank credits in sorted order (§7.4).
+- **Version.** Orders can return to an earlier status, so status alone is not enough. Every admin order function except `add_staff_note` requires `expected_version` to match. On any mismatch, including a repeat of the caller's own successful call, nothing changes and the current state is returned ("Already confirmed by X at …"). `place_order` also locks the distributor row `for share`, and `close_distributor` locks it `for update`, so an order is placed either before the closing or not at all. Every admin function locks the caller's `admins` row `for share` first and `remove_admin` locks it `for update`, so a removed admin's call is refused. `submit_payment` also raises the version, so an admin cannot close or decide an order on a screen that has not shown the new receipt.
+- **Bank account.** `set_bank_account_lock` and `set_bank_account` lock the lock and settings rows `for update`; `place_order`, `issue_revised_invoice` and `record_payment` (for a new invoice) lock them `for share`.
+- **Lock order** is always the caller's `admins` row, bank lock, settings, distributor, cart or order, then bank credits in sorted order (§7.4).
 
 ### 7.3 Delivery zone matching
 
@@ -629,12 +621,21 @@ A row matching the profile's location wins over a row with only the state. No ma
 
 **Decision:** admins check the bank, talk to the distributor if needed, and decide. The app records the decision; it does not match, split or allocate money. It stops only accidents.
 
-- **Reference required.** `confirm_payment` needs one or more credits, each with a reference, credit date and the amount of it that is for this invoice. `confirmed_amount_kobo` must equal their sum. Several credits for one invoice are several rows.
-- **Always the full invoice.** The credits must add up exactly to the current invoice version's total. Extra money received is noted and settled outside the app. **If Charis agrees to accept less (Decision: a one-off, not a routine)**, the admin first issues a new invoice for the lower total with the reason, using `issue_reduced_invoice`; it replaces the old one, its PDF shows the reduction (from the original total) and why, and the payment is then accepted against it.
-- **Reference already used.** `ref_key` is the reference in upper case with everything except letters and digits removed, and cannot be empty. If it is on an active confirmation of another order, the call is refused and names that order. The admin may repeat it with that order in `shared_with` and a `shared_reason`, for one transfer that covers several invoices. If yet another order has used it since, the call is refused again. That is the only way one credit can be on two invoices (AC-06.8). The same reference twice in one confirmation is refused, and two manual credits in one confirmation with the same date and whole amount need a `similar_reason`.
-- **No reference.** `confirm_payment` refuses. The admin uses `reconcile_payment` on its own screen, where each credit is either referenced or manual and at least one is manual. If an active confirmation on another order has a credit with the same date and the same **whole bank amount**, and either has no reference, the call is refused and names it; the admin may repeat it with that order in `similar_to` and a `similar_reason` saying why it is a different credit. Both are stored. `confirm_payment` makes the same check against active credits that have no reference, with the same acknowledgement. It is labelled "Manually reconciled" everywhere.
-- **Race.** Before checking, these functions and `correct_confirmation` take transaction advisory locks, in sorted order, on every `ref_key` and on every (credit date, whole bank amount) involved, old and new.
-- A voided or superseded confirmation never blocks another order.
+- **The flow.** The admin checks the bank and enters the credits. The app adds them to what was already received and compares that with the current invoice:
+
+| | Exact | Less | More |
+|---|---|---|---|
+| The admin is asked | nothing | create a new invoice, or wait for the balance? | create a new invoice, or is the customer due a refund? |
+| New invoice | – | a version for exactly what was received, with the reason, replaces the old one; balance zero; → *payment confirmed* | the same |
+| Not a new invoice | → *payment confirmed* | the invoice stays; shows received and pending; → *needs attention*, `short_payment`. Staff may later go ahead without it | the invoice stays; Charis owes the customer; → *payment confirmed* |
+
+  A new invoice needs the account to be ready (§5.5). Payment confirmed starts the clock once. Scheduling is still done by hand.
+- **Reference required.** Each credit has a reference, credit date, whole amount and the amount of it for this order. With no reference the admin uses "Reconcile by hand" (below).
+- **Reference already used.** `ref_key` is the reference in upper case with everything except letters and digits removed, and cannot be empty. If it is on a credit, not voided, of another order, the call is refused and names that order. The admin may repeat it with that order in `shared_with` and a `shared_reason`, for one transfer that covers several invoices. If yet another order has used it since, the call is refused again. That is the only way one credit can be on two invoices (AC-06.8). The same reference twice on one order is refused, and two manual credits on one order with the same date and whole amount need a `similar_reason`.
+- **Never more than the credit.** The parts of one credit (the same reference, or the same date and whole amount when there is none and it is not acknowledged as different) not voided, leaving out orders closed as refunded, may not add up to more than the whole credit. The call is refused and the screen shows what is already used.
+- **No reference.** On "Reconcile by hand" a credit may be manual, with payer, statement line and reason. If another order has a credit, not voided, with the same date and the same whole bank amount, and either has no reference, the call is refused and names it; the admin may repeat it with that order in `similar_to` and a `similar_reason` saying why it is a different credit. Labelled "Manually reconciled" everywhere.
+- **Race.** Before checking, `record_payment` and `correct_payment` take transaction advisory locks, in sorted order, on every `ref_key` and on every (credit date, whole bank amount) involved, old and new.
+- A voided credit never blocks another order.
 
 ---
 
@@ -648,21 +649,15 @@ A row matching the profile's location wins over a row with only the state. No ma
 
 **Viewing.** Signed links work for anyone who has them until they expire, which AC-05.9 does not allow, so none are used. `get-receipt` and `invoice-pdf` are called with the user's own session. Each asks the database as that user (`can_read_receipt`, `can_read_invoice`, or `can_make_invoice_pdf` to make one; §5.2), and only then reads the file with the server key and streams it with `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`. The address alone returns 401. Nothing can stop a permitted person sharing a file they downloaded. Emailed links always go to a page that requires sign-in (NOT-05, NOT-06).
 
-**Backup.** Supabase database backups do not contain stored files, and they live inside the account they protect. `npm run backup` therefore takes both an encrypted database dump (kept for 8 weeks) and a copy of new receipts and invoices, to a location outside Supabase, with a manifest of path, size and SHA-256. It only adds files, except those on the personal-data removal note. It runs from the lead developer's machine with a server key held in their password manager and used for nothing else; the encryption key has a second copy kept offline in a safe place. It prints and saves its last success on that machine; the owner checks it **by hand every week** from a calendar reminder. Nothing in the app shows it. Cadence (**Decision**): weekly and before every migration, so up to 7 days of files could be lost, against up to 24 hours of database records. Owner, location, retention and accepted loss are a launch gate. The key is replaced when the owner or machine changes.
+**Backup (Decision): Supabase's own.** The production database is on Supabase's paid plan, which backs it up every day and keeps 7 days. We build no backup system of our own. Supabase's backups do not include stored files (receipts and invoice PDFs), only the database records about them. The project owner accepted this on 30 November 2026:
 
-**Restoring files.** Database first, then `npm run restore:files`: it decrypts, checks each file against the manifest, uploads to the original path with overwrite (a Supabase restore already lists the files; after a dump it does not, and the upload lists them), downloads it back, and stops on any difference. It then lists every receipt and invoice row with no file. For a lost receipt the admin asks the distributor to send it again (`submit_payment` is allowed while the order is open; otherwise it is kept as a note). For a lost PDF the lead developer runs `private.mark_pdf_missing(invoice_id, reason)`, and Retry makes it again with its new hash. Stage 6 proves this on a stack restored from a dump. With nobody else to do it, the lead developer follows **only the written steps**; that the check is not independent is accepted (§14).
+- **What is backed up:** order, invoice, payment and bank credit records. Restoring a backup loses any records made after it.
+- **A lost invoice PDF** can be made again from its saved invoice: the lead developer runs `mark_pdf_missing` (§7), then Retry. The new file may not be byte-for-byte the same as the one sent.
+- **A lost receipt** cannot be recovered. A payment is confirmed from the bank, not the receipt. If one is lost before review, Charis checks the bank and asks the distributor for it again. The PRD rule to "retain the original" when a receipt is wrong does not cover this kind of loss.
+- **After a restore,** a receipt uploaded since the backup may still be in storage with no record pointing to it, and a file deleted since the backup does not come back.
+- **Revisit this** if Charis needs receipts as dispute, audit or tax evidence.
 
-**Bringing the service back in a new project**, if production is lost:
-
-1. Roll out a maintenance build of both apps.
-2. Create the project and restore Supabase's latest backup or, if that is not available, the latest dump (it holds the `public`, `private` and `auth` data). A new project does not bring back triggers and policies on `auth` and `storage`, so re-apply `supabase/managed-schema.sql`, the repeatable part of the migrations that makes them and the three buckets with their privacy, size and type settings, and run `check:auth`, which compares those triggers, policies, grants and buckets with the expected list. Keep the API closed to everybody but the lead developer until step 9.
-3. Run `private.after_restore(reason)`: it deletes every session, marks unsent jobs skipped, deactivates **every admin**, and advances the order, invoice and dealer-reference sequences by 10,000, so no number already sent out is used again.
-4. Restore the files and deal with any that are missing (above).
-5. Deploy the four Edge Functions, set every function secret and Vault value, add the new project's callback to the Google client, and work through every other row of the configuration table in §11.1. Run `check:auth`.
-6. Read every owner notice since the backup and repeat what each one records: bank lock, owner contact, login email changes, personal data removals, admins removed. Re-enrol each admin who should still have access, by the checklist in §5.4, checked against the Access list.
-7. Using Resend's sent list since the backup (its retention is a launch gate; see §11.1), close again any account that was closed, decline or approve again as it shows, and list orders and confirmations that were lost.
-8. Set both Workers' Supabase variables, rebuild, and run the smoke check, a receipt and an invoice included.
-9. Reopen. Distributors whose orders were lost place them again; money paid against a lost invoice is accepted on the replacement by the normal functions, with a note naming the lost number. The delivery clock starts again, and Charis may choose an earlier actual date (§7.1).
+**If data is ever damaged:** put up the maintenance page, restore the latest good backup in the Supabase dashboard, and before reopening an admin checks every open order against the bank and cancels, with a message, any that is not certain. The lead developer moves the order, invoice and dealer number sequences forward so no number is used twice, and runs `check:auth`.
 
 ---
 
@@ -688,33 +683,32 @@ sequenceDiagram
 ```
 
 - Jobs are created inside the business transaction. An email failure can never undo the business event (NOT-02).
-- **Webhook.** A migration creates triggers on `notification_jobs` and `invoices`, using `pg_net`. Function addresses and a webhook secret are read from Supabase Vault. If one is missing, or queuing the call fails, the trigger catches it and leaves the row `pending`; it never fails the business transaction. `change-login-email` and `get-receipt` use the caller's session, checked by the function. `send-notifications` has gateway JWT checking off, compares the secret header and refuses everything else; `invoice-pdf` also has gateway JWT checking off and checks for itself: that secret (make only), or a user session (make and download). Both take only an id. `pg_net` holds the header briefly in its queue table, so this secret is used for nothing else. To rotate it: set the function secret, set Vault, send a test notification, then resend anything that became unsent in between.
+- **Webhook.** A migration creates triggers on `notification_jobs` and `invoices`, using `pg_net`. Function addresses and a webhook secret are read from Supabase Vault. If one is missing, or queuing the call fails, the trigger catches it and leaves the row `pending`; it never fails the business transaction. `get-receipt` uses the caller's session, checked by the function. `send-notifications` has gateway JWT checking off, compares the secret header and refuses everything else; `invoice-pdf` also has gateway JWT checking off and checks for itself: that secret (make only), or a user session (make and download). Both take only an id. `pg_net` holds the header briefly in its queue table, so this secret is used for nothing else. To rotate it: set the function secret, set Vault, send a test notification, then resend anything that became unsent in between.
 - **Claim.** `claim_notification_job` changes `pending` to `sending` for one caller, after making the checks below **inside the database**, or marks the job `skipped`. The function that sends never needs the bank lock. A repeated webhook claims nothing and stops.
 - **Outcomes.** A definite refusal from Resend is `failed`. A timeout, server error or lost response is `unknown`. A retry within the function reuses the same Resend idempotency key (kept 24 hours).
 - **Content.** Emails use the job's saved `payload`. The app's own text in an email never states an account or an amount to pay; it says to check the portal (Charis's message is included as written). The claim checks the event is still true (NOT-01). **For a closed order only the cancelled, refunded, reopened and cancelled-order receipt emails are ever sent,** built from the order's current closure. Pressing Resend on any other email of a closed order sends the order's "cancelled" or "cancelled and refunded" email instead, and says so:
 
 | Template | Sent only if |
 |---|---|
-| invoice ready (with how to pay and a link, never account details) | that version is current, the order is payable, the account is allowed, and not out of date, and no receipt or review has been recorded since the **original** job was created (a Resend keeps that time; `notify_can_pay` starts a new one) |
-| new invoice, nothing more to pay | that version is current, and the order is `fully_received`, under review, or confirmed, ready or delivered |
+| invoice ready (with how to pay and a link, never account details) | that version is current, the order is payable, the account is allowed, and no receipt or review has been recorded since the **original** job was created (a Resend keeps that time; `notify_can_pay` starts a new one) |
+| new invoice, nothing more to pay | that version is current, and the order is confirmed, ready or delivered |
+| refund recorded | always, unless the order has since been closed as refunded, when the closing email is sent |
 | do not pay until you receive a new invoice | payable, and the current version's account is still not allowed |
 | payment submitted (admin and distributor) | that submission is the latest, and the order is under review or closed. Closed orders use their own wording: "Received. This order was cancelled. Do not pay. Charis will check." |
-| correction requested; amounts updated | that review is the latest, **the order is still in needs attention, not closed, with that review's category, received and pending**. A receipt sent since, or a new total, stops it |
-| review reopened | that review is the latest, and the order is under review |
+| receipt requested; money requested; balance pending | that review is the latest, the order is still in needs attention with that review's category, and nothing has been received since |
 | payment confirmed | an active confirmation has the same `confirmed_at`, and the order is not closed |
 | confirmation withdrawn (says Charis is checking; never asks for payment) | no later active confirmation, and the order is not closed |
 | delivery date set or changed; delivered | that schedule or completion is still active, and the order is not closed |
 | delivery record corrected | no later completion |
 | order cancelled; cancelled and refunded | the order is closed, and that closure (or the refund) still stands |
-| order reopened | no later closure, and the order is still in the status it was reopened to, with no receipt since |
+| order reopened | no later closure, and the order is still in the status it was reopened to |
 | owner notice (§5.4) | always |
 | application approved or declined; account closed or reopened | that review is the latest |
 | new application (admin) | still pending |
-| login email changed (old, new and owner addresses) | always |
 | test | always |
 
 - **Admin view.** A count on the admin home and a list on `/notifications` show `failed`, `unknown`, `pending` older than 5 minutes and `sending` older than 10 minutes (NOT-03). "Sent" is shown as "Accepted by the email provider". All jobs can be found by recipient, order or distributor, with Resend.
-- **Resend.** `resend_notification` locks the old job, refuses one already replaced or skipped, creates a new job with the same payload, and links it with `replaced_by`. The recipient is looked up again, so a corrected address works; both stay recorded. Alarm emails (login email changed, owner contact changed) keep their saved recipient. A job the claim skips stays skipped, and the admin is told why. A stale `pending` job is marked failed first. For `unknown`, stale `sending` or `sent` (for example after a bounce), the admin is told the first may have arrived and must confirm.
+- **Resend.** `resend_notification` locks the old job, refuses one already replaced or skipped, creates a new job with the same payload, and links it with `replaced_by`. The recipient is looked up again, so a corrected address works; both stay recorded. Owner contact alarms keep their saved recipient. A job the claim skips stays skipped, and the admin is told why. A stale `pending` job is marked failed first. For `unknown`, stale `sending` or `sent` (for example after a bounce), the admin is told the first may have arrived and must confirm.
 - The dashboard notification exists independently of email (NOT-04). Verification and password emails come from Supabase Auth and create no job: the sign-in screen offers "send again", and the email owner's daily check (§11.1) covers them.
 - **`EMAIL_MODE`** must be set: `send`, `log` (records the email and marks it sent) or `fail`. The function refuses `log`, `fail` and a changed `RESEND_BASE_URL` unless `APP_ENV=local`, and marks the job failed if a needed variable is missing. Local Auth emails go to the local Supabase inbox.
 - With no recipients, the admin email job is saved as `failed` with that reason and the event still succeeds.
@@ -732,7 +726,7 @@ None in release 1. Emails are sent when their job is saved (§9), and overdue de
 
 ### 11.0 Local first
 
-Everything is built and tested locally. Nothing is deployed until the full journey (PRD §13) passes on the local stack.
+Everything is built and tested locally. Nothing is deployed until the full journey (PRD §13) passes on the local stack, except the hosted proof in §13.
 
 | | Local (build and test) | Production (at launch) |
 |---|---|---|
@@ -742,7 +736,7 @@ Everything is built and tested locally. Nothing is deployed until the full journ
 | Email | `EMAIL_MODE=log` (recorded, not sent); Auth emails in the local inbox | Resend |
 | Data | `supabase/seed.sql`: test products, distributors in each status, two admins, and a marked test bank account in the lock and the settings | Real |
 
-Local setup needs Node.js, Docker Desktop and the Supabase CLI. `supabase db reset` rebuilds the local database from the migrations and seed in seconds, so every test run starts clean. Google sign-in can be tested locally once a Google OAuth client is created; until then, email sign-up covers the same journey.
+Local setup needs Node.js, Docker Desktop and the Supabase CLI. `npm run db:reset` rebuilds the local database from the migrations and seed, then sets the test passwords and webhook secret from `.env.local`, so every test run starts clean. Google sign-in can be tested locally once a Google OAuth client is created; until then, email sign-up covers the same journey.
 
 **Before launch**, also check the production builds locally: `npm run build` for each app, then `npx wrangler dev` in each app folder serves the built files with the same Cloudflare settings production will use, including the page-refresh routing.
 
@@ -759,7 +753,7 @@ Local setup needs Node.js, Docker Desktop and the Supabase CLI. `supabase db res
 | Evidence | Every check in §12 has run and passed locally, and the hosted proof in §13 has passed |
 | People | The lead developer's own logins and second factor, with recovery codes kept offline, for Supabase, Cloudflare, GitHub, Resend and Squarespace; at least one admin; a named person for the daily email check and uptime alerts. There is no backup for the lead developer: while they are unavailable nobody can change the bank account, recover an admin, release or restore. The project owner accepts this and will name a backup when there is one |
 | Facts | Every item in "Facts only Charis can supply" (§14) entered |
-| Operations | Backup location, retention and accepted loss; expected daily email volume checked against Resend's current limits; how long Resend keeps its sent list, which must be at least 8 days (if it is shorter, the weekly backup also exports `notification_jobs`); how Supabase restores a backup into a new project, and when the first one exists, checked in its current documentation |
+| Operations | Supabase's paid plan is on and its first daily backup exists; expected daily email volume checked against Resend's current limits |
 | Google | OAuth client configured and tested, or the project owner has agreed in writing to launch without it |
 
 Then, in this order:
@@ -771,26 +765,24 @@ Then, in this order:
 5. Add the first admin with the checklist in §5.4. The lead developer sets the bank account lock; an admin enters the same account and the approved settings.
 6. Create the portal Worker and attach `distributors.`.
 7. **Production smoke check**, creating no distributor or order: `/version.json` on both sites shows the released commit; deep links refresh; sign-in pages work; an anonymous call to each table, view and function is refused, except reading `locations`; admin sign-in requires the code; an admin password reset works through the code; an account different from the lock is refused; `send_test_notification` arrives and shows as accepted; a verification email arrives for a Charis address that does not then register; the unsent list is empty; `npm run check:auth` passes.
-8. Restore drill, part one: restore the production database backup into a separate project and check it opens. Delete that project. If the first backup does not exist yet, wait for it before step 9. Run the file backup once and verify its manifest.
+8. Check in the Supabase dashboard that the first daily backup exists. Restore it once into a separate project, check it opens, and delete that project.
 9. Release the two distributor links on the public website, which is on Vercel at this point, as its own small change (both navigations), checked on a Vercel preview first. Signed out, at desktop and 375 px, check that each opens the right portal page, that the portal's links back reach real pages, and that Where To Buy still works; compare the screens named in DES-05 with the live website at the same sizes. The lead developer watches the first authorised real order through every step, including its PDF and each email. No test orders are created in production.
-10. Restore drill, part two, within 7 days of the first real receipt and then every three months: back up the files, restore the database and files together into a separate project with email off and only the lead developer allowed in; compare row counts and file hashes; check that owner and admin access rules hold; follow "Bringing the service back" (§8) as far as the smoke check; compare owner-only history with the notices received. Record the result, then delete the project. Until this passes, the evidence is the local rehearsal (§13 stage 6).
 
 The website's move to Cloudflare (§11.4) is a separate release, done later, not on launch day (**Decision**).
 
 | Configuration | Where | Local | Production | If missing |
 |---|---|---|---|---|
-| `VITE_GOOGLE_ENABLED` | Worker build variable | `.env` | `true` once the Google gate is met | Google button hidden |
-| `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (the project's **publishable** key) | Worker build variables | `.env` | project values | build fails: `vite.config.ts` stops unless both are present. In Workers Builds (its `WORKERS_CI` variable is set) the first must be `https`; elsewhere it must be localhost or 127.0.0.1 |
+| `VITE_GOOGLE_ENABLED` | Worker build variable | `.env.local` | `true` once the Google gate is met | Google button hidden |
+| `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (the project's **publishable** key) | Worker build variables | `.env.local` | project values | build fails: `vite.config.ts` stops unless both are present. In Workers Builds (its `WORKERS_CI` variable is set) the first must be `https`; elsewhere it must be localhost or 127.0.0.1 |
 | `APP_ENV`, `EMAIL_MODE` | function secrets | `local`, `log` | `production`, `send` | job marked failed |
 | `RESEND_API_KEY` | function secret | not used | set | job marked failed |
 | `PORTAL_URL`, `ADMIN_URL` | function secrets | localhost | site addresses | job marked failed |
-| `WEBHOOK_SECRET` | function secret **and** Vault | seed value | random value | function refuses; job or invoice shows as not ready |
+| `WEBHOOK_SECRET` | function secret **and** Vault | `.env.local` | random value | function refuses; job or invoice shows as not ready |
 | Function addresses | Vault | local address | project address | job shows as unsent |
 | Server key: `SUPABASE_SECRET_KEYS` (the legacy service-role key is not used) | given to Edge Functions by Supabase | same | same | function fails |
-| Lead developer's server key and backup encryption key | password manager; second copy offline; never in the repo, shell history or a Worker | not used | used only by `backup` and `restore:files` | script stops |
 | Management token (read-only if Supabase offers it), CLI login, database password | password manager | not used | `check:auth`, `db push` | command stops |
 | `RESEND_BASE_URL` | function secret | the stand-in | never set | Resend's own address |
-| Auth: SMTP, site URL (the portal), redirect list (both sites, no localhost), email confirmation on, 12-character passwords, current password required, recent sign-in required, rate limits, TOTP on, secure email change on, manual linking on, 1-hour links | `config.toml` / dashboard | local | recorded values | `npm run check:auth` reads the project's settings through Supabase's management API, and the triggers, policies, grants and buckets (§8), compares them with the recorded values and fails on any difference. It runs in the smoke check, every release and the quarterly drill |
+| Auth: SMTP, site URL (the portal), redirect list (both sites, no localhost), email confirmation on, 12-character passwords, current password required, recent sign-in required, rate limits, TOTP on, secure email change on, manual linking on, 1-hour links | `config.toml` / dashboard | local | recorded values | `npm run check:auth` reads the project's settings through Supabase's management API, and the triggers, policies, grants and buckets (§8), compares them with the recorded values and fails on any difference. It runs in the smoke check and every release |
 | `EMAIL_FROM` | function secret | local value | a sending address on the verified domain | job marked failed |
 | `private.owner_contact` | database, by its owner | seed | lead developer | owner-only functions refuse |
 | Google OAuth client | Auth provider | optional | set | see the Google gate |
@@ -800,12 +792,12 @@ The website's move to Cloudflare (§11.4) is a separate release, done later, not
 
 1. Apply the pending migrations to a local database built from the **live** migration set and filled by the journey test, then run the §12 checks against both the live and new app code.
 2. From a separate release checkout, the only one linked to production, print the linked project and confirm it. Never run `supabase db reset` there.
-3. Run the file backup and record its time and the time of the latest database backup. Do not continue without both.
+3. Check that today's Supabase backup exists.
 4. `supabase db push`. Migrations only add, so the live apps keep working; a removal waits for a later release after both apps stop using it. Migrations are the only way the schema changes (CLAUDE.md).
 5. Deploy each changed Edge Function. Functions accept the previous job and request shapes. Check with `send_test_notification`.
 6. Move `release` to the tested commit, which builds and deploys.
 7. Success means `/version.json` (written by the build) shows that commit on each site (every move of `release` rebuilds both) and the smoke check passes. A failed watch or build on one site is a failed release.
-8. **If it fails:** redeploy the previous commit's Edge Functions, and roll the Worker back in Cloudflare (it does not touch the database), then move `release` to a commit that restores the last good code, so a later build does not bring the bad one back. Fix a bad migration with a new forward migration. Restoring a backup is the last resort, because it loses later records.
+8. **If it fails:** redeploy the previous commit's Edge Functions, and roll the Worker back in Cloudflare (it does not touch the database), then commit a revert on `main` and fast-forward `release` to it. Fix a bad migration with a new forward migration. Restoring a backup is the last resort, because it loses later records.
 
 Workers Builds settings (root directory: repository root; `wrangler` is a pinned dev dependency):
 
@@ -830,9 +822,9 @@ One `package-lock.json` is committed, versions are pinned, and `.node-version` f
 | Upload fails | error beside the file; order unchanged | distributor | retry; nothing was submitted |
 | Admin unreachable (Access) | Access error | admins | lead developer checks the Access policy; the portal is unaffected |
 
-**Rotating a leaked key.** Make the new one, set it where the configuration table says (Supabase supplies its own server key to functions, so redeploy them; change the backup machine's copy), check with a test notification, a receipt and an invoice, then delete the old one. After a server key leak, also review recent history and the bank lock.
+**Rotating a leaked key.** Make the new one, set it where the configuration table says (Supabase supplies its own server key to functions, so redeploy them), check with a test notification, a receipt and an invoice, then delete the old one. After a server key leak, also review recent history and the bank lock.
 
-**Secrets:** only the `VITE_` values go in either app (public by design). Everything else in the table lives in function secrets or Vault. Local values come from git-ignored `.env` files.
+**Secrets:** only the `VITE_` values go in either app (public by design). Everything else in the table lives in function secrets or Vault. Local values, test passwords included, come from one git-ignored file, `.env.local`. The apps and tests load only that file, and refuse an address that is not on this computer; a `.env.production` file is never read.
 
 **Config:** each app has a `wrangler.jsonc` that points at its build output and sends unknown paths to `index.html`, so links like `/orders/123` load the app:
 
@@ -853,7 +845,7 @@ One `package-lock.json` is committed, versions are pinned, and `.node-version` f
 
 - Local development: free.
 - Cloudflare DNS, hosting for all three sites, and Access for a small team: free. Cloudflare doesn't charge for requests to static files.
-- **Supabase production on the Pro plan (from $25/month).** Free projects pause after a week of inactivity and have no automatic backups, and the PRD requires "verified backup and restoration" (§11). Pro includes daily database backups with 7-day retention; stored receipts and invoices are not in them (§8). With no cloud staging project, that's the only regular Supabase cost, apart from a short-lived second project at each restore drill; the restore drill's project is deleted afterwards.
+- **Supabase production on the Pro plan (from $25/month).** Free projects pause after a week of inactivity and have no automatic backups, and the PRD requires "verified backup and restoration" (§11). Pro includes daily database backups with 7-day retention; stored receipts and invoices are not in them (§8). With no cloud staging project, that's the only regular Supabase cost.
 - Resend: free tier covers early volume; a verified sending domain (`foodsfromcharis.com`, DNS records added in Cloudflare) is required.
 - Vercel: none once the website has moved.
 
@@ -904,7 +896,7 @@ Steps 1, 3 and 4 do not affect the live site; step 2 is an ordinary Vercel relea
 
 ## 12. Testing strategy
 
-All tests run locally against the Supabase CLI stack. The one exception is the manual hosted proof in §13: a disposable project, made-up identities, its own script that no test runner includes, the result recorded and the project deleted. Every Node, Playwright and pgTAP runner exits before its first call unless the Supabase address and database host are localhost or 127.0.0.1. The backup key is never in the test environment. Every check is **planned** until it has been run and its result recorded.
+All tests run locally against the Supabase CLI stack. The one exception is the manual hosted proof in §13: a disposable project, made-up identities, its own script that no test runner includes, the result recorded and the project deleted. Every Node, Playwright and pgTAP runner exits before its first call unless the Supabase address and database host are localhost or 127.0.0.1. Every check is **planned** until it has been run and its result recorded.
 
 | Layer | Tool | What it proves |
 |---|---|---|
@@ -938,9 +930,9 @@ A table in `tests/README.md` maps every PRD acceptance criterion to a check here
 - **Immutable:** product, price, profile, settings and bank changes leave issued items, amounts, invoices and PDFs unchanged (AC-01.5, AC-02.6).
 - **Repeats:** same key after the cart is cleared; same key with different content; submission replay after the status changed (AC-03.8, AC-05.7).
 - **Files:** 0, 1, 3 and 4 files; duplicate path; another folder; missing; wrong type; exactly 10 MB and one byte over; overwrite and delete; receipt and invoice addresses without a session and with another distributor's (AC-05.2, AC-05.9).
-- **Payments:** one kobo under and over refused, equal accepted; two credits; sum not equal; one transfer on two invoices without and with acknowledgement; a third order using it meanwhile; changed case, spaces and punctuation; same reference twice; no reference; a similar unreferenced credit, with and without the acknowledgement, for `confirm_payment`, `reconcile_payment` and `correct_confirmation`; credit date tomorrow in Lagos and 30 days back (the clock still starts now); `bank_checked` false; a new receipt since the screen loaded; `confirmed_at` cannot change; correct; void, then use the credit on the right order; void refused after delivery (AC-06.2–06.9, AC-07.1–07.5).
-- **Closing:** each status and category; one receipt, then a second, for a closed order (status, download, revised invoice, wording and totals all stay closed); both emails sent; reinstate; refund from each allowed status, refused with nothing received or above it, final, counted once even after closing again, its credits not reusable without acknowledgement, its receipt not reinstatable; refund, receipt, "Close again"; cancel, receipt, close again, reinstate; reopen to each earlier status, and refused after a receipt or when the earlier state was itself closed; the closing email after reopening and reinstating; totals move.
-- **Part payments:** received and pending shown, updated, accepted with all credits; only the pending amount copyable; each category with every allowed and refused pair of amounts; revised invoice and account while pending; its PDF shows received, pending and the right amount due; different total (equal, above the original, below received, missing reason, each category; raised again after a mistype) with the resulting category, screen, PDF and email; acceptance against the old version refused; void refused once delivered; reopen then void; schedule, void (clock and dates cleared), accept (new clock and earliest date), schedule again; agreed lower total from review with no request for the difference; the true delivery date before a replacement confirmation.
+- **Payments:** exact, one kobo under and one over, each with every answer to the question; two credits; a late balance from each status; go ahead without the balance (and scheduling refused before it); overpayment, then a refund, then more than is left refused; the balance after each step; one transfer on two invoices without and with acknowledgement; parts within and above the whole credit; changed case, spaces and punctuation; same reference twice; no reference; a similar unreferenced credit with and without the acknowledgement; credit date tomorrow in Lagos and 30 days back (the clock still starts now); `bank_checked` false; a new receipt since the screen loaded; `confirmed_at` cannot change; correct (clock kept); void, then use the credit on the right order; void refused after delivery (AC-06.2–06.14, AC-07.1–07.10).
+- **Closing:** cancel from each allowed status; a receipt, then a second, for a cancelled order (it stays cancelled, download, wording and totals unchanged, shown in the queue, marked seen); refund from each allowed status, more than was received refused, closing as refunded final; reopen with and without a receipt, refused for a refunded order; the closing email after reopening; totals move.
+- **Invoices and payments:** a new invoice for less and for more (total exactly what was received, reason required, old version replaced and not downloadable by the distributor, PDF says Paid with no account); revised account while a balance is pending; only the pending amount copyable; schedule, void (clock and dates cleared), record again (new clock and earliest date), schedule again; the old message gone after a cancellation.
 - **Amounts:** each check in §6.1 refused and changing nothing: negative, zero, over the limit, parts above the whole.
 - **Cart writes:** another distributor's cart; quantity 0, -1, fractional and over the limit; inactive variant.
 - **Report fields:** each rule in §4.5.
@@ -952,15 +944,15 @@ A table in `tests/README.md` maps every PRD acceptance criterion to a check here
 - **Monthly totals, worked example:** order of ₦100,000 placed 30 November; new invoice ₦90,000 on 1 December; confirmed 1 December; refunded ₦90,000 on 2 December. November: placed 0, cancelled 90,000. December: confirmed 90,000, refunded 90,000. Past months follow the order's present state, by design, and the screen says so.
 - **Confirmation step (Playwright):** every action listed in §4.2 shows it.
 - **Catalogue labels and waiting time:** ordering unit on product, cart and invoice; highlight at 24 hours exactly and one second later.
-- **Recovery:** a replacement order reported with the earlier payment date; `managed-schema.sql` missing, or a bucket made public, makes `check:auth` fail; bank lock set wrong and back, then "Tell distributors they can pay".
-- **Email change (Auth):** begin, fail, close, reopen, then the old mailbox's "Forgot password" is refused; a factor added before it does not block the new address; a sign-in code held across closing and reopening fails; after it, the old password, a session from before, a session made between the steps, a linked Google account, an unused PKCE recovery code held across the change and the old mailbox's "Forgot password" all fail; the new address works; each step failing leaves the login banned and Retry finishes it; an email in use, an admin's login and a missing tick are refused; all three emails sent.
+- **Recovery:** a replacement order reported with the earlier payment date; a bucket made public makes `check:auth` fail; bank lock set wrong and back, then "Tell distributors they can pay".
+- **Closing and reopening (Auth):** afterwards the old password, sessions, refresh token, recovery link, unused sign-in code, linked Google account and second factor do not get in; with the email changed in between, "Forgot password" works for the new address and not the old.
 - **Terms:** a retired or unknown version refused, the previous one accepted until retired; an internal event never in `my_order_events`.
-- **Dates:** 23:59:59 and 00:00 Lagos, including a month end; the day before and the earliest date; a past date; delivered before confirmation, before the earliest date, today and tomorrow; lead time changed after confirmation; overdue (AC-08.1–08.8, AC-09.2–09.3).
+- **Dates:** 23:59:59 and 00:00 Lagos, including a month end; the day before and the earliest date; a past date; delivered before the order was placed (refused), before the earliest date, today and tomorrow; lead time changed after confirmation; overdue (AC-08.1–08.8, AC-09.2–09.3).
 - **Completed orders:** gone from delivery queues, still searchable, invoice and receipts still open (AC-09.5, AC-09.6).
-- **Email:** each Vault value missing leaves the event saved and the job pending; every condition in §9, including invoice ready, then receipt, then `not_paid`, then Resend; a fully received invoice then flagged short (out of date, account hidden, revised); flag, then receipt, then Resend, and amounts updated, then a new total, then Resend; Resend of each template after a cancellation and after a refund sends only the closing email; a corrected recipient; resend twice gives one replacement (NOT-01–03).
-- **Totals:** DASH-06 across a Lagos month boundary, after a void, a cancellation and a reinstatement.
+- **Email:** each Vault value missing leaves the event saved and the job pending; every condition in §9, including invoice ready, then receipt, then `no_payment_found`, then Resend; flag, then receipt, then Resend, and balance pending, then money recorded, then Resend; Resend of each template after a cancellation and after a refund sends only the closing email; a corrected recipient; resend twice gives one replacement (NOT-01–03).
+- **Totals:** DASH-06 across a Lagos month boundary, after a void, a cancellation and a reopening.
 
-**Concurrency checks:** `place_order` (same and different keys), `submit_payment`, `submit_payment` against `cancel_order`, `confirm_payment` on one order, one reference on two orders, two unreferenced credits on two orders, one of each, a stale confirm after a void, `reschedule_delivery`, `complete_order`, bank lock against `place_order` and against each invoice function, `reopen_order` against `submit_payment`, `close_refunded` against `schedule_delivery` and `complete_order`, `void_confirmation` against `schedule_delivery`, each invoice function against `confirm_payment`, approve against decline, `register_distributor` twice, `place_order` against `close_distributor`, `confirm_payment` against `remove_admin`, two email changes, one unreferenced credit used in part on two orders, two resends, two removals of the last admins. **Proof:** connection A runs the call and holds its transaction; B must wait; A commits; B must get the stated refusal or original result. Each is then repeated 20 times in parallel as a soak test.
+**Concurrency checks:** `place_order` (same and different keys), `submit_payment`, `submit_payment` against `cancel_order`, `record_payment` on one order, one reference on two orders, two unreferenced credits on two orders, one of each, a stale record after a void, `reschedule_delivery`, `complete_order`, bank lock against `place_order` and against each invoice function, `reopen_order` against `submit_payment`, `record_refund` against `schedule_delivery` and `complete_order`, `void_payment` against `schedule_delivery`, each invoice function against `record_payment`, approve against decline, `register_distributor` twice, `place_order` against `close_distributor`, `record_payment` against `remove_admin`, one unreferenced credit used in part on two orders, two resends, two removals of the last admins. **Proof:** connection A runs the call and holds its transaction; B must wait; A commits; B must get the stated refusal or original result. Each is then repeated 20 times in parallel as a soak test.
 
 ---
 
@@ -970,15 +962,19 @@ Each stage delivers the portal and admin screens that go with it, so the stage c
 
 | Stage | Database and functions | Portal | Admin | PRD |
 |---|---|---|---|---|
-| 1. Foundation | Local Supabase stack, grants, `distributors` and its reviews/events, `admins` with `aal2` helper and owner-only functions, `locations`, `settings` (row and recipients), `settings_history`, `terms_versions`, owner notices, `managed-schema.sql`, password-clearing trigger, account functions, `notification_jobs`, `admin_notifications`, webhook, `send-notifications`, seed | Monorepo, shared styles, header/footer, sign-in (email; Google once the OAuth client exists), register, complete profile, pending and declined screens, terms, profile, password reset | Sign-in with second factor, layout, applications, distributors with login email change, admins, notifications and resend | FR-01, §9 |
+| 1. Foundation | Local Supabase stack, grants, `distributors` and its reviews/events, `admins` with `aal2` helper and owner-only functions, `locations`, `settings` (row and recipients), `settings_history`, `terms_versions`, owner notices, password-clearing trigger, account functions, `notification_jobs`, `admin_notifications`, webhook, `send-notifications`, seed | Monorepo, shared styles, header/footer, sign-in (email; Google once the OAuth client exists), register, complete profile, pending and declined screens, terms, profile, password reset | Sign-in with second factor, layout, applications, distributors with login email change, admins, notifications and resend | FR-01, §9 |
 | 2. Catalogue and settings | products, variants, prices, restrictions, zones, remaining settings, bank lock | Product catalogue, with and without prices | Settings screens, bank account, change history | FR-02, §10 |
-| 3. Cart, checkout and invoice | PDF sample first; carts, `quote_cart`, `place_order`, orders, invoices, `invoice-pdf`, `my_payment_instructions`, `issue_revised_invoice`, `issue_reduced_invoice`, `notify_can_pay`, `cancel_order` and `reopen_order` (awaiting payment), order events, staff notes, customer views | Cart, checkout review, dashboard, orders, invoice and PDF | Order search, detail and timeline, cancel, revised invoice, placed and cancelled totals | FR-03, FR-04 |
-| 4. Payments | receipts bucket, `get-receipt`, submissions, reviews, confirmations and their functions (void before delivery exists); cancelling and reinstating with receipts; `close_refunded` (before scheduling exists) | "I have paid", payment status, resubmit | Queues, review, reconcile, correct, void, confirmed total | FR-05–07, DASH-06 |
+| 3. Cart, checkout and invoice | PDF sample first; carts, `quote_cart`, `place_order`, orders, invoices, `invoice-pdf`, `my_payment_instructions`, `issue_revised_invoice`, `notify_can_pay`, `cancel_order` and `reopen_order` (awaiting payment), order events, staff notes, customer views | Cart, checkout review, dashboard, orders, invoice and PDF | Order search, detail and timeline, cancel, revised invoice, placed and cancelled totals | FR-03, FR-04 |
+| 4. Payments | receipts bucket, `get-receipt`, submissions, reviews, confirmations and their functions (void before delivery exists); reopening with receipts; `record_refund` (before scheduling exists) | "I have paid", payment status, resubmit | Queues, review, reconcile, correct, void, confirmed total | FR-05–07, DASH-06 |
 | 5. Delivery | schedules, completions and their functions; the delivery parts of void and refund closing; overdue | Delivery date on dashboard and order | Schedule, reschedule, complete, reopen, delivery queues | FR-08, FR-09, §8 |
-| 6. Hardening (local) | all §12 checks recorded; backup, restore and bringing the service back proved (§8) | mobile and accessibility pass; production build checked with `wrangler dev` | phone pass for queues and review | §11, §13 |
+| 6. Hardening (local) | all §12 checks recorded | mobile and accessibility pass; production build checked with `wrangler dev` | phone pass for queues and review | §11, §13 |
 | 7. Launch | §11.1 | deploy | deploy, Cloudflare Access | §11.1 |
 
-The trigger and functions that write to the `auth` schema are proved first, in stage 1, on the local stack and on a throwaway hosted project with no real data. `change-login-email`, `check:auth` and the whole chain from an invoice row through the webhook, Vault and `invoice-pdf` (₦ and Nunito included) to a ready PDF, and `get-receipt`, are proved there too, with made-up data. The full chain is run again there at the end of stage 4.
+Within stage 1, staff sign-in is built in two parts, basic first; the second factor and the lead developer's functions come later, before the hosted proof below (§5.4).
+
+The trigger and functions that write to the `auth` schema are proved first, in stage 1, on the local stack and on a throwaway hosted project with no real data. `check:auth` and the whole chain from an invoice row through the webhook, Vault and `invoice-pdf` (₦ and Nunito included) to a ready PDF, and `get-receipt`, are proved there too, with made-up data. The full chain is run again there at the end of stage 4.
+
+**Tried locally before building, 30 November 2026** (throwaway code and data, since removed; Supabase CLI 3.1.0, Auth v2.197.0, Postgres 17): the `postgres` role can create the `auth.users` trigger and change the `auth` rows §5.1 needs; the trigger, session check, sign-in clearing, ban, second-factor removal and the email change (new address, same address, Google-only login) work; a held sign-in code does survive a ban, and clearing stops it; `aal2` appears only after the code; current password is enforced; receipts can be inserted only in the own folder, and SQL deletion of files is refused; Vault works, and a missing or bad webhook address does not fail the transaction; deleting the Auth user leaves the business row. Each protection was also removed in turn to see the check fail; the exception is clearing the token columns, which is kept although deleting `one_time_tokens` was enough. **Not tried:** hosted Supabase, Edge Functions and the PDF, Google itself, concurrency. Not launch evidence; stage 1 repeats it as permanent tests.
 
 ---
 
@@ -988,11 +984,11 @@ The trigger and functions that write to the `auth` schema are proved first, in s
 
 | Decision | Where |
 |---|---|
-| Asking for a receipt and asking for money are separate choices | §4.1, §6.1 |
+| Four payment situations: no payment found, wrong receipt, short payment, other | §4.1, §6.1 |
 | Actions with lasting effect are confirmed first | §4.2 |
 | Withdrawing an accepted payment clears the clock; a later acceptance starts a new one | §7 |
 | Issued invoice PDFs keep the buyer's details after a data removal | §7 |
-| An order that needs another address is settled by Charis by phone with a staff note; the issued invoice does not change | §6 |
+| An order that needs another address is settled by Charis by phone with a staff note; the issued invoice does not change | §4.2 |
 | Emails never contain account details; they link to the portal | §9 |
 | A mistake in a recorded refund is put right in a staff note | §6.2 |
 | The first real order is watched; no test order is created in production | §11.1 |
@@ -1001,26 +997,25 @@ The trigger and functions that write to the `auth` schema are proved first, in s
 | Closing an account stops sign-in; it can be reopened | §5.1 |
 | One staff role, admin; no split | §5.2 |
 | The lead developer adds and recovers admins; no invite feature | §5.4 |
+| Basic staff sign-in (email and password) is built first; the second factor and the rest of staff access come later, before anything is hosted (1 December 2026) | §5.4, §13 |
 | The bank account is locked in the database by the lead developer; admins can only match it | §5.5 |
 | Revised invoices are issued by hand, per order | §5.5 |
 | A stored PDF invoice exists before a distributor can pay | §4.6 |
 | Narration carries dealer reference and invoice number | §4.6 |
-| Admins decide wrong amounts and shared transfers; the app records it. The accepted amount always equals the current invoice | §7.4 |
+| Admins decide wrong amounts and shared transfers; the app records it. For less or more they choose a new invoice, waiting for the balance, or a refund due | §7.4 |
 | A bank reference is required, unless an admin reconciles by hand | §7.4 |
-| Corrections to payments and deliveries by any admin, with a reason. Nothing is delivered unpaid: a payment cannot be voided after delivery | §6.2, §7 |
+| Corrections to payments and deliveries by any admin, with a reason | §6.2, §7 |
 | Admins may close an unpaid order; with a receipt, only after flagging it with nothing received | §6.2 |
-| Part payments: the admin records received and pending, and the distributor is asked only for the pending amount | §4.1, §6.2 |
-| Refunds are made by hand first, then recorded with the amount; a refund is final | §6.2 |
+| Every order shows what was received and who owes what. A short order goes to delivery only if staff deliberately go ahead; an overpaid one may go ahead | §6.2, §7.4 |
+| Refunds are made by hand first, then recorded with the amount; closing as refunded is final | §6.2 |
 | Resending an email for a closed or refunded order sends the closing email | §9 |
-| Admins may change a distributor's lost login email after confirming them by calling the number on file | §5.1 |
+| A lost login email is changed by hand after phoning the number on file | §5.1 |
 | A closed account and a wrong password show the same message | §4.1 |
 | Personal data is removed by hand on request, from a checklist; order and payment records stay | §7 |
-| Charis does not accept less than the invoice. As a one-off, a new invoice with a lower total and the reason replaces the old one. A mistyped total can be raised again, never above the original | §7.4 |
 | An account closed before a receipt arrived is reopened briefly to receive it | §5.1 |
-| The restore proof is done by the lead developer from the written steps; no independent check | §8 |
 | The lead developer and project owner are one person; nobody else receives notices or is a backup yet; the remaining risk is accepted | §5.4, §11.1 |
 | Admin is a separate app; Cloudflare hosting, DNS and Access | §2, §5.4 |
-| An admin may reopen an order closed by mistake, if no receipt has arrived since | §6.2 |
+| One "Reopen" for a cancelled order | §6.2 |
 | A distributor cannot download the invoice of a closed order, or of an unpaid one showing an account no longer in use | §4.6 |
 | No VAT, tax or discounts in this release | §6.1 |
 | Delivery may be recorded before the earliest date | §7.1 |
@@ -1033,10 +1028,10 @@ The trigger and functions that write to the `auth` schema are proved first, in s
 | Every admin needs a second code (authenticator app) at sign-in | §5.4 |
 | A login is an admin or a distributor, never both | §5.2 |
 | The email is verified before the profile and password are accepted | §5.1 |
-| A receipt for a cancelled order goes to needs attention and can be reinstated | §6.2 |
+| A receipt for a cancelled order is kept and shown; the order stays cancelled until an admin reopens it | §6.2 |
 | Receipts: PDF, JPG or PNG, up to three files, 10 MB each. iPhone HEIC photos are refused with a message | §4.5 |
 | An issued order is never edited; it is closed and a new one placed (PRD §4.2) | §6 |
-| Files are backed up weekly and before every migration | §8 |
+| Backups are Supabase's own; no backup system of our own, and stored files are not copied elsewhere: a lost receipt cannot be recovered (confirmed by the owner, 30 November 2026) | §8 |
 | The website moves to Cloudflare later, separately | §11.4 |
 | The status tints in DESIGN.md are approved extensions (DES-03) | DESIGN.md |
 | Lead time is 7 **calendar** days; an admin can raise it, never below 7 | §7.1 |

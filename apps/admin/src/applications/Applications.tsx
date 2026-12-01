@@ -1,0 +1,103 @@
+import { Badge } from '@charis/shared/components/Badge'
+import { Confirm } from '@charis/shared/components/Confirm'
+import { lagosDay, lagosTime } from '@charis/shared/lib/dates'
+import type { Badge as Words } from '@charis/shared/lib/status'
+import { useState, type ReactElement } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { acts, useDistributors, useMatches, type AccountStatus, type Distributor } from '../data'
+import { needed, say } from '../ui/check'
+import { AreaInput, Facts } from '../ui/Inputs'
+import { Load } from '../ui/Load'
+import { Page, Work } from '../ui/Page'
+import { useAction } from '../ui/useAction'
+
+export const accountBadge: Readonly<Record<AccountStatus, Words>> = {
+  pending: { words: 'Pending', look: 'review' }, approved: { words: 'Approved', look: 'confirmed' }, declined: { words: 'Declined', look: 'attention' }, closed: { words: 'Closed', look: 'awaiting' },
+}
+
+export const DistributorFacts = ({ distributor: d }: Readonly<{ distributor: Distributor }>): ReactElement => (
+  <Facts rows={[['Dealer reference', <strong key="r">{d.dealer_ref}</strong>], ['Contact', d.contact_name], ['Email', `${d.email} ✓ verified`], ['Phone', d.phone], ['State · City/LGA', `${d.locations.state} · ${d.locations.city_lga}`], ['Delivery address', d.delivery_address], ['Applied', `${lagosTime(d.created_at)} WAT`]]} />
+)
+
+export const Matches = ({ id }: Readonly<{ id: string }>): ReactElement => {
+  const matches = useMatches(id)
+  return (
+    <Load query={matches}>
+      {(list) => list.length === 0 ? <p className="muted">Same phone, business name or address: none found.</p> : (
+        <div className="panel panel-error" role="status">
+          {list.map((m) => (
+            <p key={m.other_id}>Possible match: same {[m.same_phone ? 'phone' : '', m.same_name ? 'business name' : '', m.same_address ? 'address' : ''].filter((word) => word !== '').join(' and ')} as {m.business_name} ({m.dealer_ref}), {m.approval_status}{m.approval_status === 'closed' || m.approval_status === 'declined' ? ` on ${lagosDay(m.updated_at)}` : ''}. <Link to={`/distributors/${m.other_id}`}>Open account</Link></p>
+          ))}
+        </div>
+      )}
+    </Load>
+  )
+}
+
+const Decision = ({ distributor: d }: Readonly<{ distributor: Distributor }>): ReactElement => {
+  const [note, setNote] = useState('')
+  const [message, setMessage] = useState('')
+  const [asking, setAsking] = useState(false)
+  const action = useAction()
+  const locked = action.busy || asking
+  return (
+    <Work title="Decision">
+      {action.notice}
+      {(d.approval_status === 'pending' || d.approval_status === 'declined') && (
+        <>
+          <AreaInput label="Internal note (admin only)" value={note} change={setNote} disabled={locked} error={say(action.errors, 'internal_note', 'Use at most 2000 characters')} />
+          <Confirm action="Approve distributor" confirm="Yes, approve" busy={action.busy} check={() => true} onOpen={setAsking} run={() => { action.run(acts.decide('approve_distributor', d.id, d.version, '', note)) }}>
+            <p>Approve <strong>{d.business_name}</strong>, {d.dealer_ref}. They see prices, can order, and are emailed.</p>
+          </Confirm>
+          <p className="muted">Shows prices, opens checkout and emails the distributor. Saved with your name and time.</p>
+        </>
+      )}
+      {d.approval_status === 'pending' && (
+        <>
+          <AreaInput label="Message when declining (the applicant will see this)" value={message} change={setMessage} disabled={locked} error={say(action.errors, 'customer_message', 'Write a message for the applicant')} />
+          <Confirm action="Decline application" confirm="Yes, decline" destructive busy={action.busy} onOpen={setAsking} check={() => { const missing = needed({ customer_message: message }); action.setErrors(missing); return Object.keys(missing).length === 0 }}
+            run={() => { action.run(acts.decide('decline_distributor', d.id, d.version, message, note)) }}>
+            <p>Decline <strong>{d.business_name}</strong>, {d.dealer_ref}. They are emailed: “{message}”</p>
+          </Confirm>
+        </>
+      )}
+      {(d.approval_status === 'approved' || d.approval_status === 'closed') && <p>{accountBadge[d.approval_status].words}. <Link to={`/distributors/${d.id}`}>Open account</Link></p>}
+    </Work>
+  )
+}
+
+const tabs: readonly (readonly [AccountStatus, string])[] = [['pending', 'Waiting'], ['approved', 'Approved'], ['declined', 'Declined'], ['closed', 'Closed']]
+
+export const Applications = (): ReactElement => {
+  const [search, setSearch] = useSearchParams()
+  const status = tabs.find(([key]) => key === search.get('show'))?.[0] ?? 'pending'
+  const chosen = search.get('id')
+  const list = useDistributors({ status })
+  return (
+    <Page title="Applications" heading="Distributor applications">
+      <p className="muted">Applicants have verified their email. They see products without prices until approved.</p>
+      <div className="tabs" role="group" aria-label="Show">
+        {tabs.map(([key, words]) => <button key={key} type="button" aria-pressed={key === status} onClick={() => { setSearch({ show: key }) }}>{words}{key === status && list.data !== undefined ? ` (${String(list.data.length)})` : ''}</button>)}
+      </div>
+      <Load query={list}>
+        {(all) => {
+          const d = all.find(({ id }) => id === chosen) ?? all[0]
+          if (d === undefined) return <Work><p className="muted">Nothing here yet.</p></Work>
+          return (
+            <div className="columns columns-three">
+              <nav className="rows" aria-label="Applications">
+                {all.map((one) => (
+                  <Link key={one.id} className="row-link" to={{ search: new URLSearchParams({ show: status, id: one.id }).toString() }} aria-current={one.id === d.id ? 'true' : undefined}>
+                    <strong>{one.business_name}</strong><span className="muted">{one.dealer_ref} · {one.locations.state}, {one.locations.city_lga} · applied {lagosDay(one.created_at)}</span>
+                  </Link>
+                ))}
+              </nav>
+              <Work title={d.business_name}><Badge {...accountBadge[d.approval_status]} /><DistributorFacts distributor={d} />{d.approval_status !== 'closed' && <Matches id={d.id} />}</Work>
+              <Decision key={d.id} distributor={d} />
+            </div>
+          )
+        }}
+      </Load>
+    </Page>
+  )
+}

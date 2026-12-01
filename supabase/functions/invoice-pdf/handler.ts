@@ -1,0 +1,52 @@
+import { z } from 'zod'
+import { callDatabase, download, parseJson, readServer, readToken, reply, sameSecret, upload, type Env, type Server } from '../_shared/server.ts'
+import { render, snapshotSchema, type Assets } from './render.ts'
+
+export type Dependencies = Readonly<{ env: Env; timeoutMs: number; assets: () => Promise<Assets> }>
+
+const requestSchema = z.object({ id: z.uuid(), action: z.enum(['make', 'download']).default('make') })
+
+const hex = (bytes: Uint8Array): string => Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')
+
+const make = async (server: Server, id: string, { timeoutMs, assets }: Dependencies): Promise<number> => {
+  const saved = await callDatabase(server, { name: 'invoice_for_pdf', args: { id } }, timeoutMs)
+  if (saved === null || saved === undefined) return 404
+  const invoice = snapshotSchema.parse(saved)
+  if (invoice.pdf_status === 'ready') return 204
+  const path = `${id}.pdf`
+  if (await download(server, 'invoices', path, timeoutMs) === null) {
+    await upload(server, 'invoices', path, await render(invoice, await assets()), 'application/pdf', timeoutMs)
+  }
+  const stored = await download(server, 'invoices', path, timeoutMs)
+  if (stored === null) throw new Error('the stored PDF was not found')
+  const sha256 = hex(new Uint8Array(await crypto.subtle.digest('SHA-256', stored)))
+  await callDatabase(server, { name: 'finish_invoice_pdf', args: { id, sha256 } }, timeoutMs)
+  return 204
+}
+
+export const handle = async (request: Request, dependencies: Dependencies): Promise<Response> => {
+  const server = readServer(dependencies.env)
+  if (server === null) return reply(request, null, 500)
+  if (request.method === 'OPTIONS') return reply(request, server, 204)
+  if (request.method !== 'POST') return reply(request, server, 401)
+  const fromDatabase = await sameSecret(request.headers.get('x-webhook-secret') ?? '', server.WEBHOOK_SECRET)
+  const token = readToken(request)
+  if (!fromDatabase && token === null) return reply(request, server, 401)
+  const body = requestSchema.safeParse(parseJson(await request.text()))
+  if (!body.success) return reply(request, server, 400)
+  const { id, action } = body.data
+  try {
+    if (!fromDatabase) {
+      const allowed = await callDatabase(server, { name: action === 'make' ? 'can_make_invoice_pdf' : 'can_read_invoice', args: { id }, ...(token === null ? {} : { token }) }, dependencies.timeoutMs)
+      if (allowed !== true) return reply(request, server, 403)
+      if (action === 'download') {
+        const bytes = await download(server, 'invoices', `${id}.pdf`, dependencies.timeoutMs)
+        return bytes === null ? reply(request, server, 404) : reply(request, server, 200, bytes, { 'content-type': 'application/pdf', 'content-disposition': 'attachment; filename="invoice.pdf"' })
+      }
+    } else if (action !== 'make') return reply(request, server, 403)
+    return reply(request, server, await make(server, id, dependencies))
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : 'invoice-pdf stopped')
+    return reply(request, server, 500)
+  }
+}

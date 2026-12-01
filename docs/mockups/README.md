@@ -19,7 +19,7 @@ These came up while designing. `CLAUDE.md` and `ARCHITECTURE.md` record them whe
 
 ## Redrawn on 30 November 2026
 
-Every screen was redrawn to match `ARCHITECTURE.md` v14 and its decisions. Screens with several conditions have a **state** tweak. Only DESIGN.md colours and corner sizes are used. Values in square brackets are facts Charis still has to supply.
+Every screen was redrawn to match `ARCHITECTURE.md` v16 and its decisions. Screens with several conditions have a **state** tweak. Only DESIGN.md colours and corner sizes are used. Values in square brackets are facts Charis still has to supply.
 
 ## Admin vs distributor
 
@@ -71,7 +71,7 @@ The portal itself is built in **TypeScript** (React + Vite, `.tsx` files), as se
 | `AdminSignIn.dc.html` | Admin: password, second code, waiting, no access |
 | `AdminReconcile.dc.html` | Admin: accept a payment with no bank reference |
 | `AdminOrders.dc.html` | Admin: search every order |
-| `AdminOrder.dc.html` | Admin: one order; revise, close, reinstate, correct, void, reopen |
+| `AdminOrder.dc.html` | Admin: one order; revise, cancel, refund, reopen, correct, void |
 | `AdminDistributors.dc.html` | Admin: distributors; close or reopen an account |
 | `AdminNotifications.dc.html` | Admin: alerts, emails, resend |
 | `AdminSettings.dc.html` | Admin: bank account, prices, zones, contacts, admins, history |

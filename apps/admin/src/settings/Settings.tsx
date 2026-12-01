@@ -1,0 +1,320 @@
+import { Badge } from '@charis/shared/components/Badge'
+import { actedSchema, call, type Act } from '@charis/shared/lib/call'
+import { lagosTime } from '@charis/shared/lib/dates'
+import { money, parseNaira } from '@charis/shared/lib/money'
+import { unitSchema } from '@charis/shared/lib/status'
+import { useMutation } from '@tanstack/react-query'
+import { useState, type ReactElement } from 'react'
+import { Navigate, NavLink, useParams } from 'react-router-dom'
+import { db, projectUrl } from '../auth/client'
+import { acts, useAdmins, useBankReady, useHistory, useNames, usePlaces, useProducts, useSettings, useZones, type Product, type Settings as Saved, type Zone } from '../data'
+import { needed, say } from '../ui/check'
+import { AreaInput, Facts, MoneyInput, SelectInput, TextInput, Tick } from '../ui/Inputs'
+import { Load } from '../ui/Load'
+import { Page, Work } from '../ui/Page'
+import { useAction } from '../ui/useAction'
+
+const sections = [['general', 'General'], ['bank', 'Bank account'], ['products', 'Products'], ['zones', 'Delivery zones'], ['places', 'Places'], ['admins', 'Admins'], ['history', 'Change history']] as const
+
+const naira = (kobo: number | null): string => (kobo === null ? '' : `${String(Math.floor(kobo / 100))}${kobo % 100 === 0 ? '' : `.${String(kobo % 100).padStart(2, '0')}`}`)
+const whole = (text: string): number | null => (/^\d{1,6}$/.test(text.trim()) && Number(text) > 0 ? Number(text) : null)
+
+const General = ({ saved }: Readonly<{ saved: Saved }>): ReactElement => {
+  const [v, setV] = useState({ days: String(saved.lead_time_days), contact_phone: saved.contact_phone ?? '', contact_email: saved.contact_email ?? '', seller_legal_name: saved.seller_legal_name ?? '', seller_rc_number: saved.seller_rc_number ?? '', seller_address: saved.seller_address ?? '', recipients: saved.notification_recipients.join('\n') })
+  const action = useAction()
+  const set = (changes: Partial<typeof v>): void => { setV((now) => ({ ...now, ...changes })) }
+  const recipients = v.recipients.split(/[\s,;]+/).filter((r) => r !== '')
+  const save = (): void => {
+    const missing = { ...needed({ contact_phone: v.contact_phone, contact_email: v.contact_email, seller_legal_name: v.seller_legal_name, seller_rc_number: v.seller_rc_number, seller_address: v.seller_address }), ...((whole(v.days) ?? 0) < 7 ? { lead_time_days: 'invalid' } : {}), ...(recipients.length === 0 ? { notification_recipients: 'invalid' } : {}) }
+    action.setErrors(missing)
+    if (Object.keys(missing).length === 0) action.run(acts.settings({ lead_time_days: Number(v.days), contact_phone: v.contact_phone, contact_email: v.contact_email, seller_legal_name: v.seller_legal_name, seller_rc_number: v.seller_rc_number, seller_address: v.seller_address, notification_recipients: recipients }, saved.version))
+  }
+  const e = action.errors
+  return (
+    <Work title="General">
+      <div className="form">
+        {action.notice}
+        <TextInput label="Lead time, calendar days" mode="numeric" value={v.days} change={(days) => { set({ days }) }} error={say(e, 'lead_time_days', 'Enter 7 or more')} help="At least 7. Changes never move an order already confirmed." />
+        <TextInput label="Seller legal name" value={v.seller_legal_name} change={(seller_legal_name) => { set({ seller_legal_name }) }} error={say(e, 'seller_legal_name', 'This cannot be empty')} />
+        <TextInput label="RC number" value={v.seller_rc_number} change={(seller_rc_number) => { set({ seller_rc_number }) }} error={say(e, 'seller_rc_number', 'This cannot be empty')} />
+        <AreaInput label="Seller address" value={v.seller_address} change={(seller_address) => { set({ seller_address }) }} error={say(e, 'seller_address', 'This cannot be empty')} />
+        <TextInput label="Contact phone" type="tel" value={v.contact_phone} change={(contact_phone) => { set({ contact_phone }) }} error={say(e, 'contact_phone', 'This cannot be empty')} />
+        <TextInput label="Contact email" type="email" value={v.contact_email} change={(contact_email) => { set({ contact_email }) }} error={say(e, 'contact_email', 'This cannot be empty')} />
+        <AreaInput label="Notification recipients, one per line" value={v.recipients} change={(next) => { set({ recipients: next }) }} error={say(e, 'notification_recipients', 'Enter at least one email address, and check each one')} />
+        <button type="button" className="button button-start" disabled={action.busy} onClick={save}>Save</button>
+      </div>
+    </Work>
+  )
+}
+
+const Bank = ({ saved }: Readonly<{ saved: Saved }>): ReactElement => {
+  const ready = useBankReady()
+  const [bank, setBank] = useState('')
+  const [name, setName] = useState('')
+  const [number, setNumber] = useState('')
+  const action = useAction()
+  const save = (): void => {
+    const missing = { ...needed({ bank, name }), ...(/^\d{10}$/.test(number.trim()) ? {} : { number: 'invalid' }) }
+    action.setErrors(missing)
+    if (Object.keys(missing).length === 0) action.run(acts.bank(bank, name, number, saved.version))
+  }
+  return (
+    <Work title="Bank account">
+      <p className="muted">Distributors see this account only while it equals the one approved by the lead developer.</p>
+      {ready.data === true ? <Badge words="Ready. Matches the approved account." look="confirmed" /> : ready.data === false ? <div className="panel panel-error" role="alert">Ordering is paused. The account does not match the approved one. Enter the approved one.</div> : null}
+      <Facts rows={[['Bank', saved.bank_name ?? 'Not set'], ['Account name', saved.bank_account_name ?? 'Not set'], ['Account number', saved.bank_account_number ?? 'Not set']]} />
+      <div className="form">
+        {action.notice}
+        <TextInput label="Bank" value={bank} change={setBank} error={say(action.errors, 'bank', 'Enter the bank')} />
+        <TextInput label="Account name" value={name} change={setName} error={say(action.errors, 'name', 'Enter the account name')} />
+        <TextInput label="Account number" mode="numeric" value={number} change={setNumber} error={say(action.errors, 'number', 'Enter the 10 digits')} />
+        <button type="button" className="button button-start" disabled={action.busy} onClick={save}>Save account</button>
+        <p className="muted">Only the lead developer can approve a different account. Every attempt is recorded.</p>
+      </div>
+    </Work>
+  )
+}
+
+type Variant = Product['product_variants'][number]
+const units = [['', 'Choose'], ['unit', 'Unit'], ['pack', 'Pack'], ['carton', 'Carton']] as const
+
+const VariantForm = ({ productId, variant, zones, done }: Readonly<{ productId: string; variant: Variant | null; zones: readonly Zone[]; done?: () => void }>): ReactElement => {
+  const [v, setV] = useState({ label: variant?.label ?? '', unit: variant?.ordering_unit ?? '', units: variant?.units_per_ordering_unit?.toString() ?? '', min: variant?.min_qty?.toString() ?? '', step: variant?.qty_increment?.toString() ?? '', available: variant?.available ?? false })
+  const [price, setPrice] = useState(naira(variant?.variant_prices?.price_kobo ?? null))
+  const action = useAction(done)
+  const priceAction = useAction()
+  const restrict = useAction()
+  const set = (changes: Partial<typeof v>): void => { setV((now) => ({ ...now, ...changes })) }
+  const e = action.errors
+  const save = (): void => {
+    const missing = { ...needed({ label: v.label }) }
+    action.setErrors(missing)
+    if (Object.keys(missing).length > 0) return
+    const fields = { label: v.label, ordering_unit: unitSchema.safeParse(v.unit).data ?? null, units_per_ordering_unit: whole(v.units), min_qty: whole(v.min), qty_increment: whole(v.step), available: v.available }
+    const act: Act = (client) => variant === null ? call(client, actedSchema, 'create_variant', { product_id: productId, fields }) : call(client, actedSchema, 'update_variant', { id: variant.id, fields, expected_version: variant.version })
+    action.run(act)
+  }
+  const savePrice = (): void => {
+    const value = parseNaira(price)
+    if (variant === null || value === null || value === 0) { priceAction.setErrors({ price_kobo: 'invalid' }); return }
+    priceAction.run((client) => call(client, actedSchema, 'update_price', { variant_id: variant.id, price_kobo: value, expected_version: variant.variant_prices?.version ?? null }))
+  }
+  return (
+    <fieldset className="credit">
+      <legend>{variant === null ? 'New variant' : variant.label}</legend>
+      {action.notice}
+      <div className="form-grid">
+        <TextInput label="Size or variant" value={v.label} change={(label) => { set({ label }) }} error={say(e, 'label', e['label'] === 'taken' ? 'This product already has that variant' : 'Enter the size or variant')} />
+        <SelectInput label="Sold per" options={units} value={v.unit} change={(unit) => { const found = unitSchema.safeParse(unit); set({ unit: found.success ? found.data : '' }) }} error={say(e, 'ordering_unit', 'Choose how it is sold')} />
+        <TextInput label="Units in each" mode="numeric" value={v.units} change={(value) => { set({ units: value }) }} error={say(e, 'units_per_ordering_unit', 'Enter a whole number')} />
+        <TextInput label="Minimum" mode="numeric" value={v.min} change={(min) => { set({ min }) }} error={say(e, 'min_qty', 'Enter a whole number')} />
+        <TextInput label="Step" mode="numeric" value={v.step} change={(step) => { set({ step }) }} error={say(e, 'qty_increment', 'Enter a whole number')} />
+      </div>
+      {variant !== null && <Tick checked={v.available} change={(available) => { set({ available }) }} error={say(e, 'price_kobo', 'Set a price first')}>Available to order</Tick>}
+      <button type="button" className="button button-start" disabled={action.busy} onClick={save}>{variant === null ? 'Add variant' : `Save ${variant.label}`}</button>
+      {variant !== null && (
+        <>
+          {priceAction.notice}
+          <MoneyInput label={`Price of ${variant.label} (₦)`} value={price} change={setPrice} error={say(priceAction.errors, 'price_kobo', 'Enter the price in naira')} help={variant.variant_prices === null ? 'No price yet' : `Now ${money(variant.variant_prices.price_kobo)}`} />
+          <button type="button" className="button button-secondary button-start" disabled={priceAction.busy} onClick={savePrice}>Save price of {variant.label}</button>
+          {zones.length > 0 && (
+            <fieldset disabled={restrict.busy}>
+              <legend>Cannot be delivered to</legend>
+              {restrict.notice}
+              {zones.map((z) => <Tick key={z.id} checked={variant.variant_restrictions.some(({ zone_id }) => zone_id === z.id)} change={(restricted) => { restrict.run((client) => call(client, actedSchema, 'set_variant_restriction', { variant_id: variant.id, zone_id: z.id, restricted })) }}>{z.state}{z.locations === null ? '' : `, ${z.locations.city_lga}`}</Tick>)}
+            </fieldset>
+          )}
+        </>
+      )}
+    </fieldset>
+  )
+}
+
+const ProductForm = ({ product, zones, done }: Readonly<{ product: Product | null; zones: readonly Zone[]; done?: () => void }>): ReactElement => {
+  const [v, setV] = useState({ name: product?.name ?? '', category: product?.category ?? '', description: product?.description ?? '', image: product?.image_path ?? '', active: product?.active ?? false })
+  const action = useAction(done)
+  const set = (changes: Partial<typeof v>): void => { setV((now) => ({ ...now, ...changes })) }
+  const upload = useMutation({
+    mutationFn: async (file: File) => {
+      const path = `${crypto.randomUUID()}.${file.type === 'image/png' ? 'png' : 'jpg'}`
+      const { error } = await db.storage.from('product-images').upload(path, file, { contentType: file.type })
+      if (error !== null) throw error
+      return path
+    },
+    onSuccess: (image) => { set({ image }) },
+  })
+  const save = (): void => {
+    const missing = needed({ name: v.name, category: v.category })
+    action.setErrors(missing)
+    if (Object.keys(missing).length > 0) return
+    const fields = { name: v.name, category: v.category, description: v.description, image_path: v.image, active: v.active }
+    action.run((client) => product === null ? call(client, actedSchema, 'create_product', { fields }) : call(client, actedSchema, 'update_product', { id: product.id, fields, expected_version: product.version }))
+  }
+  return (
+    <div className="form">
+      {action.notice}
+      <TextInput label="Product name" value={v.name} change={(name) => { set({ name }) }} error={say(action.errors, 'name', 'Enter the name')} />
+      <TextInput label="Category" value={v.category} change={(category) => { set({ category }) }} error={say(action.errors, 'category', 'Enter the category')} />
+      <AreaInput label="Description" value={v.description} change={(description) => { set({ description }) }} />
+      {v.image !== '' && <img className="thumb" src={`${projectUrl}/storage/v1/object/public/product-images/${v.image}`} alt="" />}
+      <div className="field"><label htmlFor={`image-${product?.id ?? 'new'}`}>Image (JPG or PNG)</label><input id={`image-${product?.id ?? 'new'}`} type="file" accept="image/jpeg,image/png" onChange={(event) => { const file = event.target.files?.[0]; if (file !== undefined) upload.mutate(file) }} /></div>
+      {upload.isPending && <p role="status">Uploading…</p>}
+      {upload.isSuccess && <p role="status">Uploaded. Press Save to use it.</p>}
+      {upload.isError && <div className="panel panel-error" role="alert">The image was not uploaded. Use a JPG or PNG up to 10 MB.</div>}
+      {product !== null && <Tick checked={v.active} change={(active) => { set({ active }) }}>Shown to distributors</Tick>}
+      <button type="button" className="button button-start" disabled={action.busy || upload.isPending} onClick={save}>{product === null ? 'Add product' : 'Save product'}</button>
+      {product !== null && [...product.product_variants].sort((a, b) => a.label.localeCompare(b.label)).map((variant) => <VariantForm key={`${variant.id}-${String(variant.version)}-${String(variant.variant_prices?.version ?? 0)}`} productId={product.id} variant={variant} zones={zones} />)}
+      {product !== null && <VariantForm key={`new-${String(product.product_variants.length)}`} productId={product.id} variant={null} zones={zones} />}
+    </div>
+  )
+}
+
+const Products = (): ReactElement => {
+  const products = useProducts()
+  const zones = useZones()
+  return (
+    <Load query={products}>
+      {(list) => (
+        <>
+          <p className="muted">A variant cannot be made available without a unit, units in each, minimum, step and price.</p>
+          {list.map((p) => <Work key={p.id}><details className="action"><summary>{p.name} · {p.category} {p.active ? '' : '(hidden)'}</summary><ProductForm key={p.version} product={p} zones={zones.data ?? []} /></details></Work>)}
+          <Work title="Add product"><ProductForm key={`new-${String(list.length)}`} product={null} zones={[]} /></Work>
+        </>
+      )}
+    </Load>
+  )
+}
+
+const ZoneForm = ({ zone }: Readonly<{ zone: Zone }>): ReactElement => {
+  const [charge, setCharge] = useState(naira(zone.charge_kobo))
+  const [enabled, setEnabled] = useState(zone.enabled)
+  const action = useAction()
+  const name = `${zone.state}, ${zone.locations?.city_lga ?? 'whole state'}`
+  const save = (): void => {
+    const value = charge.trim() === '' ? null : parseNaira(charge)
+    if (charge.trim() !== '' && value === null) { action.setErrors({ charge_kobo: 'invalid' }); return }
+    action.run((client) => call(client, actedSchema, 'update_zone', { id: zone.id, fields: { charge_kobo: value, enabled }, expected_version: zone.version }))
+  }
+  return (
+    <fieldset className="credit">
+      <legend>{name}</legend>
+      {action.notice}
+      <MoneyInput label={`Delivery charge, ${name} (₦)`} value={charge} change={setCharge} error={say(action.errors, 'charge_kobo', 'Enter the charge in naira')} help="Empty means not known, so no delivery there" />
+      <Tick checked={enabled} change={setEnabled}>Enabled</Tick>
+      <button type="button" className="button button-secondary button-start" disabled={action.busy} onClick={save}>Save {name}</button>
+    </fieldset>
+  )
+}
+
+const Zones = (): ReactElement => {
+  const zones = useZones()
+  const places = usePlaces()
+  const [state, setState] = useState('')
+  const [place, setPlace] = useState('')
+  const [charge, setCharge] = useState('')
+  const action = useAction(() => { setState(''); setPlace(''); setCharge('') })
+  const states = [...new Set(places.data?.map((p) => p.state) ?? [])]
+  const add = (): void => {
+    const value = charge.trim() === '' ? null : parseNaira(charge)
+    const bad = { ...needed({ state }), ...(charge.trim() !== '' && value === null ? { charge_kobo: 'invalid' } : {}) }
+    action.setErrors(bad)
+    if (Object.keys(bad).length === 0) action.run((client) => call(client, actedSchema, 'create_zone', { fields: { state, location_id: place === '' ? null : Number(place), charge_kobo: value, enabled: false } }))
+  }
+  return (
+    <Work title="Delivery zones">
+      <p className="muted">A city row wins over its state. No row, no charge or disabled means no delivery there.</p>
+      <Load query={zones}>{(list) => <>{list.map((z) => <ZoneForm key={`${z.id}-${String(z.version)}`} zone={z} />)}</>}</Load>
+      <div className="form">
+        <h3>Add zone</h3>
+        {action.notice}
+        <SelectInput label="State or FCT" options={[['', 'Choose'], ...states.map((s) => [s, s] as const)]} value={state} change={(next) => { setState(next); setPlace('') }} error={say(action.errors, 'state', action.errors['state'] === 'taken' ? 'That zone is already here' : 'Choose a state')} />
+        <SelectInput label="City / LGA" options={[['', 'Whole state'], ...(places.data ?? []).filter((p) => p.state === state).map((p) => [String(p.id), p.city_lga] as const)]} value={place} change={setPlace} />
+        <MoneyInput label="Delivery charge (₦)" value={charge} change={setCharge} error={say(action.errors, 'charge_kobo', 'Enter the charge in naira')} />
+        <button type="button" className="button button-start" disabled={action.busy} onClick={add}>Add zone</button>
+      </div>
+    </Work>
+  )
+}
+
+const Places = (): ReactElement => {
+  const places = usePlaces()
+  const [state, setState] = useState('')
+  const [city, setCity] = useState('')
+  const action = useAction(() => { setCity('') })
+  const states = [...new Set(places.data?.map((p) => p.state) ?? [])]
+  return (
+    <Work title="Add a missing place">
+      <div className="form">
+        {action.notice}
+        <SelectInput label="State or FCT" options={[['', 'Choose'], ...states.map((s) => [s, s] as const)]} value={state} change={setState} error={say(action.errors, 'state', 'Choose a state')} />
+        <TextInput label="City / LGA" value={city} change={setCity} error={say(action.errors, 'city_lga', action.errors['city_lga'] === 'taken' ? 'That place is already listed' : 'Enter the place')} />
+        <button type="button" className="button button-start" disabled={action.busy} onClick={() => { const bad = needed({ state, city_lga: city }); action.setErrors(bad); if (Object.keys(bad).length === 0) action.run((client) => call(client, actedSchema, 'create_location', { state, city_lga: city })) }}>Add place</button>
+      </div>
+    </Work>
+  )
+}
+
+const Admins = (): ReactElement => {
+  const admins = useAdmins()
+  return (
+    <Work title="Admins">
+      <p className="muted">The lead developer adds and recovers admins.</p>
+      <Load query={admins}>{(list) => <ul className="plain-list">{list.map((a) => <li key={a.user_id} className="event"><strong>{a.display_name}</strong><span className="muted">{a.email}</span><Badge {...(a.status === 'active' ? { words: 'Active', look: 'confirmed' as const } : a.status === 'enrolling' ? { words: 'Waiting for access', look: 'review' as const } : { words: 'Removed', look: 'awaiting' as const })} /></li>)}</ul>}</Load>
+    </Work>
+  )
+}
+
+const tableWords: Readonly<Record<string, string>> = { settings: 'Settings', admins: 'Admin', products: 'Product', product_variants: 'Variant', variant_prices: 'Price', delivery_zones: 'Delivery zone', variant_restrictions: 'Delivery restriction', locations: 'Place', bank_account_refused: 'Bank account refused' }
+
+const changes = (before: Readonly<Record<string, unknown>> | null, after: Readonly<Record<string, unknown>> | null): readonly string[] =>
+  [...new Set([...Object.keys(before ?? {}), ...Object.keys(after ?? {})])].filter((key) => key !== 'version' && key !== 'id' && JSON.stringify(before?.[key]) !== JSON.stringify(after?.[key]))
+const show = (value: unknown): string => (value === undefined || value === null ? '–' : typeof value === 'string' ? value : JSON.stringify(value))
+
+const History = (): ReactElement => {
+  const history = useHistory()
+  const name = useNames()
+  return (
+    <Work title="Change history">
+      <Load query={history}>
+        {(list) => list.length === 0 ? <p className="muted">Nothing here yet.</p> : (
+          <div className="table-box" tabIndex={0} role="region" aria-label="Change history table">
+            <table className="table">
+              <caption>Newest first, WAT</caption>
+              <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">What</th><th scope="col">Before</th><th scope="col">After</th></tr></thead>
+              <tbody>
+                {list.flatMap((h) => changes(h.old_value, h.new_value).map((key) => (
+                  <tr key={`${String(h.id)}-${key}`}><td>{lagosTime(h.at)}</td><td>{/^[0-9a-f-]{36}$/.test(h.actor) ? name(h.actor) : 'Lead developer'}</td><td>{tableWords[h.table_name] ?? h.table_name}: {key.replace(/_/g, ' ')}</td><td>{show(h.old_value?.[key])}</td><td>{show(h.new_value?.[key])}</td></tr>
+                )))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Load>
+    </Work>
+  )
+}
+
+export const Settings = (): ReactElement => {
+  const section = useParams()['section'] ?? ''
+  const settings = useSettings()
+  if (!sections.some(([key]) => key === section)) return <Navigate to="/settings/general" replace />
+  const inner = (): ReactElement => {
+    switch (section) {
+      case 'products': return <Products />
+      case 'zones': return <Zones />
+      case 'places': return <Places />
+      case 'admins': return <Admins />
+      case 'history': return <History />
+      default: return <Load query={settings}>{(saved) => section === 'bank' ? <Bank saved={saved} /> : <General key={saved.version} saved={saved} />}</Load>
+    }
+  }
+  return (
+    <Page title="Settings">
+      <div className="settings">
+        <nav className="side" aria-label="Settings sections">{sections.map(([key, words]) => <NavLink key={key} to={`/settings/${key}`}>{words}</NavLink>)}</nav>
+        <div className="stack">{inner()}</div>
+      </div>
+    </Page>
+  )
+}
+

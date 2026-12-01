@@ -1,0 +1,50 @@
+.work-panel h2 { font-size: 22px; font-weight: 700; line-height: 1.25; }
+.work-panel h3 { margin: 0; font-size: 18px; font-weight: 700; }
+.page .card.narrow { box-shadow: none; border-color: var(--border); }
+.stack { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.columns { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.columns-three { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1.2fr); }
+.plain-list { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; min-width: 0; }
+.rows { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.row-link { display: flex; flex-direction: column; gap: 4px; min-height: 44px; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); color: var(--text-strong); text-decoration: none; overflow-wrap: anywhere; }
+.row-link[aria-current="true"] { border: 2px solid var(--charis-brown); background: var(--charis-cream); }
+.email, .queue-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--border-soft); overflow-wrap: anywhere; }
+.queue-row { justify-content: space-between; }
+.email-words { display: flex; flex: 1 1 240px; flex-direction: column; gap: 4px; min-width: 0; }
+.event, .submission { display: flex; flex-direction: column; gap: 4px; padding: 10px 0; border-bottom: 1px solid var(--border-soft); overflow-wrap: anywhere; }
+.submission { gap: 12px; }
+.search { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; align-items: end; }
+.totals { display: flex; flex-wrap: wrap; gap: 24px; margin: 0; }
+.totals dt { color: var(--text-body); font-size: 15px; }
+.totals dd { margin: 0; font-size: 22px; font-weight: 700; overflow-wrap: anywhere; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+.tile { display: flex; flex-direction: column; gap: 6px; padding: 18px 20px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); color: var(--text-strong); text-decoration: none; }
+.tile[aria-current="true"] { border: 2px solid var(--charis-brown); background: var(--charis-cream); }
+.tile-label { font-size: 14px; font-weight: 700; }
+.tile-count { font-size: 32px; font-weight: 900; line-height: 1.1; }
+.tile-age { font-size: 13px; font-weight: 700; }
+.tile-late { color: var(--error); }
+.credit { display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius-md); }
+.action summary { min-height: 44px; padding: 10px 0; font-weight: 700; cursor: pointer; }
+.action .form { padding-top: 8px; }
+.receipt { width: 100%; height: 480px; border: 1px solid var(--border); }
+.receipt-image { max-width: 100%; height: auto; }
+.thumb { max-width: 120px; max-height: 120px; object-fit: contain; }
+.calendar { display: flex; flex-direction: column; gap: 8px; }
+.calendar-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.calendar-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; text-align: center; }
+.calendar-days button { min-height: 44px; padding: 0; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); color: var(--text-strong); cursor: pointer; }
+.calendar-days button[aria-pressed="true"] { border-color: var(--charis-brown); background: var(--charis-brown); color: var(--surface); }
+.calendar-days button:disabled { background: var(--surface-alt); color: var(--text-body); cursor: default; }
+.settings { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 20px; align-items: start; }
+.side { display: flex; flex-direction: column; gap: 4px; }
+.side a { display: flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: var(--radius-md); color: var(--text-strong); font-weight: 600; text-decoration: none; }
+.side a[aria-current="page"] { background: var(--charis-cream); color: var(--charis-brown); }
+.field input { min-height: 44px; }
+
+@media (max-width: 1024px) {
+  .columns, .columns-three { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 649px) {
+  .settings { grid-template-columns: minmax(0, 1fr); }
+}

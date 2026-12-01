@@ -1,0 +1,75 @@
+select pg_temp.lock();
+select pg_temp.set_account();
+insert into public.carts (distributor_id) select id from public.distributors where approval_status = 'approved';
+delete from public.notification_jobs where true;
+delete from public.settings_history where true;
+create table pg_temp.named (name text primary key, id uuid);
+create function pg_temp.j(r text) returns jsonb language sql as $$ select case when r like 'ERR%' then to_jsonb(r) else r::jsonb end $$;
+create function pg_temp.ord(n text) returns public.orders language sql as $$ select o from public.orders o join pg_temp.named x on x.id = o.id where x.name = n $$;
+create function pg_temp.inv(n text) returns public.invoices language sql as $$ select i from public.invoices i where i.order_id = (pg_temp.ord(n)).id and i.superseded_at is null $$;
+create function pg_temp.ready(n text) returns text language sql as $$
+  select pg_temp.run_as('service_role', null, format('select public.finish_invoice_pdf(%L, %L)', (pg_temp.inv(n)).id, repeat('a', 64)))
+$$;
+create function pg_temp.new_order(n text, p text default 'approved', pdf boolean default true) returns void language plpgsql as $$
+declare r jsonb;
+begin
+  insert into public.cart_items (cart_id, variant_id, qty) select c.id, '00000000-0000-4000-8000-000000000b01', 10 from public.carts c where c.distributor_id = (pg_temp.dist(p)).id;
+  r := pg_temp.j(pg_temp.as_person(p, format('select public.place_order(%L, %L)', gen_random_uuid(), pg_temp.j(pg_temp.as_person(p, 'select public.quote_cart()')) ->> 'quote_hash')));
+  if r ->> 'result' <> 'placed' then raise exception 'no order: %', r; end if;
+  insert into pg_temp.named values (n, (r ->> 'order_id')::uuid);
+  if pdf then perform pg_temp.ready(n); end if;
+end $$;
+create function pg_temp.file(p text, key uuid, size text default '1000', mime text default 'application/pdf', n uuid default gen_random_uuid()) returns text language plpgsql as $$
+declare name text := (pg_temp.dist(p)).id || '/' || key || '/' || n;
+begin
+  insert into storage.objects (bucket_id, name, metadata) values ('receipts', name, jsonb_build_object('size', size::bigint, 'mimetype', mime));
+  return name;
+end $$;
+create function pg_temp.submit(n text, p text default 'approved', amount text default '50500000', day text default '2026-10-01', payer text default 'Ada', ref text default 'REF', note text default '', key uuid default gen_random_uuid(), files text[] default null) returns jsonb language plpgsql as $$
+begin
+  return pg_temp.j(pg_temp.as_person(p, format('select public.submit_payment(%L, %L, %s, %s, %L, %L, %L, %L)', (pg_temp.ord(n)).id, key, amount, case when day = 'null' then 'null' else quote_literal(day) end, payer, ref, note, coalesce(files, array[pg_temp.file(p, key)]))));
+end $$;
+create function pg_temp.credit(amount bigint default 50500000, ref text default null, whole bigint default null, day text default '2026-10-01') returns jsonb language sql as $$
+  select jsonb_build_object('bank_txn_ref', coalesce(ref, 'REF-' || gen_random_uuid()), 'credit_date', day, 'bank_amount_kobo', coalesce(whole, amount), 'amount_kobo', amount)
+$$;
+create function pg_temp.manual(amount bigint default 50500000, day text default '2026-10-01', whole bigint default null) returns jsonb language sql as $$
+  select jsonb_build_object('bank_txn_ref', ' ', 'credit_date', day, 'bank_amount_kobo', coalesce(whole, amount), 'amount_kobo', amount, 'payer', 'Ada', 'statement_line', 'TRF ADA')
+$$;
+create function pg_temp.record(n text, credits jsonb default null, decision text default null, adjust text default null, shared_with uuid[] default '{}', shared_reason text default null, similar_to uuid[] default '{}', similar_reason text default null,
+  manual_reason text default null, message text default null, note text default null, checked boolean default true, v int default null, i uuid default null, who text default 'staff') returns jsonb language sql as $$
+  select pg_temp.j(pg_temp.as_person(who, format('select public.record_payment(%L, %L, %L, %L, %L, %L, %L, %L, %L, %L, %L, %L, %L, %L)', (pg_temp.ord(n)).id, coalesce(v, (pg_temp.ord(n)).version), coalesce(i, (pg_temp.inv(n)).id), coalesce(credits, jsonb_build_array(pg_temp.credit())),
+    decision, adjust, shared_with, shared_reason, similar_to, similar_reason, manual_reason, message, note, checked)))
+$$;
+create function pg_temp.act(f text, n text, args text default '', v int default null, who text default 'staff') returns jsonb language sql as $$
+  select pg_temp.j(pg_temp.as_person(who, format('select public.%I(%L, %L%s)', f, (pg_temp.ord(n)).id, coalesce(v, (pg_temp.ord(n)).version), args)))
+$$;
+create function pg_temp.cred(n text) returns public.payment_credits language sql as $$ select c from public.payment_credits c where c.order_id = (pg_temp.ord(n)).id and c.voided_at is null order by c.at desc, c.id limit 1 $$;
+create function pg_temp.void(n text, args text default ', ''Wrong order'', ''Sorry''', v int default null, who text default 'staff') returns jsonb language sql as $$
+  select pg_temp.j(pg_temp.as_person(who, format('select public.void_payment(%L, %L%s)', coalesce((pg_temp.cred(n)).id, (select c.id from public.payment_credits c where c.order_id = (pg_temp.ord(n)).id limit 1)), coalesce(v, (pg_temp.ord(n)).version), args)))
+$$;
+create function pg_temp.correct(n text, details jsonb, shared_with uuid[] default '{}', shared_reason text default null, similar_to uuid[] default '{}', similar_reason text default null, manual_reason text default null, reason text default 'Typed wrong', checked boolean default true, v int default null, who text default 'staff') returns jsonb language sql as $$
+  select pg_temp.j(pg_temp.as_person(who, format('select public.correct_payment(%L, %L, %L, %L, %L, %L, %L, %L, %L, %L)', coalesce((pg_temp.cred(n)).id, (select c.id from public.payment_credits c where c.order_id = (pg_temp.ord(n)).id limit 1)), coalesce(v, (pg_temp.ord(n)).version), details, shared_with, shared_reason, similar_to, similar_reason, manual_reason, reason, checked)))
+$$;
+create function pg_temp.in_status(n text, s text, p text default 'approved') returns void language plpgsql as $$
+begin
+  perform pg_temp.new_order(n, p);
+  if s = 'awaiting_payment' then return; end if;
+  if s = 'cancelled' then perform pg_temp.act('cancel_order', n, ', ''r'', ''m'''); return; end if;
+  perform pg_temp.submit(n, p);
+  if s = 'payment_under_review' then return; end if;
+  if s in ('no_payment_found', 'wrong_receipt', 'other') then perform pg_temp.act('flag_payment', n, format(', %L, ''m1'', null', s)); return; end if;
+  if s = 'short_payment' then perform pg_temp.record(n, jsonb_build_array(pg_temp.credit(50000000)), 'wait', message => 'Send the rest'); return; end if;
+  perform pg_temp.record(n);
+  if s = 'payment_confirmed' then return; end if;
+  if s = 'refunded' then perform pg_temp.act('record_refund', n, ', 50500000, ''2026-10-01'', ''n'', true, ''r'', ''m'''); return; end if;
+  perform pg_temp.act('schedule_delivery', n, ', ''2026-10-08'', null');
+  if s = 'ready_for_delivery' then return; end if;
+  perform pg_temp.act('complete_order', n, ', ''2026-10-01'', null, null');
+end $$;
+create function pg_temp.snap(n text) returns text language sql as $$
+  select concat_ws('|', to_jsonb(o)::text, (select count(*) from public.order_events e where e.order_id = o.id), (select count(*) from public.notification_jobs e where e.order_id = o.id), (select string_agg(to_jsonb(e)::text, '' order by e.id) from public.payment_credits e where e.order_id = o.id),
+    (select string_agg(to_jsonb(e)::text, '' order by e.id) from public.invoices e where e.order_id = o.id), (select count(*) from public.payment_reviews e where e.order_id = o.id), (select count(*) from public.refunds e where e.order_id = o.id), (select count(*) from public.order_closures e where e.order_id = o.id),
+    (select string_agg(to_jsonb(e)::text, '' order by e.id) from public.delivery_schedules e where e.order_id = o.id), (select count(*) from public.payment_submissions e where e.order_id = o.id),
+    (select string_agg(to_jsonb(e)::text, '' order by e.id) from public.payment_confirmations e where e.order_id = o.id), (select string_agg(to_jsonb(e)::text, '' order by e.id) from public.delivery_completions e where e.order_id = o.id))
+  from public.orders o where o.id = (pg_temp.ord(n)).id
+$$;

@@ -1,0 +1,32 @@
+import { defineConfig } from '@playwright/test'
+
+const server = (app: 'portal' | 'admin', port: number): { command: string; url: string; reuseExistingServer: boolean } => ({
+  command: `npx --no-install vite preview apps/${app}`,
+  url: `http://localhost:${String(port)}`,
+  reuseExistingServer: false,
+})
+
+const desktop = { browserName: 'chromium', headless: true, viewport: { width: 1440, height: 900 } } as const
+const phone = { ...desktop, viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true } as const
+
+export default defineConfig({
+  testDir: 'tests/e2e',
+  testMatch: '**/*.spec.ts',
+  workers: 4,
+  timeout: 60_000,
+  expect: { timeout: 10_000 },
+  forbidOnly: true,
+  reporter: 'list',
+  use: { headless: true },
+  webServer: [server('portal', 4173), server('admin', 4174)],
+  projects: [
+    { name: 'portal-desktop', testDir: 'tests/e2e/portal', use: { ...desktop, baseURL: 'http://localhost:4173' } },
+    { name: 'portal-phone', testDir: 'tests/e2e/portal', use: { ...phone, baseURL: 'http://localhost:4173' } },
+    { name: 'portal-safari', testDir: 'tests/e2e/portal', testMatch: 'signup.spec.ts', use: { ...desktop, browserName: 'webkit', baseURL: 'http://localhost:4173' } },
+    { name: 'journey-desktop', testDir: 'tests/e2e/journey', use: desktop },
+    { name: 'journey-phone', testDir: 'tests/e2e/journey', use: { ...desktop, viewport: { width: 375, height: 812 } } },
+    { name: 'journey-safari', testDir: 'tests/e2e/journey', use: { ...desktop, browserName: 'webkit' } },
+    { name: 'admin-desktop', testDir: 'tests/e2e/admin', use: { ...desktop, baseURL: 'http://localhost:4174' } },
+    { name: 'admin-phone', testDir: 'tests/e2e/admin', use: { ...phone, baseURL: 'http://localhost:4174' } },
+  ],
+})
