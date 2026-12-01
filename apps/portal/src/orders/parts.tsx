@@ -4,6 +4,7 @@ import { saveBlob } from '@charis/shared/lib/files'
 import { wordingPanel } from '@charis/shared/lib/status'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactElement, type ReactNode } from 'react'
+import { BiDownload } from 'react-icons/bi'
 import { useParams } from 'react-router-dom'
 import { makePdf, openFile, useOrder, type FullOrder } from '../data/data'
 import { Load } from '../data/Load'
@@ -15,7 +16,7 @@ export const Download = ({ order: o }: Readonly<{ order: FullOrder }>): ReactEle
   if (!o.invoice.can_download) return <span className="muted">Invoice not available to download</span>
   return (
     <div className="stack">
-      <button type="button" className="button button-secondary button-start" disabled={get.isPending} onClick={() => { get.mutate() }}>Download invoice (PDF)</button>
+      <button type="button" className="button button-secondary button-start" disabled={get.isPending} onClick={() => { get.mutate() }}><BiDownload size={18} aria-hidden />Download invoice (PDF)</button>
       {get.isError && <div className="panel panel-error" role="alert">{noConnection}</div>}
     </div>
   )
@@ -64,7 +65,7 @@ export const Message = ({ order: o, full, children }: Readonly<{ order: FullOrde
 
 export const ContactCharis = (): ReactElement => <a href={contactUrl}>Contact Charis</a>
 
-export const OrderScreen = ({ title, children }: Readonly<{ title: (o: FullOrder) => string; children: (o: FullOrder) => ReactNode }>): ReactElement => {
+export const OrderScreen = ({ title, head, children }: Readonly<{ title: (o: FullOrder) => string; head?: (o: FullOrder) => ReactNode; children: (o: FullOrder) => ReactNode }>): ReactElement => {
   const order = useOrder(useParams()['id'] ?? '')
   const o = order.data ?? null
   return (
@@ -72,7 +73,7 @@ export const OrderScreen = ({ title, children }: Readonly<{ title: (o: FullOrder
       <Load query={order}>
         {(found) => found === null
           ? <><h1>Order not found</h1><p>Check the address, or open it from your orders.</p></>
-          : <><div className="title-row"><h1>{title(found)}</h1><OrderBadges order={found} /></div>{children(found)}</>}
+          : <>{head === undefined ? <div className="title-row"><h1>{title(found)}</h1><OrderBadges order={found} /></div> : head(found)}{children(found)}</>}
       </Load>
     </Page>
   )

@@ -25,9 +25,9 @@ export const Amounts = ({ order: o }: Readonly<{ order: FullOrder }>): ReactElem
       <tbody>
         {o.order_items.map((i) => <tr key={i.id}><td><strong>{i.product_name}</strong>, {i.variant_label}<br /><span className="muted">{unitWords(i.ordering_unit, i.units_per_ordering_unit)}</span><span className="muted phone-only">{i.qty} × {money(i.unit_price_kobo)}</span></td><td className="wide-only">{i.qty}</td><td className="amount wide-only">{money(i.unit_price_kobo)}</td><td className="amount">{money(i.line_total_kobo)}</td></tr>)}
         <tr><th scope="row">Subtotal</th><td className="wide-only" /><td className="wide-only" /><td className="amount">{money(o.subtotal_kobo)}</td></tr>
-        <tr><th scope="row">Delivery</th><td className="wide-only" /><td className="wide-only" /><td className="amount">{money(o.delivery_charge_kobo)}</td></tr>
+        <tr><th scope="row">Delivery ({o.delivery_address_snapshot.state})</th><td className="wide-only" /><td className="wide-only" /><td className="amount">{money(o.delivery_charge_kobo)}</td></tr>
         {o.invoice.adjustment_kobo !== 0 && <tr><th scope="row">Agreed adjustment: {o.invoice.adjustment_reason}</th><td className="wide-only" /><td className="wide-only" /><td className="amount">{money(o.invoice.adjustment_kobo)}</td></tr>}
-        <tr><th scope="row">Invoice total</th><td className="wide-only" /><td className="wide-only" /><td className="amount"><strong>{money(o.invoice.total_kobo)}</strong></td></tr>
+        <tr><th scope="row">Invoice total (NGN)</th><td className="wide-only" /><td className="wide-only" /><td className="amount"><strong>{money(o.invoice.total_kobo)}</strong></td></tr>
       </tbody>
     </table>
   </div>
