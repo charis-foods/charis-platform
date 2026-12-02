@@ -2,6 +2,7 @@ import { execFileSync, spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import type { Database } from '../../packages/shared/lib/database.types'
+import { testEnv } from '../env'
 
 const localUrl = z.url({ protocol: /^http$/, hostname: /^(127\.0\.0\.1|localhost)$/, error: 'local Supabase only' })
 
@@ -199,3 +200,14 @@ export const waitFor = async <T>(read: () => T, done: (value: T) => boolean): Pr
     await new Promise((resolve) => setTimeout(resolve, 250))
   }
 }
+
+const addresses = {
+  send_notifications_url: 'http://supabase_kong_charis:8000/functions/v1/send-notifications',
+  invoice_pdf_url: 'http://supabase_kong_charis:8000/functions/v1/invoice-pdf',
+} as const
+
+export type VaultName = keyof typeof addresses | 'webhook_secret'
+
+export const setVault = (name: VaultName, value: string): void => { sql(`select vault.update_secret((select id from vault.secrets where name = '${name}'), '${value}')`) }
+
+export const restoreVault = (name: VaultName): void => { setVault(name, name === 'webhook_secret' ? testEnv.WEBHOOK_SECRET : addresses[name]) }

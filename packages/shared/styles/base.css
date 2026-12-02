@@ -16,7 +16,7 @@ h1, h2, p { margin: 0; }
 a { color: var(--charis-brown); }
 a:hover { color: var(--text-strong); }
 
-:focus-visible { outline: 2px solid var(--charis-brown); outline-offset: 3px; }
+:focus-visible, input[type="date"]:focus { outline: 2px solid var(--charis-brown); outline-offset: 3px; }
 
 .app { display: flex; flex-direction: column; min-height: 100vh; }
 .app > main { flex: 1; }
