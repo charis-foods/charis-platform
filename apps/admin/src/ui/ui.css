@@ -49,3 +49,4 @@
   .settings { grid-template-columns: minmax(0, 1fr); }
   .calendar-top strong { flex: 1 0 100%; order: -1; text-align: center; }
 }
+.qr { display: block; width: 200px; height: 200px; padding: 8px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); }

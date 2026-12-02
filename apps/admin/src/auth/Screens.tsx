@@ -5,7 +5,7 @@ import { PasswordFields } from '@charis/shared/auth/Passwords'
 import { useFocusError } from '@charis/shared/auth/useFocusError'
 import { Field } from '@charis/shared/components/Field'
 import { keepSignedIn } from '@charis/shared/lib/session'
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactElement, type ReactNode, type SubmitEvent } from 'react'
 import { BiRightArrowAlt } from 'react-icons/bi'
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
@@ -79,6 +79,24 @@ export const ResetPassword = (): ReactElement => {
 }
 
 const UpdatePassword = (): ReactElement => {
+  const client = useQueryClient()
+  const factorId = useVerifiedFactor()
+  const level = useQuery({ queryKey: ['level'], queryFn: async () => {
+    const { data, error } = await db.auth.mfa.getAuthenticatorAssuranceLevel()
+    if (error !== null) throw error
+    return data
+  } })
+  if (level.data === undefined) return level.isError ? <Failed /> : <Loading />
+  if (level.data.currentLevel !== 'aal2' && level.data.nextLevel === 'aal2') return (
+    <Narrow title="Set a new password">
+      <p>Enter your second code first if you have one.</p>
+      <CodeForm factorId={factorId} button="Continue" done={() => { void client.invalidateQueries({ queryKey: ['level'] }) }} />
+    </Narrow>
+  )
+  return <NewPassword />
+}
+
+const NewPassword = (): ReactElement => {
   const { passwordSaved } = useAccount()
   const navigate = useNavigate()
   const [entries, setEntries] = useState({ password: '', again: '' })
@@ -118,6 +136,98 @@ const UpdatePassword = (): ReactElement => {
   )
 }
 
+const codeWrong = "That code didn't work. Type the newest code from your authenticator app."
+const codeShape = (code: string): string | undefined => (/^\d{6}$/.test(code.trim()) ? undefined : 'Enter the 6-digit code')
+const codeProblem = (error: unknown): string => (error instanceof Error && 'code' in error && (error.code === 'mfa_verification_failed' || error.code === 'mfa_challenge_expired') ? codeWrong : tooManyTries(error) ? tooMany : noConnection)
+
+const CodeForm = ({ factorId, button, done }: Readonly<{ factorId: string | undefined; button: string; done: () => void }>): ReactElement => {
+  const [code, setCode] = useState('')
+  const [error, setError] = useState<string>()
+  const [attempt, setAttempt] = useState(0)
+  const form = useFocusError(attempt)
+  const verify = useMutation({
+    mutationFn: async () => {
+      if (factorId === undefined) throw new Error('no factor')
+      const { error: wrong } = await db.auth.mfa.challengeAndVerify({ factorId, code: code.trim() })
+      if (wrong !== null) throw wrong
+    },
+    onSuccess: done,
+    onError: (wrong) => {
+      if (codeProblem(wrong) === codeWrong) setError(codeWrong)
+      setAttempt((count) => count + 1)
+    },
+  })
+  const submit = (event: SubmitEvent): void => {
+    event.preventDefault()
+    const bad = codeShape(code)
+    setError(bad)
+    setAttempt((count) => count + 1)
+    if (bad === undefined) verify.mutate()
+  }
+  return (
+    <form ref={form} className="form" noValidate onSubmit={submit}>
+      <Field label="6-digit code" error={error}>{(props) => <input {...props} inputMode="numeric" autoComplete="one-time-code" disabled={verify.isPending || factorId === undefined} value={code} onChange={(event) => { setCode(event.target.value) }} />}</Field>
+      {verify.isError && codeProblem(verify.error) !== codeWrong && <div className="panel panel-error" role="alert">{codeProblem(verify.error)}</div>}
+      <Pill busy={verify.isPending || factorId === undefined}>{button}</Pill>
+    </form>
+  )
+}
+
+const useVerifiedFactor = (): string | undefined => {
+  const factors = useQuery({ queryKey: ['factors'], queryFn: async () => {
+    const { data, error } = await db.auth.mfa.listFactors()
+    if (error !== null) throw error
+    return data.totp[0]?.id ?? null
+  } })
+  return factors.data ?? undefined
+}
+
+const EnterCode = ({ done }: Readonly<{ done: () => void }>): ReactElement => (
+  <Narrow title="Enter your code">
+    <p>Open your authenticator app and type the 6-digit code for Charis.</p>
+    <CodeForm factorId={useVerifiedFactor()} button="Continue" done={done} />
+    <p className="small">Lost your phone? Contact the lead developer.</p>
+  </Narrow>
+)
+
+const SetUpCode = (): ReactElement => {
+  const client = useQueryClient()
+  const enrol = useQuery({
+    queryKey: ['enrol'],
+    staleTime: Infinity,
+    retry: false,
+    queryFn: async () => {
+      const listed = await db.auth.mfa.listFactors()
+      if (listed.error !== null) throw listed.error
+      for (const old of listed.data.all.filter((f) => f.status === 'unverified')) {
+        const { error } = await db.auth.mfa.unenroll({ factorId: old.id })
+        if (error !== null) throw error
+      }
+      const { data, error } = await db.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Charis' })
+      if (error !== null) throw error
+      return { id: data.id, qr: data.totp.qr_code }
+    },
+  })
+  return (
+    <Narrow title="Set up your second code">
+      <p>Every admin needs one. Scan this with an authenticator app, then type the code it shows.</p>
+      {enrol.isError && <div className="panel panel-error" role="alert">{noConnection}</div>}
+      {enrol.data !== undefined && <img className="qr" src={enrol.data.qr} alt="QR code to add Charis to your authenticator app" width={200} height={200} />}
+      <CodeForm factorId={enrol.data?.id} button="Turn on" done={() => { void client.invalidateQueries({ queryKey: ['staff'] }) }} />
+    </Narrow>
+  )
+}
+
+const Waiting = (): ReactElement => {
+  const { signOut } = useAccount()
+  return (
+    <Narrow title="Waiting for access">
+      <p>Your second code is on. The lead developer will speak to you, then turn on your access.</p>
+      <button type="button" className="button button-secondary button-start" onClick={signOut}>Sign out</button>
+    </Narrow>
+  )
+}
+
 const Loading = (): ReactElement => <main className="page"><title>Loading | Charis staff admin</title><p role="status">Loading…</p></main>
 
 const Failed = (): ReactElement => {
@@ -144,7 +254,10 @@ export const SignedOutOnly = ({ children }: Readonly<{ children: ReactNode }>): 
     case 'loading': return <Loading />
     case 'failed': return <Failed />
     case 'recovery': return <Navigate to="/update-password" replace />
-    case 'staff': return <Navigate to={safeNext(search.get('next'))} replace />
+    case 'staff':
+    case 'enter_code':
+    case 'set_up_code':
+    case 'waiting': return <Navigate to={safeNext(search.get('next'))} replace />
     case 'signed_out': return children
   }
 }
@@ -157,6 +270,9 @@ export const StaffOnly = ({ children }: Readonly<{ children: ReactNode }>): Reac
     case 'failed': return <Failed />
     case 'recovery': return <Navigate to="/update-password" replace />
     case 'signed_out': return <Navigate to={place.pathname === '/' || account.left ? '/sign-in' : `/sign-in?next=${encodeURIComponent(place.pathname + place.search)}`} replace />
+    case 'enter_code': return <EnterCode done={account.retry} />
+    case 'set_up_code': return <SetUpCode />
+    case 'waiting': return <Waiting />
     case 'staff': return children
   }
 }
@@ -168,6 +284,9 @@ export const UpdatePasswordRoute = (): ReactNode => {
     case 'recovery': return <UpdatePassword />
     case 'signed_out': return linkFailed ? <BadLink /> : <Navigate to="/reset-password" replace />
     case 'failed':
+    case 'enter_code':
+    case 'set_up_code':
+    case 'waiting':
     case 'staff': return <Navigate to="/" replace />
   }
 }

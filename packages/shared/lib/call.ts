@@ -43,6 +43,7 @@ export const actedSchema = z.discriminatedUnion('result', [
   z.object({ result: z.literal('similar'), credit: z.number(), orders: z.array(z.object({ order_id: z.uuid(), invoice_number: z.string() })) }),
   z.object({ result: z.enum(['reference_twice', 'similar_here']), credit: z.number() }),
   z.object({ result: z.enum(['bank_not_ready', 'no_match']), version: z.number().optional() }),
+  z.object({ result: z.literal('last_admin') }),
 ])
 export type Acted = z.infer<typeof actedSchema>
 export type Act = (db: Supabase) => Promise<Acted>

@@ -28,7 +28,12 @@ do $$ begin
 end $$;
 ${set(`'staff@example.test', 'staff-two@example.test'`, env.TEST_STAFF_PASSWORD)}
 ${set(`'approved@example.test', 'pending@example.test', 'declined@example.test', 'closed@example.test'`, env.TEST_DISTRIBUTOR_PASSWORD)}
+insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, secret, created_at, updated_at)
+select gen_random_uuid(), u.id, 'Charis', 'totp', 'verified',
+  (select string_agg(substr('ABCDEFGHIJKLMNOPQRSTUVWXYZ234567', (floor(random() * 32) + 1)::int, 1), '') from generate_series(1, 32) where u.id is not null), now(), now()
+from auth.users u where u.email in ('staff@example.test', 'staff-two@example.test')
+  and not exists (select 1 from auth.mfa_factors f where f.user_id = u.id and f.status = 'verified');
 commit;`
 
 execFileSync('docker', ['exec', '-i', 'supabase_db_charis', 'psql', '-U', 'postgres', '-d', 'postgres', '-Atq', '-v', 'ON_ERROR_STOP=1'], { input: statement, stdio: ['pipe', 'ignore', 'inherit'] })
-console.log('Local passwords and the webhook secret are set from .env.local')
+console.log('Local passwords and the webhook secret are set from .env.local, and the seeded staff have a second code')

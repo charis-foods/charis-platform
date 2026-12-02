@@ -74,6 +74,15 @@ export const db = {
   accountAndEvents: (email: string): string => one(`select count(*) || '/' || (select count(*) from public.distributor_events e join public.distributors d on d.id = e.distributor_id where d.email = '${email}') from public.distributors where email = '${email}'`),
   sessions: (userId: string): string => one(`select count(*) from auth.sessions where user_id = '${userId}'`),
   ban: (userId: string): void => { sql(`update auth.users set banned_until = now() + interval '1 day' where id = '${userId}'`) },
+  openEnrolment: (email: string, name: string): void => {
+    afterTest(() => { sql(`delete from public.notification_jobs where audience = 'owner' and payload ->> 'text' like '%${email}%'; delete from private.owner_history where detail like '%${email}%'`) })
+    sql(`select private.open_admin_enrolment('${email}', '${name}', 'Joining Charis')`)
+  },
+  activateAdmin: (email: string): void => { sql(`select private.activate_admin('${email}', 'Spoke to them')`) },
+  newCodeSecret: (email: string): string => one(`select f.secret from auth.mfa_factors f join auth.users u on u.id = f.user_id where u.email = '${email}' and f.status = 'unverified' order by f.created_at desc limit 1`),
+  ownerNotice: (email: string): string => one(`select coalesce(string_agg(payload ->> 'subject', ' | ' order by created_at), '') from public.notification_jobs where audience = 'owner' and payload ->> 'text' like '%${email}%'`),
+  forgetOwnerNotices: (email: string): void => { afterTest(() => { sql(`delete from public.notification_jobs where audience = 'owner' and payload ->> 'text' like '%${email}%'; delete from private.owner_history where detail like '%${email}%'`) }) },
+  adminStatus: (email: string): string => one(`select status from public.admins where email = '${email}'`),
   setStatus: (id: string, status: string): void => { sql(`update public.orders set status = '${status}' where id = '${id}'`) },
   pdfPending: (id: string): void => { sql(`update public.invoices set pdf_status = 'pending' where order_id = '${id}'`) },
 } as const

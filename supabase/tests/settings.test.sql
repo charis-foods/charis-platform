@@ -57,7 +57,7 @@ insert into auth.sessions (id, user_id) select session, id from pg_temp.people w
 insert into public.distributors (user_id, contact_name, business_name, email, phone, location_id, delivery_address, approval_status, terms_accepted_at, terms_version, created_at, updated_at)
 select id, who, who, who || '@pgtap.test', '08031234567', (select min(l.id) from public.locations l), 'Street', case who when 'ended' then 'approved' else who end, now(), '2026-11-30-draft', now(), now() from pg_temp.people where who <> 'none';
 create function pg_temp.as_person(p text, q text) returns text language sql as $$
-  select pg_temp.run_as('authenticated', (select json_build_object('role', 'authenticated', 'sub', id, 'session_id', session) from pg_temp.people where who = p), q)
+  select pg_temp.run_as('authenticated', (select json_build_object('role', 'authenticated', 'sub', id, 'session_id', session, 'aal', 'aal2') from pg_temp.people where who = p), q)
 $$;
 select is(pg_temp.as_person(who, 'select to_json(s)::text from public.public_settings s'), expected, who || ' sees the public settings') from (values
   ('none', null), ('pending', '{"lead_time_days":7,"contact_phone":"08011112222","contact_email":"help@pgtap.test"}'), ('approved', '{"lead_time_days":7,"contact_phone":"08011112222","contact_email":"help@pgtap.test"}'),

@@ -112,7 +112,8 @@ const Acknowledge = ({ result, ack, change, disabled }: Readonly<{ result: Acted
     case 'stale':
     case 'decide':
     case 'bank_not_ready':
-    case 'no_match': return null
+    case 'no_match':
+    case 'last_admin': return null
   }
 }
 

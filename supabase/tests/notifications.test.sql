@@ -33,7 +33,7 @@ insert into pg_temp.people (n) select generate_series(1, 4);
 insert into auth.users (id, email, email_confirmed_at) select id, n || '@pgtap.test', now() from pg_temp.people;
 insert into auth.sessions (id, user_id) select session, id from pg_temp.people;
 create function pg_temp.register(p int, name text default 'Foods') returns text language sql as $$
-  select pg_temp.run_as('authenticated', (select json_build_object('role', 'authenticated', 'sub', id, 'session_id', session) from pg_temp.people where n = p),
+  select pg_temp.run_as('authenticated', (select json_build_object('role', 'authenticated', 'sub', id, 'session_id', session, 'aal', 'aal2') from pg_temp.people where n = p),
     format('select public.register_distributor(%L, ''2026-11-30-draft'') ->> ''status''', jsonb_build_object('contact_name', 'A', 'business_name', name, 'phone', '08031234567', 'location_id', (select min(id) from public.locations), 'delivery_address', 'C')))
 $$;
 create function pg_temp.queued() returns bigint language sql as $$ select count(*) from net.http_request_queue q where exists (select 1 from public.notification_jobs j where j.id::text = convert_from(q.body, 'UTF8')::jsonb ->> 'id') $$;
