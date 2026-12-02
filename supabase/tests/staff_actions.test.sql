@@ -33,7 +33,7 @@ insert into public.distributors (user_id, contact_name, business_name, email, ph
 select id, 'Ada', who || ' Foods', who || '@pgtap.test', '08031234567', (select min(l.id) from public.locations l), who || ' Street', who, 'Old message', now(), '2026-11-30-draft', '2026-01-01', '2026-01-01'
 from pg_temp.people where who in ('pending', 'approved', 'declined', 'closed');
 create function pg_temp.as_person(p text, q text) returns text language sql as $$
-  select pg_temp.run_as('authenticated', (select json_build_object('role', 'authenticated', 'sub', id, 'session_id', session) from pg_temp.people where who = p), q)
+  select pg_temp.run_as('authenticated', (select json_build_object('role', 'authenticated', 'sub', id, 'session_id', session, 'aal', 'aal2') from pg_temp.people where who = p), q)
 $$;
 create function pg_temp.d(p text) returns public.distributors language sql as $$ select d from public.distributors d where email = p || '@pgtap.test' $$;
 create function pg_temp.act(f text, p text, v int default 1, message text default 'Hello there', note text default 'Why', who text default 'staff') returns text language sql as $$

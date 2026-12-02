@@ -184,6 +184,7 @@ export const acts = {
     call(client, actedSchema, name, { id, expected_version: version, customer_message: message, internal_note: note }),
   settings: (fields: Readonly<{ lead_time_days: number; contact_phone: string; contact_email: string; seller_legal_name: string; seller_rc_number: string; seller_address: string; notification_recipients: string[] }>, version: number): Act => (client) =>
     call(client, actedSchema, 'update_settings', { fields, expected_version: version }),
+  removeAdmin: (target: string, reason: string): Act => (client) => call(client, actedSchema, 'remove_admin', { target, reason }),
   bank: (bank: string, name: string, number: string, version: number): Act => (client) => call(client, actedSchema, 'set_bank_account', { bank, name, number, expected_version: version }),
 }
 
