@@ -1,58 +1,48 @@
 import { randomUUID } from 'node:crypto'
-import { sql } from '../../../auth/local'
-import { admin, buyer, portal, ready, second } from '../../support/orders'
-import { expect, test } from '../../support/test'
-import { heading, staffIn } from '../../support/world'
+import { catalogue } from '../../framework/catalogue'
+import { db } from '../../framework/db'
+import { expect, test } from '../../framework/fixtures'
 
-test('renaming and repricing a product later leaves an existing order and its invoice as they were', async ({ page, browser }) => {
+test('renaming and repricing a product later leaves an existing order and its invoice as they were', async ({ portal, staff }) => {
   const mark = randomUUID().slice(0, 8)
   const before = `Changing product ${mark}`
   const after = `Renamed product ${mark}`
-  try {
-    const product = sql(`insert into public.products (name, category, description, active) values ('${before}', '${mark}', 'TEST', true) returning id`).split('\n')[0] ?? ''
-    const variant = sql(`insert into public.product_variants (product_id, label, ordering_unit, units_per_ordering_unit, available, min_qty, qty_increment) values ('${product}', '1 kg', 'carton', 12, true, 1, 1) returning id`).split('\n')[0] ?? ''
-    sql(`insert into public.variant_prices (variant_id, price_kobo) values ('${variant}', 100000)`)
-    await buyer(page)
-    await page.goto(`${portal}/products`)
-    await page.getByLabel('Search products').fill(mark)
-    await expect(page.getByText('₦1,000.00 per carton')).toBeVisible()
-    await page.getByRole('button', { name: `Add ${before}, 1 kg to cart` }).click()
-    await expect(page.getByText('Added to your cart.')).toBeVisible()
-    await page.goto(`${portal}/cart`)
-    await page.getByRole('button', { name: 'Place order' }).click()
-    await heading(page, /^Invoice CHR-INV-/)
-    const id = new URL(page.url()).pathname.split('/')[2] ?? ''
-    await ready(page)
-    const invoice = sql(`select row(total_kobo, version_no, pdf_status)::text from public.invoices where order_id = '${id}'`)
-    await expect(page.locator('main')).toContainText(before)
-    await expect(page.locator('main')).toContainText('₦1,000.00')
-    const staff = await second(browser, page)
-    await staffIn(staff)
-    await staff.goto(`${admin}/settings/products`)
-    const row = staff.locator('details').filter({ hasText: before })
-    await row.locator('summary').click()
-    await row.getByLabel('Product name').fill(after)
-    await row.getByRole('button', { name: 'Save product' }).click()
-    await expect.poll(() => sql(`select name from public.products where id = '${product}'`)).toBe(after)
-    const edited = staff.locator('details').filter({ hasText: after })
-    await edited.getByLabel('Price of 1 kg (₦)').fill('2,000')
-    await edited.getByRole('button', { name: 'Save price of 1 kg' }).click()
-    await expect(edited.getByText('Now ₦2,000.00')).toBeVisible()
-    await staff.context().close()
-    for (const path of [`/orders/${id}/invoice`, `/orders/${id}`]) {
-      await page.goto(`${portal}${path}`)
-      await expect(page.locator('main')).toContainText(before)
-      await expect(page.locator('main')).toContainText('₦1,000.00')
-      await expect(page.locator('main')).not.toContainText(after)
-      await expect(page.locator('main')).not.toContainText('₦2,000.00')
-    }
-    expect(sql(`select row(total_kobo, version_no, pdf_status)::text from public.invoices where order_id = '${id}'`)).toBe(invoice)
-    expect(sql(`select count(*) from public.invoices where order_id = '${id}'`)).toBe('1')
-    await page.goto(`${portal}/products`)
-    await page.getByLabel('Search products').fill(mark)
-    await expect(page.getByRole('heading', { name: after })).toBeVisible()
-    await expect(page.getByText('₦2,000.00 per carton')).toBeVisible()
-  } finally {
-    sql(`update public.products set active = false where category = '${mark}'`)
+  const product = catalogue.addProduct(before, mark)
+  catalogue.addVariant(product, '1 kg', 100000)
+  await portal.asNewDistributor()
+  await portal.products.open()
+  await portal.products.search(mark)
+  await expect(portal.text('₦1,000.00 per carton')).toBeVisible()
+  await portal.products.add(`${before}, 1 kg`)
+  await portal.cart.open()
+  const id = await portal.cart.placeOrder()
+  const invoice = portal.invoice(id)
+  await invoice.waitForPdf()
+  const issued = db.invoice(id)
+  await expect(invoice.main).toContainText(before)
+  await expect(invoice.main).toContainText('₦1,000.00')
+  await staff.as()
+  await staff.settings.open('products')
+  const row = staff.settings.product(before)
+  await row.locator('summary').click()
+  await row.getByLabel('Product name').fill(after)
+  await row.getByRole('button', { name: 'Save product' }).click()
+  await expect.poll(() => catalogue.productName(product)).toBe(after)
+  const edited = staff.settings.product(after)
+  await edited.getByLabel('Price of 1 kg (₦)').fill('2,000')
+  await edited.getByRole('button', { name: 'Save price of 1 kg' }).click()
+  await expect(edited.getByText('Now ₦2,000.00')).toBeVisible()
+  for (const path of [`/orders/${id}/invoice`, `/orders/${id}`]) {
+    await portal.goto(path)
+    await expect(portal.main).toContainText(before)
+    await expect(portal.main).toContainText('₦1,000.00')
+    await expect(portal.main).not.toContainText(after)
+    await expect(portal.main).not.toContainText('₦2,000.00')
   }
+  expect(db.invoice(id)).toBe(issued)
+  expect(db.invoices(id)).toBe('1')
+  await portal.products.open()
+  await portal.products.search(mark)
+  await expect(portal.page.getByRole('heading', { name: after })).toBeVisible()
+  await expect(portal.text('₦2,000.00 per carton')).toBeVisible()
 })

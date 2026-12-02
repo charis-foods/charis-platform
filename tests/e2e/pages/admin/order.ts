@@ -1,0 +1,80 @@
+import { type Locator, type Page } from '@playwright/test'
+import { confirm } from '../../components/confirmation'
+import { type Credit, creditForm } from '../../components/credit-form'
+import { type Screen, screen } from '../../components/screen'
+import { type Explained, type StaffAction, staffAction } from '../../components/staff-action'
+import { lagosToday } from '../../framework/data'
+import { adminUrl } from '../../framework/urls'
+
+export type Refund = Readonly<{ amount: string; close?: boolean; message?: string; reason?: string; how?: string; date?: string }>
+
+export type StaffOrder = Screen & Readonly<{
+  open: () => Promise<void>
+  action: (title: string) => StaffAction
+  take: (title: string, yes: string, explained?: Explained) => Promise<void>
+  events: Locator
+  event: (title: string) => Locator
+  note: Locator
+  saveNote: Locator
+  refundForm: Locator
+  openRefund: () => Promise<void>
+  completeRefund: (refund: Refund) => Promise<void>
+  fillRefund: (refund: Refund) => Promise<void>
+  refund: (refund: Refund) => Promise<void>
+  correctManualCredit: (credit: Credit, reason: string) => Promise<void>
+  voidCredit: (message: string, reason: string) => Promise<void>
+  confirm: (action: string, yes: string) => Promise<void>
+  pdf: (version: number) => Locator
+}>
+
+export const staffOrder = (page: Page, id: string): StaffOrder => {
+  const base = screen(page)
+  const events = page.locator('.event')
+  const refundForm = page.locator('details[open]')
+  const openRefund = async (): Promise<void> => { await base.text('Record a refund', true).click() }
+  const completeRefund = async ({ amount, close = false, message = 'We sent it back', reason = 'Overpaid', how = 'Bank transfer', date = lagosToday() }: Refund): Promise<void> => {
+    await refundForm.getByLabel('Amount refunded (₦)').fill(amount)
+    await refundForm.getByLabel('Refund date').fill(date)
+    await refundForm.getByLabel('How it was sent (admin only)').fill(how)
+    if (close) await refundForm.getByLabel(/^Close the order as refunded/).check()
+    await refundForm.getByLabel('Message to distributor (they will see this)').fill(message)
+    await refundForm.getByLabel('Reason (admin only)').fill(reason)
+  }
+  const fillRefund = async (refund: Refund): Promise<void> => {
+    await openRefund()
+    await completeRefund(refund)
+  }
+  return {
+    ...base,
+    open: async () => { await page.goto(`${adminUrl}/orders/${id}`) },
+    action: (title) => staffAction(page, title),
+    take: (title, yes, explained = {}) => staffAction(page, title).take(yes, explained),
+    events,
+    event: (title) => events.filter({ has: base.text(title, true) }).first(),
+    note: base.field('Add an internal note (admin only)'),
+    saveNote: base.button('Save note'),
+    refundForm,
+    openRefund,
+    completeRefund,
+    fillRefund,
+    refund: async (details) => {
+      await fillRefund(details)
+      await confirm(page, 'Record refund', details.close === true ? 'Yes, refund and close' : 'Yes, record refund')
+    },
+    correctManualCredit: async (credit, reason) => {
+      await base.button('Correct manual credit').click()
+      await creditForm(page).fill(credit)
+      await base.field('Reason for the correction (admin only)').fill(reason)
+      await base.field(/I have checked this credit/).check()
+      await base.button('Save correction').click()
+    },
+    voidCredit: async (message, reason) => {
+      await base.button(/^Void /).click()
+      await base.field('Message to distributor (they will see this)').last().fill(message)
+      await base.field('Reason (admin only)').last().fill(reason)
+      await confirm(page, 'Void this credit', 'Yes, void it')
+    },
+    confirm: (action, yes) => confirm(page, action, yes),
+    pdf: (version) => base.button(`Download PDF, version ${String(version)}`),
+  }
+}

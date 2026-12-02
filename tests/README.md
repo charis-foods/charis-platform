@@ -11,6 +11,17 @@ Every test runs against the local Supabase stack and refuses any other address. 
 | `tests/e2e/portal`, `tests/e2e/admin` | Each app's screens, desktop, 375px, and Safari's engine |
 | `tests/e2e/scenarios` | Both apps together, desktop, 375px, and Safari's engine |
 
+## How the browser tests are built
+
+| Folder | Holds |
+|---|---|
+| `tests/e2e/framework` | `fixtures.ts` (the `test` every spec uses), addresses, seed facts and words, people, database lookups, catalogue changes, the mailbox, keyboard and layout checks |
+| `tests/e2e/components` | Pieces both apps share: a screen's common locators, the confirm step, a staff action with message and reason, the bank credit form |
+| `tests/e2e/pages/portal`, `tests/e2e/pages/admin` | One function per screen, returning its locators and actions |
+| `tests/e2e/scenarios`, `tests/e2e/portal`, `tests/e2e/admin` | The specs |
+
+A spec asks for `portal` (the distributor app on its page), `admin` (the staff app on that page), `staff` or `otherStaff` (the staff app in another window), or `otherPortal`. Pages are plain functions, not classes. Anything a test changes that others share (a price, the bank lock, a setting, a function address) is put back after the test by the fixture, even when the test fails or runs out of time; people and their orders are removed the same way.
+
 ## Where each requirement is checked
 
 | Requirement | Where |

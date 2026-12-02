@@ -1,58 +1,58 @@
-import { newDistributor } from '../../../auth/orders'
-import { isPhone } from '../../support/checks'
-import { fromTop, tabTo, typeInto } from '../../support/keys'
-import { orderCount, portal, ready } from '../../support/orders'
-import { expect, remember, test } from '../../support/test'
-import { heading, lagosToday, receipt } from '../../support/world'
+import { lagosToday, receipt } from '../../framework/data'
+import { db } from '../../framework/db'
+import { expect, test } from '../../framework/fixtures'
+import { fromTop, tabTo, typeInto } from '../../framework/keyboard'
+import { isPhone } from '../../framework/layout'
+import { people } from '../../framework/people'
 
-const syrup = 'Premium Date Fruit Syrup, TEST 500 ml'
-
-test('with the keyboard alone: sign in, add to cart, change the quantity, place the order, and report the payment', async ({ page }) => {
-  const who = await newDistributor(remember)
-  await page.goto(`${portal}/sign-in`)
+test('with the keyboard alone: sign in, add to cart, change the quantity, place the order, and report the payment', async ({ portal }) => {
+  const who = await people.distributor()
+  const { page } = portal
+  await portal.signIn.open()
   await fromTop(page)
-  await typeInto(page, page.getByLabel('Email'), who.email)
-  await typeInto(page, page.getByLabel('Password'), who.password)
+  await typeInto(page, portal.field('Email'), who.email)
+  await typeInto(page, portal.field('Password'), who.password)
   await page.keyboard.press('Enter')
-  await heading(page, 'Welcome back, Ada Test')
-  await page.goto(`${portal}/products`)
+  await portal.expectTitle('Welcome back, Ada Test')
+  await portal.products.open()
   await fromTop(page)
-  await tabTo(page, page.getByRole('button', { name: `Add ${syrup} to cart` }), 120)
+  await tabTo(page, portal.products.addButton(), 120)
   await page.keyboard.press('Enter')
-  await expect(page.getByText('Added to your cart.')).toBeVisible()
+  await expect(portal.text('Added to your cart.')).toBeVisible()
   await fromTop(page)
   if (isPhone(page)) {
-    await tabTo(page, page.getByRole('button', { name: 'Open menu' }))
+    await tabTo(page, portal.header.menuButton)
     await page.keyboard.press('Enter')
-    await tabTo(page, page.getByRole('navigation', { name: 'Account menu' }).getByRole('link', { name: /^Cart/ }))
+    await tabTo(page, portal.header.menu.getByRole('link', { name: /^Cart/ }))
   } else {
-    await tabTo(page, page.locator('header').getByRole('link', { name: /^Cart/ }))
+    await tabTo(page, portal.header.bar.getByRole('link', { name: /^Cart/ }))
   }
   await page.keyboard.press('Enter')
-  await heading(page, 'Your cart')
-  await tabTo(page, page.getByRole('button', { name: `More ${syrup}` }))
+  await portal.expectTitle('Your cart')
+  await tabTo(page, portal.cart.more())
   await page.keyboard.press('Enter')
-  await expect(page.getByLabel(`Quantity of ${syrup}`)).toHaveValue('15')
-  await expect(page.locator('main')).toContainText('₦152,500.00')
-  await tabTo(page, page.getByRole('button', { name: 'Place order' }))
+  await expect(portal.cart.quantity()).toHaveValue('15')
+  await expect(portal.main).toContainText('₦152,500.00')
+  await tabTo(page, portal.cart.place)
   await page.keyboard.press('Enter')
-  await heading(page, /^Invoice CHR-INV-/)
-  await ready(page)
-  expect(orderCount(who)).toBe('1')
+  await portal.expectTitle(/^Invoice CHR-INV-/)
   const id = new URL(page.url()).pathname.split('/')[2] ?? ''
-  await page.goto(`${portal}/orders/${id}/pay`)
+  await portal.invoice(id).waitForPdf()
+  expect(db.ordersOf(who.distributorId)).toBe('1')
+  const pay = portal.pay(id)
+  await pay.open()
   await fromTop(page)
   const chooser = page.waitForEvent('filechooser')
-  await tabTo(page, page.getByLabel('Receipt or proof of transfer'))
+  await tabTo(page, pay.receiptInput)
   await page.keyboard.press('Space')
   await (await chooser).setFiles(receipt())
-  await expect(page.getByRole('list', { name: 'Your files' }).getByText('Uploaded', { exact: true })).toBeVisible()
-  await typeInto(page, page.getByLabel('Amount you paid (₦)'), '152500')
-  await tabTo(page, page.getByLabel('Date of payment'))
-  await page.getByLabel('Date of payment').fill(lagosToday())
-  await typeInto(page, page.getByLabel('Payer name'), 'Ada Test')
-  await tabTo(page, page.getByRole('button', { name: 'Submit payment' }))
+  await expect(pay.files.getByText('Uploaded', { exact: true })).toBeVisible()
+  await typeInto(page, pay.amount, '152500')
+  await tabTo(page, pay.date)
+  await pay.date.fill(lagosToday())
+  await typeInto(page, pay.payer, 'Ada Test')
+  await tabTo(page, pay.submit)
   await page.keyboard.press('Enter')
-  await expect(page).toHaveURL(`${portal}/orders/${id}`)
-  await expect(page.locator('main')).toContainText('Payment under review')
+  await portal.order(id).expectHere()
+  await expect(portal.main).toContainText('Payment under review')
 })

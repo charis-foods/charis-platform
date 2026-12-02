@@ -1,38 +1,32 @@
 import { randomUUID } from 'node:crypto'
+import { expect, test } from '../../framework/fixtures'
+import { people } from '../../framework/people'
 import { makeStaff } from '../../../auth/local'
-import { newDistributor } from '../../../auth/orders'
-import { admin, enter, person } from '../../support/staff'
-import { expect, remember, test } from '../../support/test'
-import { heading } from '../../support/world'
 
-test('anyone else is refused and signed out', async ({ page }) => {
-  const [nobody, enrolling, removed] = [await person(), await person(), await person()]
-  makeStaff(enrolling, 'enrolling')
-  makeStaff(removed, 'removed')
-  const distributor = await newDistributor(remember)
-  for (const who of [nobody, enrolling, removed, distributor]) {
-    await enter(page, who.email, who.password)
-    await expect(page.getByRole('alert')).toHaveText("This account doesn't have staff access. You have been signed out.")
-    await expect.poll(() => page.evaluate(() => Object.keys(sessionStorage).length)).toBe(0)
+test('anyone else is refused and signed out', async ({ admin }) => {
+  const everyone = [await people.user(), await people.staff('enrolling'), await people.staff('removed'), await people.distributor()]
+  for (const who of everyone) {
+    await admin.signIn.enter(who)
+    await expect(admin.alert).toHaveText("This account doesn't have staff access. You have been signed out.")
+    await expect.poll(() => admin.page.evaluate(() => Object.keys(sessionStorage).length)).toBe(0)
   }
 })
 
-test('every staff page sends a signed-out person to sign in, with no data', async ({ page }) => {
+test('every staff page sends a signed-out person to sign in, with no data', async ({ admin }) => {
   const id = randomUUID()
   for (const path of ['/', '/applications', '/distributors', `/distributors/${id}`, '/orders', `/orders/${id}`, `/orders/${id}/review`, `/orders/${id}/reconcile`, `/orders/${id}/schedule`, `/orders/${id}/complete`, '/notifications', '/settings/bank']) {
-    await page.goto(`${admin}${path}`)
-    await heading(page, 'Staff sign in')
-    await expect(page.getByRole('navigation')).toHaveCount(0)
+    await admin.goto(path)
+    await admin.expectTitle('Staff sign in')
+    await expect(admin.page.getByRole('navigation')).toHaveCount(0)
   }
 })
 
-test('a person removed while signed in is put out', async ({ page }) => {
-  const user = await person()
-  makeStaff(user)
-  await enter(page, user.email, user.password)
-  await heading(page, 'Orders dashboard')
+test('a person removed while signed in is put out', async ({ admin }) => {
+  const user = await people.staff()
+  await admin.signIn.enter(user)
+  await admin.expectTitle('Orders dashboard')
   makeStaff(user, 'removed')
-  await page.reload()
-  await heading(page, 'Staff sign in')
-  await expect(page.getByRole('alert')).toContainText("This account doesn't have staff access.")
+  await admin.reload()
+  await admin.expectTitle('Staff sign in')
+  await expect(admin.alert).toContainText("This account doesn't have staff access.")
 })

@@ -1,18 +1,17 @@
-import { fits } from '../../support/checks'
-import type { Locator } from '@playwright/test'
-import { add, buyer, portal, shows } from '../../support/photos'
-import { expect, test } from '../../support/test'
+import { catalogue, variants } from '../../framework/catalogue'
+import { expect, test } from '../../framework/fixtures'
+import { box, expectPhoto, isPhone } from '../../framework/layout'
 
-test('the cart shows a photo beside each item', async ({ page }) => {
-  const who = await buyer(page)
-  add(who, '00000000-0000-4000-8000-00000000b001', 10)
-  add(who, '00000000-0000-4000-8000-00000000b002', 5)
-  await page.goto(`${portal}/cart`)
-  const line = (name: string): Locator => page.getByRole('list', { name: 'Cart' }).getByRole('listitem').filter({ hasText: name }).locator('.photo')
-  await shows(line('Premium Date Fruit Syrup'), /\/syrup1/)
-  await shows(line('Oats Cereal Mix'), /\/oats1/)
-  const size = (page.viewportSize()?.width ?? 0) < 650 ? 64 : 88
-  const frame = await line('Oats Cereal Mix').boundingBox()
-  expect([frame?.width, frame?.height]).toEqual([size, size])
-  await fits(page)
+test('the cart shows a photo beside each item', async ({ portal }) => {
+  const who = await portal.asNewDistributor()
+  catalogue.addToCart(who.distributorId, variants.syrup, 10)
+  catalogue.addToCart(who.distributorId, variants.oats, 5)
+  await portal.cart.open()
+  const photo = (name: string) => portal.cart.lines.getByRole('listitem').filter({ hasText: name }).locator('.photo')
+  await expectPhoto(photo('Premium Date Fruit Syrup'), /\/syrup1/)
+  await expectPhoto(photo('Oats Cereal Mix'), /\/oats1/)
+  const size = isPhone(portal.page) ? 64 : 88
+  const frame = await box(photo('Oats Cereal Mix'))
+  expect([frame.width, frame.height]).toEqual([size, size])
+  await portal.fits()
 })

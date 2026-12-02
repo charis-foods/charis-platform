@@ -1,9 +1,8 @@
-import { expectHeadless } from '../../support/checks'
-import { portal } from '../../support/orders'
-import { expect, test } from '../../support/test'
+import { expect, test } from '../../framework/fixtures'
+import { expectHeadless } from '../../framework/layout'
 
-test('the browser is headless', async ({ page, browserName }, info) => {
+test('the browser is headless', async ({ portal, browserName }, info) => {
   expect(info.project.use.headless).toBe(true)
-  await page.goto(portal)
-  if (browserName === 'chromium') await expectHeadless(page)
+  await portal.goto()
+  if (browserName === 'chromium') await expectHeadless(portal.page)
 })
