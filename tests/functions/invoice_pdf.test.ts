@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, onTestFinished, test, vi } from 'vitest'
 import { z } from 'zod'
 import { handle } from '../../supabase/functions/invoice-pdf/handler.ts'
 import { render, type Assets, type Snapshot } from '../../supabase/functions/invoice-pdf/render.ts'
-import { createUser, local, makeStaff, newEmail, removeEverythingFor, signIn, sql, type TestUser } from '../auth/local'
+import { createUser, local, makeStaff, newEmail, removeEverythingFor, restoreVault, setVault, signIn, sql, type TestUser } from '../auth/local'
 import { placeOrder, newDistributor } from '../auth/orders'
 
 const folder = new URL('../../supabase/functions/invoice-pdf/', import.meta.url)
@@ -106,11 +106,9 @@ const get = (id: string, token: string): Promise<Response> => ask(JSON.stringify
 beforeEach(() => { vi.spyOn(console, 'error').mockReturnValue(undefined) })
 afterEach(() => { vi.restoreAllMocks() })
 
-const url = (value: string): void => { sql(`select vault.update_secret((select id from vault.secrets where name = 'invoice_pdf_url'), '${value}')`) }
 const stopAutomatic = (): void => {
-  const was = sql(`select decrypted_secret from vault.decrypted_secrets where name = 'invoice_pdf_url'`)
-  onTestFinished(() => { url(was) })
-  url('http://supabase_kong_charis:9/none')
+  onTestFinished(() => { restoreVault('invoice_pdf_url') })
+  setVault('invoice_pdf_url', 'http://supabase_kong_charis:9/none')
 }
 const person = async (): Promise<TestUser> => {
   const email = newEmail()
