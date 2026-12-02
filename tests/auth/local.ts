@@ -1,5 +1,5 @@
 import { execFileSync, spawn } from 'node:child_process'
-import { randomUUID } from 'node:crypto'
+import { createHmac, randomBytes, randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import type { Database } from '../../packages/shared/lib/database.types'
 import { testEnv } from '../env'
@@ -133,10 +133,49 @@ export const createUser = async (email: string = newEmail()): Promise<TestUser> 
   return { id, email, password }
 }
 
-export const makeStaff = ({ id, email }: TestUser, status: 'enrolling' | 'active' | 'removed' = 'active'): void => {
-  sql(`insert into public.admins (user_id, display_name, email, status) values ('${z.uuid().parse(id)}', 'Test Person', '${testEmail.parse(email)}', '${status}')
-    on conflict (user_id) do update set status = excluded.status`)
+const base32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
+
+const fromBase32 = (secret: string): Buffer => {
+  const bits = Array.from(z.string().regex(/^[A-Z2-7]+$/).parse(secret)).map((c) => base32.indexOf(c).toString(2).padStart(5, '0')).join('')
+  return Buffer.from((bits.match(/.{8}/g) ?? []).map((byte) => parseInt(byte, 2)))
 }
+
+export const totp = (secret: string, at = Date.now()): string => {
+  const counter = Buffer.alloc(8)
+  counter.writeBigUInt64BE(BigInt(Math.floor(at / 30_000)))
+  const hash = createHmac('sha1', fromBase32(secret)).update(counter).digest()
+  const offset = (hash[hash.length - 1] ?? 0) & 15
+  return String((hash.readUInt32BE(offset) & 0x7fffffff) % 1_000_000).padStart(6, '0')
+}
+
+export const newSecret = (): string => [...randomBytes(32)].map((n) => base32[n % 32]).join('')
+
+export const giveCode = ({ id }: Readonly<{ id: string }>, secret = newSecret()): string => {
+  sql(`insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, secret, created_at, updated_at)
+    values (gen_random_uuid(), '${z.uuid().parse(id)}', 'Charis ' || gen_random_uuid(), 'totp', 'verified', '${secret}', clock_timestamp(), clock_timestamp())`)
+  return secret
+}
+
+export const codeSecret = (email: string): string => z.string().regex(/^[A-Z2-7]{16,}$/).parse(sql(`select f.secret from auth.mfa_factors f join auth.users u on u.id = f.user_id
+  where u.email = '${z.email().parse(email)}' and f.status = 'verified' order by f.created_at desc limit 1`))
+
+export const makeStaff = (user: TestUser, status: 'enrolling' | 'active' | 'removed' = 'active'): void => {
+  sql(`insert into public.admins (user_id, display_name, email, status) values ('${z.uuid().parse(user.id)}', 'Test Person', '${testEmail.parse(user.email)}', '${status}')
+    on conflict (user_id) do update set status = excluded.status`)
+  if (status === 'active' && sql(`select count(*) from auth.mfa_factors where user_id = '${user.id}' and status = 'verified'`) === '0') giveCode(user)
+}
+
+const challengeSchema = z.object({ id: z.uuid() })
+
+export const enterCode = async (token: string, secret: string): Promise<string> => {
+  const claims = z.object({ sub: z.uuid() }).parse(JSON.parse(Buffer.from(token.split('.')[1] ?? '', 'base64url').toString('utf8')))
+  const factor = z.uuid().parse(sql(`select id from auth.mfa_factors where user_id = '${claims.sub}' and status = 'verified' order by created_at desc limit 1`))
+  const { data: challenge } = await call(challengeSchema, { path: `/auth/v1/factors/${factor}/challenge`, token, body: {} })
+  const { data } = await call(sessionSchema, { path: `/auth/v1/factors/${factor}/verify`, token, body: { challenge_id: challenge.id, code: totp(secret) } })
+  return data.access_token
+}
+
+export const staffSignIn = async (who: Credentials): Promise<string> => enterCode(await signIn(who), codeSecret(who.email))
 
 export const signIn = async ({ email, password }: Credentials): Promise<string> => {
   const { data } = await call(sessionSchema, { path: '/auth/v1/token?grant_type=password', body: { email, password } })

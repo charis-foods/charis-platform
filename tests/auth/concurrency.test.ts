@@ -17,7 +17,7 @@ const staff = async (): Promise<TestUser> => {
 }
 const as = (id: string, statement: string): string => {
   const session = sql(`select id from auth.sessions where user_id = '${id}' order by created_at desc limit 1`)
-  return `select set_config('request.jwt.claims', '${JSON.stringify({ sub: id, session_id: session, role: 'authenticated' })}', true) is null as skip; ${statement};`
+  return `select set_config('request.jwt.claims', '${JSON.stringify({ sub: id, session_id: session, role: 'authenticated', aal: 'aal2' })}', true) is null as skip; ${statement};`
 }
 const until = async (marker: string, where: string): Promise<boolean> => {
   for (const end = Date.now() + 15_000; Date.now() < end; ) {

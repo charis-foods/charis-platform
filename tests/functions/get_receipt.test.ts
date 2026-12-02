@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { afterEach, beforeEach, expect, onTestFinished, test, vi } from 'vitest'
 import { z } from 'zod'
 import { handle } from '../../supabase/functions/get-receipt/handler.ts'
-import { call, createUser, local, makeStaff, newEmail, removeEverythingFor, signIn, sql, type TestUser } from '../auth/local'
+import { call, createUser, local, makeStaff, newEmail, removeEverythingFor, signIn, sql, staffSignIn, type TestUser } from '../auth/local'
 import { newDistributor, placeOrder, type Distributor } from '../auth/orders'
 
 type Env = Readonly<Record<string, string | undefined>>
@@ -45,7 +45,7 @@ test('the owner and staff open the same bytes, and nobody else does', async () =
   const { file } = await report(mine)
   const staff = await person()
   makeStaff(staff)
-  for (const token of [mine.token, await signIn(staff)]) {
+  for (const token of [mine.token, await staffSignIn(staff)]) {
     const response = await get(file, token)
     expect([response.status, response.headers.get('content-type'), response.headers.get('cache-control'), response.headers.get('x-content-type-options')]).toEqual([200, 'image/png', 'no-store', 'nosniff'])
     expect(Buffer.from(await response.arrayBuffer()).equals(Buffer.from(png))).toBe(true)
