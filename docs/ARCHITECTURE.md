@@ -39,7 +39,7 @@ The items below were considered and cut or simplified. Each can be added later w
 | Live-updating admin queues | Queues refresh when the page is focused and every 60 seconds | Staff ask for it |
 | Idempotency keys on every action | Keys for `place_order` and `submit_payment`. Other order actions send the version shown, so a repeat or a stale screen is refused (§7.2) | — |
 | A cloud staging database | The local Supabase stack is the test environment. One cloud project (production) at launch | Real users exist and changes need a rehearsal |
-| CI pipeline and preview deploys | Tests run locally before each merge | After the first deploy |
+| Preview deploys | GitHub Actions (`.github/workflows/tests.yml`) runs every test suite on a fresh local Supabase stack for each pull request and each push to `main`; it deploys nothing | After the first deploy |
 | Automated screenshot comparison and a bundle-check script | Charis reviews screens against the mockups (DES-10). A one-line lint rule stops the apps importing each other | — |
 | Nightly clean-up of unused receipt uploads | They stay in the private bucket | Storage use grows |
 | Working-days calendar | Calendar days (§14) | Charis asks for it |
