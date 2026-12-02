@@ -1,41 +1,44 @@
-import { fits } from '../../support/checks'
-import { makeStaff, setStatus, sql } from '../../../auth/local'
-import { enter, failed, heading, newAddress, newDistributor, newUser, password, stored } from '../../support/signup'
-import { expect, test } from '../../support/test'
+import { makeStaff } from '../../../auth/local'
+import { storedKeys } from '../../framework/browser'
+import { newAddress } from '../../framework/cleanup'
+import { newPassword, words } from '../../framework/data'
+import { db } from '../../framework/db'
+import { expect, test } from '../../framework/fixtures'
+import { people, setApproval } from '../../framework/people'
 
-test('a wrong password, an unknown email and a closed account show the same message', async ({ page }) => {
-  const user = await newDistributor()
-  await enter(page, user.email, 'wrong-password-1')
-  await expect(page.getByRole('alert')).toContainText(failed)
-  await expect(page.getByLabel('Email')).toHaveValue(user.email)
-  await fits(page)
-  const wrong = await page.getByRole('alert').textContent()
-  await enter(page, newAddress(), password)
-  await expect(page.getByRole('alert')).toContainText(failed)
-  expect(await page.getByRole('alert').textContent()).toBe(wrong)
-  setStatus(user.email, 'closed')
-  await enter(page, user.email, user.password)
-  await expect(page.getByRole('alert')).toContainText(failed)
-  expect(await page.getByRole('alert').textContent()).toBe(wrong)
-  await expect(page.getByRole('link', { name: 'Contact Charis' })).toHaveAttribute('href', 'https://foodsfromcharis.com/contact')
-  await expect.poll(() => stored(page)).toEqual([])
+test('a wrong password, an unknown email and a closed account show the same message', async ({ portal }) => {
+  const user = await people.registered()
+  const login = portal.signIn
+  await login.enter({ email: user.email, password: 'wrong-password-1' })
+  await expect(login.alert).toContainText(words.signInFailed)
+  await expect(login.field('Email')).toHaveValue(user.email)
+  await login.fits()
+  const wrong = await login.alert.textContent()
+  await login.enter({ email: newAddress(), password: newPassword })
+  await expect(login.alert).toContainText(words.signInFailed)
+  expect(await login.alert.textContent()).toBe(wrong)
+  setApproval(user, 'closed')
+  await login.enter(user)
+  await expect(login.alert).toContainText(words.signInFailed)
+  expect(await login.alert.textContent()).toBe(wrong)
+  await expect(login.link('Contact Charis')).toHaveAttribute('href', 'https://foodsfromcharis.com/contact')
+  await expect.poll(() => storedKeys(portal.page)).toEqual([])
 })
 
-test('a banned login shows the same message', async ({ page }) => {
-  const user = await newDistributor()
-  sql(`update auth.users set banned_until = now() + interval '1 day' where id = '${user.id}'`)
-  await enter(page, user.email, user.password)
-  await expect(page.getByRole('alert')).toContainText(failed)
+test('a banned login shows the same message', async ({ portal }) => {
+  const user = await people.registered()
+  db.ban(user.id)
+  await portal.signIn.enter(user)
+  await expect(portal.alert).toContainText(words.signInFailed)
 })
 
-test('a staff login is told, and signed out', async ({ page }) => {
-  const user = await newUser()
+test('a staff login is told, and signed out', async ({ portal }) => {
+  const user = await people.user()
   makeStaff(user)
-  await enter(page, user.email, user.password)
-  await heading(page, 'This is an admin account')
-  await expect.poll(() => stored(page)).toEqual([])
-  await fits(page)
-  await page.getByRole('button', { name: 'Back to sign in' }).click()
-  await heading(page, 'Welcome back')
-  expect(sql(`select count(*) from auth.sessions where user_id = '${user.id}'`)).toBe('0')
+  await portal.signIn.as(user, 'This is an admin account')
+  await expect.poll(() => storedKeys(portal.page)).toEqual([])
+  await portal.fits()
+  await portal.button('Back to sign in').click()
+  await portal.expectTitle('Welcome back')
+  expect(db.sessions(user.id)).toBe('0')
 })

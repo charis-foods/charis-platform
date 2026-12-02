@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { expect, test } from '@playwright/test'
+import { expect, test } from '../framework/fixtures'
 
 const text = (app: 'portal' | 'admin'): string =>
   readdirSync(`apps/${app}/dist`, { recursive: true, encoding: 'utf8' }).filter((file) => /\.(js|css|html)$/.test(file)).map((file) => readFileSync(join(`apps/${app}/dist`, file), 'utf8')).join('\n')

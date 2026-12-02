@@ -1,16 +1,9 @@
-import { testEnv } from '../../env'
-import { expect, test, type Page } from '@playwright/test'
-import { resetSeedStaff } from '../support/world'
-import { checkMenu, expectHeadless, expectNoSideScroll, expectNunito, isPhone, lowContrast, smallTargets, style, tabStops, watchProblems, watchRequests } from '../support/checks'
+import { type Page } from '@playwright/test'
+import { expect, test } from '../framework/fixtures'
+import { checkMenu, expectHeadless, expectNoSideScroll, expectNunito, isPhone, lowContrast, smallTargets, style, tabStops, watchProblems, watchRequests } from '../framework/layout'
+import { adminApp } from '../pages/admin/app'
 
-const enter = async (page: Page): Promise<void> => {
-  resetSeedStaff()
-  await page.goto('/sign-in')
-  await page.getByLabel('Email').fill('staff@example.test')
-  await page.getByLabel('Password').fill(testEnv.TEST_STAFF_PASSWORD)
-  await page.getByRole('button', { name: 'Sign in' }).click()
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Orders dashboard')
-}
+const enter = (page: Page): Promise<void> => adminApp(page).as()
 
 const names = ['Queues', 'Applications', 'Distributors', 'Orders', 'Notifications', 'Settings'] as const
 const pages = [['/', 'Queues', 'Orders dashboard'], ['/applications', 'Applications', 'Distributor applications'], ['/distributors', 'Distributors', 'Distributors'], ['/orders', 'Orders', 'Orders'], ['/notifications', 'Notifications', 'Notifications'], ['/settings', 'Settings', 'Settings'], ['/nowhere', 'Page not found', 'Page not found']] as const

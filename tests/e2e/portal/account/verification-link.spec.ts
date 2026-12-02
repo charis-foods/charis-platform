@@ -1,56 +1,62 @@
-import { fits } from '../../support/checks'
-import { apply, enter, heading, latestLink, newAddress, newUser, stored } from '../../support/signup'
-import { expect, test } from '../../support/test'
+import { storedKeys } from '../../framework/browser'
+import { newAddress } from '../../framework/cleanup'
+import { words } from '../../framework/data'
+import { expect, test } from '../../framework/fixtures'
+import { mail } from '../../framework/mail'
+import { people } from '../../framework/people'
+import { portalUrl } from '../../framework/urls'
+import { portalApp } from '../../pages/portal/app'
 
-test('the link can be sent again', async ({ page }) => {
+test('the link can be sent again', async ({ portal }) => {
   const email = newAddress()
-  await apply(page, email)
-  await page.waitForTimeout(1200)
-  await page.getByRole('button', { name: 'Send again' }).click()
-  await expect(page.getByRole('status')).toHaveText('If that address can be used, a link is on its way.')
-  await page.goto(await latestLink(email, 2))
-  await heading(page, 'Email verified. Finish your application')
+  await portal.register.apply({ email })
+  await portal.page.waitForTimeout(1200)
+  await portal.button('Send again').click()
+  await expect(portal.page.getByRole('status')).toHaveText('If that address can be used, a link is on its way.')
+  await portal.page.goto(await mail.latestLink(email, 2))
+  await portal.expectTitle(words.verified)
 })
 
-test('a used link says so and offers a new one', async ({ page, browser }) => {
+test('a used link says so and offers a new one', async ({ portal, browser }) => {
   const email = newAddress()
-  const link = await apply(page, email)
+  await portal.register.apply({ email })
+  const link = await mail.latestLink(email)
   const other = await browser.newContext()
   await (await other.newPage()).goto(link)
   await other.close()
-  await page.goto(link)
-  await heading(page, 'This link no longer works')
-  await expect(page).toHaveURL('/complete-profile')
-  await fits(page)
-  await page.getByRole('link', { name: 'Send a new link' }).click()
-  await heading(page, 'Become a Charis distributor')
+  await portal.page.goto(link)
+  await portal.expectTitle('This link no longer works')
+  await expect(portal.page).toHaveURL(`${portalUrl}/complete-profile`)
+  await portal.fits()
+  await portal.link('Send a new link').click()
+  await portal.expectTitle('Become a Charis distributor')
 })
 
-test('on another device the form is empty, and another email never sees the details', async ({ page, browser }) => {
+test('on another device the form is empty, and another email never sees the details', async ({ portal, browser }) => {
   const email = newAddress()
-  const link = await apply(page, email)
+  await portal.register.apply({ email })
+  const link = await mail.latestLink(email)
   const other = await browser.newContext()
-  const elsewhere = await other.newPage()
-  await elsewhere.goto(link)
-  await heading(elsewhere, 'Email verified. Finish your application')
-  await expect(elsewhere.getByLabel('Contact name')).toHaveValue('')
+  const elsewhere = portalApp(await other.newPage())
+  await elsewhere.page.goto(link)
+  await elsewhere.expectTitle(words.verified)
+  await expect(elsewhere.field('Contact name')).toHaveValue('')
   await other.close()
-  const second = await newUser()
-  await enter(page, second.email, second.password)
-  await heading(page, 'Email verified. Finish your application')
-  await expect(page.getByLabel('Contact name')).toHaveValue('')
+  const second = await people.user()
+  await portal.signIn.as(second, words.verified)
+  await expect(portal.field('Contact name')).toHaveValue('')
 })
 
-test('details older than 7 days, or damaged, are removed', async ({ page }) => {
+test('details older than 7 days, or damaged, are removed', async ({ portal }) => {
   const email = newAddress()
-  await apply(page, email)
-  await page.evaluate((name) => {
+  await portal.register.apply({ email })
+  await portal.page.evaluate((name) => {
     const draft: unknown = JSON.parse(localStorage.getItem(name) ?? '')
     if (typeof draft !== 'object') return
     localStorage.setItem(name, JSON.stringify({ ...draft, savedAt: Date.now() - 7 * 24 * 3600 * 1000 - 1000 }))
     localStorage.setItem('charis-application:bad', '{')
   }, `charis-application:${email}`)
-  await page.reload()
-  await heading(page, 'Become a Charis distributor')
-  expect(await stored(page)).toEqual([])
+  await portal.reload()
+  await portal.expectTitle('Become a Charis distributor')
+  expect(await storedKeys(portal.page)).toEqual([])
 })

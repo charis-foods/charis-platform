@@ -1,16 +1,18 @@
-import { fits } from '../../support/checks'
 import { randomUUID } from 'node:crypto'
-import { sql } from '../../../auth/local'
-import { newDistributor } from '../../../auth/orders'
-import { admin } from '../../support/staff'
-import { expect, remember, test } from '../../support/test'
-import { heading, png, staffIn } from '../../support/world'
+import { catalogue } from '../../framework/catalogue'
+import { png } from '../../framework/data'
+import { expect, test } from '../../framework/fixtures'
+import { photoLoaded } from '../../framework/layout'
+import { people } from '../../framework/people'
+import { portalApp } from '../../pages/portal/app'
 
-test('products: add, image, variant, price, restriction, show to distributors', async ({ page }) => {
+test('products: add, image, variant, price, restriction, show to distributors', async ({ admin }) => {
   const name = `Test product ${randomUUID().slice(0, 8)}`
-  await staffIn(page)
-  await page.goto(`${admin}/settings/products`)
-  const add = page.locator('.work-panel').filter({ has: page.getByRole('heading', { name: 'Add product' }) })
+  catalogue.retireAfter(name)
+  await admin.as()
+  const settings = admin.settings
+  await settings.open('products')
+  const add = settings.panel('Add product')
   await add.getByRole('button', { name: 'Add product' }).click()
   await expect(add.locator('.field-error')).toHaveText(['Enter the name', 'Enter the category'])
   await add.getByLabel('Product name').fill(name)
@@ -18,53 +20,47 @@ test('products: add, image, variant, price, restriction, show to distributors', 
   await add.getByLabel('Image (JPG or PNG)').setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: png })
   await expect(add.getByText('Uploaded. Press Save to use it.')).toBeVisible()
   await add.getByRole('button', { name: 'Add product' }).click()
-  await expect(page.getByText('Saved.', { exact: true })).toBeVisible()
-  const product = page.locator('details').filter({ hasText: name })
+  await expect(settings.text('Saved.', true)).toBeVisible()
+  const product = settings.product(name)
   await product.locator('summary').click()
   await product.getByLabel('Size or variant').fill('1 kg')
   await product.getByRole('button', { name: 'Add variant' }).click()
   await expect(product.locator('legend').filter({ hasText: '1 kg' })).toBeVisible()
-  const variant = product.locator('fieldset.credit').filter({ has: page.locator('legend', { hasText: /^1 kg$/ }) })
-  await variant.getByLabel('Sold per').selectOption('carton')
-  await variant.getByLabel('Units in each').fill('12')
-  await variant.getByLabel('Minimum').fill('2')
-  await variant.getByLabel('Step').fill('2')
-  await variant.getByLabel('Available to order').check()
-  await variant.getByRole('button', { name: 'Save 1 kg' }).click()
+  const variant = settings.variant(product, '1 kg')
+  const rules = async (): Promise<void> => {
+    await variant.getByLabel('Sold per').selectOption('carton')
+    await variant.getByLabel('Units in each').fill('12')
+    await variant.getByLabel('Minimum').fill('2')
+    await variant.getByLabel('Step').fill('2')
+    await variant.getByLabel('Available to order').check()
+    await variant.getByRole('button', { name: 'Save 1 kg' }).click()
+  }
+  const price = async (value: string): Promise<void> => {
+    await variant.getByLabel('Price of 1 kg (₦)').fill(value)
+    await variant.getByRole('button', { name: 'Save price of 1 kg' }).click()
+  }
+  await rules()
   await expect(variant.getByText('Set a price first')).toBeVisible()
-  await variant.getByLabel('Price of 1 kg (₦)').fill('19.999')
-  await variant.getByRole('button', { name: 'Save price of 1 kg' }).click()
+  await price('19.999')
   await expect(variant.getByText('Enter the price in naira')).toBeVisible()
-  await variant.getByLabel('Price of 1 kg (₦)').fill('0')
-  await variant.getByRole('button', { name: 'Save price of 1 kg' }).click()
+  await price('0')
   await expect(variant.getByText('Enter the price in naira')).toBeVisible()
-  await variant.getByLabel('Price of 1 kg (₦)').fill('₦1,999.15')
-  await variant.getByRole('button', { name: 'Save price of 1 kg' }).click()
+  await price('₦1,999.15')
   await expect(variant.getByText('Now ₦1,999.15')).toBeVisible()
-  await variant.getByLabel('Sold per').selectOption('carton')
-  await variant.getByLabel('Units in each').fill('12')
-  await variant.getByLabel('Minimum').fill('2')
-  await variant.getByLabel('Step').fill('2')
-  await variant.getByLabel('Available to order').check()
-  await variant.getByRole('button', { name: 'Save 1 kg' }).click()
-  await expect.poll(() => sql(`select v.available from public.product_variants v join public.products p on p.id = v.product_id where p.name = '${name}'`)).toBe('t')
+  await rules()
+  await expect.poll(() => catalogue.variantAvailable(name)).toBe('t')
   await variant.getByLabel('FCT').click()
-  await expect.poll(() => sql(`select count(*) from public.variant_restrictions r join public.product_variants v on v.id = r.variant_id join public.products p on p.id = v.product_id where p.name = '${name}'`)).toBe('1')
+  await expect.poll(() => catalogue.restrictions(name)).toBe('1')
   await product.getByLabel('Shown to distributors').check()
   await product.getByRole('button', { name: 'Save product' }).click()
-  await expect.poll(() => sql(`select active from public.products where name = '${name}'`)).toBe('t')
-  await fits(page)
-  const who = await newDistributor(remember)
-  await page.goto('http://localhost:4173/sign-in')
-  await page.getByLabel('Email').fill(who.email)
-  await page.getByLabel('Password').fill(who.password)
-  await page.getByRole('button', { name: 'Sign in' }).click()
-  await heading(page, 'Welcome back, Ada Test')
-  await page.goto('http://localhost:4173/products')
-  await page.getByLabel('Search products').fill(name)
-  await expect(page.getByText('₦1,999.15 per carton')).toBeVisible()
-  await expect(page.getByText('Carton of 12')).toBeVisible()
-  await expect.poll(() => page.locator('.product-photo img').evaluate((e) => e instanceof HTMLImageElement && e.naturalWidth > 0)).toBe(true)
-  await fits(page)
-  sql(`update public.products set active = false, name = name || ' (old)' where name = '${name}'`)
+  await expect.poll(() => catalogue.shown(name)).toBe('t')
+  await settings.fits()
+  const portal = portalApp(admin.page)
+  await portal.signIn.as(await people.distributor(), 'Welcome back, Ada Test')
+  await portal.products.open()
+  await portal.products.search(name)
+  await expect(portal.text('₦1,999.15 per carton')).toBeVisible()
+  await expect(portal.text('Carton of 12')).toBeVisible()
+  await expect.poll(() => photoLoaded(portal.page.locator('.product-photo img'))).toBe(true)
+  await portal.fits()
 })

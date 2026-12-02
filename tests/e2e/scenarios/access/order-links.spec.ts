@@ -1,27 +1,21 @@
-import { buyer, placed, portal, second } from '../../support/orders'
-import { expect, test } from '../../support/test'
-import { heading } from '../../support/world'
+import { expect, test } from '../../framework/fixtures'
+import { portalUrl } from '../../framework/urls'
 
-test('a signed-out order link returns to the order after signing in', async ({ page }) => {
-  const { who, id } = await placed(page)
-  await page.context().clearCookies()
-  await page.evaluate(() => { localStorage.clear(); sessionStorage.clear() })
-  await page.goto(`${portal}/orders/${id}`)
-  await heading(page, 'Welcome back')
-  await page.getByLabel('Email').fill(who.email)
-  await page.getByLabel('Password').fill(who.password)
-  await page.getByRole('button', { name: 'Sign in' }).click()
-  await expect(page).toHaveURL(`${portal}/orders/${id}`)
-  await heading(page, /^Order /)
+test('a signed-out order link returns to the order after signing in', async ({ portal }) => {
+  const { who, id } = await portal.withPlacedOrder()
+  await portal.forgetSession()
+  await portal.order(id).open()
+  await portal.expectTitle('Welcome back')
+  await portal.signIn.submit(who)
+  await expect(portal.page).toHaveURL(`${portalUrl}/orders/${id}`)
+  await portal.expectTitle(/^Order /)
 })
 
-test("another distributor's order is not found, by any address", async ({ page, browser }) => {
-  const { id } = await placed(page)
-  const other = await second(browser, page)
-  await buyer(other)
+test("another distributor's order is not found, by any address", async ({ portal, otherPortal }) => {
+  const { id } = await portal.withPlacedOrder()
+  await otherPortal.asNewDistributor()
   for (const path of [`/orders/${id}`, `/orders/${id}/invoice`, `/orders/${id}/pay`, '/orders/nonsense']) {
-    await other.goto(`${portal}${path}`)
-    await heading(other, 'Order not found')
+    await otherPortal.goto(path)
+    await otherPortal.expectTitle('Order not found')
   }
-  await other.context().close()
 })
