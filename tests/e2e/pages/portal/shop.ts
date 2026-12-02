@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 import { type Screen, screen } from '../../components/screen'
 import { syrup } from '../../framework/data'
+import { step } from '../../framework/step'
 import { portalUrl } from '../../framework/urls'
 
 export type Products = Screen & Readonly<{
@@ -19,13 +20,13 @@ export const products = (page: Page): Products => {
   const list = page.getByRole('list', { name: 'Products' })
   return {
     ...base,
-    open: async () => { await page.goto(`${portalUrl}/products`) },
+    open: () => step('Open the products', async () => { await page.goto(`${portalUrl}/products`) }),
     addButton,
-    add: async (item = syrup) => {
+    add: (item = syrup) => step(`Add ${item} to the cart`, async () => {
       await addButton(item).click()
       await expect(base.text('Added to your cart.')).toBeVisible()
-    },
-    search: async (text) => { await base.field('Search products').fill(text) },
+    }),
+    search: (text) => step(`Search the products for "${text}"`, async () => { await base.field('Search products').fill(text) }),
     list,
     photo: (name) => list.getByRole('listitem').filter({ has: page.getByRole('heading', { name, exact: true }) }).locator('.photo'),
     variant: (label) => page.locator('.variant').filter({ hasText: label }).first(),
@@ -49,7 +50,7 @@ export const cart = (page: Page): Cart => {
   const place = base.button('Place order')
   return {
     ...base,
-    open: async () => { await page.goto(`${portalUrl}/cart`) },
+    open: () => step('Open the cart', async () => { await page.goto(`${portalUrl}/cart`) }),
     quantity: (item = syrup) => base.field(`Quantity of ${item}`),
     more: (item = syrup) => base.button(`More ${item}`),
     fewer: (item = syrup) => base.button(`Fewer ${item}`),
@@ -57,10 +58,10 @@ export const cart = (page: Page): Cart => {
     place,
     lines: page.getByRole('list', { name: 'Cart' }),
     summary: page.locator('.cart-summary'),
-    placeOrder: async () => {
+    placeOrder: () => step('Place the order', async () => {
       await place.click()
       await base.expectTitle(/^Invoice CHR-INV-/)
       return new URL(page.url()).pathname.split('/')[2] ?? ''
-    },
+    }),
   }
 }
