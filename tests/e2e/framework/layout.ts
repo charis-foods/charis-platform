@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 
 export const isPhone = (page: Page): boolean => (page.viewportSize()?.width ?? 0) < 650
 
@@ -118,4 +118,41 @@ export const fits = async (page: Page): Promise<void> => {
   await expectNoSideScroll(page)
   expect(await lowContrast(page)).toEqual([])
   expect(await smallTargets(page)).toEqual([])
+}
+
+export const badgesInside = async (page: Page): Promise<void> => {
+  expect(await page.locator('.badge-status:visible').evaluateAll((badges) => badges.flatMap((b) => {
+    const box = b.closest('.work-panel, .card')
+    return box !== null && b.getBoundingClientRect().right > box.getBoundingClientRect().right - 10 ? [b.textContent] : []
+  }))).toEqual([])
+}
+
+export type Box = Readonly<{ x: number; y: number; width: number; height: number }>
+
+export const box = async (item: Locator): Promise<Box> => {
+  const found = await item.boundingBox()
+  if (found === null) throw new Error('not shown')
+  return found
+}
+
+export const beside = async (page: Page, left: Locator, right: Locator): Promise<void> => {
+  const [a, b] = [await box(left), await box(right)]
+  if (isPhone(page)) expect(b.y).toBeGreaterThanOrEqual(a.y + a.height)
+  else expect(b.x).toBeGreaterThanOrEqual(a.x + a.width)
+}
+
+export const photoLoaded = (photo: Locator): Promise<boolean> => photo.evaluate((e) => e instanceof HTMLImageElement && e.complete && e.naturalWidth > 0)
+
+export const expectPhoto = async (frame: Locator, file: RegExp): Promise<void> => {
+  const photo = frame.locator('img')
+  await expect(photo).toHaveAttribute('src', file)
+  await expect.poll(() => photoLoaded(photo)).toBe(true)
+  expect(await photo.evaluate((e) => getComputedStyle(e).objectFit)).toBe('contain')
+  const [inside, outside] = [await box(photo), await box(frame)]
+  expect(inside.width).toBeGreaterThan(20)
+  expect(inside.height).toBeGreaterThan(20)
+  expect(inside.x).toBeGreaterThanOrEqual(outside.x)
+  expect(inside.x + inside.width).toBeLessThanOrEqual(outside.x + outside.width)
+  expect(inside.y).toBeGreaterThanOrEqual(outside.y)
+  expect(inside.y + inside.height).toBeLessThanOrEqual(outside.y + outside.height)
 }

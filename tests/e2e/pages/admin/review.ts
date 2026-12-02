@@ -1,0 +1,103 @@
+import { expect, type Locator, type Page } from '@playwright/test'
+import { confirm, confirmStep } from '../../components/confirmation'
+import { type Credit, type CreditForm, creditForm } from '../../components/credit-form'
+import { type Screen, screen } from '../../components/screen'
+import { firstOrder } from '../../framework/data'
+import { adminUrl } from '../../framework/urls'
+
+export type Situation = 'No payment found' | 'Wrong receipt' | 'Short payment' | 'Other'
+
+export type Review = Screen & Readonly<{
+  credit: CreditForm
+  creditNumber: (n: number) => CreditForm
+  record: Locator
+  messageToDistributor: Locator
+  open: () => Promise<void>
+  accept: (credit?: Credit) => Promise<void>
+  recordConfirmed: () => Promise<void>
+  waitForBalance: (message: string) => Promise<void>
+  newInvoice: (reason: string, option?: RegExp) => Promise<void>
+  goBack: () => Promise<void>
+  openFlag: () => Promise<void>
+  flagAs: (situation: Situation, message: string, note?: string) => Promise<void>
+  flag: (situation: Situation, message: string, note?: string) => Promise<void>
+  openReceipt: () => Promise<void>
+}>
+
+export const review = (page: Page, id: string): Review => {
+  const base = screen(page)
+  const credit = creditForm(page)
+  const record = base.button('Record payment', true).last()
+  const messageToDistributor = base.field('Message to distributor (they will see this)')
+  const open = async (): Promise<void> => {
+    await page.goto(`${adminUrl}/orders/${id}/review`)
+    await base.expectTitle(/^Review payment/)
+  }
+  const recordConfirmed = (): Promise<void> => confirm(page, 'Record payment', 'Yes, record payment')
+  const openFlag = async (): Promise<void> => { await base.button('Flag a problem').click() }
+  const flagAs = async (situation: Situation, message: string, note?: string): Promise<void> => {
+    await base.field('What is wrong?').selectOption({ label: situation })
+    await messageToDistributor.fill(message)
+    if (note !== undefined) await base.field('Internal note (admin only)').fill(note)
+    await confirm(page, 'Flag as needing attention', 'Yes, flag it')
+    await base.expectSaved('Payment needs attention.')
+  }
+  return {
+    ...base,
+    credit,
+    creditNumber: (n) => creditForm(page.getByRole('group', { name: `Bank credit ${String(n)}` })),
+    record,
+    messageToDistributor,
+    open,
+    accept: async (details = { amount: firstOrder.kobo }) => {
+      await open()
+      await credit.fillChecked(details)
+      await record.click()
+      await base.expectSaved('Payment confirmed.')
+    },
+    recordConfirmed,
+    waitForBalance: async (message) => {
+      await base.field(/^Wait for the balance/).check()
+      await messageToDistributor.fill(message)
+      await recordConfirmed()
+      await base.expectSaved('Payment needs attention.')
+    },
+    newInvoice: async (reason, option = /^Create a new invoice/) => {
+      await base.field(option).check()
+      await base.field('Reason (printed on the new invoice, the distributor will see this)').fill(reason)
+    },
+    goBack: async () => { await confirmStep(page, 'Record payment').getByRole('button', { name: 'Go back' }).click() },
+    openFlag,
+    flagAs,
+    flag: async (situation, message, note) => {
+      await openFlag()
+      await flagAs(situation, message, note)
+    },
+    openReceipt: async () => {
+      await base.button(/^Open receipt/).click()
+      await expect(page.getByAltText(/^Receipt/)).toBeVisible()
+    },
+  }
+}
+
+export type Reconcile = Screen & Readonly<{
+  credit: CreditForm
+  accept: Locator
+  fillStatement: (payer: string, line: string, why: string) => Promise<void>
+}>
+
+export const reconcile = (page: Page): Reconcile => {
+  const base = screen(page)
+  const credit = creditForm(page)
+  return {
+    ...base,
+    credit,
+    accept: base.button('Accept as manually reconciled'),
+    fillStatement: async (payer, line, why) => {
+      await base.field('Payer on the statement').fill(payer)
+      await base.field('Statement line, exactly as shown').fill(line)
+      await base.field('Why are you sure this is the payment? (admin only)').fill(why)
+      await credit.checked.check()
+    },
+  }
+}
