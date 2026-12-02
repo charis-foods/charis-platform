@@ -3,6 +3,7 @@ import { type Credentials } from '../../../auth/local'
 import { type Screen, screen } from '../../components/screen'
 import { newPassword } from '../../framework/data'
 import { isPhone } from '../../framework/layout'
+import { step } from '../../framework/step'
 import { portalUrl } from '../../framework/urls'
 
 export type SignIn = Screen & Readonly<{
@@ -16,15 +17,15 @@ export type SignIn = Screen & Readonly<{
 
 export const signIn = (page: Page): SignIn => {
   const base = screen(page)
-  const open = async (path = '/sign-in'): Promise<void> => { await page.goto(`${portalUrl}${path}`) }
-  const fillIn = async ({ email, password }: Credentials): Promise<void> => {
+  const open = (path = '/sign-in'): Promise<void> => step(`Open ${path}`, async () => { await page.goto(`${portalUrl}${path}`) })
+  const fillIn = ({ email, password }: Credentials): Promise<void> => step(`Enter the email ${email} and a password`, async () => {
     await base.field('Email').fill(email)
     await base.field('Password').fill(password)
-  }
-  const submit = async (who: Credentials): Promise<void> => {
+  })
+  const submit = (who: Credentials): Promise<void> => step(`Sign in to the portal as ${who.email}`, async () => {
     await fillIn(who)
     await base.button('Sign in').click()
-  }
+  })
   const enter = async (who: Credentials): Promise<void> => {
     await open()
     await submit(who)
@@ -36,10 +37,10 @@ export const signIn = (page: Page): SignIn => {
     open,
     submit,
     enter,
-    as: async (who, welcome = /^Welcome back,/) => {
+    as: (who, welcome = /^Welcome back,/) => step(`Distributor ${who.email} signs in`, async () => {
       await enter(who)
       await base.expectTitle(welcome)
-    },
+    }),
   }
 }
 
@@ -57,8 +58,8 @@ export type Register = Screen & Readonly<{
 
 export const register = (page: Page): Register => {
   const base = screen(page)
-  const open = async (): Promise<void> => { await page.goto(`${portalUrl}/register`) }
-  const fill = async ({ name = 'Ada Test', business = 'Ada Foods', email, phone = '+234 803 123 4567', state = 'Lagos', city = 'Ikeja', address = '14 Test Street' }: Applicant): Promise<void> => {
+  const open = (): Promise<void> => step('Open the application form', async () => { await page.goto(`${portalUrl}/register`) })
+  const fill = ({ name = 'Ada Test', business = 'Ada Foods', email, phone = '+234 803 123 4567', state = 'Lagos', city = 'Ikeja', address = '14 Test Street' }: Applicant): Promise<void> => step(`Fill in the application for ${business}, ${email}`, async () => {
     await base.field('Contact name').fill(name)
     await base.field('Business or trading name').fill(business)
     await base.field('Email').fill(email)
@@ -66,29 +67,29 @@ export const register = (page: Page): Register => {
     await base.field('State or FCT').selectOption(state)
     await base.field('City / LGA').selectOption({ label: city })
     await base.field('Delivery address').fill(address)
-  }
-  const setPasswords = async (value: string, again = value): Promise<void> => {
+  })
+  const setPasswords = (value: string, again = value): Promise<void> => step(again === value ? 'Enter the password twice' : 'Enter two different passwords', async () => {
     await base.field(/^(New p|P)assword$/).fill(value)
     await base.field(/^Confirm/).fill(again)
-  }
+  })
   return {
     ...base,
     open,
     fill,
-    apply: async (applicant) => {
+    apply: (applicant) => step(`Apply as ${applicant.email}`, async () => {
       await open()
       await fill(applicant)
       await base.button('Continue').click()
       await base.expectTitle('Check your email')
-    },
+    }),
     setPasswords,
     terms: page.getByRole('checkbox'),
     submit: base.button('Submit application'),
-    finish: async (password = newPassword) => {
+    finish: (password = newPassword) => step('Set the password, agree to the terms and submit the application', async () => {
       await setPasswords(password)
       await page.getByRole('checkbox').check()
       await base.button('Submit application').click()
-    },
+    }),
   }
 }
 
@@ -101,23 +102,23 @@ export type Passwords = Screen & Readonly<{
 
 export const passwords = (page: Page): Passwords => {
   const base = screen(page)
-  const fill = async (value: string, again = value): Promise<void> => {
+  const fill = (value: string, again = value): Promise<void> => step(again === value ? 'Enter the new password twice' : 'Enter two different new passwords', async () => {
     await base.field(/^(New p|P)assword$/).fill(value)
     await base.field(/^Confirm/).fill(again)
-  }
+  })
   return {
     ...base,
     fill,
     save: base.button('Save password'),
-    askForReset: async (email) => {
+    askForReset: (email) => step(`Ask for a password reset for ${email}`, async () => {
       await page.goto(`${portalUrl}/reset-password`)
       await base.field('Email').fill(email)
       await base.button('Send reset link').click()
-    },
-    setNew: async (value, again = value) => {
+    }),
+    setNew: (value, again = value) => step('Save a new password', async () => {
       await fill(value, again)
       await base.button('Save password').click()
-    },
+    }),
   }
 }
 
@@ -136,7 +137,7 @@ export const header = (page: Page): Header => {
     bar: page.locator('header'),
     menuButton,
     menu: page.getByRole('navigation', { name: 'Account menu' }),
-    signOut: async () => {
+    signOut: () => step('Distributor signs out', async () => {
       if (isPhone(page)) await menuButton.click()
       const profile = page.getByRole('navigation', { name: isPhone(page) ? 'Account menu' : 'Account', exact: true }).getByRole('link', { name: 'Profile' })
       const direct = base.button('Sign out')
@@ -149,6 +150,6 @@ export const header = (page: Page): Header => {
       await base.expectTitle('Welcome back')
       await expect(page).toHaveURL(/\/sign-in$/)
       await page.waitForLoadState('networkidle')
-    },
+    }),
   }
 }

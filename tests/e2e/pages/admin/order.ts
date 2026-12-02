@@ -4,6 +4,7 @@ import { type Credit, creditForm } from '../../components/credit-form'
 import { type Screen, screen } from '../../components/screen'
 import { type Explained, type StaffAction, staffAction } from '../../components/staff-action'
 import { lagosToday } from '../../framework/data'
+import { step } from '../../framework/step'
 import { adminUrl } from '../../framework/urls'
 
 export type Refund = Readonly<{ amount: string; close?: boolean; message?: string; reason?: string; how?: string; date?: string }>
@@ -31,22 +32,22 @@ export const staffOrder = (page: Page, id: string): StaffOrder => {
   const base = screen(page)
   const events = page.locator('.event')
   const refundForm = page.locator('details[open]')
-  const openRefund = async (): Promise<void> => { await base.text('Record a refund', true).click() }
-  const completeRefund = async ({ amount, close = false, message = 'We sent it back', reason = 'Overpaid', how = 'Bank transfer', date = lagosToday() }: Refund): Promise<void> => {
+  const openRefund = (): Promise<void> => step('Open "Record a refund"', async () => { await base.text('Record a refund', true).click() })
+  const completeRefund = ({ amount, close = false, message = 'We sent it back', reason = 'Overpaid', how = 'Bank transfer', date = lagosToday() }: Refund): Promise<void> => step(`Fill in a refund of ₦${amount}${close ? ', closing the order' : ''}`, async () => {
     await refundForm.getByLabel('Amount refunded (₦)').fill(amount)
     await refundForm.getByLabel('Refund date').fill(date)
     await refundForm.getByLabel('How it was sent (admin only)').fill(how)
     if (close) await refundForm.getByLabel(/^Close the order as refunded/).check()
     await refundForm.getByLabel('Message to distributor (they will see this)').fill(message)
     await refundForm.getByLabel('Reason (admin only)').fill(reason)
-  }
+  })
   const fillRefund = async (refund: Refund): Promise<void> => {
     await openRefund()
     await completeRefund(refund)
   }
   return {
     ...base,
-    open: async () => { await page.goto(`${adminUrl}/orders/${id}`) },
+    open: () => step('Open the staff order page', async () => { await page.goto(`${adminUrl}/orders/${id}`) }),
     action: (title) => staffAction(page, title),
     take: (title, yes, explained = {}) => staffAction(page, title).take(yes, explained),
     events,
@@ -57,23 +58,23 @@ export const staffOrder = (page: Page, id: string): StaffOrder => {
     openRefund,
     completeRefund,
     fillRefund,
-    refund: async (details) => {
+    refund: (details) => step(`Staff record a refund of ₦${details.amount}`, async () => {
       await fillRefund(details)
       await confirm(page, 'Record refund', details.close === true ? 'Yes, refund and close' : 'Yes, record refund')
-    },
-    correctManualCredit: async (credit, reason) => {
+    }),
+    correctManualCredit: (credit, reason) => step(`Correct the manual credit to ₦${credit.amount}, because "${reason}"`, async () => {
       await base.button('Correct manual credit').click()
       await creditForm(page).fill(credit)
       await base.field('Reason for the correction (admin only)').fill(reason)
       await base.field(/I have checked this credit/).check()
       await base.button('Save correction').click()
-    },
-    voidCredit: async (message, reason) => {
+    }),
+    voidCredit: (message, reason) => step(`Void the credit, telling the distributor "${message}"`, async () => {
       await base.button(/^Void /).click()
       await base.field('Message to distributor (they will see this)').last().fill(message)
       await base.field('Reason (admin only)').last().fill(reason)
       await confirm(page, 'Void this credit', 'Yes, void it')
-    },
+    }),
     confirm: (action, yes) => confirm(page, action, yes),
     pdf: (version) => base.button(`Download PDF, version ${String(version)}`),
   }

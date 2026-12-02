@@ -20,7 +20,7 @@ Every test runs against the local Supabase stack and refuses any other address. 
 | `tests/e2e/pages/portal`, `tests/e2e/pages/admin` | One function per screen, returning its locators and actions |
 | `tests/e2e/scenarios`, `tests/e2e/portal`, `tests/e2e/admin` | The specs |
 
-A spec asks for `portal` (the distributor app on its page), `admin` (the staff app on that page), `staff` or `otherStaff` (the staff app in another window), or `otherPortal`. Pages are plain functions, not classes. Anything a test changes that others share (a price, the bank lock, a setting, a function address) is put back after the test by the fixture, even when the test fails or runs out of time; people and their orders are removed the same way.
+A spec asks for `portal` (the distributor app on its page), `admin` (the staff app on that page), `staff` or `otherStaff` (the staff app in another window), or `otherPortal`. Pages are plain functions, not classes. Each action is a named step (`framework/step.ts`). On GitHub every browser job prints each test's steps under its result, and keeps the HTML report (`report-<project>`) for 5 days; locally, run with `CI=1` to print the steps. A failed test keeps a trace and a screenshot for each browser window it used; on GitHub they are in the job's `failures-<project>` artifact and linked from its HTML report. Open a trace with `npx playwright show-trace <file>.zip`. Anything a test changes that others share (a price, the bank lock, a setting, a function address) is put back after the test by the fixture, even when the test fails or runs out of time; people and their orders are removed the same way.
 
 ## Where each requirement is checked
 

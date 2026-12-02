@@ -1,18 +1,19 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 import { type Screen, screen } from '../../components/screen'
 import { lagosToday, receipt, type UploadFile } from '../../framework/data'
+import { step } from '../../framework/step'
 import { portalUrl } from '../../framework/urls'
 
 export type Orders = Screen & Readonly<{ open: () => Promise<void> }>
 
-export const orders = (page: Page): Orders => ({ ...screen(page), open: async () => { await page.goto(`${portalUrl}/orders`) } })
+export const orders = (page: Page): Orders => ({ ...screen(page), open: () => step('Open my orders', async () => { await page.goto(`${portalUrl}/orders`) }) })
 
 export type Order = Screen & Readonly<{ id: string; open: () => Promise<void>; expectHere: () => Promise<void> }>
 
 export const order = (page: Page, id: string): Order => ({
   ...screen(page),
   id,
-  open: async () => { await page.goto(`${portalUrl}/orders/${id}`) },
+  open: () => step('Open the order', async () => { await page.goto(`${portalUrl}/orders/${id}`) }),
   expectHere: async () => { await expect(page).toHaveURL(`${portalUrl}/orders/${id}`) },
 })
 
@@ -32,9 +33,9 @@ export const invoice = (page: Page, id: string): Invoice => {
   return {
     ...base,
     id,
-    open: async () => { await page.goto(`${portalUrl}/orders/${id}/invoice`) },
+    open: () => step('Open the invoice', async () => { await page.goto(`${portalUrl}/orders/${id}/invoice`) }),
     download,
-    waitForPdf: async () => { await expect(download).toBeVisible({ timeout: 30_000 }) },
+    waitForPdf: () => step('Wait for the invoice PDF', async () => { await expect(download).toBeVisible({ timeout: 30_000 }) }),
     howToPay: page.getByRole('region', { name: 'How to pay' }),
     article: page.getByRole('article', { name: /^Invoice CHR-INV-/ }),
     number: async () => (await base.title.textContent() ?? '').replace('Invoice ', ''),
@@ -73,25 +74,25 @@ export const pay = (page: Page, id: string): Pay => {
     submit: base.button('Submit payment'),
     howToPay: page.getByRole('region', { name: 'How to pay' }),
   }
-  const attach = async (...files: readonly UploadFile[]): Promise<void> => { await fields.receiptInput.setInputFiles([...files]) }
-  const fill = async ({ amount, payer = 'Ada Test', date = lagosToday(), files = [receipt()] }: Report): Promise<void> => {
+  const attach = (...files: readonly UploadFile[]): Promise<void> => step(`Attach ${files.map((f) => f.name).join(', ')}`, async () => { await fields.receiptInput.setInputFiles([...files]) })
+  const fill = ({ amount, payer = 'Ada Test', date = lagosToday(), files = [receipt()] }: Report): Promise<void> => step(`Fill in a payment of ₦${amount} by ${payer} on ${date}`, async () => {
     await attach(...files)
     await expect(fields.files.getByText('Uploaded', { exact: true })).toHaveCount(files.length)
     await fields.amount.fill(amount)
     await fields.date.fill(date)
     await fields.payer.fill(payer)
-  }
+  })
   return {
     ...base,
     ...fields,
     id,
-    open: async () => { await page.goto(`${portalUrl}/orders/${id}/pay`) },
+    open: () => step('Open "Tell us you\'ve paid"', async () => { await page.goto(`${portalUrl}/orders/${id}/pay`) }),
     attach,
     fill,
-    report: async (details) => {
+    report: (details) => step(`Report a payment of ₦${details.amount}`, async () => {
       await fill(details)
       await fields.submit.click()
-    },
+    }),
   }
 }
 
@@ -105,13 +106,13 @@ export const profile = (page: Page): Profile => {
   const base = screen(page)
   return {
     ...base,
-    open: async () => { await page.goto(`${portalUrl}/profile`) },
+    open: () => step('Open the profile', async () => { await page.goto(`${portalUrl}/profile`) }),
     reference: page.locator('.reference'),
-    changePassword: async (current, next) => {
+    changePassword: (current, next) => step('Change the password', async () => {
       await base.field('Current password').fill(current)
       await base.field(/^New password$/).fill(next)
       await base.field(/^Confirm/).fill(next)
       await base.button('Change password').click()
-    },
+    }),
   }
 }

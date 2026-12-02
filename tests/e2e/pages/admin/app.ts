@@ -2,6 +2,7 @@ import { type Page } from '@playwright/test'
 import { confirm } from '../../components/confirmation'
 import { type Screen, screen } from '../../components/screen'
 import { type StaffAccount, staffOne } from '../../framework/data'
+import { step } from '../../framework/step'
 import { adminUrl } from '../../framework/urls'
 import { type Complete, complete, type Schedule, schedule } from './delivery'
 import { type Applications, applications, type Dashboard, dashboard, type DistributorPage, distributorPage, type Notifications, notifications, type OrderList, orderList } from './lists'
@@ -44,13 +45,13 @@ export const adminApp = (page: Page): AdminApp => {
     settings: settings(page),
     reconcile: reconcile(page),
     as: (account = staffOne) => signIn.as(account),
-    goto: async (path) => { await page.goto(`${adminUrl}${path}`) },
+    goto: (path) => step(`Open ${path} in the staff admin`, async () => { await page.goto(`${adminUrl}${path}`) }),
     order: (id) => staffOrder(page, id),
     review: (id) => review(page, id),
     schedule: (id) => schedule(page, id),
     complete: (id) => complete(page, id),
     confirm: (action, yes) => confirm(page, action, yes),
-    signOut: async () => { await base.button('Sign out').first().click() },
+    signOut: () => step('Staff sign out', async () => { await base.button('Sign out').first().click() }),
     close: async () => { await page.context().close() },
   }
 }
