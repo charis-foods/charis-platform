@@ -10,6 +10,7 @@ test('queues show counts, ages and over 24 hours', async ({ admin }) => {
   await admin.as()
   const tile = admin.link(/^Confirmed, to schedule/)
   await expect(tile).toContainText('over 24 hours')
+  await expect(tile.locator('.tile-age')).toHaveCSS('color', 'rgb(198, 40, 40)')
   await tile.click()
   await expect(admin.link(new RegExp(`^Schedule ${db.orderNumber(id)}`))).toBeVisible()
   await admin.fits()
