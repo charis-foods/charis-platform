@@ -1,5 +1,5 @@
 import { fits } from '../../support/checks'
-import { sql } from '../../../auth/local'
+import { restoreVault, setVault } from '../../../auth/local'
 import { addAndPlace, buyer, placed, portal, ready } from '../../support/orders'
 import { expect, test } from '../../support/test'
 
@@ -17,17 +17,15 @@ test('an invoice read half before and half after its PDF is ready still appears 
 })
 
 test('a PDF that was not made is hidden until Retry makes it', async ({ page }) => {
-  const url = (value: string): void => { sql(`select vault.update_secret((select id from vault.secrets where name = 'invoice_pdf_url'), '${value}')`) }
-  const was = sql(`select decrypted_secret from vault.decrypted_secrets where name = 'invoice_pdf_url'`)
   try {
-    url('http://supabase_kong_charis:9/none')
+    setVault('invoice_pdf_url', 'http://supabase_kong_charis:9/none')
     await buyer(page)
     await addAndPlace(page)
     await expect(page.getByText('Preparing your invoice', { exact: true })).toBeVisible()
     await expect(page.locator('main')).not.toContainText('0000000000')
     await fits(page)
   } finally {
-    url(was)
+    restoreVault('invoice_pdf_url')
   }
   await page.getByRole('button', { name: 'Retry' }).click()
   await ready(page)

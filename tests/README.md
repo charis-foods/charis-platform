@@ -1,6 +1,6 @@
 # Tests
 
-Every test runs against the local Supabase stack and refuses any other address. Run `npm run db:reset`, then one suite at a time: `test:db`, `test:shared`, `test:auth`, `test:functions`, `test:e2e`. Browser tests are always headless.
+Every test runs against the local Supabase stack and refuses any other address. Run `npm run db:reset`, then one suite at a time: `test:db`, `test:shared`, `test:auth`, `test:functions`, `test:e2e`. Browser tests are always headless. GitHub Actions (`.github/workflows/tests.yml`) runs every suite on a fresh local stack for each pull request and each push to `main`; `test:shared` fails below 100% coverage of the shared logic.
 
 | Folder | Proves |
 |---|---|
@@ -17,11 +17,11 @@ Every test runs against the local Supabase stack and refuses any other address. 
 |---|---|
 | AC-01.1 to 01.4, 01.8 | `tests/auth/registration`, `e2e/portal/account` |
 | AC-01.5 | `e2e/scenarios` (profile), `orders.test.sql` (copies never move) |
-| AC-01.6, 01.7 | `orders.test.sql`, `payments.test.sql`, `e2e/scenarios` (another distributor's order) |
+| AC-01.6, 01.7 | `orders.test.sql`, `payments.test.sql`, `e2e/scenarios` (another distributor's order, waiting for approval) |
 | AC-01.9 | `staff_actions.test.sql`, `auth/concurrency`, `e2e/scenarios` (close and reopen) |
 | AC-01.10, 01.12 | Hand steps of ARCHITECTURE §5.1 and §7: **not rehearsed yet** (stage 6) |
 | AC-01.11 | `admins.test.sql`, `auth/admins` |
-| AC-02.1 to 02.6 | `catalogue.test.sql`, `orders.test.sql`, `shared/helpers`, `e2e/scenarios` |
+| AC-02.1 to 02.6 | `catalogue.test.sql`, `orders.test.sql`, `shared/helpers`, `e2e/scenarios` (products, changes after ordering) |
 | AC-03.1 to 03.8 | `orders.test.sql`, `auth/concurrency`, `e2e/scenarios` (cart, price change, lost replies) |
 | AC-04.1 to 04.13 | `orders.test.sql`, `payments.test.sql`, `functions/invoice_pdf`, `e2e/scenarios` (bank account changes, new invoice, Retry) |
 | AC-05.1 to 05.11 | `payments.test.sql`, `functions/get_receipt`, `auth/concurrency`, `e2e/scenarios` (reporting, uploads, lost replies) |
@@ -37,7 +37,7 @@ Every test runs against the local Supabase stack and refuses any other address. 
 | DASH-02 to 05 | `e2e/scenarios/staff-work`, `effects.test.sql`, `payments.test.sql` |
 | NOT-01 to 04 | `delivery.test.sql`, `staff_actions.test.sql`, `functions/send_notifications`, `e2e/scenarios/staff-work` |
 | NOT-05, 06 | `e2e/scenarios` (signed-out link), `functions/get_receipt`, `functions/invoice_pdf` |
-| DES-01 to 04, 06 to 09 | `e2e/portal/layout`, `e2e/admin/layout`, and the fit, contrast and target checks in every journey |
+| DES-01 to 04, 06 to 09 | `e2e/portal/layout`, `e2e/admin/layout`, `e2e/scenarios/checkout/keyboard-only`, and the fit, contrast and target checks in every journey |
 | DES-05, DES-10 | By hand, by Charis: **not done yet** |
 
 **Not proved here:** hosted Supabase, Google sign-in, real email delivery, a real iPhone or Android, Cloudflare. The second factor is not built yet (`docs/BUILD-PLAN.md`).
