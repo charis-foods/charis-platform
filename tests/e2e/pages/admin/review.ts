@@ -3,6 +3,7 @@ import { confirm, confirmStep } from '../../components/confirmation'
 import { type Credit, type CreditForm, creditForm } from '../../components/credit-form'
 import { type Screen, screen } from '../../components/screen'
 import { firstOrder } from '../../framework/data'
+import { step } from '../../framework/step'
 import { adminUrl } from '../../framework/urls'
 
 export type Situation = 'No payment found' | 'Wrong receipt' | 'Short payment' | 'Other'
@@ -29,19 +30,19 @@ export const review = (page: Page, id: string): Review => {
   const credit = creditForm(page)
   const record = base.button('Record payment', true).last()
   const messageToDistributor = base.field('Message to distributor (they will see this)')
-  const open = async (): Promise<void> => {
+  const open = (): Promise<void> => step('Open the payment review', async () => {
     await page.goto(`${adminUrl}/orders/${id}/review`)
     await base.expectTitle(/^Review payment/)
-  }
+  })
   const recordConfirmed = (): Promise<void> => confirm(page, 'Record payment', 'Yes, record payment')
-  const openFlag = async (): Promise<void> => { await base.button('Flag a problem').click() }
-  const flagAs = async (situation: Situation, message: string, note?: string): Promise<void> => {
+  const openFlag = (): Promise<void> => step('Press "Flag a problem"', async () => { await base.button('Flag a problem').click() })
+  const flagAs = (situation: Situation, message: string, note?: string): Promise<void> => step(`Flag the payment as "${situation}" with the message "${message}"`, async () => {
     await base.field('What is wrong?').selectOption({ label: situation })
     await messageToDistributor.fill(message)
     if (note !== undefined) await base.field('Internal note (admin only)').fill(note)
     await confirm(page, 'Flag as needing attention', 'Yes, flag it')
     await base.expectSaved('Payment needs attention.')
-  }
+  })
   return {
     ...base,
     credit,
@@ -49,34 +50,34 @@ export const review = (page: Page, id: string): Review => {
     record,
     messageToDistributor,
     open,
-    accept: async (details = { amount: firstOrder.kobo }) => {
+    accept: (details = { amount: firstOrder.kobo }) => step(`Staff accept the payment: ₦${details.amount} for this invoice`, async () => {
       await open()
       await credit.fillChecked(details)
       await record.click()
       await base.expectSaved('Payment confirmed.')
-    },
+    }),
     recordConfirmed,
-    waitForBalance: async (message) => {
+    waitForBalance: (message) => step(`Record the payment and wait for the balance, telling the distributor "${message}"`, async () => {
       await base.field(/^Wait for the balance/).check()
       await messageToDistributor.fill(message)
       await recordConfirmed()
       await base.expectSaved('Payment needs attention.')
-    },
-    newInvoice: async (reason, option = /^Create a new invoice/) => {
+    }),
+    newInvoice: (reason, option = /^Create a new invoice/) => step(`Choose a new invoice, with the reason "${reason}"`, async () => {
       await base.field(option).check()
       await base.field('Reason (printed on the new invoice, the distributor will see this)').fill(reason)
-    },
-    goBack: async () => { await confirmStep(page, 'Record payment').getByRole('button', { name: 'Go back' }).click() },
+    }),
+    goBack: () => step('Press "Go back"', async () => { await confirmStep(page, 'Record payment').getByRole('button', { name: 'Go back' }).click() }),
     openFlag,
     flagAs,
     flag: async (situation, message, note) => {
       await openFlag()
       await flagAs(situation, message, note)
     },
-    openReceipt: async () => {
+    openReceipt: () => step('Open the receipt', async () => {
       await base.button(/^Open receipt/).click()
       await expect(page.getByAltText(/^Receipt/)).toBeVisible()
-    },
+    }),
   }
 }
 
@@ -93,11 +94,11 @@ export const reconcile = (page: Page): Reconcile => {
     ...base,
     credit,
     accept: base.button('Accept as manually reconciled'),
-    fillStatement: async (payer, line, why) => {
+    fillStatement: (payer, line, why) => step(`Enter the statement: payer "${payer}", line "${line}"`, async () => {
       await base.field('Payer on the statement').fill(payer)
       await base.field('Statement line, exactly as shown').fill(line)
       await base.field('Why are you sure this is the payment? (admin only)').fill(why)
       await credit.checked.check()
-    },
+    }),
   }
 }

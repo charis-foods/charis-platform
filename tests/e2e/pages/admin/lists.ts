@@ -1,5 +1,6 @@
 import { type Locator, type Page } from '@playwright/test'
 import { type Screen, screen } from '../../components/screen'
+import { step } from '../../framework/step'
 import { adminUrl } from '../../framework/urls'
 
 export type Queue = 'review' | 'attention' | 'overdue' | 'upcoming' | 'completed' | 'new_version'
@@ -15,7 +16,7 @@ export const dashboard = (page: Page): Dashboard => {
   const totals = page.locator('.totals')
   return {
     ...screen(page),
-    open: async (queue) => { await page.goto(queue === undefined ? adminUrl : `${adminUrl}/?queue=${queue}`) },
+    open: (queue) => step(queue === undefined ? 'Open the staff dashboard' : `Open the "${queue}" queue`, async () => { await page.goto(queue === undefined ? adminUrl : `${adminUrl}/?queue=${queue}`) }),
     totals,
     totalsInKobo: async () => (await totals.locator('dd').allTextContents()).map((text) => Math.round(Number(text.replace(/[^\d.-]/g, '')) * 100)),
     row: (text) => page.getByRole('listitem').filter({ hasText: text }),
@@ -32,17 +33,17 @@ export type OrderList = Screen & Readonly<{
 
 export const orderList = (page: Page): OrderList => {
   const base = screen(page)
-  const open = async (query = ''): Promise<void> => { await page.goto(`${adminUrl}/orders${query === '' ? '' : `?${query}`}`) }
+  const open = (query = ''): Promise<void> => step(query === '' ? 'Open the staff order list' : `Open the staff order list with ${query}`, async () => { await page.goto(`${adminUrl}/orders${query === '' ? '' : `?${query}`}`) })
   return {
     ...base,
     open,
     rows: page.locator('.queue-row'),
     nothing: base.text('Nothing here yet.'),
-    search: async (text) => {
+    search: (text) => step(`Search the orders for "${text}"`, async () => {
       await open()
       await base.field('Dealer ref, invoice, order, business or payer').fill(text)
       await base.button('Search').click()
-    },
+    }),
     badge: (text) => page.locator('.badge').filter({ hasText: text }).first(),
   }
 }
@@ -56,7 +57,7 @@ export const applications = (page: Page): Applications => {
   const base = screen(page)
   return {
     ...base,
-    open: async (show, id) => { await page.goto(`${adminUrl}/applications?show=${show}&id=${id}`) },
+    open: (show, id) => step(`Open the ${show} application`, async () => { await page.goto(`${adminUrl}/applications?show=${show}&id=${id}`) }),
     declineMessage: base.field('Message when declining (the applicant will see this)'),
   }
 }
@@ -71,15 +72,15 @@ export const distributorPage = (page: Page): DistributorPage => {
   const base = screen(page)
   return {
     ...base,
-    open: async (id) => { await page.goto(`${adminUrl}/distributors/${id}`) },
-    find: async (reference, business) => {
+    open: (id) => step('Open the distributor page', async () => { await page.goto(`${adminUrl}/distributors/${id}`) }),
+    find: (reference, business) => step(`Find distributor ${reference}`, async () => {
       await page.goto(`${adminUrl}/distributors?q=${reference}`)
       await base.link(business).click()
-    },
-    explain: async (message, reason) => {
+    }),
+    explain: (message, reason) => step(`Write the message "${message}" and the reason "${reason}"`, async () => {
       await base.field('Message to distributor (they will see this)').fill(message)
       await base.field('Reason (admin only)').fill(reason)
-    },
+    }),
   }
 }
 
@@ -90,6 +91,6 @@ export type Notifications = Screen & Readonly<{
 
 export const notifications = (page: Page): Notifications => ({
   ...screen(page),
-  open: async (query = '') => { await page.goto(`${adminUrl}/notifications${query === '' ? '' : `?q=${query}`}`) },
+  open: (query = '') => step(query === '' ? 'Open notifications' : `Open notifications for ${query}`, async () => { await page.goto(`${adminUrl}/notifications${query === '' ? '' : `?q=${query}`}`) }),
   panel: (title) => page.locator('.work-panel').filter({ has: page.getByRole('heading', { name: title }) }),
 })
