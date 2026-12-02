@@ -1,0 +1,86 @@
+import { randomUUID } from 'node:crypto'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { attempts, type PaymentAttempt } from '../../apps/portal/src/data/attempts'
+import { noEntries, normalEmail, readDraft, removeDraft, removeDrafts, removeOldDrafts, saveDraft } from '../../apps/portal/src/auth/draft'
+import { keepSignedIn, sessionPlace } from '../../packages/shared/lib/session'
+import { useBrowser } from './browser'
+
+let { kept, tab } = useBrowser()
+beforeEach(() => { ({ kept, tab } = useBrowser()) })
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals() })
+
+test('without Keep me signed in, the session is only in the tab', () => {
+  sessionPlace.setItem('s', 'secret')
+  expect([tab.getItem('s'), kept.getItem('s'), sessionPlace.getItem('s')]).toEqual(['secret', null, 'secret'])
+})
+test('with Keep me signed in, the session is only in the kept place', () => {
+  keepSignedIn(true)
+  sessionPlace.setItem('s', 'secret')
+  expect([tab.getItem('s'), kept.getItem('s'), sessionPlace.getItem('s')]).toEqual([null, 'secret', 'secret'])
+})
+test('changing the choice moves the session and leaves no copy', () => {
+  keepSignedIn(true)
+  sessionPlace.setItem('s', 'one')
+  keepSignedIn(false)
+  expect(sessionPlace.getItem('s')).toBeNull()
+  sessionPlace.setItem('s', 'two')
+  expect([tab.getItem('s'), kept.getItem('s')]).toEqual(['two', null])
+})
+test('removing the session clears both places', () => {
+  kept.setItem('s', 'a')
+  tab.setItem('s', 'b')
+  sessionPlace.removeItem('s')
+  expect([kept.getItem('s'), tab.getItem('s')]).toEqual([null, null])
+})
+
+const order = { key: randomUUID(), hash: 'abc' }
+const payment: PaymentAttempt = { key: randomUUID(), sent: true, amount: '1', date: '2026-12-01', payer: 'Ada', ref: '', note: '', files: [{ path: 'a', name: 'b', size: 1 }] }
+test('an order attempt is kept for its own person only', () => {
+  attempts.saveOrder('ada', order)
+  expect([attempts.order('ada'), attempts.order('ben')]).toEqual([order, null])
+  attempts.clearOrder('ada')
+  expect(attempts.order('ada')).toBeNull()
+})
+test('a payment attempt is kept for its own person and order only', () => {
+  attempts.savePayment('ada', 'one', payment)
+  expect([attempts.payment('ada', 'one'), attempts.payment('ada', 'two'), attempts.payment('ben', 'one')]).toEqual([payment, null, null])
+  attempts.clearPayment('ada', 'one')
+  expect(attempts.payment('ada', 'one')).toBeNull()
+})
+test.each(['', 'not json', 'null', '[]', '{}', '{"key":"x","hash":"y"}', `{"key":"${randomUUID()}"}`])('a damaged attempt is ignored: %s', (text) => {
+  kept.setItem('charis-attempt:order:ada:', text)
+  kept.setItem('charis-attempt:payment:ada:one', text)
+  expect([attempts.order('ada'), attempts.payment('ada', 'one')]).toEqual([null, null])
+})
+
+const entries = { ...noEntries, contact_name: 'Ada' }
+const week = 7 * 24 * 60 * 60 * 1000
+test('a draft belongs to one email, however it is typed', () => {
+  expect(normalEmail('  ADA@Example.Test ')).toBe('ada@example.test')
+  saveDraft(' ADA@example.test', entries)
+  expect([readDraft('ada@example.test'), readDraft('ben@example.test')]).toEqual([entries, null])
+  removeDraft('Ada@Example.test ')
+  expect(readDraft('ada@example.test')).toBeNull()
+})
+test.each([[0, true], [week - 1, true], [week, false], [week + 1, false], [-1, false]] as const)('a draft %d ms old is kept: %s', (age, shown) => {
+  vi.useFakeTimers({ now: 1_800_000_000_000 })
+  saveDraft('ada@example.test', entries)
+  vi.setSystemTime(1_800_000_000_000 + age)
+  expect(readDraft('ada@example.test')).toEqual(shown ? entries : null)
+  removeOldDrafts()
+  expect(kept.getItem('charis-application:ada@example.test') !== null).toBe(shown)
+})
+test.each(['not json', '{}', '{"savedAt":1}', '{"savedAt":"1","entries":{}}'])('a damaged draft is removed: %s', (text) => {
+  kept.setItem('charis-application:ada@example.test', text)
+  expect(readDraft('ada@example.test')).toBeNull()
+  removeOldDrafts()
+  expect(kept.getItem('charis-application:ada@example.test')).toBeNull()
+})
+test('signing out removes every draft and attempt, and nothing else', () => {
+  saveDraft('ada@example.test', entries)
+  attempts.saveOrder('ada', order)
+  attempts.savePayment('ada', 'one', payment)
+  kept.setItem('other', 'stays')
+  removeDrafts()
+  expect(Object.keys(kept)).toEqual(['other'])
+})
