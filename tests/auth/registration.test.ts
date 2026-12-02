@@ -2,7 +2,7 @@ import { testEnv } from '../env'
 import { randomUUID } from 'node:crypto'
 import { expect, onTestFinished, test } from 'vitest'
 import { z } from 'zod'
-import { call, createUser, emailsTo, emptySchema, errorSchema, followLink, local, newEmail, readClaims, removeEverythingFor, rpc, savedEmails, setStatus, signIn, sql, waitFor, type Reply, type SavedEmail } from './local'
+import { call, createUser, emailsTo, emptySchema, errorSchema, followLink, local, newEmail, readClaims, removeEverythingFor, restoreVault, rpc, savedEmails, setVault, setStatus, signIn, sql, waitFor, type Reply, type SavedEmail } from './local'
 
 const terms = '2026-11-30-draft'
 const profile = { contact_name: 'Test Contact', business_name: 'Test Foods', phone: '+234 803 123 4567', location_id: 1, delivery_address: '1 Test Street' }
@@ -178,17 +178,12 @@ test('registering alerts staff and emails each recipient, through the real funct
   expect(sql(`select n.type || '|' || n.title from public.admin_notifications n join public.distributors d on d.id = n.distributor_id where d.email = '${email}'`)).toBe('new_application|New application: Test Foods')
 })
 
-const setVault = (name: 'send_notifications_url' | 'webhook_secret', value: string): void => {
-  sql(`select vault.update_secret((select id from vault.secrets where name = '${name}'), '${value}')`)
-}
-
 test.each([
   { problem: 'the function cannot be reached', name: 'send_notifications_url', bad: 'http://supabase_kong_charis:9/none' },
   { problem: 'the address is not an address', name: 'send_notifications_url', bad: 'nonsense' },
   { problem: 'the secret is wrong', name: 'webhook_secret', bad: 'wrong-secret-wrong-secret-wrong' },
 ] as const)('registration still works when $problem', async ({ name, bad }) => {
-  const good = sql(`select decrypted_secret from vault.decrypted_secrets where name = '${name}'`)
-  onTestFinished(() => { setVault(name, good) })
+  onTestFinished(() => { restoreVault(name) })
   setVault(name, bad)
   const { email, token } = await newToken()
   expect((await register(token)).data.status).toBe('pending')
