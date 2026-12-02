@@ -16,8 +16,8 @@ export default defineConfig({
   timeout: 60_000,
   expect: { timeout: 10_000 },
   forbidOnly: true,
-  reporter: 'list',
-  use: { headless: true },
+  reporter: process.env['CI'] === undefined ? 'list' : [['list'], ['./tests/e2e/framework/steps-reporter.ts'], ['html', { open: 'never' }]],
+  use: { headless: true, trace: 'retain-on-failure', screenshot: 'only-on-failure' },
   webServer: [server('portal', 4173), server('admin', 4174)],
   projects: [
     { name: 'portal-desktop', testDir: 'tests/e2e/portal', use: { ...desktop, baseURL: 'http://localhost:4173' } },

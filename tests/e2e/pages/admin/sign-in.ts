@@ -1,6 +1,7 @@
 import { type Page } from '@playwright/test'
 import { type Screen, screen } from '../../components/screen'
 import { type StaffAccount, staffOne } from '../../framework/data'
+import { step } from '../../framework/step'
 import { adminUrl } from '../../framework/urls'
 
 export type StaffSignIn = Screen & Readonly<{
@@ -12,12 +13,12 @@ export type StaffSignIn = Screen & Readonly<{
 
 export const staffSignIn = (page: Page): StaffSignIn => {
   const base = screen(page)
-  const open = async (): Promise<void> => { await page.goto(`${adminUrl}/sign-in`) }
-  const submit = async ({ email, password }: StaffAccount): Promise<void> => {
+  const open = (): Promise<void> => step('Open staff sign in', async () => { await page.goto(`${adminUrl}/sign-in`) })
+  const submit = ({ email, password }: StaffAccount): Promise<void> => step(`Sign in to the staff admin as ${email}`, async () => {
     await base.field('Email').fill(email)
     await base.field('Password').fill(password)
     await base.button('Sign in').click()
-  }
+  })
   const enter = async (account: StaffAccount): Promise<void> => {
     await open()
     await submit(account)
@@ -27,9 +28,9 @@ export const staffSignIn = (page: Page): StaffSignIn => {
     open,
     submit,
     enter,
-    as: async (account = staffOne) => {
+    as: (account = staffOne) => step(`Staff ${account.email} signs in`, async () => {
       await enter(account)
       await base.expectTitle('Orders dashboard')
-    },
+    }),
   }
 }
