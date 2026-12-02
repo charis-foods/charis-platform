@@ -73,6 +73,7 @@ export const useAction = (onDone?: (acted: Extract<Acted, { result: 'done' }>) =
       case 'stale': return null
       case 'bank_not_ready': return <div className="panel panel-error" role="alert">The bank account is not ready, so no invoice can be issued. Nothing was saved.</div>
       case 'no_match': return <div className="panel panel-error" role="alert">This does not match the account approved by the lead developer. Nothing was changed.</div>
+      case 'last_admin': return <div className="panel panel-error" role="alert">This is the last admin, so their access cannot be removed. Nothing was changed.</div>
       case 'decide':
       case 'reference_used':
       case 'over_credit':

@@ -1,4 +1,5 @@
 import { Badge } from '@charis/shared/components/Badge'
+import { Confirm } from '@charis/shared/components/Confirm'
 import { actedSchema, call, type Act } from '@charis/shared/lib/call'
 import { lagosTime } from '@charis/shared/lib/dates'
 import { money, parseNaira } from '@charis/shared/lib/money'
@@ -6,6 +7,7 @@ import { unitSchema } from '@charis/shared/lib/status'
 import { useMutation } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
 import { Navigate, NavLink, useParams } from 'react-router-dom'
+import { useAccount } from '../auth/account'
 import { db, projectUrl } from '../auth/client'
 import { acts, useAdmins, useBankReady, useHistory, useNames, usePlaces, useProducts, useSettings, useZones, type Product, type Settings as Saved, type Zone } from '../data'
 import { needed, say } from '../ui/check'
@@ -254,12 +256,50 @@ const Places = (): ReactElement => {
   )
 }
 
+type Admin = Readonly<{ user_id: string; display_name: string; email: string; status: string }>
+
+const RemoveAccess = ({ admin: a }: Readonly<{ admin: Admin }>): ReactElement => {
+  const action = useAction()
+  const [reason, setReason] = useState('')
+  const [asking, setAsking] = useState(false)
+  const check = (): boolean => {
+    const bad = needed({ reason })
+    action.setErrors(bad)
+    return Object.keys(bad).length === 0
+  }
+  return (
+    <div className="stack">
+      {action.notice}
+      <AreaInput label="Reason (sent to the project owner)" value={reason} change={setReason} disabled={action.busy || asking} error={say(action.errors, 'reason', 'Write the reason')} />
+      <Confirm action={`Remove access for ${a.display_name}`} confirm="Remove access now" destructive busy={action.busy} check={check} onOpen={setAsking} run={() => { action.run(acts.removeAdmin(a.user_id, reason)) }}>
+        <p>Check before you save: remove <strong>{a.display_name}</strong>, {a.email}. They are signed out at once. Only the lead developer can add them back.</p>
+      </Confirm>
+    </div>
+  )
+}
+
+const adminBadge = (status: string): Readonly<{ words: string; look: 'confirmed' | 'review' | 'awaiting' }> =>
+  status === 'active' ? { words: 'Active', look: 'confirmed' } : status === 'enrolling' ? { words: 'Waiting for access', look: 'review' } : { words: 'Removed', look: 'awaiting' }
+
 const Admins = (): ReactElement => {
   const admins = useAdmins()
+  const account = useAccount()
+  const me = account.state === 'staff' ? account.userId : null
   return (
     <Work title="Admins">
-      <p className="muted">The lead developer adds and recovers admins.</p>
-      <Load query={admins}>{(list) => <ul className="plain-list">{list.map((a) => <li key={a.user_id} className="event"><strong>{a.display_name}</strong><span className="muted">{a.email}</span><Badge {...(a.status === 'active' ? { words: 'Active', look: 'confirmed' as const } : a.status === 'enrolling' ? { words: 'Waiting for access', look: 'review' as const } : { words: 'Removed', look: 'awaiting' as const })} /></li>)}</ul>}</Load>
+      <Load query={admins}>
+        {(list) => (
+          <ul className="plain-list" aria-label="Admins">
+            {list.map((a) => (
+              <li key={a.user_id} className="event">
+                <strong>{a.display_name}</strong><span className="muted">{a.email}</span><Badge {...adminBadge(a.status)} />
+                {a.user_id === me ? <span className="muted">You</span> : a.status !== 'removed' && <RemoveAccess admin={a} />}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Load>
+      <p className="muted">The lead developer adds and recovers admins. The last admin cannot be removed.</p>
     </Work>
   )
 }

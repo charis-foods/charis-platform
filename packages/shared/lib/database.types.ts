@@ -75,14 +75,14 @@ isOneToOne: false
                   ]
                 },"admins": {
                   Row: {
-                    "display_name": string,"email": string,"role": string,"status": string,"user_id": string
+                    "activated_at": string | null,"display_name": string,"email": string,"enrolment_opened_at": string | null,"removed_at": string | null,"removed_by": string | null,"role": string,"status": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "display_name": string,"email": string,"role"?: string,"status": string,"user_id": string
+                    "activated_at"?: string | null,"display_name": string,"email": string,"enrolment_opened_at"?: string | null,"removed_at"?: string | null,"removed_by"?: string | null,"role"?: string,"status": string,"user_id": string
                   }
                   Update: {
-                    "display_name"?: string,"email"?: string,"role"?: string,"status"?: string,"user_id"?: string
+                    "activated_at"?: string | null,"display_name"?: string,"email"?: string,"enrolment_opened_at"?: string | null,"removed_at"?: string | null,"removed_by"?: string | null,"role"?: string,"status"?: string,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -1612,6 +1612,9 @@ isOneToOne: false
                            },
 "register_distributor":
 { Args: { "profile": Json,"terms_version": string }; Returns: Json
+                           },
+"remove_admin":
+{ Args: { "reason": string,"target": string }; Returns: Json
                            },
 "reopen_delivery":
 { Args: { "customer_message": string,"expected_version": number,"order_id": string,"reason": string }; Returns: Json

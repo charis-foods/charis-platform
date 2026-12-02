@@ -1,3 +1,4 @@
+import { codeSecret, totp } from '../../../auth/local'
 import { expect, test } from '../../framework/fixtures'
 import { mail } from '../../framework/mail'
 import { people } from '../../framework/people'
@@ -14,6 +15,9 @@ test('staff reset a forgotten password', async ({ admin }) => {
   await admin.expectTitle('Set a new password')
   await admin.orders.open()
   await admin.expectTitle('Set a new password')
+  await expect(admin.text('Enter your second code first if you have one.')).toBeVisible()
+  await expect(admin.field(/^New password$/)).toHaveCount(0)
+  await admin.signIn.code(totp(codeSecret(user.email)))
   await admin.field(/^New password$/).fill('another-long-password')
   await admin.field(/^Confirm/).fill('another-long-password')
   await admin.button('Save password').click()

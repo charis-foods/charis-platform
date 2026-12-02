@@ -39,10 +39,10 @@ A spec asks for `portal` (the distributor app on its page), `admin` (the staff a
 | AC-06.1 to 06.13 | `payments.test.sql`, `effects.test.sql`, `auth/concurrency`, `e2e/scenarios`, `e2e/scenarios/staff-work` (search) |
 | AC-07.1 to 07.10 | `payments.test.sql`, `effects.test.sql`, `e2e/scenarios` |
 | AC-08.1 to 08.8, AC-09.1 to 09.7 | `delivery.test.sql`, `effects.test.sql`, `auth/concurrency`, `e2e/scenarios` |
-| AC-10.1 | Email and password only: `auth/admins`, `e2e/scenarios/staff-work`. **The second code and Cloudflare Access are not built** |
-| AC-10.2, 10.3 | **Not built** (`docs/BUILD-PLAN.md`, before anything is hosted) |
+| AC-10.1 | Password and second code (`aal2`): `admins.test.sql`, `auth/admins`, `e2e/scenarios/staff-access`. **Cloudflare Access is set up at launch, not here** |
+| AC-10.2, 10.3 | `open_admin_enrolment`, `activate_admin`, `remove_admin` and the last-admin rule: `admins.test.sql`, `auth/admins`, `e2e/scenarios/staff-access/second-code` |
 | AC-10.4 | `catalogue.test.sql`, `orders.test.sql`, `auth/concurrency`, `e2e/scenarios` (bank account changes) |
-| AC-10.5 | Bank lock, owner contact and lost PDF notices: `settings.test.sql`, `catalogue.test.sql`, `orders.test.sql`. **Admin removal and enrolment notices are not built** |
+| AC-10.5 | Bank lock, owner contact, lost PDF, enrolment, activation and removal notices: `settings.test.sql`, `catalogue.test.sql`, `orders.test.sql`, `auth/admins`, `e2e/scenarios/staff-access/second-code` |
 | PRD §10 settings and history | `catalogue.test.sql`, `staff_actions.test.sql`, `e2e/scenarios/staff-work` |
 | DASH-01, 06, 07 | `delivery.test.sql`, `shared/helpers`, `e2e/scenarios/staff-work` |
 | DASH-02 to 05 | `e2e/scenarios/staff-work`, `effects.test.sql`, `payments.test.sql` |
@@ -51,4 +51,4 @@ A spec asks for `portal` (the distributor app on its page), `admin` (the staff a
 | DES-01 to 04, 06 to 09 | `e2e/portal/layout`, `e2e/admin/layout`, `e2e/scenarios/checkout/keyboard-only`, and the fit, contrast and target checks in every journey |
 | DES-05, DES-10 | By hand, by Charis: **not done yet** |
 
-**Not proved here:** hosted Supabase, Google sign-in, real email delivery, a real iPhone or Android, Cloudflare. The second factor is not built yet (`docs/BUILD-PLAN.md`).
+**Not proved here:** hosted Supabase, Google sign-in, real email delivery, a real iPhone or Android, a real authenticator app, Cloudflare. Tests work out the second code from the secret stored in the local database.

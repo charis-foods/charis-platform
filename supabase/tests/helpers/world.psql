@@ -56,7 +56,7 @@ from pg_temp.people where who in ('pending', 'approved', 'other', 'declined', 'c
 delete from auth.sessions where id in (select session from pg_temp.people where who in ('ended', 'gone'));
 
 create function pg_temp.as_person(p text, q text) returns text language sql as $$
-  select pg_temp.run_as('authenticated', (select json_build_object('role', 'authenticated', 'sub', id, 'session_id', session) from pg_temp.people where who = p), q)
+  select pg_temp.run_as('authenticated', (select json_build_object('role', 'authenticated', 'sub', id, 'session_id', session, 'aal', 'aal2') from pg_temp.people where who = p), q)
 $$;
 create function pg_temp.as_staff(q text) returns text language sql as $$ select pg_temp.as_person('staff', q) $$;
 create function pg_temp.person(p text) returns uuid language sql as $$ select id from pg_temp.people where who = p $$;

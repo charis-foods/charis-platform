@@ -32,7 +32,7 @@ from pg_temp.people where who in ('pending', 'approved', 'declined', 'closed', '
 delete from auth.sessions where id = (select session from pg_temp.people where who = 'ended');
 
 create function pg_temp.as_person(p text, q text) returns text language sql as $$
-  select pg_temp.run_as('authenticated', (select json_build_object('role', 'authenticated', 'sub', id, 'session_id', session) from pg_temp.people where who = p), q)
+  select pg_temp.run_as('authenticated', (select json_build_object('role', 'authenticated', 'sub', id, 'session_id', session, 'aal', 'aal2') from pg_temp.people where who = p), q)
 $$;
 create function pg_temp.good() returns jsonb language sql as $$
   select jsonb_build_object('contact_name', 'A', 'business_name', 'B', 'phone', '08031234567', 'location_id', (select min(id) from public.locations), 'delivery_address', 'C')

@@ -3,7 +3,7 @@ import { type Screen, screen } from '../../components/screen'
 import { step } from '../../framework/step'
 import { adminUrl } from '../../framework/urls'
 
-export type Section = 'general' | 'products' | 'zones' | 'places' | 'bank' | 'history'
+export type Section = 'general' | 'products' | 'zones' | 'places' | 'bank' | 'admins' | 'history'
 
 export type Settings = Screen & Readonly<{
   open: (section: Section) => Promise<void>

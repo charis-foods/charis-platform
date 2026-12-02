@@ -39,14 +39,19 @@ insert into public.notification_jobs (audience, recipient, template, payload, st
 insert into public.admins (user_id, display_name, email, status)
 select id, who, who || '@pgtap.test', case who when 'ended' then 'active' else who end from pg_temp.people where who in ('active', 'enrolling', 'removed', 'ended');
 delete from auth.sessions where id = (select session from pg_temp.people where who = 'ended');
+insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, secret, created_at, updated_at)
+select gen_random_uuid(), id, 'Charis', 'totp', 'verified', 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', now(), now() from pg_temp.people where who in ('active', 'ended');
 
-create function pg_temp.as_person(p text, q text) returns text language sql as $$
-  select pg_temp.run_as('authenticated', (select json_build_object('role', 'authenticated', 'sub', id, 'session_id', session) from pg_temp.people where who = p), q)
+create function pg_temp.as_person(p text, q text, aal text default 'aal2') returns text language sql as $$
+  select pg_temp.run_as('authenticated', (select json_build_object('role', 'authenticated', 'sub', id, 'session_id', session, 'aal', aal) from pg_temp.people where who = p), q)
 $$;
 
 select is(pg_temp.as_person(who, 'select public.is_admin()::text || '' '' || (public.my_admin_status())::text'), expected, who || ': staff check') from (values
-  ('active', 'true {"status": "active"}'), ('enrolling', 'false {"status": "not_staff"}'), ('removed', 'false {"status": "not_staff"}'),
-  ('ended', 'false {"status": "not_staff"}'), ('none', 'false {"status": "not_staff"}'), ('approved', 'false {"status": "not_staff"}')) v(who, expected);
+  ('active', 'true {"status": "active", "has_factor": true}'), ('enrolling', 'false {"status": "enrolling", "has_factor": false}'), ('removed', 'false {"status": "not_staff", "has_factor": false}'),
+  ('ended', 'false {"status": "not_staff", "has_factor": false}'), ('none', 'false {"status": "not_staff", "has_factor": false}'), ('approved', 'false {"status": "not_staff", "has_factor": false}')) v(who, expected);
+select is(pg_temp.as_person('active', 'select public.is_admin()::text || '' '' || (public.my_admin_status())::text', a), 'false {"status": "active", "has_factor": true}', 'a password alone is not enough: ' || coalesce(a, 'no level'))
+from unnest(array['aal1', null, 'AAL2', 'aal3']) a;
+select is(pg_temp.as_person('active', format('select count(*) from public.%I', t), 'aal1'), '0', 'a password alone sees no row of ' || t) from unnest(array['admins', 'settings', 'distributors']) t;
 select is(pg_temp.run_as('authenticated', (select json_build_object('role', 'authenticated', 'sub', a.id, 'session_id', b.session) from pg_temp.people a, pg_temp.people b where a.who = 'active' and b.who = 'none'), 'select public.is_admin()'),
   'false', 'a staff id with another person''s session is not staff');
 select is(pg_temp.run_as(r, null, 'select public.' || f || '()'), 'ERR permission denied for function ' || f, r || ' cannot call ' || f)
@@ -103,6 +108,19 @@ select is(pg_temp.add('fresh', repeat('x', 120)), 'ok', 'a new person is added')
 update public.admins set status = 'removed' where email = 'fresh2@pgtap.test';
 select is((select string_agg(table_name || ' ' || actor || ' ' || coalesce(old_value ->> 'status', '-') || ' ' || (new_value ->> 'status'), ', ' order by id) from public.settings_history
   where row_id = (select id::text from pg_temp.people where who = 'fresh')), 'admins lead developer - active, admins lead developer active removed', 'staff changes are recorded under the person');
+
+update public.admins set status = 'removed' where status = 'active' and user_id <> (select id from pg_temp.people where who = 'active');
+select is(pg_temp.as_person('active', format('select public.remove_admin(%L, ''Leaving'')', (select id from pg_temp.people where who = 'active'))), '{"result": "last_admin"}', 'the last active admin cannot be removed');
+select is(pg_temp.as_person('active', format('select public.remove_admin(%L, ''Leaving'')', (select id from pg_temp.people where who = 'removed'))), '{"at": null, "by": null, "result": "stale", "status": "removed"}', 'removing someone already removed changes nothing');
+select is(pg_temp.as_person(who, format('select public.remove_admin(%L, ''Leaving'')', (select id from pg_temp.people where who = 'removed')), a), 'ERR not_allowed', who || ' cannot remove anyone (' || a || ')')
+from (values ('active', 'aal1'), ('enrolling', 'aal2'), ('none', 'aal2'), ('approved', 'aal2')) v(who, a);
+select is(pg_temp.as_person('active', format('select public.remove_admin(%L, %L)', (select id from pg_temp.people where who = 'enrolling'), r)), 'ERR invalid_fields', 'a reason is required: ' || coalesce(quote_literal(r), 'null'))
+from unnest(array['', '  ', null]) r;
+select is(pg_temp.as_person('active', format('select public.remove_admin(%L, ''Never started'')', (select id from pg_temp.people where who = 'enrolling'))), '{"result": "done"}', 'someone still enrolling can be removed');
+select is(pg_temp.as_person('active', format('select public.remove_admin(%L, ''Typo'')', gen_random_uuid())), 'ERR not_found', 'an unknown person cannot be removed');
+select is(has_function_privilege(r, f, 'execute'), false, r || ' cannot run ' || f)
+from unnest(array['anon', 'authenticated', 'service_role']) r cross join unnest(array['private.open_admin_enrolment(text, text, text)', 'private.activate_admin(text, text)']) f;
+select is(has_function_privilege(r, 'public.remove_admin(uuid, text)', 'execute'), false, r || ' cannot run remove_admin') from unnest(array['anon', 'service_role']) r;
 
 select * from finish();
 rollback;

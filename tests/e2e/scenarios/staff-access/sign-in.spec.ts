@@ -7,6 +7,7 @@ test('staff sign in and out, and nothing is left behind', async ({ admin }) => {
   await admin.expectTitle('Staff sign in')
   await admin.fits()
   await admin.signIn.submit(staffOne)
+  await admin.signIn.enterCode(staffOne.email)
   await admin.expectTitle('Orders')
   await expect(admin.field('Status')).toHaveValue('delivered')
   await expect(admin.text('Signed in as Test Staff · Admin')).toBeVisible()

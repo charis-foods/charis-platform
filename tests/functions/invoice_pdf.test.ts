@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, onTestFinished, test, vi } from 'vitest'
 import { z } from 'zod'
 import { handle } from '../../supabase/functions/invoice-pdf/handler.ts'
 import { render, type Assets, type Snapshot } from '../../supabase/functions/invoice-pdf/render.ts'
-import { createUser, local, makeStaff, newEmail, removeEverythingFor, restoreVault, setVault, signIn, sql, type TestUser } from '../auth/local'
+import { createUser, local, makeStaff, newEmail, removeEverythingFor, restoreVault, setVault, signIn, sql, staffSignIn, type TestUser } from '../auth/local'
 import { placeOrder, newDistributor } from '../auth/orders'
 
 const folder = new URL('../../supabase/functions/invoice-pdf/', import.meta.url)
@@ -118,7 +118,7 @@ const person = async (): Promise<TestUser> => {
 const staffToken = async (): Promise<string> => {
   const user = await person()
   makeStaff(user)
-  return signIn(user)
+  return staffSignIn(user)
 }
 const invoice = (order: string): string => z.uuid().parse(sql(`select id from public.invoices where order_id = '${order}' and superseded_at is null`))
 const state = (id: string): string => sql(`select pdf_status || ':' || coalesce(pdf_sha256, '-') from public.invoices where id = '${id}'`)
