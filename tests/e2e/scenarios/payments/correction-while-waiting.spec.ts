@@ -23,8 +23,9 @@ test('correcting a payment while waiting for the balance replaces Charis\'s mess
 
   await order.fillCorrection({ amount: '90000' }, 'Misread the statement', newMessage)
   await order.button('Save correction').click()
-  await expect(order.text(`They are emailed: “${newMessage}”`)).toBeVisible()
+  await expect(order.text(`The distributor will then owe ₦12,500.00. They are emailed: “${newMessage}”`)).toBeVisible()
   await expect(order.correctionLocked).toBeDisabled()
+  await expect(order.button(/^Void /)).toBeDisabled()
   await order.button('Yes, save the correction').click()
   await expect(order.text(`The distributor is told: “${newMessage}”`)).toBeVisible()
   await expect(order.text('Customer owes ₦12,500.00')).toBeVisible()

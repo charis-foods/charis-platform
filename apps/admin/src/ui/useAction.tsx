@@ -11,7 +11,7 @@ type Stale = Extract<Acted, { result: 'stale' }>
 
 const eventWords: Readonly<Record<string, string>> = {
   order_placed: 'Order placed', invoice_ready: 'Invoice ready', payment_submitted: 'Payment submitted', payment_confirmed: 'Already confirmed', payment_flagged: 'Already flagged', balance_pending: 'Already recorded, balance pending',
-  money_recorded: 'Money already recorded', more_money: 'Money already recorded', went_ahead: 'Already confirmed', payment_corrected: 'Already corrected', confirmation_withdrawn: 'Confirmation already withdrawn', cancelled: 'Already cancelled', cancel_reason: 'Already cancelled',
+  money_recorded: 'Money already recorded', more_money: 'Money already recorded', went_ahead: 'Already confirmed', payment_corrected: 'Already corrected', correction_message: 'Already corrected', confirmation_withdrawn: 'Confirmation already withdrawn', cancelled: 'Already cancelled', cancel_reason: 'Already cancelled',
   refund_recorded: 'Refund already recorded', refund_reason: 'Refund already recorded', cancelled_refunded: 'Already cancelled and refunded', reopened: 'Already reopened', reopen_reason: 'Already reopened', new_invoice: 'New invoice already issued', invoice_revised: 'Invoice already revised',
   told_can_pay: 'Already told', delivery_scheduled: 'Already scheduled', delivery_rescheduled: 'Already rescheduled', reschedule_reason: 'Already rescheduled', delivered: 'Already delivered', delivery_note: 'Already delivered', delivery_reopened: 'Delivery record already undone', delivery_reopen_reason: 'Delivery record already undone',
 }
