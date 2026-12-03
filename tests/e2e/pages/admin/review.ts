@@ -16,6 +16,7 @@ export type Review = Screen & Readonly<{
   open: () => Promise<void>
   accept: (credit?: Credit) => Promise<void>
   recordConfirmed: () => Promise<void>
+  acceptRecorded: () => Promise<void>
   waitForBalance: (message: string) => Promise<void>
   newInvoice: (reason: string, option?: RegExp) => Promise<void>
   goBack: () => Promise<void>
@@ -57,6 +58,12 @@ export const review = (page: Page, id: string): Review => {
       await base.expectSaved('Payment confirmed.')
     }),
     recordConfirmed,
+    acceptRecorded: () => step('Accept the money already recorded, with no new credit', async () => {
+      await base.field(/^No new money: decide on the/).check()
+      await base.field(/^I have checked the money already recorded/).check()
+      await base.button('Accept the payment').click()
+      await base.expectSaved('Payment confirmed.')
+    }),
     waitForBalance: (message) => step(`Record the payment and wait for the balance, telling the distributor "${message}"`, async () => {
       await base.field(/^Wait for the balance/).check()
       await messageToDistributor.fill(message)
