@@ -46,9 +46,12 @@ end $$;
 create table pg_temp.people (who text primary key, id uuid default gen_random_uuid(), session uuid default gen_random_uuid());
 insert into pg_temp.people (who) values ('staff'), ('staff2'), ('enrolling'), ('removed'), ('ended'), ('nobody'), ('pending'), ('approved'), ('other'), ('declined'), ('closed'), ('gone');
 insert into auth.users (id, email, email_confirmed_at) select id, who || '@pgtap.test', now() from pg_temp.people;
-insert into auth.sessions (id, user_id) select session, id from pg_temp.people;
-insert into public.admins (user_id, display_name, email, status)
-select id, 'Person ' || who, who || '@pgtap.test', case when who in ('enrolling', 'removed') then who else 'active' end from pg_temp.people where who in ('staff', 'staff2', 'enrolling', 'removed', 'ended');
+insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, secret, created_at, updated_at)
+select gen_random_uuid(), id, 'Charis', 'totp', 'verified', 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', now(), now() from pg_temp.people where who in ('staff', 'staff2', 'ended');
+insert into auth.sessions (id, user_id, aal, factor_id) select p.session, p.id, 'aal2', f.id from pg_temp.people p left join auth.mfa_factors f on f.user_id = p.id;
+insert into public.admins (user_id, display_name, email, status, factor_id)
+select p.id, 'Person ' || who, who || '@pgtap.test', case when who in ('enrolling', 'removed') then who else 'active' end, f.id
+from pg_temp.people p left join auth.mfa_factors f on f.user_id = p.id where who in ('staff', 'staff2', 'enrolling', 'removed', 'ended');
 insert into public.distributors (user_id, contact_name, business_name, email, phone, location_id, delivery_address, approval_status, terms_accepted_at, terms_version, created_at, updated_at)
 select id, 'Ada ' || who, who || ' Foods', who || '@pgtap.test', '08031234567', (select l.id from public.locations l where l.state = 'Lagos' and l.city_lga = 'Ikeja'), who || ' Street',
   case who when 'other' then 'approved' when 'gone' then 'approved' else who end, now(), '2026-11-30-draft', now(), now()

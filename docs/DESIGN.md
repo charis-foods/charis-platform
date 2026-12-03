@@ -203,7 +203,8 @@ The panel's colour says what the person should do, so it may differ from the bad
 | Signed out | Sign in; **Become a distributor** (brown button) |
 | Pending or approved | Dashboard, Products, Orders (approved only), Profile; **Cart** (brown button with a yellow count) |
 | Declined, or profile not finished | Sign out only |
-| Signed in through a password-reset link, or account status still loading or failed to load | Sign out only |
+| Signed in through a password-reset link, account status still loading after 1 second, or failed to load | Sign out only |
+| Account status loading for under 1 second | Nothing, so a press meant for Sign out cannot land on a link that replaces it |
 
 - At 649px and below the links move into a menu opened by a 44px or larger button with a label and `aria-expanded`. The menu is white with `--shadow-menu`. The menu shows the cart as "Cart (n)". Pending and approved distributors sign out with the button on Profile (`Profile.dc.html`), which shows even while Profile is loading or has failed to load, so there is always a way to sign out (AC-01.4).
 

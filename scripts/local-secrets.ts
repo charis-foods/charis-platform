@@ -33,6 +33,9 @@ select gen_random_uuid(), u.id, 'Charis', 'totp', 'verified',
   (select string_agg(substr('ABCDEFGHIJKLMNOPQRSTUVWXYZ234567', (floor(random() * 32) + 1)::int, 1), '') from generate_series(1, 32) where u.id is not null), now(), now()
 from auth.users u where u.email in ('staff@example.test', 'staff-two@example.test')
   and not exists (select 1 from auth.mfa_factors f where f.user_id = u.id and f.status = 'verified');
+update public.admins a set factor_id = f.id from auth.mfa_factors f
+where f.user_id = a.user_id and f.status = 'verified' and a.status = 'active' and a.factor_id is distinct from f.id
+  and a.email in ('staff@example.test', 'staff-two@example.test');
 commit;`
 
 execFileSync('docker', ['exec', '-i', 'supabase_db_charis', 'psql', '-U', 'postgres', '-d', 'postgres', '-Atq', '-v', 'ON_ERROR_STOP=1'], { input: statement, stdio: ['pipe', 'ignore', 'inherit'] })

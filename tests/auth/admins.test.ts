@@ -2,7 +2,7 @@ import { testEnv } from '../env'
 import { randomUUID } from 'node:crypto'
 import { expect, onTestFinished, test } from 'vitest'
 import { z } from 'zod'
-import { call, createUser, emptySchema, errorSchema, giveCode, local, makeStaff, newEmail, removeEverythingFor, rpc, signIn, sql, sqlLater, staffSignIn, totp, type TestUser } from './local'
+import { call, createUser, emptySchema, errorSchema, giveCode, local, makeStaff, newEmail, removeEverythingFor, rpc, sessionSchema, signIn, sql, sqlLater, staffSignIn, totp, type TestUser } from './local'
 
 const profile = { contact_name: 'Test Contact', business_name: 'Test Foods', phone: '08031234567', location_id: 1, delivery_address: '1 Test Street' }
 const terms = '2026-11-30-draft'
@@ -164,6 +164,21 @@ test('the lead developer opens enrolment; the person sets a password and a code,
   expect([await isAdmin(token), await rowsIn('settings', token)]).toEqual([true, 1])
   expect([await isAdmin(password), await adminStatus(password)]).toEqual([false, 'active'])
   expect(ownerNotices(person.email)).toBe('Charis platform: Admin enrolment opened | Charis platform: Admin activated')
+})
+
+test('an admin who removes their own code cannot get back in by setting up another with the password alone', async () => {
+  const staff = await newUser()
+  makeStaff(staff)
+  const token = await staffSignIn(staff)
+  const factor = sql(`select factor_id from public.admins where user_id = '${staff.id}'`)
+  expect((await call(z.unknown(), { path: `/auth/v1/factors/${factor}`, method: 'DELETE', token })).status).toBe(200)
+  expect([await isAdmin(token), await adminStatus(token)]).toEqual([false, 'not_staff'])
+  const password = await signIn(staff)
+  expect(await adminStatus(password)).toBe('not_staff')
+  const { data: added } = await call(enrolSchema, { path: '/auth/v1/factors', token: password, body: { factor_type: 'totp', friendly_name: 'Mine now' } })
+  const { data: challenge } = await call(z.object({ id: z.uuid() }), { path: `/auth/v1/factors/${added.id}/challenge`, token: password, body: {} })
+  const { data: verified } = await call(sessionSchema, { path: `/auth/v1/factors/${added.id}/verify`, token: password, body: { challenge_id: challenge.id, code: totp(added.totp.secret) } })
+  expect([await isAdmin(verified.access_token), await adminStatus(verified.access_token), await rowsIn('settings', verified.access_token)]).toEqual([false, 'not_staff', 0])
 })
 
 test('letting someone in needs enrolling status, a verified email and exactly one code made after enrolment opened', async () => {
