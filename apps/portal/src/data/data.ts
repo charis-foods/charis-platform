@@ -113,18 +113,20 @@ const ensureCart = async (): Promise<string> => {
 
 type Change = Readonly<{ variantId: string; qty: number; add?: boolean }>
 const itemSchema = z.object({ id: z.uuid(), qty: z.number() })
+export const setCartQty = async ({ variantId, qty, add = false }: Change): Promise<void> => {
+  const cart = await ensureCart()
+  const now = rows(itemSchema, await db.from('cart_items').select('id, qty').eq('cart_id', cart).eq('variant_id', variantId).throwOnError())[0]
+  if (qty === 0) {
+    if (now !== undefined) await db.from('cart_items').delete().eq('id', now.id).throwOnError()
+  } else if (now === undefined) await db.from('cart_items').insert({ cart_id: cart, variant_id: variantId, qty }).throwOnError()
+  else await db.from('cart_items').update({ qty: add ? now.qty + qty : qty }).eq('id', now.id).throwOnError()
+}
+
 export const useCartChange = (): UseMutationResult<void, Error, Change> => {
   const client = useQueryClient()
   const user = useUser()
   return useMutation({
-    mutationFn: async ({ variantId, qty, add = false }: Change) => {
-      const cart = await ensureCart()
-      const now = rows(itemSchema, await db.from('cart_items').select('id, qty').eq('cart_id', cart).eq('variant_id', variantId).throwOnError())[0]
-      if (qty === 0) {
-        if (now !== undefined) await db.from('cart_items').delete().eq('id', now.id).throwOnError()
-      } else if (now === undefined) await db.from('cart_items').insert({ cart_id: cart, variant_id: variantId, qty }).throwOnError()
-      else await db.from('cart_items').update({ qty: add ? now.qty + qty : qty }).eq('id', now.id).throwOnError()
-    },
+    mutationFn: setCartQty,
     onSettled: () => client.invalidateQueries({ queryKey: ['mine', user, 'quote'] }),
   })
 }

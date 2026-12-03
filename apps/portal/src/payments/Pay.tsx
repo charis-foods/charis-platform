@@ -43,7 +43,7 @@ const Form = ({ order: o, userId, saved, wasSent }: Readonly<{ order: FullOrder;
 
   const keep = (next: PaymentAttempt): void => {
     setEntries(next)
-    attempts.savePayment(userId, o.id, next)
+    if (earlier === null) attempts.savePayment(userId, o.id, next)
   }
   const set = (changes: Partial<PaymentAttempt>): void => { keep({ ...entries, ...changes }) }
   const uploadedOf = (list: readonly Item[]): PaymentAttempt['files'] => list.flatMap((i) => (i.state === 'uploaded' && i.path !== undefined ? [{ path: i.path, name: i.name, size: i.size }] : []))
@@ -95,7 +95,7 @@ const Form = ({ order: o, userId, saved, wasSent }: Readonly<{ order: FullOrder;
     },
     onSuccess: async (reply) => {
       if (reply.result === 'different') {
-        keep({ ...entries, sent: false })
+        attempts.clearPayment(userId, o.id)
         setEarlier({ amount: reply.reported_amount_kobo ?? 0, date: reply.payment_date ?? '' })
         return
       }
@@ -128,7 +128,7 @@ const Form = ({ order: o, userId, saved, wasSent }: Readonly<{ order: FullOrder;
   const bad = (field: string): string | undefined => (errors[field] === undefined ? undefined : errorWords[field])
   const waiting = items.some(({ state }) => state === 'uploading')
   const failed = items.filter(({ state }) => state === 'failed')
-  const busy = send.isPending
+  const busy = send.isPending || earlier !== null
   const amount = parseNaira(entries.amount)
   const showError = send.error !== null && !(send.error instanceof Refused)
 

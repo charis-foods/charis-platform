@@ -27,6 +27,20 @@ export const wordingPanel: Readonly<Record<Wording, PanelLook>> = {
   wrong_receipt: 'error', other: 'error', preparing: 'waiting', bank_changing: 'waiting', short_payment: 'waiting', no_payment_found: 'waiting', awaiting_payment: 'neutral',
 }
 
+const attention = ['short_payment', 'no_payment_found', 'wrong_receipt', 'other'] as const
+const statusWording = (status: OrderStatus, category: string | null): Wording => {
+  switch (status) {
+    case 'awaiting_payment': return 'awaiting_payment'
+    case 'payment_under_review': return 'under_review'
+    case 'payment_needs_attention': return attention.find((c) => c === category) ?? 'other'
+    case 'payment_confirmed': return 'confirmed'
+    case 'ready_for_delivery': return 'ready'
+    case 'delivered': return 'delivered'
+    case 'cancelled': return 'cancelled'
+  }
+}
+export const savedLook = (status: OrderStatus, category: string | null): PanelLook => wordingPanel[statusWording(status, category)]
+
 export const invoiceWords = (wording: Wording): Badge => {
   switch (wording) {
     case 'refunded': return { words: 'Cancelled and refunded', look: 'cancelled' }

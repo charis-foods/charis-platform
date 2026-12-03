@@ -42,7 +42,7 @@ test('the reply to Submit payment is lost, then a refresh finds it', async ({ po
   expect(db.submissions(id)).toBe('1')
 })
 
-test('the reply is lost, the amount is edited and sent again: the edits are kept and the earlier report is named', async ({ portal }) => {
+test('the reply is lost, the amount is edited and sent again: the earlier report stands, and a later balance can still be reported', async ({ portal, staff }) => {
   const { id } = await portal.withPlacedOrder()
   const pay = portal.pay(id)
   await pay.open()
@@ -54,7 +54,19 @@ test('the reply is lost, the amount is edited and sent again: the edits are kept
   await expect(pay.text(/^Charis already has your earlier report for this payment: ₦102,500.00, paid on /)).toBeVisible()
   await expect(pay.text('The changes below were not sent.')).toBeVisible()
   await expect(pay.amount).toHaveValue('100,000')
+  await expect(pay.amount).toBeDisabled()
+  await expect(pay.submit).toBeDisabled()
   expect(db.submissions(id)).toBe('1')
+  await staff.as()
+  const review = staff.review(id)
+  await review.open()
+  await review.credit.fillChecked({ amount: '100000' })
+  await review.waitForBalance('Please send the rest')
+  await pay.open()
+  await expect(pay.amount).toHaveValue('')
+  await pay.report({ amount: '2500' })
+  await portal.order(id).expectHere()
+  expect(db.submissions(id)).toBe('2')
 })
 
 test('Submit payment never arrives: a refresh sends nothing, keeps everything, and a new press sends one', async ({ portal }) => {

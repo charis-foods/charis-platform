@@ -13,7 +13,7 @@ import { Load } from '../ui/Load'
 import { Page, Work } from '../ui/Page'
 
 export const net = (o: Order): number => o.received_kobo - o.refunded_kobo
-export const due = (o: Order): number => o.total_kobo - net(o)
+export const due = (o: Pick<Order, 'status' | 'total_kobo' | 'received_kobo' | 'refunded_kobo'>): number => o.status === 'cancelled' ? Math.min(0, -(o.received_kobo - o.refunded_kobo)) : o.total_kobo - (o.received_kobo - o.refunded_kobo)
 
 export const reportedWords = (reported: number, owed: number): string => reported === owed ? 'Reported amount matches invoice' : `Reported ${reported < owed ? 'less' : 'more'} than is due`
 
