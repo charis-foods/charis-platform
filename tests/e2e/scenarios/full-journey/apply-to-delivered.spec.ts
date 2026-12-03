@@ -77,6 +77,7 @@ test('the whole journey: apply, approve, order, invoice, pay, flag, resubmit, co
   await review.accept()
   await order.reload()
   await expect(order.text(/^Payment confirmed\. Delivery is at least 7 days after Charis confirms payment, from /)).toBeVisible()
+  await db.waitForEmailsSent(id)
 
   const schedule = staff.schedule(id)
   await schedule.open()
