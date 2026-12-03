@@ -99,13 +99,13 @@ declare
   j uuid;
   r jsonb;
 begin
-  select id into j from public.notification_jobs where template = t and order_id = (pg_temp.ord(n)).id and audience = 'distributor' and replaced_by is null order by created_at desc limit 1;
-  update public.notification_jobs set status = 'sent' where id = j;
+  select id into j from public.notification_jobs where template = t and order_id = (pg_temp.ord(n)).id and audience = 'distributor' order by seq desc limit 1;
+  update public.notification_jobs set status = 'sent' where id = j and replaced_by is null;
   r := pg_temp.j(pg_temp.as_staff(format('select public.resend_notification(%L, true)', j)));
-  return (r ->> 'result') || ':' || coalesce((select template from public.notification_jobs where id = (r ->> 'id')::uuid), '-');
+  return case when r ->> 'result' in ('replaced', 'out_of_date') then 'refused' else (r ->> 'result') || ':' || coalesce((select template from public.notification_jobs where id = (r ->> 'id')::uuid), '-') end;
 end $$;
-select is(pg_temp.resend(t, n), want, format('resend %s of %s', t, n)) from (values ('invoice_ready', 'e_cancelled', 'closing:order_cancelled'), ('order_cancelled', 'e_cancelled', 'done:order_cancelled'), ('invoice_ready', 'e_refunded', 'closing:order_refunded'), ('payment_submitted', 'e_refunded', 'closing:order_refunded'),
-  ('payment_confirmed', 'e_refunded', 'closing:order_refunded'), ('order_refunded', 'e_refunded', 'done:order_refunded'), ('payment_confirmed', 'e_payment_confirmed', 'done:payment_confirmed'), ('invoice_ready', 'e_awaiting_payment', 'done:invoice_ready')) v(t, n, want);
+select is(pg_temp.resend(t, n), want, format('resend %s of %s', t, n)) from (values ('invoice_ready', 'e_cancelled', 'refused'), ('order_cancelled', 'e_cancelled', 'done:order_cancelled'), ('invoice_ready', 'e_refunded', 'refused'), ('payment_submitted', 'e_refunded', 'refused'),
+  ('payment_confirmed', 'e_refunded', 'refused'), ('order_refunded', 'e_refunded', 'done:order_refunded'), ('payment_confirmed', 'e_payment_confirmed', 'done:payment_confirmed'), ('invoice_ready', 'e_awaiting_payment', 'done:invoice_ready')) v(t, n, want);
 select is((select original_at from public.notification_jobs where template = 'invoice_ready' and order_id = (pg_temp.ord('e_awaiting_payment')).id and replaced_by is null), '2026-10-20T10:00:00Z'::timestamptz, 'a resend keeps the first time');
 
 delete from public.notification_jobs where replaced_by is not null; delete from public.notification_jobs where true; delete from public.admin_notifications where true;

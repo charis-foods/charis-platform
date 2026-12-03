@@ -104,14 +104,14 @@ update public.distributors set user_id = null where email = 'pending@pgtap.test'
 select is(pg_temp.act('close', 'pending', 2)::jsonb ->> 'status', 'closed', 'an account whose login was deleted can still be closed');
 
 select is((select string_agg(template || ' ' || audience || ' ' || recipient || ' ' || status || ' ' || coalesce(payload ->> 'path', '-'), ', ' order by source_id::int) from public.notification_jobs),
-  'application_approved distributor pending@pgtap.test pending /, application_approved distributor declined@pgtap.test pending /, application_declined distributor declined@pgtap.test pending /, account_closed distributor approved@pgtap.test pending -, account_reopened distributor closed@pgtap.test pending /reset-password, account_closed distributor pending@pgtap.test pending -', 'each decision emails the person');
+  'application_approved distributor pending@pgtap.test skipped /, application_approved distributor declined@pgtap.test skipped /, application_declined distributor declined@pgtap.test pending /, account_closed distributor approved@pgtap.test pending -, account_reopened distributor closed@pgtap.test pending /reset-password, account_closed distributor pending@pgtap.test pending -', 'each decision emails the person, and a newer one replaces an unsent one');
 select is((select payload ->> 'text' from public.notification_jobs where template = 'application_declined'), E'Dear Ada,\n\nCharis could not approve your distributor application.\n\nFrom Charis: Sorry', 'the email says why');
 select is((select count(*)::int from public.notification_jobs where payload::text like '%Duplicate%' or payload::text like '%Called them%'), 0, 'the internal note is never emailed');
 create function pg_temp.claim(t text, r text) returns text language sql as $$
   select coalesce(pg_temp.run_as('service_role', null, format('select public.claim_notification_job(%L)', (select id from public.notification_jobs where template = t and recipient = r and status = 'pending' limit 1))), 'nothing')
 $$;
 select is(pg_temp.claim('application_approved', 'declined@pgtap.test'), 'nothing', 'an approval since replaced by a refusal is not sent');
-select is((select status || ': ' || last_error from public.notification_jobs where template = 'application_approved' and recipient = 'declined@pgtap.test'), 'skipped: No longer true', 'and says so');
+select is((select status || ': ' || last_error from public.notification_jobs where template = 'application_approved' and recipient = 'declined@pgtap.test'), 'skipped: A newer email replaced it', 'and says so');
 select isnt(pg_temp.claim('application_declined', 'declined@pgtap.test'), 'nothing', 'the latest decision is sent');
 select isnt(pg_temp.claim('account_closed', 'approved@pgtap.test'), 'nothing', 'closing is sent');
 select isnt(pg_temp.claim('account_reopened', 'closed@pgtap.test'), 'nothing', 'reopening is sent');

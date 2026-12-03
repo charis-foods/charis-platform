@@ -29,7 +29,7 @@ export const db = {
   unsentEmails: (id: string): string => one(`select count(*) from public.notification_jobs where order_id = '${id}' and status <> 'sent'`),
   emailsOfTemplate: (id: string, template: string): string => one(`select count(*) from public.notification_jobs where order_id = '${id}' and template = '${template}'`),
   waitForPdf: (id: string): Promise<void> => expect.poll(() => one(`select pdf_status from public.invoices where order_id = '${id}'`), { timeout: 30_000 }).toBe('ready'),
-  waitForEmailsSent: (id: string): Promise<void> => expect.poll(() => one(`select count(*) from public.notification_jobs where order_id = '${id}' and status <> 'sent'`), { timeout: 40_000 }).toBe('0'),
+  waitForEmailsSent: (id: string): Promise<void> => expect.poll(() => one(`select count(*) from public.notification_jobs where order_id = '${id}' and status not in ('sent', 'skipped') and replaced_by is null`), { timeout: 40_000 }).toBe('0'),
   backdateDelivery: (id: string, date: string): void => { sql(`begin; set local session_replication_role = replica; update public.orders set delivery_date = '${date}' where id = '${id}'; commit`) },
   needsAttention: (id: string, category: string, message = 'Please check'): void => { sql(`update public.orders set status = 'payment_needs_attention', attention_category = '${category}', attention_message = '${message}' where id = '${id}'`) },
   lockBank: (number: string): void => {
@@ -49,6 +49,8 @@ export const db = {
   },
   removeZoneAfter: (state: string): void => { afterTest(() => { sql(`delete from public.delivery_zones where state = '${state}'`) }) },
   removePlaceAfter: (city: string): void => { afterTest(() => { sql(`delete from public.locations where city_lga = '${city}'`) }) },
+  failEmail: (id: string, template: string): void => { sql(`update public.notification_jobs set status = 'failed', last_error = 'The email provider answered 500' where order_id = '${id}' and template = '${template}' and audience = 'distributor'`) },
+  emailRecipient: (id: string, template: string): string => one(`select recipient from public.notification_jobs where order_id = '${id}' and template = '${template}' and audience = 'distributor' limit 1`),
   emailStatus: (id: string, template: string): string => one(`select status from public.notification_jobs where order_id = '${id}' and template = '${template}'`),
   allEmails: (id: string): string => one(`select string_agg(distinct template || ':' || status, ' ' order by template || ':' || status) from public.notification_jobs where order_id = '${id}'`),
   zone: (state: string): string => one(`select enabled || ' ' || charge_kobo from public.delivery_zones where state = '${state}'`),
