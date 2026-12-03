@@ -157,6 +157,24 @@ select is(pg_temp.claim_old('balance_pending', 'q4'), 'sent', 'the latest is');
 select is(pg_temp.claim_old('invoice_settled', 'n1'), 'sent', 'a settled invoice is told');
 select pg_temp.void('n1');
 select is(pg_temp.claim_old('invoice_settled', 'n1'), 'skipped', 'unless the payment was withdrawn');
+select pg_temp.correct('q4', pg_temp.credit(2));
+select is(pg_temp.claim_old('balance_pending', 'q4'), 'skipped', 'an email is not sent once the order has changed, even with no newer email');
+update public.notification_jobs set status = 'failed' where order_id = (pg_temp.ord('q4')).id and template = 'balance_pending';
+select is(pg_temp.as_staff(format('select public.resend_notification(%L, false)', (select id from public.notification_jobs where order_id = (pg_temp.ord('q4')).id and template = 'balance_pending')))::jsonb,
+  '{"result": "out_of_date"}', 'and Resend says it is out of date');
+select pg_temp.in_status('q5', 'short_payment');
+update public.notification_jobs set status = 'failed' where order_id = (pg_temp.ord('q5')).id and template = 'balance_pending';
+select pg_temp.act('record_refund', 'q5', ', 1, ''2026-10-02'', ''n'', false, ''r'', ''m''');
+select is((select row(j.status, n.template)::text from public.notification_jobs j join public.notification_jobs n on n.id = j.replaced_by where j.order_id = (pg_temp.ord('q5')).id and j.template = 'balance_pending'),
+  '(failed,refund_recorded)', 'a newer email replaces an unsent one');
+select is(pg_temp.as_staff('select count(*) from public.admin_unsent_jobs where template = ''balance_pending'' and order_id = ''' || (pg_temp.ord('q5')).id || ''''), '0', 'and leaves the unsent list');
+select pg_temp.in_status('q6', 'payment_under_review');
+select pg_temp.record('q6', jsonb_build_array(pg_temp.credit(50000000)), 'new_invoice', 'why');
+select pg_temp.ready('q6');
+update public.notification_jobs set status = 'sent' where order_id = (pg_temp.ord('q6')).id and template = 'invoice_settled';
+select pg_temp.act('record_refund', 'q6', ', 1, ''2026-10-02'', ''n'', false, ''r'', ''m''');
+select is((select row(status, replaced_by)::text from public.notification_jobs where order_id = (pg_temp.ord('q6')).id and template = 'invoice_settled'), '(sent,)', 'a sent email stays in the history as it was');
+select is(pg_temp.claim_old('invoice_settled', 'q6'), 'skipped', 'and "nothing more to pay" is not sent again after a refund');
 select is(pg_temp.run_as('service_role', null, 'select public.claim_notification_job(gen_random_uuid())'), null, 'no such email claims nothing');
 insert into public.variant_restrictions (variant_id, zone_id) select v, '00000000-0000-4000-8000-000000000c01' from unnest(array['00000000-0000-4000-8000-000000000b01', '00000000-0000-4000-8000-000000000b02']::uuid[]) v;
 select pg_temp.as_staff('select public.set_variant_restriction(''00000000-0000-4000-8000-000000000b01'', ''00000000-0000-4000-8000-000000000c01'', false)');
@@ -166,8 +184,8 @@ select is((select row(old_value ->> 'account_number', new_value ->> 'account_num
 select pg_temp.lock('0123456789'); select pg_temp.set_account('0123456789');
 select pg_temp.in_status('v1', 'cancelled');
 update public.notification_jobs set status = 'pending', created_at = private.clock_now() - interval '6 minutes' where order_id = (pg_temp.ord('v1')).id and template = 'invoice_ready';
-select is(pg_temp.j(pg_temp.as_staff(format('select public.resend_notification(%L, false)', (select id from public.notification_jobs where order_id = (pg_temp.ord('v1')).id and template = 'invoice_ready')))) ->> 'result', 'closing', 'a stuck email of a closed order sends the closing email');
-select is((select row(j.status, j.last_error, n.template)::text from public.notification_jobs j join public.notification_jobs n on n.id = j.replaced_by where j.order_id = (pg_temp.ord('v1')).id and j.template = 'invoice_ready'), '(failed,"It was never picked up",order_cancelled)', 'and is linked to it');
+select is(pg_temp.j(pg_temp.as_staff(format('select public.resend_notification(%L, false)', (select id from public.notification_jobs where order_id = (pg_temp.ord('v1')).id and template = 'invoice_ready')))) ->> 'result', 'replaced', 'a stuck email of a closed order is already replaced by the closing email');
+select is((select row(j.status, j.last_error, n.template)::text from public.notification_jobs j join public.notification_jobs n on n.id = j.replaced_by where j.order_id = (pg_temp.ord('v1')).id and j.template = 'invoice_ready'), '(pending,"A newer email replaced it",order_cancelled)', 'and is linked to it');
 update public.settings set notification_recipients = '{}' where id = 1;
 insert into public.notification_jobs (id, audience, recipient, template, payload, status, created_at) values ('00000000-0000-4000-8000-0000000000e9', 'admin', '', 'payment_submitted', '{}', 'failed', now());
 select is(pg_temp.as_staff('select public.resend_notification(''00000000-0000-4000-8000-0000000000e9'', true)')::jsonb, '{"result": "no_recipient"}', 'with no recipients there is nobody to send to');
