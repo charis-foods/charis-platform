@@ -36,7 +36,7 @@ export type ListedOrder = z.infer<typeof listSchema>
 const orderSchema = z.object({
   buyer_snapshot: z.object({ dealer_ref: z.string(), contact_name: z.string(), business_name: z.string(), email: z.string(), phone: z.string() }),
   delivery_address_snapshot: z.object({ delivery_address: z.string(), city_lga: z.string(), state: z.string() }),
-  subtotal_kobo: z.number(), delivery_charge_kobo: z.number(), total_kobo: z.number(), attention_message: z.string().nullable(), lead_time_days_applied: z.number().nullable(),
+  subtotal_kobo: z.number(), delivery_charge_kobo: z.number(), attention_message: z.string().nullable(), lead_time_days_applied: z.number().nullable(),
   order_items: z.array(z.object({ id: z.number(), product_name: z.string(), variant_label: z.string(), ordering_unit: unitSchema, units_per_ordering_unit: z.number(), unit_price_kobo: z.number(), qty: z.number(), line_total_kobo: z.number() })),
   invoices: z.array(z.object({ id: z.uuid(), version_no: z.number(), issued_at: when, reason: z.string().nullable(), total_kobo: z.number(), adjustment_reason: z.string().nullable(), pdf_status: z.enum(['pending', 'ready']), superseded_at: when.nullable(), bank_snapshot: z.object({ bank_name: z.string(), account_name: z.string(), account_number: z.string() }) })),
   order_events: z.array(z.object({ id: z.number(), type: z.string(), actor_id: z.uuid().nullable(), actor_role: z.enum(['distributor', 'admin', 'system']), at: when, visibility: z.enum(['customer', 'internal']), data: z.record(z.string(), z.unknown()) })),
@@ -150,7 +150,7 @@ export const useOrders = (filter: OrderFilter, live = false): UseQueryResult<rea
     return rows(listSchema, await q.order('status_changed_at', { ascending: filter.queue !== undefined && filter.queue !== 'completed' }).throwOnError())
   }, live)
 
-const orderColumns = `buyer_snapshot, delivery_address_snapshot, subtotal_kobo, delivery_charge_kobo, total_kobo, attention_message, lead_time_days_applied, order_items(*), invoices(*), order_events(*), payment_submissions(*, submission_files(id, mime_type, size_bytes)), payment_credits(*), refunds(*), staff_notes(*), payment_confirmations(*), payment_reviews(*), delivery_schedules(*)`
+const orderColumns = `buyer_snapshot, delivery_address_snapshot, subtotal_kobo, delivery_charge_kobo, attention_message, lead_time_days_applied, order_items(*), invoices(*), order_events(*), payment_submissions(*, submission_files(id, mime_type, size_bytes)), payment_credits(*), refunds(*), staff_notes(*), payment_confirmations(*), payment_reviews(*), delivery_schedules(*)`
 export const useOrder = (id: string): UseQueryResult<Order | null> =>
   useRead(['order', id], async () => {
     const listed = rows(listSchema, await db.from('admin_order_list').select('*').eq('id', id).throwOnError())[0]

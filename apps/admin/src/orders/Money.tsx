@@ -130,18 +130,21 @@ export const RecordPayment = ({ order: o, manual, action }: RecordProps): ReactE
   const [manualReason, setManualReason] = useState('')
   const [checked, setChecked] = useState(false)
   const [ack, setAck] = useState(noAck)
+  const [nothingNew, setNothingNew] = useState(false)
   const deciding = o.status === 'payment_under_review' || o.status === 'payment_needs_attention'
-  const credits = rows.map(toCredit)
+  const total = o.total_kobo
+  const recorded = !manual && o.status === 'payment_under_review' && net(o) > 0 && nothingNew
+  const credits = recorded ? [] : rows.map(toCredit)
   const complete = credits.every((credit) => credit !== null)
-  const sum = credits.reduce((total, credit) => total + (credit?.amount_kobo ?? 0), 0)
+  const sum = credits.reduce((sofar, credit) => sofar + (credit?.amount_kobo ?? 0), 0)
   const after = net(o) + sum
-  const asks = deciding && complete && after !== o.total_kobo
-  const less = after < o.total_kobo
+  const asks = deciding && complete && after !== total
+  const less = after < total
   const chosen = asks ? (decision === 'new_invoice' || decision === (less ? 'wait' : 'refund_due') ? decision : '') : ''
   const errors = action.errors
 
   const ready = (): boolean => {
-    const found = { ...check(rows, manual, manualReason, checked) }
+    const found: Record<string, string> = recorded ? (checked ? {} : { bank_checked: 'required' }) : { ...check(rows, manual, manualReason, checked) }
     if (asks && chosen === '') found['decision'] = 'required'
     if (chosen === 'new_invoice' && adjustment.trim() === '') found['adjustment_reason'] = 'required'
     if (chosen === 'wait' && message.trim() === '') found['customer_message'] = 'required'
@@ -150,22 +153,23 @@ export const RecordPayment = ({ order: o, manual, action }: RecordProps): ReactE
   }
   const save = (): void => {
     const list = credits.filter((credit) => credit !== null)
-    if (list.length === rows.length) action.run(orderActs.record(o.id, o.version, o.invoice_id, list, chosen === '' ? null : chosen, adjustment, gathered(ack, manualReason), message, note, checked))
+    if (recorded || list.length === rows.length) action.run(orderActs.record(o.id, o.version, o.invoice_id, list, chosen === '' ? null : chosen, adjustment, gathered(ack, manualReason), message, note, checked))
   }
   const submit = (): void => { if (ready()) save() }
   const needsConfirm = asks
-  const button = manual ? 'Accept as manually reconciled' : 'Record payment'
+  const button = manual ? 'Accept as manually reconciled' : recorded ? 'Accept the payment' : 'Record payment'
   return (
     <div className="form">
-      <Credits rows={rows} change={setRows} manual={manual} errors={errors} disabled={action.busy} />
-      <p>Total for this invoice <strong>{money(o.total_kobo)}</strong>.{net(o) > 0 && ` Received before this payment ${money(net(o))}.`}</p>
+      {!manual && o.status === 'payment_under_review' && net(o) > 0 && <Tick checked={nothingNew} change={setNothingNew} disabled={action.busy}>No new money: decide on the {money(net(o))} already recorded</Tick>}
+      {!recorded && <Credits rows={rows} change={setRows} manual={manual} errors={errors} disabled={action.busy} />}
+      <p>Total for this invoice <strong>{money(total)}</strong>.{net(o) > 0 && (recorded ? ` Already recorded ${money(net(o))}.` : ` Received before this payment ${money(net(o))}.`)}</p>
       {asks && (
         <fieldset disabled={action.busy}>
-          <legend>Received {money(after)}{net(o) > 0 ? ' in all' : ''}. That is {money(Math.abs(o.total_kobo - after))} {less ? 'less' : 'more'} than the invoice. What should happen?</legend>
+          <legend>Received {money(after)}{net(o) > 0 ? ' in all' : ''}. That is {money(Math.abs(total - after))} {less ? 'less' : 'more'} than the invoice. What should happen?</legend>
           <label className="check"><input type="radio" name="decision" checked={chosen === 'new_invoice'} onChange={() => { setDecision('new_invoice') }} />Create a new invoice for {money(after)} and replace the old one</label>
           {less
-            ? <label className="check"><input type="radio" name="decision" checked={chosen === 'wait'} onChange={() => { setDecision('wait') }} />Wait for the balance. The customer still owes {money(o.total_kobo - after)}</label>
-            : <label className="check"><input type="radio" name="decision" checked={chosen === 'refund_due'} onChange={() => { setDecision('refund_due') }} />The customer is due a refund of {money(after - o.total_kobo)}</label>}
+            ? <label className="check"><input type="radio" name="decision" checked={chosen === 'wait'} onChange={() => { setDecision('wait') }} />Wait for the balance. The customer still owes {money(total - after)}</label>
+            : <label className="check"><input type="radio" name="decision" checked={chosen === 'refund_due'} onChange={() => { setDecision('refund_due') }} />The customer is due a refund of {money(after - total)}</label>}
           {errors['decision'] !== undefined && <span className="field-error">Choose one</span>}
         </fieldset>
       )}
@@ -174,13 +178,13 @@ export const RecordPayment = ({ order: o, manual, action }: RecordProps): ReactE
       {manual && <AreaInput label="Why are you sure this is the payment? (admin only)" value={manualReason} change={setManualReason} disabled={action.busy} error={errors['manual_reason'] === undefined ? undefined : 'Write why you are sure'} />}
       <AreaInput label="Internal note (admin only)" value={note} change={setNote} disabled={action.busy} />
       <Acknowledge result={action.result} ack={ack} change={setAck} disabled={action.busy} />
-      <Tick checked={checked} change={setChecked} disabled={action.busy} error={errors['bank_checked'] === undefined ? undefined : 'Tick this once you have checked the bank'}>I have checked {rows.length === 1 ? 'this credit' : 'these credits'} in Charis's bank account.</Tick>
+      <Tick checked={checked} change={setChecked} disabled={action.busy} error={errors['bank_checked'] === undefined ? undefined : 'Tick this once you have checked the bank'}>I have checked {recorded ? 'the money already recorded' : rows.length === 1 ? 'this credit' : 'these credits'} in Charis's bank account.</Tick>
       {needsConfirm ? (
         <Confirm action={button} confirm={`Yes, ${button.toLowerCase()}`} busy={action.busy} check={ready} run={save}>
-          <p>{o.business_name}, {o.invoice_number}. {net(o) > 0 ? `Recording ${money(sum)} now, ${money(after)} in all` : `Recording ${money(sum)}`}. Total for this invoice {money(o.total_kobo)}.</p>
+          <p>{o.business_name}, {o.invoice_number}. {recorded ? `No new money, ${money(after)} already recorded` : net(o) > 0 ? `Recording ${money(sum)} now, ${money(after)} in all` : `Recording ${money(sum)}`}. Total for this invoice {money(total)}.</p>
           {chosen === 'new_invoice' && <p>A new invoice for {money(after)} replaces the old one, the payment is confirmed and the delivery lead time starts. The distributor is emailed.</p>}
-          {chosen === 'wait' && <p>The distributor still owes {money(o.total_kobo - after)} and is emailed: “{message}”</p>}
-          {chosen === 'refund_due' && <p>The payment is confirmed, the lead time starts, and Charis owes the customer {money(after - o.total_kobo)}. The distributor is emailed.</p>}
+          {chosen === 'wait' && <p>The distributor still owes {money(total - after)} and is emailed: “{message}”</p>}
+          {chosen === 'refund_due' && <p>The payment is confirmed, the lead time starts, and Charis owes the customer {money(after - total)}. The distributor is emailed.</p>}
         </Confirm>
       ) : <button type="button" className="button button-large button-start" disabled={action.busy} onClick={submit}>{button}</button>}
       <p className="muted">Saved with your name and the time (WAT). That time starts the delivery lead time; the credit date does not.</p>
@@ -205,7 +209,7 @@ export const CorrectPayment = ({ order: o }: Readonly<{ order: Order }>): ReactE
   if (active.length === 0 || o.status === 'cancelled') return null
   const waiting = o.status === 'payment_needs_attention'
   const locked = correct.busy || (asking && waiting)
-  const current = o.invoices.find(({ id }) => id === o.invoice_id)?.total_kobo ?? 0
+  const current = o.total_kobo
   const corrected = toCredit(rows[0] ?? blank(1))?.amount_kobo ?? 0
   const credit = active.find(({ id }) => id === chosen)
   const start = (id: string, next: 'correct' | 'void'): void => {
@@ -258,7 +262,9 @@ export const CorrectPayment = ({ order: o }: Readonly<{ order: Order }>): ReactE
             ? (
               <>
                 <Confirm action="Save correction" confirm="Yes, save the correction" busy={correct.busy} check={ready} onOpen={setAsking} run={save}>
-                  <p>Change {money(credit.amount_kobo)} on {o.invoice_number}, {o.business_name}, to {money(corrected)}. The distributor will then owe {money(Math.max(current - (net(o) - credit.amount_kobo + corrected), 0))}. They are emailed: “{message}”</p>
+                  <p>Change {money(credit.amount_kobo)} on {o.invoice_number}, {o.business_name}, to {money(corrected)}. {current - (net(o) - credit.amount_kobo + corrected) > 0
+                    ? `The distributor will then owe ${money(current - (net(o) - credit.amount_kobo + corrected))}.`
+                    : 'That covers the invoice, so the order goes back to Payments awaiting review, where you decide what happens.'} They are emailed: “{message}”</p>
                 </Confirm>
                 {!asking && <button type="button" className="button button-secondary button-start" onClick={() => { setChosen('') }}>Go back</button>}
               </>
