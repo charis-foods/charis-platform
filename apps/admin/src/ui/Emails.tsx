@@ -16,6 +16,7 @@ const templates: Readonly<Record<string, string>> = {
 const minutes = (iso: string | null): number => (iso === null ? 0 : (Date.now() - new Date(iso).getTime()) / 60_000)
 
 const state = (job: Job): Words => {
+  if (!job.can_resend && job.replaced_by === null && job.status !== 'sent' && job.status !== 'skipped') return { words: `${job.status === 'failed' ? 'Failed' : 'Not sent'}. The order has moved on, so it is not sent`, look: 'awaiting' }
   switch (job.status) {
     case 'pending': return minutes(job.created_at) > 5 ? { words: `Waiting, ${age(job.created_at).words}`, look: 'attention' } : { words: 'Waiting', look: 'review' }
     case 'sending': return minutes(job.claimed_at) > 10 ? { words: `Sending, ${age(job.claimed_at ?? job.created_at).words}`, look: 'attention' } : { words: 'Sending', look: 'review' }
@@ -54,7 +55,7 @@ const Row = ({ job }: Readonly<{ job: Job }>): ReactElement => {
         {job.last_error !== null && job.status !== 'skipped' && <span className="muted">{job.last_error}</span>}
       </div>
       <span id={`email-${job.id}`} />
-      {job.replaced_by === null && job.status !== 'skipped' && !ask && <button type="button" className="button button-secondary" aria-label={`Resend ${name} to ${job.recipient}`} disabled={again.isPending} onClick={() => { again.mutate(false) }}>Resend</button>}
+      {job.can_resend && !ask && <button type="button" className="button button-secondary" aria-label={`Resend ${name} to ${job.recipient}`} disabled={again.isPending} onClick={() => { again.mutate(false) }}>Resend</button>}
       {ask && (
         <div className="confirm">
           <p>The first email may have arrived. Send it again?</p>

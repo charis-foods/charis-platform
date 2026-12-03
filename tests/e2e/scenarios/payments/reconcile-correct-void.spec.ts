@@ -47,4 +47,7 @@ test('reconcile by hand, reschedule, undo delivery, correct and void', async ({ 
   await order.voidCredit('We are checking again', 'Wrong order')
   await expect.poll(() => db.orderState(id)).toBe('payment_under_review')
   expect(db.liveSchedules(id)).toBe('0')
+  await mine.open()
+  await expect(mine.text('Payment removed', true)).toBeVisible()
+  await expect(mine.text('Charis is checking the payment again')).toHaveCount(0)
 })
