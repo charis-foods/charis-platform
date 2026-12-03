@@ -75,7 +75,7 @@ select is(pg_temp.claim_after(t, 'e_' || s, q), want, format('%s in %s after: %s
   ('invoice_ready', 'awaiting_payment', 'select pg_temp.submit(''e_awaiting_payment''), pg_temp.act(''flag_payment'', ''e_awaiting_payment'', '', ''''no_payment_found'''', ''''m'''', null'')', 'skipped'),
   ('invoice_ready', 'awaiting_payment', 'select pg_temp.act(''cancel_order'', ''e_awaiting_payment'', '', ''''r'''', ''''m'''''')', 'skipped'),
   ('invoice_ready', 'awaiting_payment', 'select pg_temp.lock(''3333333333''), pg_temp.set_account(''3333333333''), pg_temp.act(''issue_revised_invoice'', ''e_awaiting_payment'', '', ''''r'''', ''''m'''''')', 'skipped'),
-  ('do_not_pay', 'awaiting_payment', 'select pg_temp.lock(''3333333333'')', 'sent'), ('do_not_pay', 'awaiting_payment', 'select pg_temp.lock(''3333333333''), pg_temp.lock(''0123456789'')', 'sent'),
+  ('do_not_pay', 'awaiting_payment', 'select pg_temp.lock(''3333333333'')', 'sent'), ('do_not_pay', 'awaiting_payment', 'select pg_temp.lock(''3333333333''), pg_temp.lock(''0123456789'')', 'skipped'),
   ('payment_submitted', 'payment_under_review', 'select 1', 'sent'), ('payment_submitted', 'payment_under_review', 'select pg_temp.record(''e_payment_under_review'')', 'skipped'),
   ('receipt_requested', 'wrong_receipt', 'select 1', 'sent'), ('receipt_requested', 'other', 'select 1', 'sent'), ('receipt_requested', 'wrong_receipt', 'select pg_temp.submit(''e_wrong_receipt'')', 'skipped'),
   ('receipt_requested', 'wrong_receipt', 'select pg_temp.submit(''e_wrong_receipt''), pg_temp.act(''flag_payment'', ''e_wrong_receipt'', '', ''''no_payment_found'''', ''''m'''', null'')', 'skipped'),

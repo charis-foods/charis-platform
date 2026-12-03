@@ -162,6 +162,8 @@ select is(pg_temp.claim_old('balance_pending', 'q4'), 'skipped', 'an email is no
 update public.notification_jobs set status = 'failed' where order_id = (pg_temp.ord('q4')).id and template = 'balance_pending';
 select is(pg_temp.as_staff(format('select public.resend_notification(%L, false)', (select id from public.notification_jobs where order_id = (pg_temp.ord('q4')).id and template = 'balance_pending')))::jsonb,
   '{"result": "out_of_date"}', 'and Resend says it is out of date');
+select is((select status || ': ' || last_error from public.notification_jobs where order_id = (pg_temp.ord('q4')).id and template = 'balance_pending'), 'skipped: The order changed', 'which takes it off the unsent list');
+select is(pg_temp.as_staff('select count(*) from public.admin_unsent_jobs where order_id = ''' || (pg_temp.ord('q4')).id || ''' and template = ''balance_pending'''), '0', 'and out of the home count');
 select pg_temp.in_status('q5', 'short_payment');
 update public.notification_jobs set status = 'failed' where order_id = (pg_temp.ord('q5')).id and template = 'balance_pending';
 select pg_temp.act('record_refund', 'q5', ', 1, ''2026-10-02'', ''n'', false, ''r'', ''m''');
@@ -175,6 +177,24 @@ update public.notification_jobs set status = 'sent' where order_id = (pg_temp.or
 select pg_temp.act('record_refund', 'q6', ', 1, ''2026-10-02'', ''n'', false, ''r'', ''m''');
 select is((select row(status, replaced_by)::text from public.notification_jobs where order_id = (pg_temp.ord('q6')).id and template = 'invoice_settled'), '(sent,)', 'a sent email stays in the history as it was');
 select is(pg_temp.claim_old('invoice_settled', 'q6'), 'skipped', 'and "nothing more to pay" is not sent again after a refund');
+select pg_temp.in_status('q7', 'payment_under_review');
+select pg_temp.record('q7', jsonb_build_array(pg_temp.credit(50000000)), 'new_invoice', 'why');
+select pg_temp.act('record_refund', 'q7', ', 1, ''2026-10-02'', ''n'', false, ''r'', ''m''');
+select pg_temp.ready('q7');
+select is((select count(*)::int from public.notification_jobs where order_id = (pg_temp.ord('q7')).id and template = 'invoice_settled'), 0, '"nothing more to pay" is not written while money is owed');
+select is((select replaced_by from public.notification_jobs where order_id = (pg_temp.ord('q7')).id and template = 'refund_recorded'), null, 'so the refund email is not replaced');
+select pg_temp.in_status('q8', 'short_payment');
+select pg_temp.lock('3333333333'), pg_temp.set_account('3333333333');
+select pg_temp.act('issue_revised_invoice', 'q8', ', ''r'', ''m''');
+select pg_temp.act('go_ahead_short', 'q8', ', ''r'', ''m''');
+select pg_temp.ready('q8');
+select is(row((pg_temp.ord('q8')).status, (pg_temp.inv('q8')).version_no, (pg_temp.inv('q8')).pdf_status)::text, '(payment_confirmed,2,ready)', 'the order went ahead on a revised invoice');
+select is((select count(*)::int from public.notification_jobs where order_id = (pg_temp.ord('q8')).id and template = 'invoice_settled'), 0, 'nor after going ahead without the balance');
+select pg_temp.lock('0123456789'), pg_temp.set_account('0123456789');
+select pg_temp.in_status('q9', 'payment_confirmed');
+select pg_temp.act('schedule_delivery', 'q9', ', ''2026-11-01'', null');
+select is((select string_agg(template, ',') from public.notification_jobs where order_id = (pg_temp.ord('q9')).id and audience = 'distributor' and status = 'pending' and replaced_by is null), 'delivery_date', 'confirm then schedule, before the first email goes, leaves only the newer one');
+select is((select n.template from public.notification_jobs j join public.notification_jobs n on n.id = j.replaced_by where j.order_id = (pg_temp.ord('q9')).id and j.template = 'payment_confirmed'), 'delivery_date', 'which replaced it');
 select is(pg_temp.run_as('service_role', null, 'select public.claim_notification_job(gen_random_uuid())'), null, 'no such email claims nothing');
 insert into public.variant_restrictions (variant_id, zone_id) select v, '00000000-0000-4000-8000-000000000c01' from unnest(array['00000000-0000-4000-8000-000000000b01', '00000000-0000-4000-8000-000000000b02']::uuid[]) v;
 select pg_temp.as_staff('select public.set_variant_restriction(''00000000-0000-4000-8000-000000000b01'', ''00000000-0000-4000-8000-000000000c01'', false)');

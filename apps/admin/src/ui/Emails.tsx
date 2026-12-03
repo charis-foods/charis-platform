@@ -30,7 +30,7 @@ const plain = (job: Job): string => (job.status === 'pending' ? 'Waiting' : job.
 
 const answer: Readonly<Record<Exclude<Resent['result'], 'confirm'>, string>> = {
   done: 'Queued to send again. The list shows when the email provider accepts it.', replaced: 'A newer email has replaced this one.', skipped: 'This email is no longer true, so it was not sent.',
-  out_of_date: 'This email is out of date: the order has changed since. The portal shows the current position.',
+  out_of_date: 'A newer email or a later change has replaced this one. The portal shows the current position.',
   in_progress: 'This email is still being sent. Wait a few minutes.', no_recipient: 'There is nobody to send it to. Set the notification recipients first.',
 }
 
@@ -50,7 +50,7 @@ const Row = ({ job }: Readonly<{ job: Job }>): ReactElement => {
       <div className="email-words">
         <strong>{name}</strong>
         <span className="muted">{job.recipient === '' ? 'No recipient' : job.recipient} · {lagosTime(job.created_at)}</span>
-        {job.replaced_by === null ? <Badge {...state(job)} /> : <span>{plain(job)}. <a href={`#email-${job.replaced_by}`}>See the newer email</a></span>}
+        {job.replaced_by === null ? <Badge {...state(job)} /> : <span>{job.status === 'skipped' ? null : `${plain(job)}. `}<a href={`#email-${job.replaced_by}`}>{job.status === 'skipped' ? 'Replaced by a newer email' : 'See the newer email'}</a></span>}
         {job.last_error !== null && job.status !== 'skipped' && <span className="muted">{job.last_error}</span>}
       </div>
       <span id={`email-${job.id}`} />
