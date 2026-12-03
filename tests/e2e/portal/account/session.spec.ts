@@ -99,3 +99,28 @@ test('a press on Sign out while the profile is still loading signs out', async (
   await expect(page).toHaveURL(/\/sign-in$/)
   expect(await storedKeys(page)).toEqual([])
 })
+
+test('a quick account check does not flash Sign out in the header where the links then appear', async ({ portal }) => {
+  const user = await people.registered()
+  const { page } = portal
+  await portal.signIn.as(user, words.reviewing)
+  await holdRequests(page, '**/rest/v1/rpc/my_account_status*', 600)
+  await page.addInitScript(() => {
+    new MutationObserver(() => {
+      if ([...document.querySelectorAll('header button')].some((b) => b.textContent === 'Sign out')) document.documentElement.dataset['sawSignOut'] = 'yes'
+    }).observe(document, { childList: true, subtree: true })
+  })
+  await page.reload()
+  await expect(page.locator('header a[href="/profile"]').first()).toBeAttached()
+  expect(await page.evaluate(() => document.documentElement.dataset['sawSignOut'] ?? 'no')).toBe('no')
+})
+
+test('a slow account check still offers Sign out in the header', async ({ portal }) => {
+  const user = await people.registered()
+  const { page } = portal
+  await portal.signIn.as(user, words.reviewing)
+  await holdRequests(page, '**/rest/v1/rpc/my_account_status*', 5000)
+  await page.reload()
+  await expect(page.locator('header').getByText('Sign out', { exact: true })).toBeAttached({ timeout: 3000 })
+  await expect(page.locator('header a[href="/profile"]')).toHaveCount(0)
+})

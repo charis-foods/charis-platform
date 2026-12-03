@@ -271,7 +271,7 @@ const RemoveAccess = ({ admin: a }: Readonly<{ admin: Admin }>): ReactElement =>
     <div className="stack">
       {action.notice}
       <AreaInput label="Reason (sent to the project owner)" value={reason} change={setReason} disabled={action.busy || asking} error={say(action.errors, 'reason', 'Write the reason')} />
-      <Confirm action={`Remove access for ${a.display_name}`} confirm="Remove access now" destructive busy={action.busy} check={check} onOpen={setAsking} run={() => { action.run(acts.removeAdmin(a.user_id, reason)) }}>
+      <Confirm action="Remove access" confirm="Remove access now" destructive busy={action.busy} check={check} onOpen={setAsking} run={() => { action.run(acts.removeAdmin(a.user_id, reason)) }}>
         <p>Check before you save: remove <strong>{a.display_name}</strong>, {a.email}. They are signed out at once. Only the lead developer can add them back.</p>
       </Confirm>
     </div>

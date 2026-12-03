@@ -22,6 +22,13 @@ const Failed = (): ReactElement => {
   )
 }
 
+export const ScreenFailed = (): ReactElement => (
+  <Narrow title="Something went wrong">
+    <div className="panel panel-error" role="alert">{noConnection}</div>
+    <button type="button" className="button button-secondary button-start" onClick={() => { window.location.reload() }}>Try again</button>
+  </Narrow>
+)
+
 const BadLink = ({ to }: Readonly<{ to: string }>): ReactElement => (
   <Narrow title="This link no longer works">
     <p>It has expired or has already been used. Links work once, for 1 hour.</p>

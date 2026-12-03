@@ -163,6 +163,8 @@ export const makeStaff = (user: TestUser, status: 'enrolling' | 'active' | 'remo
   sql(`insert into public.admins (user_id, display_name, email, status) values ('${z.uuid().parse(user.id)}', 'Test Person', '${testEmail.parse(user.email)}', '${status}')
     on conflict (user_id) do update set status = excluded.status`)
   if (status === 'active' && sql(`select count(*) from auth.mfa_factors where user_id = '${user.id}' and status = 'verified'`) === '0') giveCode(user)
+  if (status === 'active') sql(`update public.admins a set factor_id = (select f.id from auth.mfa_factors f where f.user_id = a.user_id and f.status = 'verified' order by f.created_at desc limit 1)
+    where a.user_id = '${user.id}'`)
 }
 
 const challengeSchema = z.object({ id: z.uuid() })

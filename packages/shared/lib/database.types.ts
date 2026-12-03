@@ -75,14 +75,14 @@ isOneToOne: false
                   ]
                 },"admins": {
                   Row: {
-                    "activated_at": string | null,"display_name": string,"email": string,"enrolment_opened_at": string | null,"removed_at": string | null,"removed_by": string | null,"role": string,"status": string,"user_id": string
+                    "activated_at": string | null,"display_name": string,"email": string,"enrolment_opened_at": string | null,"factor_id": string | null,"removed_at": string | null,"removed_by": string | null,"role": string,"status": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "activated_at"?: string | null,"display_name": string,"email": string,"enrolment_opened_at"?: string | null,"removed_at"?: string | null,"removed_by"?: string | null,"role"?: string,"status": string,"user_id": string
+                    "activated_at"?: string | null,"display_name": string,"email": string,"enrolment_opened_at"?: string | null,"factor_id"?: string | null,"removed_at"?: string | null,"removed_by"?: string | null,"role"?: string,"status": string,"user_id": string
                   }
                   Update: {
-                    "activated_at"?: string | null,"display_name"?: string,"email"?: string,"enrolment_opened_at"?: string | null,"removed_at"?: string | null,"removed_by"?: string | null,"role"?: string,"status"?: string,"user_id"?: string
+                    "activated_at"?: string | null,"display_name"?: string,"email"?: string,"enrolment_opened_at"?: string | null,"factor_id"?: string | null,"removed_at"?: string | null,"removed_by"?: string | null,"role"?: string,"status"?: string,"user_id"?: string
                   }
                   Relationships: [
                     
