@@ -15,8 +15,12 @@ test('an email the order has moved past cannot be resent', async ({ portal, staf
   await order.reload()
   const pending = order.email('Balance pending')
   await pending.getByRole('button', { name: /^Resend/ }).click()
-  await expect(pending.getByRole('status')).toHaveText('This email is out of date: the order has changed since. The portal shows the current position.')
+  await expect(pending.getByRole('status')).toHaveText('A newer email or a later change has replaced this one. The portal shows the current position.')
   expect(db.emailsOfTemplate(id, 'balance_pending')).toBe('1')
+  expect(db.emailStatus(id, 'balance_pending')).toBe('skipped')
+  const notices = staff.notifications
+  await notices.open()
+  await expect(notices.panel('Unsent emails').locator('li').filter({ hasText: db.emailRecipient(id, 'balance_pending') })).toHaveCount(0)
 })
 
 test('a newer email replaces an unsent one, which stays in the history', async ({ admin }) => {

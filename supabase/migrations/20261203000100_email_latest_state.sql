@@ -2,7 +2,7 @@ alter table public.notification_jobs
   add column seq bigint generated always as identity,
   add column order_version int;
 
-update public.notification_jobs j set order_version = o.version from public.orders o where o.id = j.order_id and j.audience = 'distributor';
+update public.notification_jobs j set order_version = o.version from public.orders o where o.id = j.order_id and j.audience = 'distributor' and j.status = 'sent';
 
 create function private.stamp_email() returns trigger
 language plpgsql security definer set search_path = ''
@@ -47,7 +47,12 @@ begin
       return j.source_id = (select max(r.id)::text from public.distributor_reviews r where r.distributor_id = j.distributor_id);
     end if;
     return j.order_version = (select x.version from public.orders x where x.id = j.order_id)
-      and (j.template <> 'invoice_ready' or private.account_allowed((private.current_invoice(j.order_id)).bank_snapshot));
+      and case j.template
+        when 'invoice_ready' then private.account_allowed((private.current_invoice(j.order_id)).bank_snapshot)
+        when 'do_not_pay' then not private.account_allowed((private.current_invoice(j.order_id)).bank_snapshot)
+        when 'invoice_settled' then (select m.received - m.refunded >= m.total from private.money(j.order_id) m)
+        else true
+      end;
   end if;
   if j.template in ('owner_notice', 'test') then return true; end if;
   if j.template = 'new_application' then
@@ -88,6 +93,7 @@ begin
     return jsonb_build_object('result', 'in_progress');
   end if;
   if j.audience = 'distributor' and not private.job_still_true(j) then
+    update public.notification_jobs set status = 'skipped', last_error = 'The order changed' where id = j.id and status <> 'sent';
     return jsonb_build_object('result', 'out_of_date');
   end if;
   if j.status in ('unknown', 'sending', 'sent') and confirm_possible_duplicate is not true then
@@ -115,6 +121,41 @@ begin
   end loop;
   update public.notification_jobs set replaced_by = first_id where id = j.id;
   return jsonb_build_object('result', 'done', 'id', first_id);
+end
+$$;
+
+create or replace function public.finish_invoice_pdf(id uuid, sha256 text) returns boolean
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  i public.invoices;
+  o public.orders;
+  m record;
+  first_time boolean;
+  now_at timestamptz;
+begin
+  select * into o from public.orders x where x.id = (select y.order_id from public.invoices y where y.id = finish_invoice_pdf.id) for update;
+  select * into i from public.invoices x where x.id = finish_invoice_pdf.id for update;
+  if i.id is null or i.pdf_status = 'ready' then return false; end if;
+  first_time := i.pdf_ready_at is null;
+  now_at := private.clock_now();
+  update public.invoices x set pdf_status = 'ready', pdf_sha256 = finish_invoice_pdf.sha256, pdf_ready_at = coalesce(x.pdf_ready_at, now_at) where x.id = i.id;
+  if first_time then
+    perform private.add_event(o.id, 'invoice_ready', 'system', 'customer', jsonb_build_object('version_no', i.version_no), now_at);
+    if i.superseded_at is null then
+      select * into m from private.money(o.id);
+      if private.payable(o) then
+        perform private.order_email(o, 'invoice_ready', i.id::text, 'Invoice ' || o.invoice_number || ' is ready',
+          'Your invoice ' || o.invoice_number || ' for order ' || o.order_number || ' is ready. Sign in to the portal to download it and see how to pay. Always check the portal before paying. Charis never sends account details by email.',
+          '/orders/' || o.id || '/invoice', now_at);
+      elsif o.payment_confirmed_at is not null and i.version_no > 1 and m.received - m.refunded >= m.total then
+        perform private.order_email(o, 'invoice_settled', i.id::text, 'New invoice ' || o.invoice_number,
+          'A new version of invoice ' || o.invoice_number || ' for order ' || o.order_number || ' replaces the earlier one. You have nothing more to pay.',
+          '/orders/' || o.id || '/invoice', now_at);
+      end if;
+    end if;
+  end if;
+  return true;
 end
 $$;
 

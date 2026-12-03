@@ -50,6 +50,7 @@ export const db = {
   removeZoneAfter: (state: string): void => { afterTest(() => { sql(`delete from public.delivery_zones where state = '${state}'`) }) },
   removePlaceAfter: (city: string): void => { afterTest(() => { sql(`delete from public.locations where city_lga = '${city}'`) }) },
   failEmail: (id: string, template: string): void => { sql(`update public.notification_jobs set status = 'failed', last_error = 'The email provider answered 500' where order_id = '${id}' and template = '${template}' and audience = 'distributor'`) },
+  emailRecipient: (id: string, template: string): string => one(`select recipient from public.notification_jobs where order_id = '${id}' and template = '${template}' and audience = 'distributor' limit 1`),
   emailStatus: (id: string, template: string): string => one(`select status from public.notification_jobs where order_id = '${id}' and template = '${template}'`),
   allEmails: (id: string): string => one(`select string_agg(distinct template || ':' || status, ' ' order by template || ':' || status) from public.notification_jobs where order_id = '${id}'`),
   zone: (state: string): string => one(`select enabled || ' ' || charge_kobo from public.delivery_zones where state = '${state}'`),
