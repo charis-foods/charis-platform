@@ -171,7 +171,7 @@ const CodeForm = ({ factorId, failed = false, retry, button, done }: CodeFormPro
       <Field label="6-digit code" error={error}>{(props) => <input {...props} inputMode="numeric" autoComplete="one-time-code" disabled={verify.isPending || factorId === undefined} value={code} onChange={(event) => { setCode(event.target.value) }} />}</Field>
       {verify.isError && codeProblem(verify.error) !== codeWrong && <div className="panel panel-error" role="alert">{codeProblem(verify.error)}</div>}
       {failed && <div className="panel panel-error" role="alert">{noConnection} <button type="button" className="button button-secondary" onClick={retry}>Try again</button></div>}
-      <Pill busy={verify.isPending || (factorId === undefined && !failed)}>{button}</Pill>
+      <Pill busy={verify.isPending || factorId === undefined}>{button}</Pill>
     </form>
   )
 }

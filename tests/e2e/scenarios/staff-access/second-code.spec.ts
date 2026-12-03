@@ -29,6 +29,7 @@ test('if the code screen cannot reach Charis, it says so, and Try again works', 
   await admin.signIn.enter(user)
   await admin.expectTitle('Enter your code')
   await expect(admin.alert).toContainText(words.offline)
+  await expect(admin.button('Continue', true)).toBeDisabled()
   await admin.page.unroute('**/auth/v1/user')
   await admin.button('Try again').click()
   await expect(admin.field('6-digit code')).toBeEnabled()
