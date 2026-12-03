@@ -87,6 +87,7 @@ test('the whole journey: apply, approve, order, invoice, pay, flag, resubmit, co
   await expect(order.text(/^Payment confirmed\. Delivery date: /)).toBeVisible()
   await expect(order.text('From Charis: Morning delivery')).toBeVisible()
   await order.fits()
+  await db.waitForEmailsSent(id)
 
   const complete = staff.complete(id)
   await complete.open()

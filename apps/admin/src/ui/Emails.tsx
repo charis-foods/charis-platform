@@ -26,8 +26,11 @@ const state = (job: Job): Words => {
   }
 }
 
+const plain = (job: Job): string => (job.status === 'pending' ? 'Waiting' : job.status === 'sending' ? 'Sending' : state(job).words)
+
 const answer: Readonly<Record<Exclude<Resent['result'], 'confirm'>, string>> = {
-  done: 'Sent again.', closing: 'This order is closed, so its closing email was sent instead.', replaced: 'This email was already sent again.', skipped: 'This email is no longer true, so it was not sent.',
+  done: 'Queued to send again. The list shows when the email provider accepts it.', replaced: 'A newer email has replaced this one.', skipped: 'This email is no longer true, so it was not sent.',
+  out_of_date: 'A newer email or a later change has replaced this one. The portal shows the current position.',
   in_progress: 'This email is still being sent. Wait a few minutes.', no_recipient: 'There is nobody to send it to. Set the notification recipients first.',
 }
 
@@ -38,7 +41,7 @@ const Row = ({ job }: Readonly<{ job: Job }>): ReactElement => {
     mutationFn: (sure: boolean) => resend(job.id, sure),
     onSuccess: async ({ result }) => {
       setAsk(result === 'confirm')
-      if (result === 'done' || result === 'closing') await client.invalidateQueries()
+      if (result === 'done') await client.invalidateQueries()
     },
   })
   const name = templates[job.template] ?? job.template
@@ -47,7 +50,7 @@ const Row = ({ job }: Readonly<{ job: Job }>): ReactElement => {
       <div className="email-words">
         <strong>{name}</strong>
         <span className="muted">{job.recipient === '' ? 'No recipient' : job.recipient} · {lagosTime(job.created_at)}</span>
-        {job.replaced_by === null ? <Badge {...state(job)} /> : <span>{state(job).words}. <a href={`#email-${job.replaced_by}`}>Sent again</a></span>}
+        {job.replaced_by === null ? <Badge {...state(job)} /> : <span>{job.status === 'skipped' ? null : `${plain(job)}. `}<a href={`#email-${job.replaced_by}`}>{job.status === 'skipped' ? 'Replaced by a newer email' : 'See the newer email'}</a></span>}
         {job.last_error !== null && job.status !== 'skipped' && <span className="muted">{job.last_error}</span>}
       </div>
       <span id={`email-${job.id}`} />
