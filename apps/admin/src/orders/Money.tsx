@@ -204,7 +204,9 @@ export const CorrectPayment = ({ order: o }: Readonly<{ order: Order }>): ReactE
   const [asking, setAsking] = useState(false)
   if (active.length === 0 || o.status === 'cancelled') return null
   const waiting = o.status === 'payment_needs_attention'
-  const locked = correct.busy || asking
+  const locked = correct.busy || (asking && waiting)
+  const current = o.invoices.find(({ id }) => id === o.invoice_id)?.total_kobo ?? 0
+  const corrected = toCredit(rows[0] ?? blank(1))?.amount_kobo ?? 0
   const credit = active.find(({ id }) => id === chosen)
   const start = (id: string, next: 'correct' | 'void'): void => {
     setChosen(id)
@@ -235,8 +237,8 @@ export const CorrectPayment = ({ order: o }: Readonly<{ order: Order }>): ReactE
           <li key={c.id} className="queue-row">
             <div className="email-words"><strong>{c.manual ? 'Manually reconciled' : c.bank_txn_ref}</strong><span>{money(c.amount_kobo)} of {money(c.bank_amount_kobo)}, {c.credit_date}</span></div>
             <div className="actions">
-              <button type="button" className="button button-secondary" aria-label={`Correct ${c.bank_txn_ref ?? 'manual credit'}`} onClick={() => { start(c.id, 'correct') }}>Correct</button>
-              {o.status !== 'delivered' && <button type="button" className="button button-destructive" aria-label={`Void ${c.bank_txn_ref ?? 'manual credit'}`} onClick={() => { start(c.id, 'void') }}>Void</button>}
+              <button type="button" className="button button-secondary" aria-label={`Correct ${c.bank_txn_ref ?? 'manual credit'}`} disabled={asking} onClick={() => { start(c.id, 'correct') }}>Correct</button>
+              {o.status !== 'delivered' && <button type="button" className="button button-destructive" aria-label={`Void ${c.bank_txn_ref ?? 'manual credit'}`} disabled={asking} onClick={() => { start(c.id, 'void') }}>Void</button>}
             </div>
           </li>
         ))}
@@ -256,7 +258,7 @@ export const CorrectPayment = ({ order: o }: Readonly<{ order: Order }>): ReactE
             ? (
               <>
                 <Confirm action="Save correction" confirm="Yes, save the correction" busy={correct.busy} check={ready} onOpen={setAsking} run={save}>
-                  <p>Change {money(credit.amount_kobo)} on {o.invoice_number}, {o.business_name}, to {money(toCredit(rows[0] ?? blank(1))?.amount_kobo ?? 0)}. They are emailed: “{message}”</p>
+                  <p>Change {money(credit.amount_kobo)} on {o.invoice_number}, {o.business_name}, to {money(corrected)}. The distributor will then owe {money(Math.max(current - (net(o) - credit.amount_kobo + corrected), 0))}. They are emailed: “{message}”</p>
                 </Confirm>
                 {!asking && <button type="button" className="button button-secondary button-start" onClick={() => { setChosen('') }}>Go back</button>}
               </>

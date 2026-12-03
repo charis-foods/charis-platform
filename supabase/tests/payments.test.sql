@@ -302,11 +302,13 @@ select is(pg_temp.as_staff(format('select public.add_staff_note(gen_random_uuid(
 select is((select string_agg(note, ',') from public.staff_notes where order_id = (pg_temp.ord('a1')).id), 'Call them', 'one note');
 select is(pg_temp.as_person('approved', 'select count(*) from public.my_order_events where type in (''staff_note'', ''money_recorded'', ''cancel_reason'', ''payment_corrected'', ''told_can_pay'', ''refund_reason'', ''reopen_reason'')'), '0', 'internal events never reach the distributor');
 select pg_temp.in_status('cm1', 'short_payment');
-select is(pg_temp.correct('cm1', pg_temp.credit(49000000), message => m), '"ERR invalid_fields {\"customer_message\": \"invalid\"}"', 'a correction while waiting on the distributor needs a message: ' || coalesce(quote_literal(m), 'null'))
-from unnest(array['', '  ', null]) m;
+select is(pg_temp.correct('cm1', pg_temp.credit(49000000), message => m), '"ERR invalid_fields {\"customer_message\": \"invalid\"}"', 'a correction while waiting on the distributor needs a message of up to 1000 characters: ' || coalesce(quote_literal(left(m, 12)), 'null') || ' (' || coalesce(length(m), 0) || ')')
+from unnest(array['', '  ', null, repeat('x', 1001)]) m;
 select is((pg_temp.ord('cm1')).attention_message, 'Send the rest', 'a refused correction changes nothing');
+select is((select string_agg(amount_kobo || ':' || (voided_at is null), ',' order by at, id) from public.payment_credits where order_id = (pg_temp.ord('cm1')).id), '50000000:true', 'and leaves the credit as it was');
 select is(pg_temp.correct('cm1', pg_temp.credit(49000000), message => 'Sorry, we misread the bank statement. Please pay the rest.') ->> 'status', 'payment_needs_attention', 'with a message it is saved');
 select is((pg_temp.ord('cm1')).attention_message, 'Sorry, we misread the bank statement. Please pay the rest.', 'the new message replaces the old one');
+select is((select string_agg(amount_kobo || ':' || (voided_at is null), ',' order by (voided_at is null), id) from public.payment_credits where order_id = (pg_temp.ord('cm1')).id), '50000000:false,49000000:true', 'the old credit is voided and the corrected one counts');
 select is((select customer_message from public.payment_reviews where order_id = (pg_temp.ord('cm1')).id and outcome = 'corrected'), 'Sorry, we misread the bank statement. Please pay the rest.', 'the review keeps what the distributor was told');
 select is((select string_agg(type || ':' || visibility, ',' order by id) from public.order_events where order_id = (pg_temp.ord('cm1')).id and type in ('payment_corrected', 'correction_message')), 'payment_corrected:internal,correction_message:customer', 'the distributor sees the message, not the reason');
 select is((select string_agg(template || ':' || status, ',' order by seq) from public.notification_jobs where order_id = (pg_temp.ord('cm1')).id and audience = 'distributor' and template in ('balance_pending', 'payment_corrected')),
