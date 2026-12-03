@@ -46,6 +46,7 @@ test('the whole journey: apply, approve, order, invoice, pay, flag, resubmit, co
   const download = portal.page.waitForEvent('download')
   await invoice.download.click()
   expect((await download).suggestedFilename()).toBe(`${number}.pdf`)
+  await db.waitForEmailsSent(id)
   await invoice.link('I have paid').click()
   await portal.expectTitle("Tell us you've paid")
   await portal.fits()
@@ -65,6 +66,7 @@ test('the whole journey: apply, approve, order, invoice, pay, flag, resubmit, co
   await review.openReceipt()
   await review.fits()
   await review.flag('Wrong receipt', 'Please send the bank confirmation')
+  await db.waitForEmailsSent(id)
 
   const order = portal.order(id)
   await order.open()
