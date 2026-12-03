@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest'
-import { steps } from '../../packages/shared/components/Timeline'
+import { steps, submittedBefore } from '../../packages/shared/components/Timeline'
 import { addDays, age, dateWords, lagosDate, lagosDay, lagosTime, laterOf, shortDate } from '../../packages/shared/lib/dates'
 import { money, parseNaira } from '../../packages/shared/lib/money'
-import { invoiceWords, statusBadge, unitsOf, unitWords, wordingPanel, type OrderStatus, type Wording } from '../../packages/shared/lib/status'
+import { invoiceWords, orderStatusSchema, savedLook, statusBadge, unitsOf, unitWords, wordingPanel, type OrderStatus, type Wording } from '../../packages/shared/lib/status'
 import { higher, lower, validQty } from '../../apps/portal/src/catalogue/Quantity'
 import { words } from '../../apps/portal/src/orders/words'
 
@@ -68,6 +68,19 @@ test.each(texts)('the words for %s are the architecture\'s', (wording, full, sho
 const rows: readonly (readonly [OrderStatus, boolean, boolean, string])[] = [['awaiting_payment', false, false, 'done current later later later'], ['payment_under_review', true, false, 'done submitted current later later'], ['payment_needs_attention', true, false, 'done problem later later later'], ['payment_confirmed', true, true, 'done done done current later'],
   ['ready_for_delivery', true, true, 'done done done done current'], ['delivered', true, true, 'done done done done done'], ['cancelled', false, false, 'done cancelled'], ['cancelled', true, false, 'done submitted cancelled'], ['cancelled', true, true, 'done done done cancelled']]
 test.each(rows)('the timeline of %s (%s, %s)', (status, submitted, confirmed, dots) => { expect(steps(status, submitted, confirmed).map(({ dot }) => dot).join(' ')).toBe(dots) })
+test.each(orderStatusSchema.options.flatMap((status) => [null, 'short_payment', 'no_payment_found', 'wrong_receipt', 'other', 'unknown'].map((category) => [status, category] as const)))('a saved %s (%s) is green only when the payment is confirmed', (status, category) => {
+  expect(savedLook(status, category) === 'success').toBe(status === 'payment_confirmed')
+})
+test('each saved status takes its own look', () => {
+  expect(['awaiting_payment', 'payment_under_review', 'payment_confirmed', 'ready_for_delivery', 'delivered', 'cancelled'].map((status) => savedLook(orderStatusSchema.parse(status), null)))
+    .toEqual(['neutral', 'waiting', 'success', 'brown', 'green', 'cancelled'])
+  expect(['short_payment', 'no_payment_found', 'wrong_receipt', 'other', null].map((category) => savedLook('payment_needs_attention', category))).toEqual(['waiting', 'waiting', 'error', 'error', 'error'])
+})
+test('only a receipt sent before the order was closed is a step', () => {
+  const closed = '2026-12-03T10:00:00+01:00'
+  expect([submittedBefore([], null), submittedBefore(['2026-12-03T08:00:00Z'], null), submittedBefore(['2026-12-03T08:59:00Z'], closed), submittedBefore(['2026-12-03T09:01:00Z'], closed), submittedBefore(['2026-12-03T09:01:00Z', '2026-12-02T09:00:00Z'], closed)])
+    .toEqual([false, true, true, false, true])
+})
 
 test.each([['unit', 1, 'Unit'], ['pack', 6, 'Pack of 6'], ['carton', 12, 'Carton of 12'], ['carton', 1, 'Carton']] as const)('%s with %d units is %s', (unit, units, text) => { expect(unitWords(unit, units)).toBe(text) })
 test('units are counted', () => { expect([unitsOf('carton', 1), unitsOf('carton', 45)]).toEqual(['1 carton', '45 cartons']) })

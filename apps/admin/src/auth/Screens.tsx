@@ -80,17 +80,17 @@ export const ResetPassword = (): ReactElement => {
 
 const UpdatePassword = (): ReactElement => {
   const client = useQueryClient()
-  const factorId = useVerifiedFactor()
+  const factor = useVerifiedFactor()
   const level = useQuery({ queryKey: ['level'], queryFn: async () => {
     const { data, error } = await db.auth.mfa.getAuthenticatorAssuranceLevel()
     if (error !== null) throw error
     return data
   } })
-  if (level.data === undefined) return level.isError ? <Failed /> : <Loading />
+  if (level.data === undefined) return level.isError ? <Failed retry={() => { void level.refetch() }} /> : <Loading />
   if (level.data.currentLevel !== 'aal2' && level.data.nextLevel === 'aal2') return (
     <Narrow title="Set a new password">
       <p>Enter your second code first if you have one.</p>
-      <CodeForm factorId={factorId} button="Continue" done={() => { void client.invalidateQueries({ queryKey: ['level'] }) }} />
+      <CodeForm factorId={factor.id} failed={factor.failed} retry={factor.retry} button="Continue" done={() => { void client.invalidateQueries({ queryKey: ['level'] }) }} />
     </Narrow>
   )
   return <NewPassword />
@@ -140,7 +140,9 @@ const codeWrong = "That code didn't work. Type the newest code from your authent
 const codeShape = (code: string): string | undefined => (/^\d{6}$/.test(code.trim()) ? undefined : 'Enter the 6-digit code')
 const codeProblem = (error: unknown): string => (error instanceof Error && 'code' in error && (error.code === 'mfa_verification_failed' || error.code === 'mfa_challenge_expired') ? codeWrong : tooManyTries(error) ? tooMany : noConnection)
 
-const CodeForm = ({ factorId, button, done }: Readonly<{ factorId: string | undefined; button: string; done: () => void }>): ReactElement => {
+type CodeFormProps = Readonly<{ factorId: string | undefined; failed?: boolean; retry?: () => void; button: string; done: () => void }>
+
+const CodeForm = ({ factorId, failed = false, retry, button, done }: CodeFormProps): ReactElement => {
   const [code, setCode] = useState('')
   const [error, setError] = useState<string>()
   const [attempt, setAttempt] = useState(0)
@@ -168,27 +170,33 @@ const CodeForm = ({ factorId, button, done }: Readonly<{ factorId: string | unde
     <form ref={form} className="form" noValidate onSubmit={submit}>
       <Field label="6-digit code" error={error}>{(props) => <input {...props} inputMode="numeric" autoComplete="one-time-code" disabled={verify.isPending || factorId === undefined} value={code} onChange={(event) => { setCode(event.target.value) }} />}</Field>
       {verify.isError && codeProblem(verify.error) !== codeWrong && <div className="panel panel-error" role="alert">{codeProblem(verify.error)}</div>}
+      {failed && <div className="panel panel-error" role="alert">{noConnection} <button type="button" className="button button-secondary" onClick={retry}>Try again</button></div>}
       <Pill busy={verify.isPending || factorId === undefined}>{button}</Pill>
     </form>
   )
 }
 
-const useVerifiedFactor = (): string | undefined => {
+type Factor = Readonly<{ id: string | undefined; failed: boolean; retry: () => void }>
+
+const useVerifiedFactor = (): Factor => {
   const factors = useQuery({ queryKey: ['factors'], queryFn: async () => {
     const { data, error } = await db.auth.mfa.listFactors()
     if (error !== null) throw error
     return data.totp[0]?.id ?? null
   } })
-  return factors.data ?? undefined
+  return { id: factors.data ?? undefined, failed: factors.isError && !factors.isFetching, retry: () => { void factors.refetch() } }
 }
 
-const EnterCode = ({ done }: Readonly<{ done: () => void }>): ReactElement => (
-  <Narrow title="Enter your code">
-    <p>Open your authenticator app and type the 6-digit code for Charis.</p>
-    <CodeForm factorId={useVerifiedFactor()} button="Continue" done={done} />
-    <p className="small">Lost your phone? Contact the lead developer.</p>
-  </Narrow>
-)
+const EnterCode = ({ done }: Readonly<{ done: () => void }>): ReactElement => {
+  const factor = useVerifiedFactor()
+  return (
+    <Narrow title="Enter your code">
+      <p>Open your authenticator app and type the 6-digit code for Charis.</p>
+      <CodeForm factorId={factor.id} failed={factor.failed} retry={factor.retry} button="Continue" done={done} />
+      <p className="small">Lost your phone? Contact the lead developer.</p>
+    </Narrow>
+  )
+}
 
 const SetUpCode = (): ReactElement => {
   const client = useQueryClient()
@@ -237,12 +245,12 @@ export const ScreenFailed = (): ReactElement => (
   </Narrow>
 )
 
-const Failed = (): ReactElement => {
-  const { retry } = useAccount()
+const Failed = ({ retry }: Readonly<{ retry?: () => void }>): ReactElement => {
+  const account = useAccount()
   return (
     <Narrow title="Something went wrong">
       <div className="panel panel-error" role="alert">{noConnection}</div>
-      <button type="button" className="button button-secondary button-start" onClick={retry}>Try again</button>
+      <button type="button" className="button button-secondary button-start" onClick={retry ?? account.retry}>Try again</button>
     </Narrow>
   )
 }

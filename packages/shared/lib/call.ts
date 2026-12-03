@@ -33,7 +33,7 @@ export const call = async <S extends z.ZodType, F extends keyof Functions>(db: S
 }
 
 export const actedSchema = z.discriminatedUnion('result', [
-  z.object({ result: z.literal('done'), version: z.number().optional(), status: z.string().optional(), id: z.union([z.string(), z.number()]).optional() }),
+  z.object({ result: z.literal('done'), version: z.number().optional(), status: z.string().optional(), category: z.string().nullable().optional(), id: z.union([z.string(), z.number()]).optional() }),
   z.object({
     result: z.literal('stale'), version: z.number().nullable().optional(), status: z.string().optional(), by: z.string().nullable().optional(), at: z.string().nullable().optional(),
     last: z.object({ type: z.string(), at: z.string(), by: z.string().nullable() }).nullable().optional(),

@@ -1,7 +1,7 @@
 import { noConnection, tooMany } from '@charis/shared/auth/messages'
 import { NotAllowed, Refused, type Act, type Acted } from '@charis/shared/lib/call'
 import { lagosTime } from '@charis/shared/lib/dates'
-import { orderStatusSchema, statusBadge } from '@charis/shared/lib/status'
+import { orderStatusSchema, savedLook, statusBadge, type PanelLook } from '@charis/shared/lib/status'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type ReactElement } from 'react'
 import { db } from '../auth/client'
@@ -27,6 +27,11 @@ const doneWords = (status: string | undefined): string => {
   return order.success ? `Saved. ${statusBadge(order.data).words}.` : 'Saved.'
 }
 
+const doneLook = (status: string | undefined, category: string | null | undefined): PanelLook => {
+  const order = orderStatusSchema.safeParse(status)
+  return order.success ? savedLook(order.data, category ?? null) : 'success'
+}
+
 export type Action = Readonly<{
   run: (act: Act) => void
   busy: boolean
@@ -49,7 +54,7 @@ export const useAction = (onDone?: (acted: Extract<Acted, { result: 'done' }>) =
       show(null)
     },
     onSuccess: async (acted) => {
-      if (acted.result === 'done') show({ look: 'success', words: doneWords(acted.status) })
+      if (acted.result === 'done') show({ look: doneLook(acted.status, acted.category), words: doneWords(acted.status) })
       if (acted.result === 'stale') show({ look: 'waiting', words: staleWords(acted) })
       if (acted.result === 'done' || acted.result === 'stale') await client.invalidateQueries()
       if (acted.result === 'done') onDone?.(acted)

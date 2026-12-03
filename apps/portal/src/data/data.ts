@@ -49,7 +49,7 @@ const detailSchema = z.object({
 })
 const invoiceSchema = z.object({ id: z.uuid(), version_no: z.number(), issued_at: when, total_kobo: z.number(), adjustment_kobo: z.number(), adjustment_reason: z.string().nullable(), received_at_issue_kobo: z.number(), pdf_status: z.enum(['pending', 'ready']), can_download: z.boolean() })
 const eventSchema = z.object({ id: z.number(), type: z.string(), actor: z.string(), at: when, data: z.record(z.string(), z.unknown()) })
-const closureSchema = z.object({ kind: z.enum(['unpaid', 'refunded']), at: when, customer_message: z.string(), refunded_kobo: z.number().nullable(), receipt_since: z.boolean() })
+const closureSchema = z.object({ kind: z.enum(['unpaid', 'refunded']), at: when, customer_message: z.string(), refunded_kobo: z.number().nullable(), receipt_since: z.boolean(), confirmed: z.boolean() })
 const deliverySchema = z.object({ customer_note: z.string().nullable() })
 export type FullOrder = Order & z.infer<typeof detailSchema> & Readonly<{ invoice: z.infer<typeof invoiceSchema>; events: readonly z.infer<typeof eventSchema>[]; closure: z.infer<typeof closureSchema> | null; delivery_note: string | null }>
 
@@ -113,18 +113,20 @@ const ensureCart = async (): Promise<string> => {
 
 type Change = Readonly<{ variantId: string; qty: number; add?: boolean }>
 const itemSchema = z.object({ id: z.uuid(), qty: z.number() })
+export const setCartQty = async ({ variantId, qty, add = false }: Change): Promise<void> => {
+  const cart = await ensureCart()
+  const now = rows(itemSchema, await db.from('cart_items').select('id, qty').eq('cart_id', cart).eq('variant_id', variantId).throwOnError())[0]
+  if (qty === 0) {
+    if (now !== undefined) await db.from('cart_items').delete().eq('id', now.id).throwOnError()
+  } else if (now === undefined) await db.from('cart_items').insert({ cart_id: cart, variant_id: variantId, qty }).throwOnError()
+  else await db.from('cart_items').update({ qty: add ? now.qty + qty : qty }).eq('id', now.id).throwOnError()
+}
+
 export const useCartChange = (): UseMutationResult<void, Error, Change> => {
   const client = useQueryClient()
   const user = useUser()
   return useMutation({
-    mutationFn: async ({ variantId, qty, add = false }: Change) => {
-      const cart = await ensureCart()
-      const now = rows(itemSchema, await db.from('cart_items').select('id, qty').eq('cart_id', cart).eq('variant_id', variantId).throwOnError())[0]
-      if (qty === 0) {
-        if (now !== undefined) await db.from('cart_items').delete().eq('id', now.id).throwOnError()
-      } else if (now === undefined) await db.from('cart_items').insert({ cart_id: cart, variant_id: variantId, qty }).throwOnError()
-      else await db.from('cart_items').update({ qty: add ? now.qty + qty : qty }).eq('id', now.id).throwOnError()
-    },
+    mutationFn: setCartQty,
     onSettled: () => client.invalidateQueries({ queryKey: ['mine', user, 'quote'] }),
   })
 }
@@ -133,7 +135,7 @@ export const placeOrder = (key: string, hash: string): Promise<Placed> => call(d
 const attemptSchema = z.object({ found: z.boolean(), order_id: z.uuid().nullable() })
 export const myAttempt = (kind: 'order' | 'payment', orderId: string | null, key: string): Promise<z.infer<typeof attemptSchema>> => call(db, attemptSchema, 'my_attempt', { kind, order_id: orderId, key })
 
-export const submittedSchema = z.object({ result: z.enum(['submitted', 'different', 'not_now']), status: orderStatusSchema })
+export const submittedSchema = z.object({ result: z.enum(['submitted', 'different', 'not_now']), status: orderStatusSchema, reported_amount_kobo: z.number().optional(), payment_date: z.iso.date().optional() })
 type Payment = Readonly<{ orderId: string; key: string; amount: number; date: string; payer: string; ref: string; note: string; paths: string[] }>
 export const submitPayment = ({ orderId, key, amount, date, payer, ref, note, paths }: Payment): Promise<z.infer<typeof submittedSchema>> =>
   call(db, submittedSchema, 'submit_payment', { order_id: orderId, idem_key: key, amount_kobo: amount, payment_date: date, payer, bank_ref: ref, note, file_paths: paths })

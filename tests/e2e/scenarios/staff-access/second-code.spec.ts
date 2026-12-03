@@ -1,4 +1,6 @@
 import { codeSecret, totp } from '../../../auth/local'
+import { cutOff } from '../../framework/browser'
+import { words } from '../../framework/data'
 import { db } from '../../framework/db'
 import { expect, test } from '../../framework/fixtures'
 import { mail } from '../../framework/mail'
@@ -17,6 +19,20 @@ test('a wrong or short code is refused, and the right one lets staff in', async 
   const right = totp(codeSecret(user.email))
   await admin.signIn.code(right === '000000' ? '111111' : '000000')
   await expect(admin.fieldErrors).toHaveText("That code didn't work. Type the newest code from your authenticator app.")
+  await admin.signIn.code(totp(codeSecret(user.email)))
+  await admin.expectTitle('Orders dashboard')
+})
+
+test('if the code screen cannot reach Charis, it says so, and Try again works', async ({ admin }) => {
+  const user = await people.staff()
+  await cutOff(admin.page, '**/auth/v1/user')
+  await admin.signIn.enter(user)
+  await admin.expectTitle('Enter your code')
+  await expect(admin.alert).toContainText(words.offline)
+  await expect(admin.button('Continue', true)).toBeDisabled()
+  await admin.page.unroute('**/auth/v1/user')
+  await admin.button('Try again').click()
+  await expect(admin.field('6-digit code')).toBeEnabled()
   await admin.signIn.code(totp(codeSecret(user.email)))
   await admin.expectTitle('Orders dashboard')
 })

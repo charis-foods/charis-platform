@@ -372,6 +372,20 @@ select pg_temp.in_status('cb6', 'payment_confirmed');
 select is(pg_temp.record('cb6', '[]'), '"ERR invalid_fields {\"credits\": \"required\"}"', 'nor on a confirmed order');
 select is((select count(*)::int from public.notification_jobs where payload::text ~ 'internal why|Trusted|Typed wrong|Wrong order'), 0, 'internal reasons are never emailed');
 select is((select count(*)::int from public.notification_jobs where payload::text ~ '0123456789|2222222222|Test Bank|Charis Test Account'), 0, 'no email names the account');
-select is((select string_agg(distinct template, ',') from public.notification_jobs where payload ->> 'text' ~ '₦' and template <> 'owner_notice'), 'order_refunded,refund_recorded', 'only refunds state an amount');
+select is((select string_agg(distinct template, ',') from public.notification_jobs where payload ->> 'text' ~ '₦' and audience = 'distributor'), 'order_refunded,refund_recorded', 'only refunds state an amount to a distributor');
+select is((select count(*)::int from public.notification_jobs where audience = 'admin' and template in ('payment_submitted', 'cancelled_receipt')
+  and payload ->> 'text' !~ '^Dealer [A-Z0-9-]+, .+, sent a receipt for invoice .+\. Reported amount \(not confirmed\): ₦[0-9,]+\.[0-9]{2}\.'), 0, 'every staff receipt email names the dealer and the reported amount, marked not confirmed');
+select isnt((select count(*)::int from public.notification_jobs where audience = 'admin' and template = 'payment_submitted'), 0, 'staff receipt emails exist to check');
+select pg_temp.in_status('ow_exact', 'payment_confirmed');
+select pg_temp.in_status('ow_short', 'short_payment');
+select pg_temp.new_order('ow_over');
+select pg_temp.submit('ow_over');
+select pg_temp.record('ow_over', jsonb_build_array(pg_temp.credit(50600000)), 'refund_due');
+select pg_temp.in_status('ow_cancel', 'cancelled');
+select pg_temp.in_status('ow_held', 'payment_confirmed');
+select pg_temp.act('record_refund', 'ow_held', ', 50000000, ''2026-10-01'', ''n'', true, ''r'', ''m''');
+select is(pg_temp.as_staff(format('select owes from public.admin_order_list where id = %L', (pg_temp.ord(n)).id)), want, 'who owes: ' || n || ' is ' || want)
+from (values ('ow_exact', 'nobody'), ('ow_short', 'customer'), ('ow_over', 'charis'), ('ow_cancel', 'nobody'), ('ow_held', 'charis')) v(n, want);
+select is((pg_temp.ord(n)).status, s, n || ' is ' || s) from (values ('ow_over', 'payment_confirmed'), ('ow_cancel', 'cancelled'), ('ow_held', 'cancelled')) v(n, s);
 select * from finish();
 rollback;
