@@ -1,5 +1,5 @@
 import { CopyButton } from '@charis/shared/components/CopyButton'
-import { Timeline } from '@charis/shared/components/Timeline'
+import { submittedBefore, Timeline } from '@charis/shared/components/Timeline'
 import { dateWords, lagosTime, shortDate } from '@charis/shared/lib/dates'
 import { money } from '@charis/shared/lib/money'
 import { unitWords } from '@charis/shared/lib/status'
@@ -45,7 +45,7 @@ export const OrderDetail = (): ReactElement => (
             {o.wording === 'overdue' && <ContactCharis />}
             {step !== null && <Link className="button button-secondary button-start" to={step.to}>{step.label}</Link>}
           </Message>
-          <Timeline status={o.status} submitted={o.payment_submissions.length > 0} confirmed={o.payment_confirmed_at !== null} />
+          <Timeline status={o.status} submitted={submittedBefore(o.payment_submissions.map((x) => x.submitted_at), o.closure?.at ?? null)} confirmed={o.closure === null ? o.payment_confirmed_at !== null : o.closure.confirmed} />
           <div className="order-columns">
             <section className="card stack">
               <h2>Timeline</h2>

@@ -1180,7 +1180,7 @@ isOneToOne: false
                   ]
                 },"admin_order_list": {
                   Row: {
-                    "account_allowed": boolean | null,"attention_category": string | null,"business_name": string | null,"city_lga": string | null,"closure_kind": string | null,"dealer_ref": string | null,"delivered_on": string | null,"delivery_date": string | null,"distributor_id": string,"earliest_delivery_date": string | null,"id": string,"invoice_id": string,"invoice_issued_at": string,"invoice_number": string,"issued_at": string,"order_number": string,"overdue": boolean | null,"payable": boolean | null,"payer_name": string | null,"payment_confirmed_at": string | null,"pdf_status": string,"received_kobo": number | null,"refunded_kobo": number | null,"reported_amount_kobo": number | null,"state": string | null,"status": string,"status_changed_at": string,"submitted_at": string | null,"told_not_to_pay": boolean | null,"total_kobo": number,"unseen_receipt": boolean | null,"version": number,"version_no": number
+                    "account_allowed": boolean | null,"attention_category": string | null,"business_name": string | null,"city_lga": string | null,"closure_kind": string | null,"dealer_ref": string | null,"delivered_on": string | null,"delivery_date": string | null,"distributor_id": string,"earliest_delivery_date": string | null,"id": string,"invoice_id": string,"invoice_issued_at": string,"invoice_number": string,"issued_at": string,"order_number": string,"overdue": boolean | null,"owes": string | null,"payable": boolean | null,"payer_name": string | null,"payment_confirmed_at": string | null,"pdf_status": string,"received_kobo": number | null,"refunded_kobo": number | null,"reported_amount_kobo": number | null,"state": string | null,"status": string,"status_changed_at": string,"submitted_at": string | null,"told_not_to_pay": boolean | null,"total_kobo": number,"unseen_receipt": boolean | null,"version": number,"version_no": number
                   }
                   ComputedFields: never
                   Relationships: [
@@ -1302,7 +1302,7 @@ isOneToOne: false
                   ]
                 },"my_closures": {
                   Row: {
-                    "at": string,"customer_message": string,"kind": string,"order_id": string,"receipt_since": boolean | null,"refunded_kobo": number | null
+                    "at": string,"confirmed": boolean | null,"customer_message": string,"kind": string,"order_id": string,"receipt_since": boolean | null,"refunded_kobo": number | null
                   }
                   ComputedFields: never
                   Relationships: [

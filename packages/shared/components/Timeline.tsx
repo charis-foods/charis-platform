@@ -15,6 +15,9 @@ const rows: Readonly<Record<Exclude<OrderStatus, 'cancelled'>, readonly Dot[]>> 
   delivered: ['done', 'done', 'done', 'done', 'done'],
 }
 
+export const submittedBefore = (times: readonly string[], closedAt: string | null): boolean =>
+  times.some((at) => closedAt === null || Date.parse(at) < Date.parse(closedAt))
+
 type Step = Readonly<{ name: string; dot: Dot }>
 export const steps = (status: OrderStatus, submitted: boolean, confirmed: boolean): readonly Step[] => {
   if (status !== 'cancelled') return rows[status].map((dot, index) => ({ name: names[index] ?? '', dot }))

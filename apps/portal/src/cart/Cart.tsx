@@ -2,7 +2,7 @@ import { contactUrl, noConnection } from '@charis/shared/auth/messages'
 import { money } from '@charis/shared/lib/money'
 import { unitsOf, unitWords } from '@charis/shared/lib/status'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState, type ReactElement } from 'react'
+import { useCallback, useEffect, useState, type ReactElement } from 'react'
 import { BiRightArrowAlt } from 'react-icons/bi'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAccount } from '../auth/account'
@@ -22,7 +22,10 @@ const problem = (l: Line): string | null => {
   }
 }
 
-const Row = ({ line: l, locked }: Readonly<{ line: Line; locked: boolean }>): ReactElement => {
+type Editing = 'invalid' | 'unsaved'
+type Report = (variantId: string, editing: Editing | null) => void
+
+const Row = ({ line: l, locked, report }: Readonly<{ line: Line; locked: boolean; report: Report }>): ReactElement => {
   const change = useCartChange()
   const [qty, setQty] = useState(String(l.qty))
   const min = l.min_qty ?? 1
@@ -31,6 +34,17 @@ const Row = ({ line: l, locked }: Readonly<{ line: Line; locked: boolean }>): Re
   const good = validQty(qty, min, step)
   const save = (value: string): void => { if (validQty(value, min, step) && Number(value) !== l.qty) change.mutate({ variantId: l.variant_id, qty: Number(value) }) }
   const words = problem(l)
+  const editing: Editing | null = l.problem === 'unavailable' ? null : !good ? 'invalid' : Number(qty) !== l.qty || change.isPending ? 'unsaved' : null
+  const { mutate, isIdle } = change
+  useEffect(() => {
+    if (!isIdle || !validQty(qty, min, step) || Number(qty) === l.qty) return
+    const timer = setTimeout(() => { mutate({ variantId: l.variant_id, qty: Number(qty) }) }, 700)
+    return () => { clearTimeout(timer) }
+  }, [qty, min, step, l.qty, l.variant_id, mutate, isIdle])
+  useEffect(() => {
+    report(l.variant_id, editing)
+    return () => { report(l.variant_id, null) }
+  }, [report, l.variant_id, editing])
   return (
     <li className="cart-line">
       <Photo name={l.product_name} path={l.image_path} className="cart-photo" />
@@ -60,7 +74,12 @@ const Blocks = ({ quote: q }: Readonly<{ quote: Quote }>): ReactElement | null =
   return words.length === 0 ? null : <div className="panel panel-waiting" role="status">{words}</div>
 }
 
-const Checkout = ({ quote: q, userId }: Readonly<{ quote: Quote; userId: string }>): ReactElement => {
+const editingWords: Readonly<Record<Editing, string>> = {
+  invalid: 'Fix the quantity marked above before you place the order.',
+  unsaved: 'Your new quantity is being saved. Check the total, then place the order.',
+}
+
+const Checkout = ({ quote: q, userId, editing }: Readonly<{ quote: Quote; userId: string; editing: Editing | null }>): ReactElement => {
   const client = useQueryClient()
   const navigate = useNavigate()
   const [saved] = useState(() => attempts.order(userId))
@@ -96,7 +115,7 @@ const Checkout = ({ quote: q, userId }: Readonly<{ quote: Quote; userId: string 
   }
   const result = place.data
   const hash = q.quote_hash
-  const blocked = q.blocks.length > 0 || hash === undefined
+  const blocked = q.blocks.length > 0 || hash === undefined || editing !== null
   return (
     <>
       {before?.found === false && place.isIdle && <div className="panel panel-waiting" role="status">Your last try did not reach Charis, and nothing was ordered. Check the total, then place the order again.</div>}
@@ -104,6 +123,7 @@ const Checkout = ({ quote: q, userId }: Readonly<{ quote: Quote; userId: string 
       {result?.result === 'different' && <div className="panel panel-waiting" role="status">An order was already placed. <Link to={`/orders/${result.order_id}`}>View order</Link></div>}
       {place.isError && <div className="panel panel-error" role="alert">{noConnection} Nothing is shown as ordered until Charis has it.</div>}
       <Blocks quote={q} />
+      {editing !== null && q.blocks.length === 0 && <p className="muted" role="status">{editingWords[editing]}</p>}
       <button type="button" className="pill pill-big" disabled={blocked || place.isPending} onClick={() => { if (hash !== undefined) place.mutate(hash) }}><span className="pill-dot"><BiRightArrowAlt size={28} aria-hidden /></span>Place order</button>
     </>
   )
@@ -112,6 +132,17 @@ const Checkout = ({ quote: q, userId }: Readonly<{ quote: Quote; userId: string 
 export const Cart = (): ReactElement => {
   const account = useAccount()
   const quote = useQuote()
+  const [edits, setEdits] = useState<Readonly<Record<string, Editing>>>({})
+  const report = useCallback<Report>((variantId, editing) => {
+    setEdits((now) => {
+      if ((now[variantId] ?? null) === editing) return now
+      const next = { ...now }
+      if (editing === null) Reflect.deleteProperty(next, variantId)
+      else next[variantId] = editing
+      return next
+    })
+  }, [])
+  const editing: Editing | null = Object.values(edits).includes('invalid') ? 'invalid' : Object.values(edits).length > 0 ? 'unsaved' : null
   return (
     <Page title="Cart">
       <h1>Your cart</h1>
@@ -126,7 +157,7 @@ export const Cart = (): ReactElement => {
                 <section className="card cart-card" aria-label="Items">
                   {empty
                     ? <p>Nothing here yet. <Link to="/products">Browse products</Link></p>
-                    : <ul className="cart-lines" aria-label="Cart">{q.lines.map((l) => <Row key={`${l.variant_id}-${String(l.qty)}`} line={l} locked={false} />)}</ul>}
+                    : <ul className="cart-lines" aria-label="Cart">{q.lines.map((l) => <Row key={`${l.variant_id}-${String(l.qty)}`} line={l} locked={false} report={report} />)}</ul>}
                   {!empty && <Link className="back" to="/products">+ Add more products</Link>}
                 </section>
                 {q.deliver_to !== undefined && !empty && (
@@ -146,7 +177,7 @@ export const Cart = (): ReactElement => {
                   </dl>
                 )}
                 {!empty && q.approved && <p className="muted">Prices, availability and delivery are re-checked by Charis when you place the order.</p>}
-                {account.state === 'member' && <Checkout quote={q} userId={account.userId} />}
+                {account.state === 'member' && <Checkout quote={q} userId={account.userId} editing={editing} />}
                 {q.approved && <p className="muted">You'll get a PDF invoice with the bank account to pay. Pay by transfer, then upload your receipt. Your order isn't paid until Charis confirms the money in its bank.{q.lead_time_days === undefined ? '' : ` Delivery is at least ${String(q.lead_time_days)} days after Charis confirms payment.`}</p>}
               </section>
             </div>

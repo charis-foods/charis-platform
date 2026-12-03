@@ -42,6 +42,21 @@ test('the reply to Submit payment is lost, then a refresh finds it', async ({ po
   expect(db.submissions(id)).toBe('1')
 })
 
+test('the reply is lost, the amount is edited and sent again: the edits are kept and the earlier report is named', async ({ portal }) => {
+  const { id } = await portal.withPlacedOrder()
+  const pay = portal.pay(id)
+  await pay.open()
+  await portal.page.route(submit, async (route) => { await route.fetch(); await route.abort() }, { times: 1 })
+  await pay.report({ amount: '102500' })
+  await expect(pay.alert).toContainText("We couldn't reach Charis.")
+  await pay.amount.fill('100,000')
+  await pay.submit.click()
+  await expect(pay.text(/^Charis already has your earlier report for this payment: ₦102,500.00, paid on /)).toBeVisible()
+  await expect(pay.text('The changes below were not sent.')).toBeVisible()
+  await expect(pay.amount).toHaveValue('100,000')
+  expect(db.submissions(id)).toBe('1')
+})
+
 test('Submit payment never arrives: a refresh sends nothing, keeps everything, and a new press sends one', async ({ portal }) => {
   const { id } = await portal.withPlacedOrder()
   const pay = portal.pay(id)

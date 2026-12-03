@@ -29,7 +29,7 @@ const listSchema = z.object({
   id: z.uuid(), order_number: z.string(), invoice_number: z.string(), version: z.number(), status: orderStatusSchema, status_changed_at: when, issued_at: when, distributor_id: z.uuid(), dealer_ref: z.string(), business_name: z.string(), state: z.string(), city_lga: z.string(),
   invoice_id: z.uuid(), version_no: z.number(), total_kobo: z.number(), pdf_status: z.enum(['pending', 'ready']), received_kobo: z.number(), refunded_kobo: z.number(), attention_category: z.string().nullable(), payment_confirmed_at: when.nullable(), earliest_delivery_date: day.nullable(),
   delivery_date: day.nullable(), delivered_on: day.nullable(), submitted_at: when.nullable(), reported_amount_kobo: z.number().nullable(), payer_name: z.string().nullable(), overdue: z.boolean(), closure_kind: z.enum(['unpaid', 'refunded']).nullable(),
-  unseen_receipt: z.boolean(), payable: z.boolean(), account_allowed: z.boolean(), told_not_to_pay: z.boolean(),
+  unseen_receipt: z.boolean(), payable: z.boolean(), account_allowed: z.boolean(), told_not_to_pay: z.boolean(), owes: z.enum(['customer', 'charis', 'nobody']),
 })
 export type ListedOrder = z.infer<typeof listSchema>
 
@@ -120,7 +120,7 @@ export const useUnsent = (): UseQueryResult<readonly Job[]> =>
 export const useAlerts = (): UseQueryResult<readonly z.infer<typeof alertSchema>[]> =>
   useRead(['alerts'], async () => rows(alertSchema, await db.from('admin_notifications').select('id, type, title, created_at, read_at, order_id, distributor_id').is('read_at', null).order('id', { ascending: false }).limit(50).throwOnError()), true)
 
-export type OrderFilter = Readonly<{ text?: string; status?: string; state?: string; from?: string; to?: string; queue?: Queue; distributorId?: string; payable?: boolean }>
+export type OrderFilter = Readonly<{ text?: string; status?: string; state?: string; owes?: string; from?: string; to?: string; queue?: Queue; distributorId?: string; payable?: boolean }>
 export const useOrders = (filter: OrderFilter, live = false): UseQueryResult<readonly ListedOrder[]> =>
   useRead(['orders', filter], async () => {
     let q = db.from('admin_order_list').select('*').limit(200)
@@ -139,6 +139,7 @@ export const useOrders = (filter: OrderFilter, live = false): UseQueryResult<rea
     }
     if (filter.status !== undefined && filter.status !== '') q = q.eq('status', filter.status)
     if (filter.state !== undefined && filter.state !== '') q = q.eq('state', filter.state)
+    if (filter.owes !== undefined && filter.owes !== '') q = q.eq('owes', filter.owes)
     if (filter.distributorId !== undefined) q = q.eq('distributor_id', filter.distributorId)
     if (filter.from !== undefined && filter.from !== '') q = q.gte('issued_at', `${filter.from}T00:00:00+01:00`)
     if (filter.to !== undefined && filter.to !== '') q = q.lte('issued_at', `${filter.to}T23:59:59.999+01:00`)
