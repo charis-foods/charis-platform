@@ -64,4 +64,6 @@ test('less money: a new invoice replaces the old one and the PDF says Paid', asy
   await order.open()
   await expect(order.pdf(1)).toBeVisible()
   await expect(order.pdf(2)).toBeVisible()
+  await expect(order.main.locator('dt:text-is("Invoice total") + dd')).toHaveText('₦100,000.00')
+  await expect(order.main.locator('dt:text-is("Balance") + dd')).toHaveText('Level')
 })

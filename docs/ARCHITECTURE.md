@@ -529,6 +529,7 @@ stateDiagram-v2
   payment_under_review --> payment_needs_attention: record_payment (wait for the balance)
   payment_needs_attention --> payment_confirmed: record_payment / go_ahead_short
   payment_needs_attention --> payment_under_review: submit_payment
+  payment_needs_attention --> payment_under_review: correct_payment (covers the invoice)
   payment_needs_attention --> payment_needs_attention: record_payment (still short)
   payment_needs_attention --> cancelled: cancel_order (nothing received) / record_refund (close)
   cancelled --> payment_under_review: reopen_order (has a receipt)
@@ -545,7 +546,7 @@ stateDiagram-v2
 
 - **Overdue** is derived: `ready_for_delivery` and `delivery_date` before today in Lagos (AC-08.8). Nothing is auto-marked delivered.
 - **Staff decide what goes to delivery (Decision).** Moving an order to delivery is always done by hand. A short order is not processed unless an admin deliberately goes ahead without the balance, with a reason; the customer then still owes it. If goods left and the money is later found to belong to another order, Charis settles it outside the app and records a staff note.
-- **Balance (Decision).** The balance (§4.1) stays on its own order. Recording more money, a refund or a correction updates it. Charis's message is replaced each time the situation changes (each of those actions asks for a new one while the order needs attention), and cleared when the order is closed or leaves needs attention.
+- **Balance (Decision).** The balance (§4.1) stays on its own order. Recording more money, a refund or a correction updates it. Charis's message is replaced each time the situation changes (each of those actions asks for a new one while the order needs attention), and cleared when the order is closed or leaves needs attention, including when a correction covers the invoice and the order goes back to *under review* (§7.4).
 - **Closing (Decision):** `cancel_order` from awaiting payment, or from needs attention when nothing was received. **Refunding is a manual process:** Charis sends the money back first, then an admin records it with `record_refund`. On its own that only updates the balance; with "close the order" it also closes it as refunded, from payment confirmed, ready for delivery, or needs attention with something received, and voids any schedule. Closing as refunded is **final**. A mistake found later is recorded in a staff note. Neither closing works while under review or delivered. A receipt sent for a cancelled order is kept and shown in the needs-attention queue as "cancelled, receipt received"; the order **stays cancelled** until an admin decides (FR-07). An admin can mark it seen.
 - **Reopen (Decision):** one action, `reopen_order`, with a reason, on an order cancelled unpaid. With a receipt it goes to review; without one, to awaiting payment. To leave it cancelled, do nothing. An order closed as refunded cannot be reopened.
 - Nothing expires and no stock is reserved (**Decision**).
