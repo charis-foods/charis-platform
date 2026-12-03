@@ -52,7 +52,7 @@ insert into pg_temp.allowed values
   ('record', 'payment_under_review', 'payment_confirmed'), ('record', 'no_payment_found', 'payment_confirmed'), ('record', 'wrong_receipt', 'payment_confirmed'), ('record', 'other', 'payment_confirmed'), ('record', 'short_payment', 'payment_confirmed'),
   ('record', 'payment_confirmed', 'payment_confirmed'), ('record', 'ready_for_delivery', 'ready_for_delivery'), ('record', 'delivered', 'delivered'),
   ('ahead', 'short_payment', 'payment_confirmed'),
-  ('correct', 'short_payment', 'payment_needs_attention:short_payment'), ('correct', 'payment_confirmed', 'payment_confirmed'), ('correct', 'ready_for_delivery', 'ready_for_delivery'), ('correct', 'delivered', 'delivered'),
+  ('correct', 'short_payment', 'payment_under_review'), ('correct', 'payment_confirmed', 'payment_confirmed'), ('correct', 'ready_for_delivery', 'ready_for_delivery'), ('correct', 'delivered', 'delivered'),
   ('void', 'short_payment', 'payment_needs_attention:short_payment'), ('void', 'payment_confirmed', 'payment_under_review'), ('void', 'ready_for_delivery', 'payment_under_review'),
   ('cancel', 'awaiting_payment', 'cancelled'), ('cancel', 'no_payment_found', 'cancelled'), ('cancel', 'wrong_receipt', 'cancelled'), ('cancel', 'other', 'cancelled'),
   ('refund', 'short_payment', 'payment_needs_attention:short_payment'), ('refund', 'payment_confirmed', 'payment_confirmed'), ('refund', 'ready_for_delivery', 'ready_for_delivery'), ('refund', 'delivered', 'delivered'),
@@ -320,6 +320,56 @@ select pg_temp.in_status('cm2', 'payment_confirmed');
 select is(pg_temp.correct('cm2', pg_temp.credit(50500000, 'FIXED2'), message => null) ->> 'status', 'payment_confirmed', 'a confirmed order needs no message');
 select is((select count(*)::int from public.notification_jobs where order_id = (pg_temp.ord('cm2')).id and template = 'payment_corrected'), 0, 'and nobody is emailed about it');
 select is((pg_temp.ord('cm2')).attention_message, null, 'and no message is shown');
+select pg_temp.in_status('cb1', 'short_payment');
+select is(pg_temp.correct('cb1', pg_temp.credit(50500000), message => 'Sorry, we misread the bank statement. You have paid in full.') ->> 'status', 'payment_under_review', 'a correction that covers the invoice goes back to review');
+select is(row((pg_temp.ord('cb1')).attention_category, (pg_temp.ord('cb1')).attention_message, (pg_temp.ord('cb1')).payment_confirmed_at)::text, '(,,)', 'with no message or reason left from waiting, and not confirmed');
+select is(private.wording(pg_temp.ord('cb1')), 'under_review', 'the distributor is told it is under review, never asked for nothing');
+select is((select count(*)::int from public.payment_confirmations where order_id = (pg_temp.ord('cb1')).id), 0, 'the correction does not accept the payment');
+select is((select payload ->> 'text' from public.notification_jobs where order_id = (pg_temp.ord('cb1')).id and template = 'payment_corrected'),
+  'Dear ' || (select d.contact_name from public.distributors d where d.id = (pg_temp.ord('cb1')).distributor_id) || E',\n\nCharis has corrected the payment recorded for order ' || (pg_temp.ord('cb1')).order_number
+  || E' and is checking it again. You do not need to do anything now.\n\nFrom Charis: Sorry, we misread the bank statement. You have paid in full.', 'the email says Charis is checking, and asks for nothing');
+select is((select string_agg(type || ':' || visibility, ',' order by id) from public.order_events where order_id = (pg_temp.ord('cb1')).id and type in ('payment_corrected', 'correction_message')), 'payment_corrected:internal,correction_message:customer', 'the distributor sees the message, not the reason');
+select is(pg_temp.record('cb1', '[]', decision => 'refund_due'), '"ERR invalid_fields {\"decision\": \"invalid\"}"', 'with nothing new, an exact payment allows no other choice');
+select is(pg_temp.record('cb1', '[]') ->> 'status', 'payment_confirmed', 'staff then accept the money already recorded');
+select is((select count(*)::int || ':' || coalesce(sum(amount_kobo), 0) from public.payment_credits where order_id = (pg_temp.ord('cb1')).id and voided_at is null), '1:50500000', 'without adding a credit');
+select is((select count(*)::int from public.payment_confirmations where order_id = (pg_temp.ord('cb1')).id and voided_at is null), 1, 'the clock starts only at that acceptance');
+select pg_temp.in_status('cb2', 'short_payment');
+select is(pg_temp.correct('cb2', pg_temp.credit(51000000)) ->> 'status', 'payment_under_review', 'a correction that pays more than the invoice also goes back to review');
+select is(pg_temp.record('cb2', '[]') ->> 'result', 'decide', 'staff are asked what should happen to the extra');
+select is(pg_temp.record('cb2', '[]', decision => 'refund_due') ->> 'status', 'payment_confirmed', 'and can choose a refund due');
+select is((select due from private.money((pg_temp.ord('cb2')).id)), -500000::bigint, 'so Charis owes the customer the extra');
+select pg_temp.in_status('cb3', 'short_payment');
+select is(pg_temp.correct('cb3', pg_temp.credit(51000000)) ->> 'status', 'payment_under_review', 'another overpaid correction goes back to review');
+select is(pg_temp.record('cb3', '[]', decision => 'new_invoice', adjust => 'Agreed new total') ->> 'status', 'payment_confirmed', 'staff can issue a new invoice instead');
+select is((pg_temp.inv('cb3')).total_kobo, 51000000::bigint, 'for the money received');
+select pg_temp.in_status('cb4', 'short_payment');
+select is(pg_temp.correct('cb4', pg_temp.credit(49500000)) ->> 'status', 'payment_needs_attention', 'a correction that still leaves money owed keeps waiting');
+select is(private.wording(pg_temp.ord('cb4')), 'short_payment', 'and still shows what is pending');
+select is((select payload ->> 'text' from public.notification_jobs where order_id = (pg_temp.ord('cb4')).id and template = 'payment_corrected') like '%Check the portal for what is pending before you pay.%', true, 'and its email says to check what is pending');
+select is(pg_temp.record('cb4', '[]'), '"ERR invalid_fields {\"credits\": \"required\"}"', 'nothing new can be recorded only from review');
+select pg_temp.in_status('cr1', 'payment_under_review');
+select is(pg_temp.record('cr1', jsonb_build_array(pg_temp.credit(50000000)), 'new_invoice', 'Agreed lower total') ->> 'status', 'payment_confirmed', 'a lower new invoice');
+select pg_temp.ready('cr1');
+select is(pg_temp.void('cr1') ->> 'status', 'payment_under_review', 'then the credit is voided');
+select is(pg_temp.record('cr1', jsonb_build_array(pg_temp.credit(45000000)), 'wait', message => 'Send the rest') ->> 'status', 'payment_needs_attention', 'and a short payment is recorded against it');
+select is(row((pg_temp.inv('cr1')).total_kobo, (pg_temp.ord('cr1')).total_kobo)::text, '(50000000,50500000)', 'the current invoice differs from the original order total');
+select is(pg_temp.correct('cr1', pg_temp.credit(50000000)) ->> 'status', 'payment_under_review', 'a correction that covers the current invoice but not the original goes back to review');
+select pg_temp.in_status('cr2', 'payment_under_review');
+select is(pg_temp.record('cr2', jsonb_build_array(pg_temp.credit(51000000)), 'new_invoice', 'Agreed higher total') ->> 'status', 'payment_confirmed', 'a higher new invoice');
+select pg_temp.ready('cr2');
+select is(pg_temp.void('cr2') ->> 'status', 'payment_under_review', 'then the credit is voided');
+select is(pg_temp.record('cr2', jsonb_build_array(pg_temp.credit(50000000)), 'wait', message => 'Send the rest') ->> 'status', 'payment_needs_attention', 'and a short payment is recorded against it');
+select is(pg_temp.correct('cr2', pg_temp.credit(50700000)) ->> 'status', 'payment_needs_attention', 'a correction that covers the original but not the current invoice keeps waiting');
+select is(private.wording(pg_temp.ord('cr2')), 'short_payment', 'and still asks only for what is pending on the current invoice');
+select pg_temp.in_status('cb7', 'short_payment');
+select is(pg_temp.correct('cb7', pg_temp.credit(50499999)) ->> 'status', 'payment_needs_attention', 'one kobo short of the invoice keeps waiting');
+select pg_temp.in_status('cb8', 'short_payment');
+select is(pg_temp.correct('cb8', pg_temp.credit(50500001)) ->> 'status', 'payment_under_review', 'one kobo over goes back to review');
+select is(pg_temp.record('cb8', '[]', v => 1) ->> 'result', 'stale', 'deciding on the money already recorded still needs the version shown');
+select pg_temp.in_status('cb5', 'payment_under_review');
+select is(pg_temp.record('cb5', '[]'), '"ERR invalid_fields {\"credits\": \"required\"}"', 'nor when no money has been recorded yet');
+select pg_temp.in_status('cb6', 'payment_confirmed');
+select is(pg_temp.record('cb6', '[]'), '"ERR invalid_fields {\"credits\": \"required\"}"', 'nor on a confirmed order');
 select is((select count(*)::int from public.notification_jobs where payload::text ~ 'internal why|Trusted|Typed wrong|Wrong order'), 0, 'internal reasons are never emailed');
 select is((select count(*)::int from public.notification_jobs where payload::text ~ '0123456789|2222222222|Test Bank|Charis Test Account'), 0, 'no email names the account');
 select is((select string_agg(distinct template, ',') from public.notification_jobs where payload ->> 'text' ~ '₦' and template <> 'owner_notice'), 'order_refunded,refund_recorded', 'only refunds state an amount');
