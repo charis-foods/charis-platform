@@ -47,11 +47,12 @@ export const staffOrder = (page: Page, id: string): StaffOrder => {
     await refundForm.getByLabel('Reason (admin only)').fill(reason)
   })
   const openCorrection = (): Promise<void> => step('Open "Correct" on the bank credit', async () => { await base.button(/^Correct /).first().click() })
+  const correction = page.locator('.form').filter({ has: page.getByRole('heading', { name: /^Correct / }) })
   const fillCorrection = (credit: Credit, reason: string, message?: string): Promise<void> => step(`Fill in a correction to ₦${credit.amount}, because "${reason}"`, async () => {
-    await creditForm(page).fill(credit)
-    await base.field('Reason for the correction (admin only)').fill(reason)
-    if (message !== undefined) await base.field('Message to distributor (they will see this)').fill(message)
-    await base.field(/I have checked this credit/).check()
+    await creditForm(correction).fill(credit)
+    await correction.getByLabel('Reason for the correction (admin only)').fill(reason)
+    if (message !== undefined) await correction.getByLabel('Message to distributor (they will see this)').fill(message)
+    await correction.getByLabel(/I have checked this credit/).check()
   })
   const fillRefund = async (refund: Refund): Promise<void> => {
     await openRefund()
@@ -90,7 +91,7 @@ export const staffOrder = (page: Page, id: string): StaffOrder => {
     email: (name) => page.locator('li.email').filter({ has: page.getByText(name, { exact: true }) }),
     openCorrection,
     fillCorrection,
-    correctionLocked: page.getByLabel('Amount for this invoice (₦)'),
+    correctionLocked: correction.getByLabel('Amount for this invoice (₦)'),
     voidCredit: (message, reason) => step(`Void the credit, telling the distributor "${message}"`, async () => {
       await base.button(/^Void /).click()
       await base.field('Message to distributor (they will see this)').last().fill(message)

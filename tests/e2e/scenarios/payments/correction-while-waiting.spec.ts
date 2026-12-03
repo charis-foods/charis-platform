@@ -12,7 +12,7 @@ test('correcting a payment while waiting for the balance replaces Charis\'s mess
   await review.open()
   await review.credit.fillChecked({ amount: '100,000.00' })
   await review.waitForBalance(firstMessage)
-  await expect.poll(() => db.orderState(id)).toBe('payment_needs_attention')
+  await expect.poll(() => db.orderState(id)).toBe('payment_needs_attention:short_payment')
 
   const order = staff.order(id)
   await order.open()
