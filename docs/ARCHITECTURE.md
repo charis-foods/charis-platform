@@ -512,7 +512,7 @@ erDiagram
 - `delivery_schedules` — every date ever assigned: `order_id`, `delivery_date`, `customer_note`, `reason` (admin-only, required when it replaces a date that is still active), `set_by`, `set_at`, `voided_at` (AC-08.6).
 - `delivery_completions` — `order_id`, `delivered_on`, `received_by`, `completed_by`, `completed_at`, `voided_at`, `correction_reason`. One active row per order.
 - `order_events` — the timeline: `order_id`, `type`, `actor_id`, `actor_role`, `at`, `visibility` (`customer` / `internal`), `data jsonb`. Written by every RPC. A `customer` event holds customer-safe data only.
-- `notification_jobs` — `event_type`, `order_id` or `distributor_id` or neither (test), `recipient`, `template`, `payload`, `status` (`pending` / `sending` / `sent` / `failed` / `unknown` / `skipped`), `claimed_at`, `last_error`, `sent_at`, `replaced_by`.
+- `notification_jobs` — `event_type`, `order_id` or `distributor_id` or neither (test), `recipient`, `template`, `payload`, `status` (`pending` / `sending` / `sent` / `failed` / `unknown` / `skipped`), `claimed_at`, `last_error`, `sent_at`, `replaced_by`, `seq` (creation order), `order_version` (the order's version when a distributor email was written, §9).
 - `admin_notifications` — dashboard notifications, with `read_at`.
 
 **Money and quantity checks, enforced by the database.** Prices, credits, reported and refunded amounts are above zero. Refunds never exceed what was received. `bank_amount_kobo` is at least `amount_kobo`. Received is the sum of credits not voided. Minimum and increment are at least 1, and allowed quantities are minimum + k × increment. The screens turn typed naira into kobo with whole-number arithmetic (no floating point) and refuse more than two decimals.
@@ -677,7 +677,7 @@ sequenceDiagram
   DB-->>D: OK (committed)
   Q->>F: database webhook with job id (after commit)
   F->>Q: claim: pending → sending
-  F->>F: still relevant?
+  F->>F: still the latest, order unchanged?
   F->>R: send email (idempotency key = job id)
   F->>Q: sent / failed / unknown / skipped
 ```
@@ -686,29 +686,12 @@ sequenceDiagram
 - **Webhook.** A migration creates triggers on `notification_jobs` and `invoices`, using `pg_net`. Function addresses and a webhook secret are read from Supabase Vault. If one is missing, or queuing the call fails, the trigger catches it and leaves the row `pending`; it never fails the business transaction. `get-receipt` uses the caller's session, checked by the function. `send-notifications` has gateway JWT checking off, compares the secret header and refuses everything else; `invoice-pdf` also has gateway JWT checking off and checks for itself: that secret (make only), or a user session (make and download). Both take only an id. `pg_net` holds the header briefly in its queue table, so this secret is used for nothing else. To rotate it: set the function secret, set Vault, send a test notification, then resend anything that became unsent in between.
 - **Claim.** `claim_notification_job` changes `pending` to `sending` for one caller, after making the checks below **inside the database**, or marks the job `skipped`. The function that sends never needs the bank lock. A repeated webhook claims nothing and stops.
 - **Outcomes.** A definite refusal from Resend is `failed`. A timeout, server error or lost response is `unknown`. A retry within the function reuses the same Resend idempotency key (kept 24 hours).
-- **Content.** Emails use the job's saved `payload`. The app's own text in an email never states an account or an amount to pay; it says to check the portal (Charis's message is included as written). The claim checks the event is still true (NOT-01). **For a closed order only the cancelled, refunded, reopened and cancelled-order receipt emails are ever sent,** built from the order's current closure. Pressing Resend on any other email of a closed order sends the order's "cancelled" or "cancelled and refunded" email instead, and says so:
-
-| Template | Sent only if |
-|---|---|
-| invoice ready (with how to pay and a link, never account details) | that version is current, the order is payable, the account is allowed, and no receipt or review has been recorded since the **original** job was created (a Resend keeps that time; `notify_can_pay` starts a new one) |
-| new invoice, nothing more to pay | that version is current, and the order is confirmed, ready or delivered |
-| refund recorded | always, unless the order has since been closed as refunded, when the closing email is sent |
-| do not pay until you receive a new invoice | payable, and the current version's account is still not allowed |
-| payment submitted (admin and distributor) | that submission is the latest, and the order is under review or closed. Closed orders use their own wording: "Received. This order was cancelled. Do not pay. Charis will check." |
-| receipt requested; money requested; balance pending | that review is the latest, the order is still in needs attention with that review's category, and nothing has been received since |
-| payment confirmed | an active confirmation has the same `confirmed_at`, and the order is not closed |
-| confirmation withdrawn (says Charis is checking; never asks for payment) | no later active confirmation, and the order is not closed |
-| delivery date set or changed; delivered | that schedule or completion is still active, and the order is not closed |
-| delivery record corrected | no later completion |
-| order cancelled; cancelled and refunded | the order is closed, and that closure (or the refund) still stands |
-| order reopened | no later closure, and the order is still in the status it was reopened to |
-| owner notice (§5.4) | always |
-| application approved or declined; account closed or reopened | that review is the latest |
-| new application (admin) | still pending |
-| test | always |
-
-- **Admin view.** A count on the admin home and a list on `/notifications` show `failed`, `unknown`, `pending` older than 5 minutes and `sending` older than 10 minutes (NOT-03). "Sent" is shown as "Accepted by the email provider". All jobs can be found by recipient, order or distributor, with Resend.
-- **Resend.** `resend_notification` locks the old job, refuses one already replaced or skipped, creates a new job with the same payload, and links it with `replaced_by`. The recipient is looked up again, so a corrected address works; both stay recorded. Owner contact alarms keep their saved recipient. A job the claim skips stays skipped, and the admin is told why. A stale `pending` job is marked failed first. For `unknown`, stale `sending` or `sent` (for example after a bounce), the admin is told the first may have arrived and must confirm.
+- **Content.** Emails use the job's saved `payload`. The app's own text in an email never states an account or an amount to pay; it says to check the portal (Charis's message is included as written).
+- **Only the latest email can be sent (Decision, 3 December 2026; NOT-01).** A distributor email can be sent, or resent, only while it is the newest distributor email for its order, and the order has not changed since it was written. Each job saves the order's `version` (`order_version`), and every order change raises it (§6.2). An email that tells the distributor how to pay ("invoice ready") also needs the current invoice's account to be allowed (§5.5). Account emails (approved, declined, closed, reopened) follow the same rule per distributor: the newest one, for the latest review. Writing a newer distributor email marks older unsent ones (`pending`, `failed`, `unknown`) as replaced by it; a `pending` one becomes `skipped` with "A newer email replaced it". So an order never has more than one email waiting, and a closed order's newest email is its closing email. One rule covers every template, with no list per email.
+- **History.** Every job stays as a read-only record of what was sent, when and to whom. An email in the history that is no longer the latest, or whose order has changed, can never be sent again.
+- **Staff and owner emails** are outside this rule. The admin "payment submitted" and "receipt after cancelling" emails are sent while that submission is the latest and the order is still under review (or still cancelled); "new application" while the application is pending; owner notices (§5.4) and the test email always.
+- **Admin view.** A count on the admin home and a list on `/notifications` show `failed`, `unknown`, `pending` older than 5 minutes and `sending` older than 10 minutes that have not been replaced (NOT-03). "Sent" is shown as "Accepted by the email provider". All jobs can be found by recipient, order or distributor, with Resend. A replaced row shows its own words as plain text with a link to the newer email.
+- **Resend.** `resend_notification` locks the order and the old job, refuses one already replaced or skipped, and refuses a distributor email that is no longer the latest or whose order has changed ("out of date: the order has changed since"; the portal shows the current position). Otherwise it creates a new job with the same payload, linked with `replaced_by`, and the admin is told it is queued; the list then shows when the email provider accepts it. The recipient is looked up again, so a corrected address works; both stay recorded. Owner contact alarms keep their saved recipient. A stale `pending` job is marked failed first. For `unknown`, stale `sending` or `sent` (for example after a bounce), the admin is told the first may have arrived and must confirm.
 - The dashboard notification exists independently of email (NOT-04). Verification and password emails come from Supabase Auth and create no job: the sign-in screen offers "send again", and the email owner's daily check (§11.1) covers them.
 - **`EMAIL_MODE`** must be set: `send`, `log` (records the email and marks it sent) or `fail`. The function refuses `log`, `fail` and a changed `RESEND_BASE_URL` unless `APP_ENV=local`, and marks the job failed if a needed variable is missing. Local Auth emails go to the local Supabase inbox.
 - With no recipients, the admin email job is saved as `failed` with that reason and the event still succeeds.
@@ -949,7 +932,7 @@ A table in `tests/README.md` maps every PRD acceptance criterion to a check here
 - **Terms:** a retired or unknown version refused, the previous one accepted until retired; an internal event never in `my_order_events`.
 - **Dates:** 23:59:59 and 00:00 Lagos, including a month end; the day before and the earliest date; a past date; delivered before the order was placed (refused), before the earliest date, today and tomorrow; lead time changed after confirmation; overdue (AC-08.1–08.8, AC-09.2–09.3).
 - **Completed orders:** gone from delivery queues, still searchable, invoice and receipts still open (AC-09.5, AC-09.6).
-- **Email:** each Vault value missing leaves the event saved and the job pending; every condition in §9, including invoice ready, then receipt, then `no_payment_found`, then Resend; flag, then receipt, then Resend, and balance pending, then money recorded, then Resend; Resend of each template after a cancellation and after a refund sends only the closing email; a corrected recipient; resend twice gives one replacement (NOT-01–03).
+- **Email:** each Vault value missing leaves the event saved and the job pending; the §9 rule for each template: a newer email replaces an unsent one; an order change with no new email (a corrected credit, a refund) stops the old one, and Resend says it is out of date; after a cancellation or a refund only the closing email can be sent; a sent email stays in the history unchanged; a corrected recipient; resend twice gives one replacement (NOT-01–03).
 - **Totals:** DASH-06 across a Lagos month boundary, after a void, a cancellation and a reopening.
 
 **Concurrency checks:** `place_order` (same and different keys), `submit_payment`, `submit_payment` against `cancel_order`, `record_payment` on one order, one reference on two orders, two unreferenced credits on two orders, one of each, a stale record after a void, `reschedule_delivery`, `complete_order`, bank lock against `place_order` and against each invoice function, `reopen_order` against `submit_payment`, `record_refund` against `schedule_delivery` and `complete_order`, `void_payment` against `schedule_delivery`, each invoice function against `record_payment`, approve against decline, `register_distributor` twice, `place_order` against `close_distributor`, `record_payment` against `remove_admin`, one unreferenced credit used in part on two orders, two resends, two removals of the last admins. **Proof:** connection A runs the call and holds its transaction; B must wait; A commits; B must get the stated refusal or original result. Each is then repeated 20 times in parallel as a soak test.
@@ -999,6 +982,7 @@ The trigger and functions that write to the `auth` schema are proved first, in s
 | The lead developer adds and recovers admins; no invite feature | §5.4 |
 | Basic staff sign-in (email and password) was built first; the second factor and the rest of staff access followed, before anything is hosted (1 and 2 December 2026) | §5.4, §13 |
 | Staff access needs the code recorded at activation; another code, or none, gives nothing (2 December 2026) | §5.4 |
+| Distributor emails: only the latest email per order can be sent, while the order is unchanged; sent emails are a read-only history (3 December 2026) | §9 |
 | The bank account is locked in the database by the lead developer; admins can only match it | §5.5 |
 | Revised invoices are issued by hand, per order | §5.5 |
 | A stored PDF invoice exists before a distributor can pay | §4.6 |
@@ -1009,7 +993,7 @@ The trigger and functions that write to the `auth` schema are proved first, in s
 | Admins may close an unpaid order; with a receipt, only after flagging it with nothing received | §6.2 |
 | Every order shows what was received and who owes what. A short order goes to delivery only if staff deliberately go ahead; an overpaid one may go ahead | §6.2, §7.4 |
 | Refunds are made by hand first, then recorded with the amount; closing as refunded is final | §6.2 |
-| Resending an email for a closed or refunded order sends the closing email | §9 |
+| For a closed or refunded order only its closing email, the newest, can be sent or resent | §9 |
 | A lost login email is changed by hand after phoning the number on file | §5.1 |
 | A closed account and a wrong password show the same message | §4.1 |
 | Personal data is removed by hand on request, from a checklist; order and payment records stay | §7 |

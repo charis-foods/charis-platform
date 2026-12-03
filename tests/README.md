@@ -46,7 +46,7 @@ A spec asks for `portal` (the distributor app on its page), `admin` (the staff a
 | PRD §10 settings and history | `catalogue.test.sql`, `staff_actions.test.sql`, `e2e/scenarios/staff-work` |
 | DASH-01, 06, 07 | `delivery.test.sql`, `shared/helpers`, `e2e/scenarios/staff-work` |
 | DASH-02 to 05 | `e2e/scenarios/staff-work`, `effects.test.sql`, `payments.test.sql` |
-| NOT-01 to 04 | `delivery.test.sql`, `staff_actions.test.sql`, `functions/send_notifications`, `e2e/scenarios/staff-work` |
+| NOT-01 to 04 | `delivery.test.sql`, `effects.test.sql` (only the latest email per order can be sent), `staff_actions.test.sql`, `functions/send_notifications`, `e2e/scenarios/staff-work` (`latest-email.spec.ts`, `notifications.spec.ts`) |
 | NOT-05, 06 | `e2e/scenarios` (signed-out link), `functions/get_receipt`, `functions/invoice_pdf` |
 | DES-01 to 04, 06 to 09 | `e2e/portal/layout`, `e2e/admin/layout`, `e2e/scenarios/checkout/keyboard-only`, and the fit, contrast and target checks in every journey |
 | DES-05, DES-10 | By hand, by Charis: **not done yet** |

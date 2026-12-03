@@ -197,6 +197,6 @@ export const sendTest: Act = async (client) => {
   await call(client, z.uuid(), 'send_test_notification', {})
   return { result: 'done' }
 }
-export const resentSchema = z.object({ result: z.enum(['done', 'closing', 'replaced', 'skipped', 'in_progress', 'confirm', 'no_recipient']), reason: z.string().nullable().optional() })
+export const resentSchema = z.object({ result: z.enum(['done', 'replaced', 'skipped', 'out_of_date', 'in_progress', 'confirm', 'no_recipient']), reason: z.string().nullable().optional() })
 export type Resent = z.infer<typeof resentSchema>
 export const resend = (id: string, sure: boolean): Promise<Resent> => call(db, resentSchema, 'resend_notification', { job_id: id, confirm_possible_duplicate: sure })
