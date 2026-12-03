@@ -251,7 +251,33 @@ select is(pg_temp.mail('em5', 'invoice_ready'), 'Your invoice ' || (pg_temp.ord(
 select pg_temp.lock('0123456789'), pg_temp.set_account('0123456789');
 select pg_temp.in_status('em6', 'awaiting_payment');
 select is(pg_temp.mail('em6', 'invoice_ready'), 'Your invoice ' || (pg_temp.ord('em6')).invoice_number || ' for order ' || (pg_temp.ord('em6')).order_number || ' is ready. Sign in to the portal to download it and see how to pay. Always check the portal before paying. Charis never sends account details by email.', 'a first invoice is unchanged');
-select is((select count(*)::int from public.notification_jobs j join pg_temp.named x on x.id = j.order_id where x.name like 'em_' and j.audience = 'distributor' and j.template <> 'refund_recorded' and j.payload ->> 'text' ~ '₦'), 0, 'no restated email states an amount');
-select is((select count(*)::int from public.notification_jobs j join pg_temp.named x on x.id = j.order_id where x.name like 'em_' and j.payload::text ~ '0123456789|4444444444|Test Bank|Charis Test Account'), 0, 'or an account');
+create function pg_temp.subject(n text, t text) returns text language sql as $$
+  select payload ->> 'subject' from public.notification_jobs where order_id = (pg_temp.ord(n)).id and template = t and audience = 'distributor' order by seq desc limit 1
+$$;
+select pg_temp.in_status('em7', 'short_payment');
+select is(pg_temp.void('em7') ->> 'status', 'payment_needs_attention', 'a credit voided while waiting on the distributor keeps the order waiting');
+select is(pg_temp.subject('em7', 'confirmation_withdrawn') || ' | ' || pg_temp.mail('em7', 'confirmation_withdrawn'), 'Payment removed for ' || (pg_temp.ord('em7')).invoice_number || ' | Charis has removed a payment recorded for order ' || (pg_temp.ord('em7')).order_number || E'. Check the portal for what is pending before you pay.\n\nFrom Charis: Sorry', 'and its email says the payment was removed and to check what is pending, never to do nothing');
+select is((select n.template from public.notification_jobs j join public.notification_jobs n on n.id = j.replaced_by where j.order_id = (pg_temp.ord('em7')).id and j.template = 'balance_pending'), 'confirmation_withdrawn', 'it replaces the unsent balance email');
+select pg_temp.in_status('em8', 'payment_confirmed');
+select is(pg_temp.void('em8') ->> 'status', 'payment_under_review', 'a credit voided on a confirmed order goes back to review');
+select is(pg_temp.subject('em8', 'confirmation_withdrawn') || ' | ' || pg_temp.mail('em8', 'confirmation_withdrawn'), 'Charis is checking your payment for ' || (pg_temp.ord('em8')).invoice_number || ' | Charis is checking the payment for order ' || (pg_temp.ord('em8')).order_number || E' again. You do not need to do anything now.\n\nFrom Charis: Sorry', 'and its email is unchanged');
+select pg_temp.in_status('em9', 'payment_confirmed');
+select pg_temp.act('record_refund', 'em9', ', 1, ''2026-10-01'', ''n'', false, ''r'', ''Sent back''');
+select is(pg_temp.mail('em9', 'refund_recorded'), 'Charis has recorded a refund of ₦0.01 for order ' || (pg_temp.ord('em9')).order_number || E'. Your payment is confirmed. Delivery is from 8 October 2026. Charis will set your date. You still owe Charis money. Check the portal for your balance.\n\nFrom Charis: Sent back', 'a refund that leaves a balance on a confirmed order says money is still owed, with no amount');
+select pg_temp.in_status('em10', 'short_payment');
+select pg_temp.act('go_ahead_short', 'em10', ', ''r'', ''m''');
+select pg_temp.act('schedule_delivery', 'em10', ', ''2026-10-20'', null');
+select is(pg_temp.mail('em10', 'delivery_date'), 'Order ' || (pg_temp.ord('em10')).order_number || ' will be delivered on Tuesday 20 October 2026. Your payment is confirmed. You still owe Charis money. Check the portal for your balance.', 'a delivery date after going ahead without the balance says money is still owed');
+select pg_temp.in_status('em12', 'short_payment');
+select pg_temp.correct('em12', pg_temp.credit(50500000));
+select pg_temp.act('record_refund', 'em12', ', 1, ''2026-10-01'', ''n'', false, ''r'', ''Sent back''');
+select is(pg_temp.mail('em12', 'refund_recorded'), 'Charis has recorded a refund of ₦0.01 for order ' || (pg_temp.ord('em12')).order_number || E'. Charis is checking your payment.\n\nFrom Charis: Sent back', 'a refund under review says Charis is checking');
+select pg_temp.new_order('em11', pdf => false);
+select pg_temp.lock('6666666666');
+select pg_temp.ready('em11');
+select is((select string_agg(template, ',' order by seq) from public.notification_jobs where order_id = (pg_temp.ord('em11')).id and audience = 'distributor'), 'do_not_pay', 'a PDF finished after the bank changed writes no invoice email, so "do not pay" stays the newest');
+select pg_temp.lock('0123456789');
+select is((select count(*)::int from public.notification_jobs j join pg_temp.named x on x.id = j.order_id where x.name like 'em%' and j.audience = 'distributor' and j.template <> 'refund_recorded' and j.payload ->> 'text' ~ '₦'), 0, 'no restated email states an amount');
+select is((select count(*)::int from public.notification_jobs j join pg_temp.named x on x.id = j.order_id where x.name like 'em%' and j.payload::text ~ '0123456789|4444444444|Test Bank|Charis Test Account'), 0, 'or an account');
 select * from finish();
 rollback;

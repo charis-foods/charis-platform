@@ -1,3 +1,10 @@
+create function private.balance_words(o public.orders) returns text
+language sql stable set search_path = ''
+as $$
+  select case when o.status in ('payment_confirmed', 'ready_for_delivery', 'delivered') and (select m.due > 0 from private.money(o.id) m)
+    then ' You still owe Charis money. Check the portal for your balance.' else '' end
+$$;
+
 create function private.position_words(o public.orders) returns text
 language sql stable set search_path = ''
 as $$
@@ -8,7 +15,7 @@ as $$
     when 'payment_under_review' then ' Charis is checking your payment.'
     when 'payment_needs_attention' then ' Check the portal for what Charis needs from you.'
     else ''
-  end
+  end || private.balance_words(o)
 $$;
 
 create function private.pay_words(o public.orders) returns text
@@ -41,7 +48,7 @@ begin
     perform private.add_event(o.id, 'invoice_ready', 'system', 'customer', jsonb_build_object('version_no', i.version_no), now_at);
     if i.superseded_at is null then
       select * into m from private.money(o.id);
-      if private.payable(o) then
+      if private.payable(o) and private.account_allowed(i.bank_snapshot) then
         perform private.order_email(o, 'invoice_ready', i.id::text, 'Invoice ' || o.invoice_number || ' is ready',
           'Your invoice ' || o.invoice_number || ' for order ' || o.order_number || ' is ready. Sign in to the portal to download it and see how to pay.' || private.pay_words(o) || ' Always check the portal before paying. Charis never sends account details by email.',
           '/orders/' || o.id || '/invoice', now_at);
@@ -233,7 +240,7 @@ begin
   o := private.move_order(o, 'ready_for_delivery', now_at);
   perform private.add_event(o.id, 'delivery_scheduled', 'admin', 'customer', jsonb_build_object('date', date, 'message', note), now_at);
   perform private.order_email(o, 'delivery_date', s.id::text, 'Delivery date for ' || o.order_number,
-    'Order ' || o.order_number || ' will be delivered on ' || to_char(date, 'FMDay FMDD FMMonth YYYY') || '. Your payment is confirmed.' || coalesce(E'\n\nFrom Charis: ' || note, ''), '/orders/' || o.id, now_at);
+    'Order ' || o.order_number || ' will be delivered on ' || to_char(date, 'FMDay FMDD FMMonth YYYY') || '. Your payment is confirmed.' || private.balance_words(o) || coalesce(E'\n\nFrom Charis: ' || note, ''), '/orders/' || o.id, now_at);
   return private.order_done(o.id);
 end
 $$;
@@ -262,7 +269,7 @@ begin
   perform private.add_event(o.id, 'delivery_rescheduled', 'admin', 'customer', jsonb_build_object('date', date, 'message', note), now_at);
   perform private.add_event(o.id, 'reschedule_reason', 'admin', 'internal', jsonb_build_object('reason', why), now_at);
   perform private.order_email(o, 'delivery_date', s.id::text, 'New delivery date for ' || o.order_number,
-    'Order ' || o.order_number || ' will now be delivered on ' || to_char(date, 'FMDay FMDD FMMonth YYYY') || E'. Your payment is confirmed.\n\nFrom Charis: ' || note, '/orders/' || o.id, now_at);
+    'Order ' || o.order_number || ' will now be delivered on ' || to_char(date, 'FMDay FMDD FMMonth YYYY') || '. Your payment is confirmed.' || private.balance_words(o) || E'\n\nFrom Charis: ' || note, '/orders/' || o.id, now_at);
   return private.order_done(o.id);
 end
 $$;
@@ -292,7 +299,7 @@ begin
     perform private.add_event(o.id, 'delivery_note', 'admin', 'internal', jsonb_build_object('note', note, 'received_by', who), now_at);
   end if;
   perform private.order_email(o, 'delivered', c.id::text, 'Delivered: ' || o.order_number,
-    'Order ' || o.order_number || ' was delivered on ' || to_char(c.delivered_on, 'FMDay FMDD FMMonth YYYY') || '. Your payment is confirmed.', '/orders/' || o.id, now_at);
+    'Order ' || o.order_number || ' was delivered on ' || to_char(c.delivered_on, 'FMDay FMDD FMMonth YYYY') || '. Your payment is confirmed.' || private.balance_words(o), '/orders/' || o.id, now_at);
   return private.order_done(o.id);
 end
 $$;
@@ -317,9 +324,49 @@ begin
   perform private.add_event(o.id, 'delivery_reopened', 'admin', 'customer', jsonb_build_object('message', message), now_at);
   perform private.add_event(o.id, 'delivery_reopen_reason', 'admin', 'internal', jsonb_build_object('reason', why), now_at);
   perform private.order_email(o, 'delivery_corrected', c.id::text, 'Delivery record corrected for ' || o.order_number,
-    'Charis has corrected the delivery record of order ' || o.order_number || E'. It is not marked delivered. Your payment is confirmed.\n\nFrom Charis: ' || message, '/orders/' || o.id, now_at);
+    'Charis has corrected the delivery record of order ' || o.order_number || '. It is not marked delivered. Your payment is confirmed.' || private.balance_words(o) || E'\n\nFrom Charis: ' || message, '/orders/' || o.id, now_at);
   return private.order_done(o.id);
 end
 $$;
 
-revoke all on function private.position_words(public.orders), private.pay_words(public.orders) from public, anon, authenticated, service_role;
+create or replace function public.void_payment(credit_id uuid, expected_version int, reason text, customer_message text) returns jsonb
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  a public.admins := private.require_admin();
+  o public.orders;
+  c public.payment_credits;
+  why text;
+  message text;
+  review bigint;
+  now_at timestamptz;
+  was_confirmed boolean;
+begin
+  o := private.order_for_update((select x.order_id from public.payment_credits x where x.id = void_payment.credit_id));
+  select * into c from public.payment_credits x where x.id = void_payment.credit_id for update;
+  if o.version is distinct from expected_version or c.voided_at is not null or o.status in ('delivered', 'cancelled') then return private.stale_order(o); end if;
+  why := private.require_text(reason, 'reason', 500);
+  message := private.require_text(customer_message, 'customer_message', 1000);
+  if (select m.received - c.amount_kobo < m.refunded from private.money(o.id) m) then perform private.refuse('credit', 'refunded'); end if;
+  now_at := private.clock_now();
+  was_confirmed := o.status in ('payment_confirmed', 'ready_for_delivery');
+  update public.payment_credits x set voided_at = now_at, correction_reason = why where x.id = c.id;
+  insert into public.payment_reviews (order_id, outcome, reason, customer_message, by, at) values (o.id, 'voided', why, message, a.user_id, now_at) returning id into review;
+  if was_confirmed then
+    update public.payment_confirmations x set voided_at = now_at where x.order_id = o.id and x.voided_at is null;
+    update public.delivery_schedules x set voided_at = now_at where x.order_id = o.id and x.voided_at is null;
+    o := private.move_order(o, 'payment_under_review', now_at);
+  else
+    if o.status = 'payment_needs_attention' then o.attention_message := message; end if;
+    o := private.move_order(o, o.status, now_at);
+  end if;
+  perform private.add_event(o.id, 'confirmation_withdrawn', 'admin', 'customer', jsonb_build_object('message', message), now_at);
+  perform private.order_email(o, 'confirmation_withdrawn', review::text,
+    case when o.status = 'payment_needs_attention' then 'Payment removed for ' else 'Charis is checking your payment for ' end || o.invoice_number,
+    case when o.status = 'payment_needs_attention' then 'Charis has removed a payment recorded for order ' || o.order_number || '.' || coalesce(nullif(private.pay_words(o), ''), private.position_words(o))
+      else 'Charis is checking the payment for order ' || o.order_number || ' again. You do not need to do anything now.' end || E'\n\nFrom Charis: ' || message, '/orders/' || o.id, now_at);
+  return private.order_done(o.id);
+end
+$$;
+
+revoke all on function private.balance_words(public.orders), private.position_words(public.orders), private.pay_words(public.orders) from public, anon, authenticated, service_role;
