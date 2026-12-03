@@ -72,7 +72,7 @@ from unnest(array['correct', 'void']) x(f) cross join pg_temp.states y(s) where 
 
 create table pg_temp.calls (f text, q text);
 insert into pg_temp.calls values ('record_payment', 'select public.record_payment(gen_random_uuid(), 1, gen_random_uuid(), ''[]'', null, null, null, null, null, null, null, null, null, true)'), ('flag_payment', 'select public.flag_payment(gen_random_uuid(), 1, ''other'', ''m'', null)'),
-  ('go_ahead_short', 'select public.go_ahead_short(gen_random_uuid(), 1, ''r'', ''m'')'), ('correct_payment', 'select public.correct_payment(gen_random_uuid(), 1, ''{}'', null, null, null, null, null, ''r'', true)'), ('void_payment', 'select public.void_payment(gen_random_uuid(), 1, ''r'', ''m'')'),
+  ('go_ahead_short', 'select public.go_ahead_short(gen_random_uuid(), 1, ''r'', ''m'')'), ('correct_payment', 'select public.correct_payment(gen_random_uuid(), 1, ''{}'', null, null, null, null, null, ''r'', true, ''m'')'), ('void_payment', 'select public.void_payment(gen_random_uuid(), 1, ''r'', ''m'')'),
   ('cancel_order', 'select public.cancel_order(gen_random_uuid(), 1, ''r'', ''m'')'), ('record_refund', 'select public.record_refund(gen_random_uuid(), 1, 1, ''2026-10-01'', ''n'', false, ''r'', ''m'')'), ('reopen_order', 'select public.reopen_order(gen_random_uuid(), 1, ''r'', ''m'')'),
   ('issue_revised_invoice', 'select public.issue_revised_invoice(gen_random_uuid(), 1, ''r'', ''m'')'), ('notify_can_pay', 'select public.notify_can_pay(gen_random_uuid(), 1)'), ('add_staff_note', 'select public.add_staff_note(gen_random_uuid(), gen_random_uuid(), ''n'')'),
   ('schedule_delivery', 'select public.schedule_delivery(gen_random_uuid(), 1, ''2026-10-08'', null)'), ('reschedule_delivery', 'select public.reschedule_delivery(gen_random_uuid(), 1, ''2026-10-08'', ''m'', ''r'')'), ('complete_order', 'select public.complete_order(gen_random_uuid(), 1, ''2026-10-01'', null, null)'), ('reopen_delivery', 'select public.reopen_delivery(gen_random_uuid(), 1, ''m'', ''r'')');
@@ -301,6 +301,23 @@ select is(pg_temp.as_staff(format('select public.add_staff_note(%L, %L, %L)', '0
 select is(pg_temp.as_staff(format('select public.add_staff_note(gen_random_uuid(), %L, '' '')', (pg_temp.ord('a1')).id)), 'ERR invalid_fields {"note": "invalid"}', 'an empty note is refused');
 select is((select string_agg(note, ',') from public.staff_notes where order_id = (pg_temp.ord('a1')).id), 'Call them', 'one note');
 select is(pg_temp.as_person('approved', 'select count(*) from public.my_order_events where type in (''staff_note'', ''money_recorded'', ''cancel_reason'', ''payment_corrected'', ''told_can_pay'', ''refund_reason'', ''reopen_reason'')'), '0', 'internal events never reach the distributor');
+select pg_temp.in_status('cm1', 'short_payment');
+select is(pg_temp.correct('cm1', pg_temp.credit(49000000), message => m), '"ERR invalid_fields {\"customer_message\": \"invalid\"}"', 'a correction while waiting on the distributor needs a message: ' || coalesce(quote_literal(m), 'null'))
+from unnest(array['', '  ', null]) m;
+select is((pg_temp.ord('cm1')).attention_message, 'Send the rest', 'a refused correction changes nothing');
+select is(pg_temp.correct('cm1', pg_temp.credit(49000000), message => 'Sorry, we misread the bank statement. Please pay the rest.') ->> 'status', 'payment_needs_attention', 'with a message it is saved');
+select is((pg_temp.ord('cm1')).attention_message, 'Sorry, we misread the bank statement. Please pay the rest.', 'the new message replaces the old one');
+select is((select customer_message from public.payment_reviews where order_id = (pg_temp.ord('cm1')).id and outcome = 'corrected'), 'Sorry, we misread the bank statement. Please pay the rest.', 'the review keeps what the distributor was told');
+select is((select string_agg(type || ':' || visibility, ',' order by id) from public.order_events where order_id = (pg_temp.ord('cm1')).id and type in ('payment_corrected', 'correction_message')), 'payment_corrected:internal,correction_message:customer', 'the distributor sees the message, not the reason');
+select is((select string_agg(template || ':' || status, ',' order by seq) from public.notification_jobs where order_id = (pg_temp.ord('cm1')).id and audience = 'distributor' and template in ('balance_pending', 'payment_corrected')),
+  'balance_pending:skipped,payment_corrected:pending', 'the distributor is emailed, and the older balance email is replaced');
+select is((select payload ->> 'subject' || ' | ' || (payload ->> 'text') from public.notification_jobs where order_id = (pg_temp.ord('cm1')).id and template = 'payment_corrected'),
+  'Payment corrected for ' || (pg_temp.ord('cm1')).invoice_number || ' | Dear ' || (select d.contact_name from public.distributors d where d.id = (pg_temp.ord('cm1')).distributor_id) || E',\n\nCharis has corrected the payment recorded for order ' || (pg_temp.ord('cm1')).order_number
+  || E'. Check the portal for what is pending before you pay.\n\nFrom Charis: Sorry, we misread the bank statement. Please pay the rest.', 'the email says what changed and never an amount');
+select pg_temp.in_status('cm2', 'payment_confirmed');
+select is(pg_temp.correct('cm2', pg_temp.credit(50500000, 'FIXED2'), message => null) ->> 'status', 'payment_confirmed', 'a confirmed order needs no message');
+select is((select count(*)::int from public.notification_jobs where order_id = (pg_temp.ord('cm2')).id and template = 'payment_corrected'), 0, 'and nobody is emailed about it');
+select is((pg_temp.ord('cm2')).attention_message, null, 'and no message is shown');
 select is((select count(*)::int from public.notification_jobs where payload::text ~ 'internal why|Trusted|Typed wrong|Wrong order'), 0, 'internal reasons are never emailed');
 select is((select count(*)::int from public.notification_jobs where payload::text ~ '0123456789|2222222222|Test Bank|Charis Test Account'), 0, 'no email names the account');
 select is((select string_agg(distinct template, ',') from public.notification_jobs where payload ->> 'text' ~ '₦' and template <> 'owner_notice'), 'order_refunded,refund_recorded', 'only refunds state an amount');

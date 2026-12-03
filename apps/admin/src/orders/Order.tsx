@@ -22,7 +22,7 @@ import { due, net, OrderBadges, OrderFacts, OrderPage, PdfButton, Submissions } 
 
 const titles: Readonly<Record<string, string>> = {
   order_placed: 'Order placed', invoice_ready: 'Invoice ready', payment_submitted: 'Payment submitted', payment_confirmed: 'Payment confirmed', payment_flagged: 'Flagged as needing attention', balance_pending: 'Balance pending', money_recorded: 'Money recorded', more_money: 'More money recorded',
-  went_ahead: 'Went ahead without the balance', payment_corrected: 'Payment corrected', confirmation_withdrawn: 'Payment withdrawn', cancelled: 'Cancelled', cancel_reason: 'Reason for cancelling', refund_recorded: 'Refund recorded', refund_reason: 'Reason for the refund',
+  went_ahead: 'Went ahead without the balance', payment_corrected: 'Payment corrected', correction_message: 'Distributor told about the correction', confirmation_withdrawn: 'Payment withdrawn', cancelled: 'Cancelled', cancel_reason: 'Reason for cancelling', refund_recorded: 'Refund recorded', refund_reason: 'Reason for the refund',
   cancelled_refunded: 'Cancelled and refunded', reopened: 'Reopened', reopen_reason: 'Reason for reopening', new_invoice: 'New invoice version', invoice_revised: 'Invoice revised', told_can_pay: 'Told they can pay', staff_note: 'Staff note', delivery_scheduled: 'Delivery date set',
   delivery_rescheduled: 'Delivery date changed', reschedule_reason: 'Reason for the new date', delivered: 'Delivered', delivery_note: 'Delivery note', delivery_reopened: 'Delivery record undone', delivery_reopen_reason: 'Reason for undoing delivery',
 }
