@@ -1,42 +1,50 @@
-import type { ReactElement } from 'react'
+import { useEffect, type ReactElement } from 'react'
 import { Route, Routes } from 'react-router-dom'
-import { ApprovedOnly, BuyersOnly, CompleteProfileRoute, MembersOnly, SignedOutOnly, UpdatePasswordRoute } from './auth/Guards'
-import { Register } from './auth/Register'
-import { ResetPassword } from './auth/ResetPassword'
-import { SignIn } from './auth/SignIn'
-import { Terms } from './auth/Terms'
-import { Cart } from './cart/Cart'
-import { Products } from './catalogue/Products'
-import { Home } from './home/Home'
-import { Invoice } from './orders/Invoice'
-import { OrderDetail } from './orders/OrderDetail'
-import { Orders } from './orders/Orders'
-import { Pay } from './payments/Pay'
-import { Profile } from './profile/Profile'
+import { Later, preload, type Load } from '@charis/shared/components/Later'
+import { ApprovedOnly, BuyersOnly, CompleteProfileRoute, Loading, MembersOnly, ScreenFailed, SignedOutOnly, UpdatePasswordRoute } from './auth/Guards'
 import { Footer } from './layout/Footer'
 import { Header } from './layout/Header'
 import { Page } from './layout/Page'
 
-export const AppRoutes = (): ReactElement => (
-  <div className="app">
-    <Header />
-    <Routes>
-      <Route path="/" element={<MembersOnly><Home /></MembersOnly>} />
-      <Route path="/sign-in" element={<SignedOutOnly><SignIn /></SignedOutOnly>} />
-      <Route path="/register" element={<SignedOutOnly><Register /></SignedOutOnly>} />
-      <Route path="/reset-password" element={<SignedOutOnly><ResetPassword /></SignedOutOnly>} />
-      <Route path="/update-password" element={<UpdatePasswordRoute />} />
-      <Route path="/complete-profile" element={<CompleteProfileRoute />} />
-      <Route path="/products" element={<BuyersOnly><Products /></BuyersOnly>} />
-      <Route path="/cart" element={<BuyersOnly><Cart /></BuyersOnly>} />
-      <Route path="/profile" element={<BuyersOnly><Profile /></BuyersOnly>} />
-      <Route path="/orders" element={<ApprovedOnly><Orders /></ApprovedOnly>} />
-      <Route path="/orders/:id" element={<ApprovedOnly><OrderDetail /></ApprovedOnly>} />
-      <Route path="/orders/:id/invoice" element={<ApprovedOnly><Invoice /></ApprovedOnly>} />
-      <Route path="/orders/:id/pay" element={<ApprovedOnly><Pay /></ApprovedOnly>} />
-      <Route path="/terms" element={<Terms />} />
-      <Route path="*" element={<Page title="Page not found"><h1>Page not found</h1><p>Check the address and try again.</p></Page>} />
-    </Routes>
-    <Footer />
-  </div>
-)
+const home: Load = () => import('./home/Home').then((m) => <m.Home />)
+const signIn: Load = () => import('./auth/SignIn').then((m) => <m.SignIn />)
+const register: Load = () => import('./auth/Register').then((m) => <m.Register />)
+const resetPassword: Load = () => import('./auth/ResetPassword').then((m) => <m.ResetPassword />)
+const terms: Load = () => import('./auth/Terms').then((m) => <m.Terms />)
+const products: Load = () => import('./catalogue/Products').then((m) => <m.Products />)
+const cart: Load = () => import('./cart/Cart').then((m) => <m.Cart />)
+const profile: Load = () => import('./profile/Profile').then((m) => <m.Profile />)
+const orders: Load = () => import('./orders/Orders').then((m) => <m.Orders />)
+const orderDetail: Load = () => import('./orders/OrderDetail').then((m) => <m.OrderDetail />)
+const invoice: Load = () => import('./orders/Invoice').then((m) => <m.Invoice />)
+const pay: Load = () => import('./payments/Pay').then((m) => <m.Pay />)
+const screens = [home, signIn, register, resetPassword, terms, products, cart, profile, orders, orderDetail, invoice, pay] as const
+
+const later = (load: Load): ReactElement => <Later load={load} loading={<Loading />} failed={<ScreenFailed />} />
+
+export const AppRoutes = (): ReactElement => {
+  useEffect(() => { preload(screens) }, [])
+  return (
+    <div className="app">
+      <Header />
+      <Routes>
+        <Route path="/" element={<MembersOnly>{later(home)}</MembersOnly>} />
+        <Route path="/sign-in" element={<SignedOutOnly>{later(signIn)}</SignedOutOnly>} />
+        <Route path="/register" element={<SignedOutOnly>{later(register)}</SignedOutOnly>} />
+        <Route path="/reset-password" element={<SignedOutOnly>{later(resetPassword)}</SignedOutOnly>} />
+        <Route path="/update-password" element={<UpdatePasswordRoute />} />
+        <Route path="/complete-profile" element={<CompleteProfileRoute />} />
+        <Route path="/products" element={<BuyersOnly>{later(products)}</BuyersOnly>} />
+        <Route path="/cart" element={<BuyersOnly>{later(cart)}</BuyersOnly>} />
+        <Route path="/profile" element={<BuyersOnly>{later(profile)}</BuyersOnly>} />
+        <Route path="/orders" element={<ApprovedOnly>{later(orders)}</ApprovedOnly>} />
+        <Route path="/orders/:id" element={<ApprovedOnly>{later(orderDetail)}</ApprovedOnly>} />
+        <Route path="/orders/:id/invoice" element={<ApprovedOnly>{later(invoice)}</ApprovedOnly>} />
+        <Route path="/orders/:id/pay" element={<ApprovedOnly>{later(pay)}</ApprovedOnly>} />
+        <Route path="/terms" element={later(terms)} />
+        <Route path="*" element={<Page title="Page not found"><h1>Page not found</h1><p>Check the address and try again.</p></Page>} />
+      </Routes>
+      <Footer />
+    </div>
+  )
+}

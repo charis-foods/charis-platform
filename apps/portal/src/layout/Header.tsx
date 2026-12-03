@@ -1,6 +1,6 @@
 import logo from '@charis/shared/assets/CharisLogo.svg'
 import { Navigation, type NavItem } from '@charis/shared/components/Navigation'
-import type { ReactElement } from 'react'
+import { useEffect, useState, type ReactElement } from 'react'
 import { Link } from 'react-router-dom'
 import { useAccount } from '../auth/account'
 import { useQuote } from '../data/data'
@@ -34,10 +34,21 @@ const CartCount = (): ReactElement | null => {
   return count === 0 ? null : <span className="cart-count">{count}</span>
 }
 
+const useWaited = (active: boolean, ms: number): boolean => {
+  const [done, setDone] = useState(false)
+  useEffect(() => {
+    if (!active) return
+    const timer = setTimeout(() => { setDone(true) }, ms)
+    return () => { clearTimeout(timer); setDone(false) }
+  }, [active, ms])
+  return active && done
+}
+
 export const Header = (): ReactElement => {
   const account = useAccount()
+  const slow = useWaited(account.state === 'loading', 1000)
   const items = account.state === 'signed_out' ? signedOut : account.state === 'member' && (account.account.status === 'pending' || account.account.status === 'approved') ? [...(account.account.status === 'approved' ? approved : pending), { to: '/cart', label: 'Cart', className: 'button', extra: <CartCount /> }] : []
-  const action = account.state === 'signed_out' || items.length > 0 ? undefined : { label: 'Sign out', run: () => { void account.signOut() } }
+  const action = account.state === 'signed_out' || items.length > 0 || (account.state === 'loading' && !slow) ? undefined : { label: 'Sign out', run: () => { void account.signOut() } }
   return (
     <header className="header">
       <div className="strip">

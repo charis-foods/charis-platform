@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { afterEach, expect, onTestFinished, test } from 'vitest'
 import { z } from 'zod'
-import { createUser, makeStaff, newEmail, removeEverythingFor, signIn, sql, sqlLater, type TestUser } from './local'
+import { createUser, makeStaff, newEmail, removeEverythingFor, signIn, sql, sqlLater, staffSignIn, type TestUser } from './local'
 import { fillCart, newDistributor, placeOrder, quote, type Distributor } from './orders'
 
 const remember = (email: string): void => { onTestFinished(() => { removeEverythingFor(email) }) }
@@ -12,7 +12,7 @@ const staff = async (): Promise<TestUser> => {
   remember(email)
   const user = await createUser(email)
   makeStaff(user)
-  await signIn(user)
+  await staffSignIn(user)
   return user
 }
 const as = (id: string, statement: string): string => {

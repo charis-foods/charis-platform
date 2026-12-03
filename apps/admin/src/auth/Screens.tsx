@@ -228,7 +228,14 @@ const Waiting = (): ReactElement => {
   )
 }
 
-const Loading = (): ReactElement => <main className="page"><title>Loading | Charis staff admin</title><p role="status">Loading…</p></main>
+export const Loading = (): ReactElement => <main className="page"><title>Loading | Charis staff admin</title><p role="status">Loading…</p></main>
+
+export const ScreenFailed = (): ReactElement => (
+  <Narrow title="Something went wrong">
+    <div className="panel panel-error" role="alert">{noConnection}</div>
+    <button type="button" className="button button-secondary button-start" onClick={() => { window.location.reload() }}>Try again</button>
+  </Narrow>
+)
 
 const Failed = (): ReactElement => {
   const { retry } = useAccount()

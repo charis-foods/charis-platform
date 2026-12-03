@@ -394,16 +394,16 @@ RLS decides **rows**. It cannot hide or protect **columns**, so admin-only data 
 
 ### 5.4 Admin sign-in and the lead developer's checklists
 
-**Built in two parts (Decision, 1 December 2026).** Basic sign-in comes first: email and password, for a login with an active row in `admins`. `is_admin()` then checks a live session and that row, and `my_admin_status()` says only whether the login is active staff. **Later:** the second factor (`aal2`), enrolling and "Waiting for access", `open_admin_enrolment`, `activate_admin`, `remove_admin`, and their notices. Until then the only admins are test logins from the local seed, and a password alone is enough for them. The rest of this section, and every other mention of the second factor, describes the finished design, which does not change. The later part is built and tested before anything is hosted, the throwaway project in §13 included.
+**Built in two parts (Decision, 1 December 2026).** Basic sign-in came first: email and password, for a login with an active row in `admins`. The second part, built on 2 December 2026, added the second factor (`aal2`), enrolling and "Waiting for access", `open_admin_enrolment`, `activate_admin`, `remove_admin`, and their notices. Both parts are built and tested locally, before anything is hosted. The local test logins each have a code, set by `npm run db:secrets`.
 
 Both apps use the same Supabase Auth, whose address is public. Cloudflare Access protects the **admin site**, not the data or the sign-in service. The data is protected as follows:
 
-1. **Second factor (Decision):** every admin permission requires a TOTP-verified session (`aal2`), through `is_admin()`. A password alone, or a portal or Google sign-in, gives nothing.
+1. **Second factor (Decision):** every admin permission requires a TOTP-verified session (`aal2`), through `is_admin()`. A password alone, or a portal or Google sign-in, gives nothing. **Only the code recorded at activation counts (Decision, 2 December 2026):** `activate_admin` saves the admin's code in `admins.factor_id`, and `is_admin()` accepts a session only when Supabase recorded that code as the one checked for it and the code still exists. Supabase lets a signed-in person remove their own code, and lets a password alone set up a new one once none is left; such a code gives nothing. A lost or removed code means the checklist below again.
 2. **Role check** in the same helper.
 3. **Supabase Auth settings** recorded in §11.1: minimum 12-character passwords, rate limits, current password required.
 4. **Outer gate (Decision): Cloudflare Access** on `admin.foodsfromcharis.com`, with its `workers.dev` and preview addresses off, set up before it is opened. One-time code to listed emails, 24-hour sessions. The lead developer edits the list. Locally there is no Access; 1 and 2 still apply.
 
-`my_admin_status()` is all an `aal1` session can read: not an admin, enrolling, or active, and whether a factor exists. Enrolling without a factor → enrol; any factor → enter the code; enrolled but not active → "Waiting for access"; not an admin → "This account doesn't have staff access" and sign out.
+`my_admin_status()` is all an `aal1` session can read: not an admin, enrolling, or active, and whether a factor exists. Enrolling without a factor → enrol; enrolling with a factor, or active with the activated code → enter the code; active without the activated code, or a session checked with another code → not an admin; enrolled but not active → "Waiting for access"; not an admin → "This account doesn't have staff access" and sign out.
 
 **Decision: there is no invite feature.** The lead developer adds and recovers admins with one checklist, used for the first admin, a new one, a returning one, a lost device or a lost password:
 
@@ -412,7 +412,7 @@ Both apps use the same Supabase Auth, whose address is public. Cloudflare Access
 3. Run `private.open_admin_enrolment(email, name, reason)`. In one transaction it refuses a distributor's email, sets the password to null, deletes every session, factor, non-email identity, sign-in code and pending token (as in §5.1), lifts any ban, and records the admin as enrolling. An old password, session, token or device can no longer get in, before or after step 6 (§5.2).
 4. The person opens the admin `/reset-password`, follows the email, sets a password and enrols.
 5. **Speak to them** and confirm that they enrolled.
-6. Run `private.activate_admin(email, reason)`. It requires enrolling status, a verified email and exactly one verified factor created after step 3.
+6. Run `private.activate_admin(email, reason)`. It requires enrolling status, a verified email and exactly one verified factor created after step 3, and records that factor as the admin's code.
 
 If email is down, step 4 waits; another admin works meanwhile.
 
@@ -470,7 +470,7 @@ erDiagram
 - `distributors` — `id`, `user_id` (unique), `dealer_ref` (unique, `CHR-D-00001` from a sequence, never changes), `contact_name`, `business_name`, `email` (copied from `auth.users`), `phone`, `location_id`, `delivery_address`, `approval_status` (`pending` / `approved` / `declined` / `closed`), `status_message` (what the applicant or distributor is told), `terms_accepted_at`, `terms_version`, `version`, timestamps.
 - `distributor_reviews` — admin-only, append-only: `distributor_id`, `outcome`, `customer_message`, `internal_note`, `by`, `at`.
 - `distributor_events` — admin-only audit of registration, profile edits and decisions: `distributor_id`, `type`, `actor_id`, `at`, `data`.
-- `admins` — `user_id`, `display_name`, `email`, `role` (check `= 'admin'`), `status` (`enrolling` / `active` / `removed`), `enrolment_opened_at`, `activated_at`, `removed_by`, `removed_at`. Rows are kept, so past actions keep their name. Changes are written to `settings_history`.
+- `admins` — `user_id`, `display_name`, `email`, `role` (check `= 'admin'`), `status` (`enrolling` / `active` / `removed`), `enrolment_opened_at`, `activated_at`, `factor_id` (the code checked at activation, §5.4), `removed_by`, `removed_at`. Rows are kept, so past actions keep their name. Changes are written to `settings_history`.
 
 **Catalogue and settings**
 - `locations` — states/FCT and LGAs: `id`, `state`, `city_lga`, unique together. Seeded by migration with the 774 LGAs (768 in 36 states and 6 in the FCT); a test checks the counts, and the migration names its source. Admins can add a missing place with `create_location`. Registration, profile and zones use its ids; City/LGA is a picklist.
@@ -970,7 +970,7 @@ Each stage delivers the portal and admin screens that go with it, so the stage c
 | 6. Hardening (local) | all §12 checks recorded | mobile and accessibility pass; production build checked with `wrangler dev` | phone pass for queues and review | §11, §13 |
 | 7. Launch | §11.1 | deploy | deploy, Cloudflare Access | §11.1 |
 
-Within stage 1, staff sign-in is built in two parts, basic first; the second factor and the lead developer's functions come later, before the hosted proof below (§5.4).
+Within stage 1, staff sign-in was built in two parts, basic first; the second factor and the lead developer's functions followed, before the hosted proof below (§5.4).
 
 The trigger and functions that write to the `auth` schema are proved first, in stage 1, on the local stack and on a throwaway hosted project with no real data. `check:auth` and the whole chain from an invoice row through the webhook, Vault and `invoice-pdf` (₦ and Nunito included) to a ready PDF, and `get-receipt`, are proved there too, with made-up data. The full chain is run again there at the end of stage 4.
 
@@ -997,7 +997,8 @@ The trigger and functions that write to the `auth` schema are proved first, in s
 | Closing an account stops sign-in; it can be reopened | §5.1 |
 | One staff role, admin; no split | §5.2 |
 | The lead developer adds and recovers admins; no invite feature | §5.4 |
-| Basic staff sign-in (email and password) is built first; the second factor and the rest of staff access come later, before anything is hosted (1 December 2026) | §5.4, §13 |
+| Basic staff sign-in (email and password) was built first; the second factor and the rest of staff access followed, before anything is hosted (1 and 2 December 2026) | §5.4, §13 |
+| Staff access needs the code recorded at activation; another code, or none, gives nothing (2 December 2026) | §5.4 |
 | The bank account is locked in the database by the lead developer; admins can only match it | §5.5 |
 | Revised invoices are issued by hand, per order | §5.5 |
 | A stored PDF invoice exists before a distributor can pay | §4.6 |
