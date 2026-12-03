@@ -9,7 +9,7 @@ import { resend, type Job, type Resent } from '../data'
 const templates: Readonly<Record<string, string>> = {
   new_application: 'New application', owner_notice: 'Owner notice', application_approved: 'Application approved', application_declined: 'Application declined', account_closed: 'Account closed', account_reopened: 'Account reopened', test: 'Test email',
   invoice_ready: 'Invoice ready', invoice_settled: 'New invoice, nothing to pay', do_not_pay: 'Do not pay yet', payment_submitted: 'Payment submitted', cancelled_receipt: 'Receipt for a cancelled order', receipt_requested: 'Receipt requested', money_requested: 'Money requested',
-  balance_pending: 'Balance pending', payment_confirmed: 'Payment confirmed', confirmation_withdrawn: 'Confirmation withdrawn', refund_recorded: 'Refund recorded', delivery_date: 'Delivery date', delivered: 'Delivered', delivery_corrected: 'Delivery corrected',
+  balance_pending: 'Balance pending', payment_corrected: 'Payment corrected', payment_confirmed: 'Payment confirmed', confirmation_withdrawn: 'Confirmation withdrawn', refund_recorded: 'Refund recorded', delivery_date: 'Delivery date', delivered: 'Delivered', delivery_corrected: 'Delivery corrected',
   order_cancelled: 'Order cancelled', order_refunded: 'Order cancelled and refunded', order_reopened: 'Order reopened',
 }
 
