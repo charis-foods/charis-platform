@@ -86,3 +86,14 @@ test('Try again works once the connection is back', async ({ portal }) => {
   await portal.button('Try again').click()
   await portal.expectTitle(words.reviewing)
 })
+
+test('a page whose file cannot be fetched says so, and Try again loads it', async ({ portal }) => {
+  const { page } = portal
+  await cutOff(page, '**/assets/Terms-*.js')
+  await page.goto(`${portalUrl}/terms`)
+  await portal.expectTitle('Something went wrong')
+  await expect(portal.alert).toHaveText(words.offline)
+  await page.unroute('**/assets/Terms-*.js')
+  await portal.button('Try again').click()
+  await portal.expectTitle('Distributor terms and privacy notice')
+})

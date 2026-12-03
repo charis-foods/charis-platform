@@ -30,17 +30,18 @@ end $$;
 create table pg_temp.people (who text primary key, id uuid default gen_random_uuid(), session uuid default gen_random_uuid());
 insert into pg_temp.people (who) values ('active'), ('enrolling'), ('removed'), ('ended'), ('none'), ('approved');
 insert into auth.users (id, email, email_confirmed_at) select id, who || '@pgtap.test', now() from pg_temp.people;
-insert into auth.sessions (id, user_id) select session, id from pg_temp.people;
+insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, secret, created_at, updated_at)
+select gen_random_uuid(), id, 'Charis', 'totp', 'verified', 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', now(), now() from pg_temp.people where who in ('active', 'ended');
+insert into auth.sessions (id, user_id, aal, factor_id) select p.session, p.id, 'aal2', f.id from pg_temp.people p left join auth.mfa_factors f on f.user_id = p.id;
 insert into public.distributors (user_id, contact_name, business_name, email, phone, location_id, delivery_address, approval_status, terms_accepted_at, terms_version, created_at, updated_at)
 select id, who, who, who || '@pgtap.test', '08031234567', (select min(l.id) from public.locations l), 'Street', 'approved', now(), '2026-11-30-draft', now(), now() from pg_temp.people where who = 'approved';
 insert into public.distributor_events (distributor_id, type, at, data) select id, 'registered', now(), '{}' from public.distributors where email = 'approved@pgtap.test';
 insert into public.admin_notifications (type, title, created_at) values ('new_application', 'x', now());
 insert into public.notification_jobs (audience, recipient, template, payload, status, created_at) values ('owner', 'x', 'owner_notice', '{}', 'failed', now());
-insert into public.admins (user_id, display_name, email, status)
-select id, who, who || '@pgtap.test', case who when 'ended' then 'active' else who end from pg_temp.people where who in ('active', 'enrolling', 'removed', 'ended');
+insert into public.admins (user_id, display_name, email, status, factor_id)
+select p.id, who, who || '@pgtap.test', case who when 'ended' then 'active' else who end, f.id
+from pg_temp.people p left join auth.mfa_factors f on f.user_id = p.id where who in ('active', 'enrolling', 'removed', 'ended');
 delete from auth.sessions where id = (select session from pg_temp.people where who = 'ended');
-insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, secret, created_at, updated_at)
-select gen_random_uuid(), id, 'Charis', 'totp', 'verified', 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', now(), now() from pg_temp.people where who in ('active', 'ended');
 
 create function pg_temp.as_person(p text, q text, aal text default 'aal2') returns text language sql as $$
   select pg_temp.run_as('authenticated', (select json_build_object('role', 'authenticated', 'sub', id, 'session_id', session, 'aal', aal) from pg_temp.people where who = p), q)
@@ -79,6 +80,28 @@ from pg_temp.tables() t cross join lateral (values
 select is(pg_temp.as_person('enrolling', 'update public.admins set status = ''active'' where true returning 1'), 'ERR permission denied for table admins', 'nobody can make themselves staff');
 select is((select string_agg(tablename || ':' || policyname, ' ' order by tablename, policyname) from pg_policies where schemaname = 'public'),
   'admin_notifications:admin_read admins:admin_read cart_items:own carts:own delivery_completions:admin_read delivery_schedules:admin_read delivery_zones:admin_read distributor_events:admin_read distributor_reviews:admin_read distributors:admin_read invoices:admin_read locations:read_all notification_jobs:admin_read order_closures:admin_read order_events:admin_read order_items:admin_read order_items:distributor_read orders:admin_read orders:distributor_read payment_confirmations:admin_read payment_credits:admin_read payment_reviews:admin_read payment_submissions:admin_read payment_submissions:distributor_read product_variants:admin_read product_variants:distributor_read products:admin_read products:distributor_read refunds:admin_read settings:admin_read settings_history:admin_read staff_notes:admin_read submission_files:admin_read submission_files:distributor_read terms_versions:admin_read variant_prices:admin_read variant_prices:distributor_read variant_restrictions:admin_read', 'these are the only row rules');
+
+create function pg_temp.check_active() returns text language sql as $$
+  select pg_temp.as_person('active', 'select public.is_admin()::text || '' '' || (public.my_admin_status())::text')
+$$;
+insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, secret, created_at, updated_at)
+select gen_random_uuid(), id, 'Second', 'totp', 'verified', 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', now(), now() from pg_temp.people where who = 'active';
+update auth.sessions s set factor_id = f.id from auth.mfa_factors f where f.user_id = s.user_id and f.friendly_name = 'Second';
+select is(pg_temp.check_active(), 'false {"status": "not_staff", "has_factor": false}', 'a session checked with another code is not staff');
+select is(pg_temp.as_person('active', 'select (public.my_admin_status())::text', 'aal1'), '{"status": "active", "has_factor": true}', 'a password-only session is still asked for the code');
+update auth.sessions s set factor_id = a.factor_id from public.admins a where a.user_id = s.user_id and a.user_id = (select id from pg_temp.people where who = 'active');
+select is(pg_temp.check_active(), 'true {"status": "active", "has_factor": true}', 'the session checked with the activated code is staff');
+update auth.mfa_factors set status = 'unverified' where id = (select factor_id from public.admins where user_id = (select id from pg_temp.people where who = 'active'));
+select is(pg_temp.check_active(), 'false {"status": "not_staff", "has_factor": false}', 'an activated code that is no longer verified gives nothing');
+update auth.mfa_factors set status = 'verified' where id = (select factor_id from public.admins where user_id = (select id from pg_temp.people where who = 'active'));
+create table pg_temp.kept as select * from auth.mfa_factors where id = (select factor_id from public.admins where user_id = (select id from pg_temp.people where who = 'active'));
+delete from auth.mfa_factors where id = (select id from pg_temp.kept);
+select is(pg_temp.check_active(), 'false {"status": "not_staff", "has_factor": false}', 'removing the activated code ends staff access');
+select is(pg_temp.as_person('active', 'select (public.my_admin_status())::text', 'aal1'), '{"status": "not_staff", "has_factor": false}', 'and a password alone cannot set up another');
+insert into auth.mfa_factors select * from pg_temp.kept;
+delete from auth.mfa_factors where friendly_name = 'Second';
+update auth.sessions s set factor_id = a.factor_id from public.admins a where a.user_id = s.user_id;
+select is(pg_temp.check_active(), 'true {"status": "active", "has_factor": true}', 'putting the code back restores access');
 
 update public.admins set status = 'removed' where user_id = (select id from pg_temp.people where who = 'active');
 select is(pg_temp.as_person('active', 'select public.is_admin()'), 'false', 'a removed person is not staff on the next call');

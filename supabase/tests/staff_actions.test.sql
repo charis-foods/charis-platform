@@ -26,8 +26,11 @@ end $$;
 create table pg_temp.people (who text primary key, id uuid default gen_random_uuid(), session uuid default gen_random_uuid());
 insert into pg_temp.people (who) values ('staff'), ('enrolling'), ('removed'), ('ended'), ('nobody'), ('pending'), ('approved'), ('declined'), ('closed');
 insert into auth.users (id, email, email_confirmed_at, encrypted_password) select id, who || '@pgtap.test', now(), 'old' from pg_temp.people;
-insert into auth.sessions (id, user_id) select session, id from pg_temp.people;
-insert into public.admins (user_id, display_name, email, status) select id, 'Staff ' || who, who || '@pgtap.test', case who when 'staff' then 'active' when 'ended' then 'active' else who end from pg_temp.people where who in ('staff', 'enrolling', 'removed', 'ended');
+insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, secret, created_at, updated_at)
+select gen_random_uuid(), id, 'Charis', 'totp', 'verified', 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', now(), now() from pg_temp.people where who in ('staff', 'ended');
+insert into auth.sessions (id, user_id, aal, factor_id) select p.session, p.id, 'aal2', f.id from pg_temp.people p left join auth.mfa_factors f on f.user_id = p.id;
+insert into public.admins (user_id, display_name, email, status, factor_id) select p.id, 'Staff ' || who, who || '@pgtap.test', case who when 'staff' then 'active' when 'ended' then 'active' else who end, f.id
+from pg_temp.people p left join auth.mfa_factors f on f.user_id = p.id where who in ('staff', 'enrolling', 'removed', 'ended');
 delete from auth.sessions where id = (select session from pg_temp.people where who = 'ended');
 insert into public.distributors (user_id, contact_name, business_name, email, phone, location_id, delivery_address, approval_status, status_message, terms_accepted_at, terms_version, created_at, updated_at)
 select id, 'Ada', who || ' Foods', who || '@pgtap.test', '08031234567', (select min(l.id) from public.locations l), who || ' Street', who, 'Old message', now(), '2026-11-30-draft', '2026-01-01', '2026-01-01'

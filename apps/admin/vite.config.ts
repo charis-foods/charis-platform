@@ -11,6 +11,7 @@ export default defineConfig(({ isPreview }) => {
   return {
     envDir: false,
     plugins: [react()],
+    build: { rolldownOptions: { output: { codeSplitting: { groups: [{ name: 'libraries', test: /node_modules/ }] } } } },
     server: { host: 'localhost', port: 5174, strictPort: true },
     preview: { host: 'localhost', port: 4174, strictPort: true },
   }
