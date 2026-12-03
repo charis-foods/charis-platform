@@ -105,7 +105,7 @@ select is(pg_temp.place('approved', gen_random_uuid(), pg_temp.quote() ->> 'quot
 update auth.users set email_confirmed_at = now() where email = 'approved@pgtap.test';
 create table pg_temp.mine as select '00000000-0000-4000-8000-0000000000f1'::uuid as key, pg_temp.quote() ->> 'quote_hash' as hash, pg_temp.quote() as quote;
 select is(pg_temp.place('approved', (select key from pg_temp.mine), (select hash from pg_temp.mine)) ->> 'result', 'placed', 'the order is placed');
-create function pg_temp.o() returns public.orders language sql as $$ select o from public.orders o where idempotency_key = '00000000-0000-4000-8000-0000000000f1' $$;
+create function pg_temp.o() returns public.orders language sql as $$ select o from public.orders o join public.distributors d on d.id = o.distributor_id where o.idempotency_key = '00000000-0000-4000-8000-0000000000f1' and d.email = 'approved@pgtap.test' $$;
 select matches((pg_temp.o()).order_number || ' ' || (pg_temp.o()).invoice_number, '^CHR-ORD-\d{5,} CHR-INV-\d{5,}$', 'with its numbers');
 select is(row((pg_temp.o()).status, (pg_temp.o()).version, (pg_temp.o()).subtotal_kobo, (pg_temp.o()).delivery_charge_kobo, (pg_temp.o()).total_kobo, (pg_temp.o()).issued_at)::text, '(awaiting_payment,1,57000150,2500000,59500150,"2026-10-01 13:00:00+00")', 'and amounts');
 select is((pg_temp.o()).buyer_snapshot, jsonb_build_object('dealer_ref', (pg_temp.dist('approved')).dealer_ref, 'contact_name', 'Ada approved', 'business_name', 'approved Foods', 'email', 'approved@pgtap.test', 'phone', '08031234567'), 'the buyer is copied');
