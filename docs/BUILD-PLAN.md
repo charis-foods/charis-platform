@@ -30,7 +30,7 @@ Steps 9 to 11 are split the same way when we reach them.
 
 **Order changed:** 2d (settings and email jobs) was built before 2c (staff), because the lead developer's functions must send a notice.
 
-**2c is basic staff sign-in only (project owner, 1 December 2026).** **Before step 8, the first time anything is hosted, all of these must be built and tested:** the second factor (`aal2` in `is_admin()`), enrolling and "Waiting for access", `open_admin_enrolment`, `activate_admin`, `remove_admin` and their notices (naming the admin who removes), the remaining `admins` columns, and two questions for the owner: does only the confirmed second factor count, and does `admins.email` follow a changed login email? Until then a staff password alone is enough. The only staff logins are the local seed's, below.
+**2c was built in two parts (project owner, 1 December 2026).** Basic staff sign-in came first. The rest is now built and tested (2 December 2026): the second factor (`aal2` in `is_admin()`), enrolling and "Waiting for access", `open_admin_enrolment`, `activate_admin`, `remove_admin` and their notices (naming the admin who removes), and the remaining `admins` columns. Of the two questions for the owner, the first is answered: only the code checked at activation counts (ARCHITECTURE §5.4). Still open: does `admins.email` follow a changed login email? The only staff logins are the local seed's, below; each has a second code set by `npm run db:secrets`.
 
 **Step 3 leaves out** the footer's copyright line, the blog and the three social links until Charis confirms them. `brand/` stays until the owner has seen the copies.
 
@@ -67,7 +67,7 @@ The owner asked for at least the next 10 steps to be built and tested without st
 9. `pdfjs-dist` is a test-only package, to read the PDF's text. The PDF's fonts are Nunito from Google Fonts, cut down to Latin and ₦.
 10. Email words, refusal words and the calendar follow the mockups where they have them and are plain English where they do not.
 
-**Still to do before anything is hosted:** everything in the 2c paragraph above (second factor, enrolling, `activate_admin`, `remove_admin`, notices); Google sign-in; step 8; `check:auth`; `wrangler.jsonc`; the uptime and launch steps of ARCHITECTURE §11; Charis's real facts, terms, prices, photos and bank account; a real iPhone; the hardening list of stage 6.
+**Still to do before anything is hosted:** the owner's open question in the 2c paragraph above; Google sign-in; step 8; `check:auth`; `wrangler.jsonc`; the uptime and launch steps of ARCHITECTURE §11; Charis's real facts, terms, prices, photos and bank account; a real iPhone; the hardening list of stage 6.
 
 **Run the suites one at a time** (`test:db`, `test:shared`, `test:auth`, `test:functions`, `test:e2e`); they share one local database. `npm run db:reset` first gives a clean one with the test logins below.
 

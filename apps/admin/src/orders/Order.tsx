@@ -3,7 +3,7 @@ import { Badge } from '@charis/shared/components/Badge'
 import { Confirm } from '@charis/shared/components/Confirm'
 import { dateWords, lagosTime, today } from '@charis/shared/lib/dates'
 import { money } from '@charis/shared/lib/money'
-import { Timeline } from '@charis/shared/components/Timeline'
+import { submittedBefore, Timeline } from '@charis/shared/components/Timeline'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactElement, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
@@ -210,6 +210,8 @@ const Actions = ({ order: o }: Readonly<{ order: Order }>): ReactElement => {
   return <Work title="Actions"><p className="muted">Only what this order allows is shown.</p>{list.length === 0 ? <p>Nothing to do.</p> : list}</Work>
 }
 
+const closedAt = (o: Order): string | null => o.status === 'cancelled' ? o.order_events.filter((e) => e.type === 'cancelled' || e.type === 'cancelled_refunded').map((e) => e.at).sort((a, b) => Date.parse(b) - Date.parse(a))[0] ?? null : null
+
 export const OrderDetail = (): ReactElement => (
   <OrderPage title={(o) => `${o.order_number} · ${o.business_name}`}>
     {(o) => (
@@ -219,7 +221,7 @@ export const OrderDetail = (): ReactElement => (
         <Seen order={o} />
         {o.attention_message !== null && <div className="panel panel-waiting" role="status">The distributor is told: “{o.attention_message}”</div>}
         {o.delivery_date !== null && <p>Delivery date <strong>{dateWords(o.delivery_date)}</strong></p>}
-        <Timeline status={o.status} submitted={o.payment_submissions.length > 0} confirmed={o.payment_confirmations.some((c) => c.voided_at === null)} />
+        <Timeline status={o.status} submitted={submittedBefore(o.payment_submissions.map((x) => x.submitted_at), closedAt(o))} confirmed={o.payment_confirmations.some((c) => c.voided_at === null)} />
         <div className="columns">
           <div className="stack">
             <Work title="Order"><OrderFacts order={o} /></Work>

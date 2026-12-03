@@ -93,7 +93,7 @@ export const staffOrder = (page: Page, id: string): StaffOrder => {
     fillCorrection,
     correctionLocked: correction.getByLabel('Amount for this invoice (₦)'),
     voidCredit: (message, reason) => step(`Void the credit, telling the distributor "${message}"`, async () => {
-      await base.button(/^Void /).click()
+      await base.button(/^Void (?!this credit)/).click()
       await base.field('Message to distributor (they will see this)').last().fill(message)
       await base.field('Reason (admin only)').last().fill(reason)
       await confirm(page, 'Void this credit', 'Yes, void it')
