@@ -6,6 +6,8 @@ test('the bank account changes: old account hidden, revised invoice, new account
   test.setTimeout(120_000)
   const { id } = await portal.withPlacedOrder()
   await staff.as()
+  await db.waitForPdf(id)
+  await db.waitForEmailsSent(id)
   db.lockBank('1111111111')
   await expect.poll(() => db.emailStatus(id, 'do_not_pay'), { timeout: 30_000 }).toBe('sent')
   await portal.reload()

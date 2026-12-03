@@ -277,7 +277,9 @@ export const CorrectPayment = ({ order: o }: Readonly<{ order: Order }>): ReactE
       {credit !== undefined && mode === 'void' && (
         <div className="form">
           <h3>Void {credit.manual ? 'the manual credit' : credit.bank_txn_ref}</h3>
-          <p className="muted">For money put on the wrong order. The order goes back to review and any delivery date is withdrawn.</p>
+          <p className="muted">For money put on the wrong order. {waiting
+            ? 'The order stays waiting on the distributor, and the portal shows what they now need to do.'
+            : o.status === 'payment_under_review' ? 'The order stays in review.' : 'The order goes back to review and any delivery date is withdrawn.'}</p>
           <AreaInput label="Message to distributor (they will see this)" value={message} change={setMessage} disabled={withdraw.busy || asking} error={withdraw.errors['customer_message'] === undefined ? undefined : 'Write a message for the distributor'} />
           <AreaInput label="Reason (admin only)" value={reason} change={setReason} disabled={withdraw.busy || asking} error={withdraw.errors['reason'] === undefined ? undefined : 'Write the reason'} />
           <Confirm action="Void this credit" confirm="Yes, void it" destructive busy={withdraw.busy} onOpen={setAsking} check={() => { const missing = needed({ customer_message: message, reason }); withdraw.setErrors(missing); return Object.keys(missing).length === 0 }}

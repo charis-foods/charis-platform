@@ -448,6 +448,8 @@ Provide separate queues for:
 | Order cancelled, refunded or reopened; confirmation withdrawn; delivery corrected | Distributor | What changed. Never a request to pay for a closed order. |
 | Lead developer change or administrator removed | Project owner | Who, what and when. |
 
+Only the newest email for each order is sent: a newer email replaces one not yet sent. So later emails restate the current position, for example "Delivery date set" and "Delivered" also say the payment is confirmed. A payment correction on a confirmed order sends no email; the portal shows the new position. A failed email replaced by a newer one leaves the staff unsent list.
+
 **Acceptance criteria**
 
 - **NOT-01:** Notification wording matches the saved state, checked when it is sent. A request for money or a receipt is never sent, or resent, once a newer receipt has been submitted or the amounts have changed since that request. For a closed or refunded order only the closing emails are sent.
