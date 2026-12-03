@@ -132,7 +132,7 @@ export const RecordPayment = ({ order: o, manual, action }: RecordProps): ReactE
   const [ack, setAck] = useState(noAck)
   const [nothingNew, setNothingNew] = useState(false)
   const deciding = o.status === 'payment_under_review' || o.status === 'payment_needs_attention'
-  const total = o.invoices.find(({ id }) => id === o.invoice_id)?.total_kobo ?? 0
+  const total = o.total_kobo
   const recorded = !manual && o.status === 'payment_under_review' && net(o) > 0 && nothingNew
   const credits = recorded ? [] : rows.map(toCredit)
   const complete = credits.every((credit) => credit !== null)
@@ -209,7 +209,7 @@ export const CorrectPayment = ({ order: o }: Readonly<{ order: Order }>): ReactE
   if (active.length === 0 || o.status === 'cancelled') return null
   const waiting = o.status === 'payment_needs_attention'
   const locked = correct.busy || (asking && waiting)
-  const current = o.invoices.find(({ id }) => id === o.invoice_id)?.total_kobo ?? 0
+  const current = o.total_kobo
   const corrected = toCredit(rows[0] ?? blank(1))?.amount_kobo ?? 0
   const credit = active.find(({ id }) => id === chosen)
   const start = (id: string, next: 'correct' | 'void'): void => {
