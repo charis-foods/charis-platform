@@ -440,6 +440,7 @@ Provide separate queues for:
 | Payment submitted | Admin | Dealer, invoice, reported amount, link to review. |
 | Payment submitted | Distributor | Submission received; confirmation pending. |
 | Correction requested | Distributor | Reason and next action. |
+| Payment corrected while waiting on the distributor | Distributor | What changed and Charis's message; check the portal. |
 | Payment confirmed | Distributor | Confirmation and scheduling status. |
 | Delivery date assigned/changed | Distributor | Date and relevant explanation. |
 | Delivered | Distributor | Completion update and order link. |

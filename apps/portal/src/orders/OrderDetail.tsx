@@ -12,7 +12,7 @@ import { next } from './words'
 
 const titles: Readonly<Record<string, string>> = {
   order_placed: 'Order placed', invoice_ready: 'Invoice ready', payment_submitted: 'Receipt sent', payment_confirmed: 'Payment confirmed', payment_flagged: 'Payment needs attention', balance_pending: 'Balance pending', more_money: 'More money recorded', went_ahead: 'Charis went ahead',
-  confirmation_withdrawn: 'Charis is checking the payment again', cancelled: 'Cancelled', refund_recorded: 'Refund recorded', cancelled_refunded: 'Cancelled and refunded', reopened: 'Reopened', new_invoice: 'New invoice', invoice_revised: 'Invoice revised', delivery_scheduled: 'Delivery date set',
+  confirmation_withdrawn: 'Charis is checking the payment again', correction_message: 'Payment corrected', cancelled: 'Cancelled', refund_recorded: 'Refund recorded', cancelled_refunded: 'Cancelled and refunded', reopened: 'Reopened', new_invoice: 'New invoice', invoice_revised: 'Invoice revised', delivery_scheduled: 'Delivery date set',
   delivery_rescheduled: 'Delivery date changed', delivered: 'Delivered', delivery_reopened: 'Delivery record corrected',
 }
 const dataSchema = z.object({ message: z.string(), date: z.iso.date(), amount_kobo: z.number() }).partial()

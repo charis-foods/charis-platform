@@ -1530,7 +1530,7 @@ isOneToOne: false
 { Args: { "delivered_on": string,"expected_version": number,"internal_note": string,"order_id": string,"received_by": string }; Returns: Json
                            },
 "correct_payment":
-{ Args: { "bank_checked": boolean,"credit_id": string,"details": Json,"expected_version": number,"manual_reason": string,"reason": string,"shared_reason": string,"shared_with": (string)[],"similar_reason": string,"similar_to": (string)[] }; Returns: Json
+{ Args: { "bank_checked": boolean,"credit_id": string,"customer_message": string,"details": Json,"expected_version": number,"manual_reason": string,"reason": string,"shared_reason": string,"shared_with": (string)[],"similar_reason": string,"similar_to": (string)[] }; Returns: Json
                            },
 "create_location":
 { Args: { "city_lga": string,"state": string }; Returns: Json
