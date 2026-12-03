@@ -131,6 +131,8 @@ export const RecordPayment = ({ order: o, manual, action }: RecordProps): ReactE
   const [checked, setChecked] = useState(false)
   const [ack, setAck] = useState(noAck)
   const [nothingNew, setNothingNew] = useState(false)
+  const [asking, setAsking] = useState(false)
+  const locked = action.busy || asking
   const deciding = o.status === 'payment_under_review' || o.status === 'payment_needs_attention'
   const total = o.total_kobo
   const recorded = !manual && o.status === 'payment_under_review' && net(o) > 0 && nothingNew
@@ -160,11 +162,11 @@ export const RecordPayment = ({ order: o, manual, action }: RecordProps): ReactE
   const button = manual ? 'Accept as manually reconciled' : recorded ? 'Accept the payment' : 'Record payment'
   return (
     <div className="form">
-      {!manual && o.status === 'payment_under_review' && net(o) > 0 && <Tick checked={nothingNew} change={setNothingNew} disabled={action.busy}>No new money: decide on the {money(net(o))} already recorded</Tick>}
-      {!recorded && <Credits rows={rows} change={setRows} manual={manual} errors={errors} disabled={action.busy} />}
+      {!manual && o.status === 'payment_under_review' && net(o) > 0 && <Tick checked={nothingNew} change={setNothingNew} disabled={locked}>No new money: decide on the {money(net(o))} already recorded</Tick>}
+      {!recorded && <Credits rows={rows} change={setRows} manual={manual} errors={errors} disabled={locked} />}
       <p>Total for this invoice <strong>{money(total)}</strong>.{net(o) > 0 && (recorded ? ` Already recorded ${money(net(o))}.` : ` Received before this payment ${money(net(o))}.`)}</p>
       {asks && (
-        <fieldset disabled={action.busy}>
+        <fieldset disabled={locked}>
           <legend>Received {money(after)}{net(o) > 0 ? ' in all' : ''}. That is {money(Math.abs(total - after))} {less ? 'less' : 'more'} than the invoice. What should happen?</legend>
           <label className="check"><input type="radio" name="decision" checked={chosen === 'new_invoice'} onChange={() => { setDecision('new_invoice') }} />Create a new invoice for {money(after)} and replace the old one</label>
           {less
@@ -173,14 +175,14 @@ export const RecordPayment = ({ order: o, manual, action }: RecordProps): ReactE
           {errors['decision'] !== undefined && <span className="field-error">Choose one</span>}
         </fieldset>
       )}
-      {chosen === 'new_invoice' && <TextInput label="Reason (printed on the new invoice, the distributor will see this)" value={adjustment} change={setAdjustment} disabled={action.busy} error={errors['adjustment_reason'] === undefined ? undefined : 'Write the reason'} />}
-      {chosen === 'wait' && <AreaInput label="Message to distributor (they will see this)" value={message} change={setMessage} disabled={action.busy} error={errors['customer_message'] === undefined ? undefined : 'Write a message for the distributor'} />}
-      {manual && <AreaInput label="Why are you sure this is the payment? (admin only)" value={manualReason} change={setManualReason} disabled={action.busy} error={errors['manual_reason'] === undefined ? undefined : 'Write why you are sure'} />}
-      <AreaInput label="Internal note (admin only)" value={note} change={setNote} disabled={action.busy} />
-      <Acknowledge result={action.result} ack={ack} change={setAck} disabled={action.busy} />
-      <Tick checked={checked} change={setChecked} disabled={action.busy} error={errors['bank_checked'] === undefined ? undefined : 'Tick this once you have checked the bank'}>I have checked {recorded ? 'the money already recorded' : rows.length === 1 ? 'this credit' : 'these credits'} in Charis's bank account.</Tick>
+      {chosen === 'new_invoice' && <TextInput label="Reason (printed on the new invoice, the distributor will see this)" value={adjustment} change={setAdjustment} disabled={locked} error={errors['adjustment_reason'] === undefined ? undefined : 'Write the reason'} />}
+      {chosen === 'wait' && <AreaInput label="Message to distributor (they will see this)" value={message} change={setMessage} disabled={locked} error={errors['customer_message'] === undefined ? undefined : 'Write a message for the distributor'} />}
+      {manual && <AreaInput label="Why are you sure this is the payment? (admin only)" value={manualReason} change={setManualReason} disabled={locked} error={errors['manual_reason'] === undefined ? undefined : 'Write why you are sure'} />}
+      <AreaInput label="Internal note (admin only)" value={note} change={setNote} disabled={locked} />
+      <Acknowledge result={action.result} ack={ack} change={setAck} disabled={locked} />
+      <Tick checked={checked} change={setChecked} disabled={locked} error={errors['bank_checked'] === undefined ? undefined : 'Tick this once you have checked the bank'}>I have checked {recorded ? 'the money already recorded' : rows.length === 1 ? 'this credit' : 'these credits'} in Charis's bank account.</Tick>
       {needsConfirm ? (
-        <Confirm action={button} confirm={`Yes, ${button.toLowerCase()}`} busy={action.busy} check={ready} run={save}>
+        <Confirm action={button} confirm={`Yes, ${button.toLowerCase()}`} busy={action.busy} check={ready} run={save} onOpen={setAsking}>
           <p>{o.business_name}, {o.invoice_number}. {recorded ? `No new money, ${money(after)} already recorded` : net(o) > 0 ? `Recording ${money(sum)} now, ${money(after)} in all` : `Recording ${money(sum)}`}. Total for this invoice {money(total)}.</p>
           {chosen === 'new_invoice' && <p>A new invoice for {money(after)} replaces the old one, the payment is confirmed and the delivery lead time starts. The distributor is emailed.</p>}
           {chosen === 'wait' && <p>The distributor still owes {money(total - after)} and is emailed: “{message}”</p>}
@@ -276,9 +278,9 @@ export const CorrectPayment = ({ order: o }: Readonly<{ order: Order }>): ReactE
         <div className="form">
           <h3>Void {credit.manual ? 'the manual credit' : credit.bank_txn_ref}</h3>
           <p className="muted">For money put on the wrong order. The order goes back to review and any delivery date is withdrawn.</p>
-          <AreaInput label="Message to distributor (they will see this)" value={message} change={setMessage} error={withdraw.errors['customer_message'] === undefined ? undefined : 'Write a message for the distributor'} />
-          <AreaInput label="Reason (admin only)" value={reason} change={setReason} error={withdraw.errors['reason'] === undefined ? undefined : 'Write the reason'} />
-          <Confirm action="Void this credit" confirm="Yes, void it" destructive busy={withdraw.busy} check={() => { const missing = needed({ customer_message: message, reason }); withdraw.setErrors(missing); return Object.keys(missing).length === 0 }}
+          <AreaInput label="Message to distributor (they will see this)" value={message} change={setMessage} disabled={withdraw.busy || asking} error={withdraw.errors['customer_message'] === undefined ? undefined : 'Write a message for the distributor'} />
+          <AreaInput label="Reason (admin only)" value={reason} change={setReason} disabled={withdraw.busy || asking} error={withdraw.errors['reason'] === undefined ? undefined : 'Write the reason'} />
+          <Confirm action="Void this credit" confirm="Yes, void it" destructive busy={withdraw.busy} onOpen={setAsking} check={() => { const missing = needed({ customer_message: message, reason }); withdraw.setErrors(missing); return Object.keys(missing).length === 0 }}
             run={() => { withdraw.run(orderActs.void(credit.id, o.version, reason, message)) }}>
             <p>Take {money(credit.amount_kobo)} off {o.invoice_number}, {o.business_name}. They are emailed: “{message}”</p>
           </Confirm>

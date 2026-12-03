@@ -1,7 +1,8 @@
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react'
 import { useLocation } from 'react-router-dom'
+import { type PanelLook } from '@charis/shared/lib/status'
 
-export type Notice = Readonly<{ look: 'success' | 'waiting'; words: string }>
+export type Notice = Readonly<{ look: PanelLook; words: string }>
 type Value = Readonly<{ notice: Notice | null; show: (notice: Notice | null) => void }>
 
 const NoticeContext = createContext<Value>({ notice: null, show: () => undefined })

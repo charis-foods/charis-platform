@@ -11,7 +11,7 @@ Payment is by bank transfer outside the site. A receipt is not proof of payment:
 
 ## Status
 
-The ordering journey works locally. It is **not ready for real customers**: the staff second factor, the functions that add and remove staff, Google sign-in and everything hosted are still to do. See [docs/BUILD-PLAN.md](docs/BUILD-PLAN.md).
+The ordering journey works locally, including staff sign-in with a second code and the lead developer's functions that add and remove staff. It is **not ready for real customers**: Google sign-in and everything hosted are still to do. See [docs/BUILD-PLAN.md](docs/BUILD-PLAN.md).
 
 ## What you need
 

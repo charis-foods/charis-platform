@@ -372,6 +372,13 @@ select pg_temp.in_status('cb6', 'payment_confirmed');
 select is(pg_temp.record('cb6', '[]'), '"ERR invalid_fields {\"credits\": \"required\"}"', 'nor on a confirmed order');
 select is((select count(*)::int from public.notification_jobs where payload::text ~ 'internal why|Trusted|Typed wrong|Wrong order'), 0, 'internal reasons are never emailed');
 select is((select count(*)::int from public.notification_jobs where payload::text ~ '0123456789|2222222222|Test Bank|Charis Test Account'), 0, 'no email names the account');
-select is((select string_agg(distinct template, ',') from public.notification_jobs where payload ->> 'text' ~ '₦' and template <> 'owner_notice'), 'order_refunded,refund_recorded', 'only refunds state an amount');
+select is((select string_agg(distinct template, ',') from public.notification_jobs where payload ->> 'text' ~ '₦' and audience = 'distributor'), 'order_refunded,refund_recorded', 'only refunds state an amount to a distributor');
+select is((select count(*)::int from public.notification_jobs where audience = 'admin' and template in ('payment_submitted', 'cancelled_receipt')
+  and payload ->> 'text' !~ '^Dealer [A-Z0-9-]+, .+, sent a receipt for invoice .+\. Reported amount \(not confirmed\): ₦[0-9,]+\.[0-9]{2}\.'), 0, 'every staff receipt email names the dealer and the reported amount, marked not confirmed');
+select isnt((select count(*)::int from public.notification_jobs where audience = 'admin' and template = 'payment_submitted'), 0, 'staff receipt emails exist to check');
+select is(pg_temp.as_staff($q$select count(*)::text from public.admin_order_list l where l.owes <> case
+  when l.status = 'cancelled' then case when l.received_kobo - l.refunded_kobo > 0 then 'charis' else 'nobody' end
+  when l.total_kobo > l.received_kobo - l.refunded_kobo then 'customer' when l.total_kobo < l.received_kobo - l.refunded_kobo then 'charis' else 'nobody' end$q$), '0', 'who owes money follows the current invoice, and a closed order owes only what Charis holds');
+select is(pg_temp.as_staff('select string_agg(distinct owes, '','' order by owes) from public.admin_order_list'), 'charis,customer,nobody', 'the search can find each kind');
 select * from finish();
 rollback;

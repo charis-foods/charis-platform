@@ -15,7 +15,13 @@ test('search finds an order every way, and each filter narrows it', async ({ adm
     await expect(list.link(`Open ${number}`)).toBeVisible()
     await expect(list.rows).toHaveCount(1)
   }
-  for (const filter of ['status=delivered', 'state=FCT', 'to=2020-01-01']) {
+  await list.field('Who owes money').selectOption({ label: 'Charis owes' })
+  await list.button('Search').click()
+  await expect(list.nothing).toBeVisible()
+  await list.field('Who owes money').selectOption({ label: 'The customer owes' })
+  await list.button('Search').click()
+  await expect(list.rows).toHaveCount(1)
+  for (const filter of ['status=delivered', 'state=FCT', 'to=2020-01-01', 'owes=nobody', 'owes=charis']) {
     await list.open(`q=${number}&${filter}`)
     await expect(list.nothing).toBeVisible()
   }

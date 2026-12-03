@@ -10,6 +10,7 @@ export const db = {
   orderState: (id: string): string => one(`select status || coalesce(':' || attention_category, '') from public.orders where id = '${id}'`),
   status: (id: string): string => one(`select status from public.orders where id = '${id}'`),
   orderNumber: (id: string): string => one(`select order_number from public.orders where id = '${id}'`),
+  orderedQuantity: (id: string): string => one(`select sum(qty) from public.order_items where order_id = '${id}'`),
   invoiceNumber: (id: string): string => one(`select invoice_number from public.orders where id = '${id}'`),
   orderByNumber: (number: string): string => one(`select id from public.orders where order_number = '${number}'`),
   dealerRef: (email: string): string => one(`select dealer_ref from public.distributors where email = '${email}'`),

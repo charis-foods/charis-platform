@@ -2,7 +2,7 @@ import { noConnection } from '@charis/shared/auth/messages'
 import { useFocusError } from '@charis/shared/auth/useFocusError'
 import { Field } from '@charis/shared/components/Field'
 import { Refused } from '@charis/shared/lib/call'
-import { addDays, lagosDate, today } from '@charis/shared/lib/dates'
+import { addDays, dateWords, lagosDate, today } from '@charis/shared/lib/dates'
 import { money, parseNaira } from '@charis/shared/lib/money'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useId, useState, type ReactElement, type SubmitEvent } from 'react'
@@ -37,6 +37,7 @@ const Form = ({ order: o, userId, saved, wasSent }: Readonly<{ order: FullOrder;
   const [refusedFiles, setRefusedFiles] = useState<readonly string[]>([])
   const [errors, setErrors] = useState<Readonly<Record<string, string>>>({})
   const [attempt, setAttempt] = useState(0)
+  const [earlier, setEarlier] = useState<Readonly<{ amount: number; date: string }> | null>(null)
   const form = useFocusError(attempt)
   const fileId = useId()
 
@@ -92,10 +93,15 @@ const Form = ({ order: o, userId, saved, wasSent }: Readonly<{ order: FullOrder;
       keep(now)
       return submitPayment({ orderId: o.id, key: now.key, amount: parseNaira(now.amount) ?? 0, date: now.date, payer: now.payer, ref: now.ref, note: now.note, paths: now.files.map(({ path }) => path) })
     },
-    onSuccess: async ({ result }) => {
+    onSuccess: async (reply) => {
+      if (reply.result === 'different') {
+        keep({ ...entries, sent: false })
+        setEarlier({ amount: reply.reported_amount_kobo ?? 0, date: reply.payment_date ?? '' })
+        return
+      }
       attempts.clearPayment(userId, o.id)
       await client.invalidateQueries()
-      if (result !== 'not_now') void navigate(`/orders/${o.id}`, { replace: true, state: { sent: true } })
+      if (reply.result !== 'not_now') void navigate(`/orders/${o.id}`, { replace: true, state: { sent: true } })
     },
     onError: (error) => {
       if (error instanceof Refused) {
@@ -128,7 +134,8 @@ const Form = ({ order: o, userId, saved, wasSent }: Readonly<{ order: FullOrder;
 
   return (
     <form ref={form} className="form" noValidate onSubmit={(event: SubmitEvent) => { event.preventDefault(); if (check()) send.mutate() }}>
-      {wasSent && !showError && <div className="panel panel-waiting" role="status">Your last try did not reach Charis. Your details and files are below. Press Submit payment to send them.</div>}
+      {earlier !== null && <div className="panel panel-waiting" role="status">Charis already has your earlier report for this payment: {money(earlier.amount)}, paid on {dateWords(earlier.date)}. The changes below were not sent. If those details are wrong, contact Charis. <Link to={`/orders/${o.id}`}>View the order</Link></div>}
+      {wasSent && earlier === null && !showError && <div className="panel panel-waiting" role="status">Your last try did not reach Charis. Your details and files are below. Press Submit payment to send them.</div>}
       <div className="field">
         <span className="label-like" id={`${fileId}-label`}>Receipt or proof of transfer</span>
         <span className="muted">PDF, JPG or PNG, up to 3 files, 10 MB each. On an iPhone, a screenshot works best.</span>

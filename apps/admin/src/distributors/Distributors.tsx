@@ -35,7 +35,7 @@ export const Distributors = (): ReactElement => {
   )
 }
 
-const Account = ({ distributor: d, open }: Readonly<{ distributor: Distributor; open: number }>): ReactElement | null => {
+const Account = ({ distributor: d, open }: Readonly<{ distributor: Distributor; open: readonly ListedOrder[] | null }>): ReactElement | null => {
   const [message, setMessage] = useState('')
   const [note, setNote] = useState('')
   const [asking, setAsking] = useState(false)
@@ -57,7 +57,9 @@ const Account = ({ distributor: d, open }: Readonly<{ distributor: Distributor; 
       <Confirm action={closing ? 'Close account' : 'Reopen account'} confirm={closing ? 'Yes, close account' : 'Yes, reopen account'} destructive={closing} busy={action.busy} check={check} onOpen={setAsking}
         run={() => { action.run(acts.decide(closing ? 'close_distributor' : 'reopen_distributor', d.id, d.version, message, note)) }}>
         {closing
-          ? <><p>Close <strong>{d.business_name}</strong>, {d.dealer_ref}. They are signed out at once and emailed: “{message}”</p>{open > 0 && <p>{open} open order{open === 1 ? ' stays' : 's stay'} in your queues. If they paid but sent no receipt, reopen the account briefly so they can send it.</p>}</>
+          ? <><p>Close <strong>{d.business_name}</strong>, {d.dealer_ref}. They are signed out at once and emailed: “{message}”</p>{open === null
+            ? <p>The orders have not loaded, so open orders are not listed here. Check the Orders list before you close the account.</p>
+            : open.length > 0 && <p>{open.length === 1 ? 'This open order stays' : 'These open orders stay'} in your queues: {open.map((o) => o.order_number).join(', ')}. If they paid but sent no receipt, reopen the account briefly so they can send it.</p>}</>
           : <p>Reopen <strong>{d.business_name}</strong>, {d.dealer_ref}. They are emailed{message.trim() === '' ? '' : `: “${message}”`}.</p>}
       </Confirm>
     </Work>
@@ -91,7 +93,7 @@ export const DistributorPage = (): ReactElement => {
               <Work title="Emails"><Load query={jobs}>{(list) => <Emails jobs={list} />}</Load></Work>
             </div>
             <div className="stack">
-              <Account distributor={d} open={orders.data?.filter(isOpen).length ?? 0} />
+              <Account distributor={d} open={orders.isSuccess ? orders.data.filter(isOpen) : null} />
               <Work title="Decisions">
                 <Load query={reviews}>
                   {(list) => list.length === 0 ? <p className="muted">Nothing here yet.</p> : <ul className="plain-list">{list.map((r) => <li key={r.id} className="event"><strong>{r.outcome[0]?.toUpperCase()}{r.outcome.slice(1)}</strong><span className="muted">{name(r.by)} · {lagosTime(r.at)}</span>{r.customer_message !== null && <span>Distributor sees: {r.customer_message}</span>}{r.internal_note !== null && <span>Admin only: {r.internal_note}</span>}</li>)}</ul>}
