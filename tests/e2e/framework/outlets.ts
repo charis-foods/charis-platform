@@ -37,6 +37,9 @@ export const outletsDb = {
   set: (id: string, column: 'phone_e164' | 'area' | 'address' | 'status', value: string | null): void => {
     sql(`update public.outlets set ${column} = ${value === null ? 'null' : quoted(value)}${column === 'status' && value !== 'draft' ? ', ever_published = true' : ''}${column === 'status' && value === 'hidden' ? `, hidden_reason = 'Details being checked'` : ''} where id = '${id}'`)
   },
+  kind: (id: string, slug: string): void => { sql(`update public.outlets set type_id = (select id from public.outlet_types where slug = ${quoted(slug)}) where id = '${id}'`) },
+  stocks: (id: string, product: string): void => { sql(`insert into public.outlet_products (outlet_id, product_id) select '${id}', p.id from public.products p where p.name = ${quoted(product)}`) },
+  contact: (id: string, phone: string, whatsapp: string): void => { sql(`update public.outlets set phone_e164 = ${quoted(phone)}, whatsapp_e164 = ${quoted(whatsapp)} where id = '${id}'`) },
   typeOrder: (): string => sql(`select string_agg(name, ',' order by sort_order, name) from public.outlet_types`),
   townSlug: (id: string): string => sql(`select slug from public.outlet_towns where id = '${id}'`),
   townActive: (id: string): string => sql(`select active from public.outlet_towns where id = '${id}'`),
