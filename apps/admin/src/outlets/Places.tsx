@@ -100,7 +100,7 @@ export const OutletTypes = (): ReactElement => {
       <Work title="Add outlet type">
         {action.notice}
         <TextInput label="New outlet type" value={name} change={(v) => { setName(v); setNewId(crypto.randomUUID()) }} disabled={action.busy} error={say(action.errors, 'name', 'That name is already used, or is not valid')} />
-        <button type="button" className="button" disabled={action.busy || name.trim() === ''} onClick={() => {
+        <button type="button" className="button" disabled={action.busy || name.trim() === '' || !types.isSuccess} onClick={() => {
           const last = Math.max(0, ...(types.data ?? []).map((t) => t.sort_order))
           action.run(outletActs.type(newId, name, Math.min(1000, last + 10), false, null))
         }}>Add outlet type</button>
