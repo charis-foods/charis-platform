@@ -115,6 +115,7 @@ The visitor can also pick a state from a list instead of typing.
 - **AC-20.4:** Suggestions appear after 2 characters and list only towns and states with at least one published outlet, each with its outlet count, then up to 3 published shops whose names match (AC-20.8). Pressing Search still recognises any active town or state, including one with no shops yet (FR-22).
 - **AC-20.5:** The search result has its own web address (e.g. `/where?state=rivers&town=port-harcourt` or `/where?state=rivers`, with filters added as `&type=supermarket` or `&product=…`), so it can be shared or bookmarked and the browser Back button works. Renaming a town does not change its address.
 - **AC-20.6:** Opening a shared result address shows that result straight away.
+- **AC-20.9:** If the typed name is a town in more than one state (PRD §5.3: Surulere is in Lagos and in Oyo), the page asks which one, listing each with its state and shop count.
 - **AC-20.7:** The search works with the keyboard alone and is announced properly by screen readers (labelled field, suggestions as a list).
 - **AC-20.8:** Searching a shop's name (e.g. "Kitchen World") also finds it. **Decision (4 Dec 2026).** A shared name search uses `/where?name=…`.
 

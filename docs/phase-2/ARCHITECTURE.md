@@ -1,6 +1,6 @@
 # Where To Buy (Phase 2) — Architecture
 
-**Status:** Draft v3, 4 December 2026. Designed, not built. v2 applied the five-reviewer review of PR #21 and the owner's decisions of 4 December 2026 (§10); v3 applies the second review and the owner's later answers that day (distributor links and closing, switched-off products, email and website on the card).
+**Status:** Draft v3, 4 December 2026. Step 1 (database) built in PR #23; steps 2 and 3 not built. v2 applied the five-reviewer review of PR #21 and the owner's decisions of 4 December 2026 (§10); v3 applies the second review and the owner's later answers that day (distributor links and closing, switched-off products, email and website on the card).
 **Read with:** `docs/ARCHITECTURE.md` (the platform this builds on; every rule there still applies), `docs/phase-2/PRD.md` (what), `docs/phase-2/DESIGN.md` (screens), `docs/phase-2/mockups/` (a snapshot of the design canvas; where it differs from DESIGN.md or the PRD, those win, see the mockups README).
 
 Everything about Phase 2 lives in `docs/phase-2/`. `docs/ARCHITECTURE.md` describes Phase 1 and is not changed by this phase. Section 9 lists what Phase 2 adds to its sections, so whoever builds Phase 2 can apply those changes there in the same pull request (CLAUDE.md: "update it in the same change").
@@ -74,7 +74,7 @@ sequenceDiagram
 
 Table `check` constraints hold whatever writes the row, including the data migration:
 
-- `phone_e164` and `whatsapp_e164` match `^\+234[0-9]{10}$`; `description` ≤ 120; `email` is a plain address (one `@`, a dot in the domain, ≤ 254); `web_url` starts with `https://`, has a host, ≤ 300; names, branch labels, area and address are trimmed and ≤ 160 / 80 / 80 / 300.
+- `phone_e164` and `whatsapp_e164` match `^\+234[1-9][0-9]{9}$`; `description` ≤ 120; `email` is a plain address (one `@`, a dot in the domain, ≤ 254); `web_url` starts with `https://`, has a host, ≤ 300; names, branch labels, area and address are trimmed and ≤ 160 / 80 / 80 / 300.
 - A published outlet has a non-blank name, type, town and address, and an address with no map code (§4.1). A **map code** is a Google plus code: 4 to 8 characters from `23456789CFGHJMPQRVWX`, a `+`, then 2 or 3 more (`[23456789CFGHJMPQRVWX]{4,8}\+[23456789CFGHJMPQRVWX]{2,3}`, case-insensitive, anywhere in the address). An ordinary "+" such as "Km 4+200" is not one.
 - `ever_published` is true once an outlet has been published, and never goes back.
 
@@ -148,13 +148,13 @@ Same rules as ARCHITECTURE §7: one transaction, lock first, check the caller af
 
 **Lock order:** the caller's `admins` row (`for share`), then the distributor, then the outlet type, then the town, then the outlet. Outlet functions lock what the outlet points at `for share`: the linked distributor (old and new), the type (old and new) and the town (old and new), each pair in id order; `close_distributor` locks the distributor `for update`, `save_outlet_type` the type and `save_outlet_town` the town. So a town cannot be made inactive, or a type retired, while an outlet is being published or moved into it, and a link cannot be made to an account that is being closed.
 
-**Repeats:** as in ARCHITECTURE §7.2, a stale `expected_version` changes nothing and returns the current state with who changed it last. The screen shows "Saved" only when the last change was the caller's **and** the fields and products sent equal the current row (a true repeat). Any other stale save is shown as stale, with the typed changes listed (§6).
+**Repeats:** saves of the same outlet, town or type id take a transaction lock on that id first, so a double press or a resend waits for the first call and is then answered as a repeat; saves of the same name in the same town also wait for each other, so the duplicate rule cannot be raced. As in ARCHITECTURE §7.2, a stale `expected_version` changes nothing and returns the current state with who changed it last. The screen shows "Saved" only when the last change was the caller's **and** the fields and products sent equal the current row (a true repeat). Any other stale save is shown as stale, with the typed changes listed (§6).
 
 | Function | Caller | Does | PRD (phase 2) |
 |---|---|---|---|
 | `search_outlets(q, state, town, name, type, product)` | anyone | `state`, `town` and `type` are slugs, `product` a product id, `name` a shop name. Normalises `q` and `name` (case, spaces, `.` and `-`). `q` is matched against every **active** town's name and other names, then the state names, then published outlet names; a `q` that only matches outlet names is answered as a name search, and the page writes it to the address as `name`. Returns the kind of match (`town`, `state`, `name`, or `none`), the outlets sorted by area then name (no area last; a name search grouped by town), type and product counts for the filters, the total, and, when a recognised town has none but its state does, the state's outlets with `fallback = true`. Only published outlets in active towns are ever matched, by any branch | FR-20–23 |
 | `outlet_places(q)` | anyone | With no `q`: towns and states with at least one published outlet, with counts, for the state list and browse chips. With `q` (2+ characters): those towns and states filtered by the same normalisation and other names as `search_outlets`, plus up to 3 published shop names that match, for suggestions | AC-20.4, AC-20.8, AC-22.6 |
-| `save_outlet(id, fields, product_ids, confirm_not_duplicate, expected_version)` | admin | Creates when no outlet has this `id` (the client chooses it, so a repeated create returns the same draft), otherwise updates. Checks formats (§3.1). If another outlet in the same town has the same name and neither has a branch label, refuses unless `confirm_not_duplicate` is true, and records the confirmation in the event. On a published outlet, also refuses anything `outlet_publish_problems` lists. Records each changed field, old and new, in one event. `distributor_id` may be set or cleared on any save; a new link to an account that is not `approved` is refused ("Only approved distributors can be linked"), and linking and unlinking are recorded as `linked` / `unlinked` events. When a link is newly set and the name is empty, fills the distributor's business name only | FR-25 |
+| `save_outlet(id, fields, product_ids, confirm_not_duplicate, expected_version)` | admin | Creates when no outlet has this `id` (the client chooses it, so a repeated create returns the same draft), otherwise updates. Checks formats (§3.1). If another outlet in the same town has the same name and neither has a branch label, refuses unless `confirm_not_duplicate` is true, and records the confirmation in the event. On a published outlet, also refuses anything `outlet_problems` lists. Records each changed field, old and new, in one event. `distributor_id` may be set or cleared on any save; a new link to an account that is not `approved` is refused ("Only approved distributors can be linked"), and linking and unlinking are recorded as `linked` / `unlinked` events. When a link is newly set and the name is empty, fills the distributor's business name only | FR-25 |
 | `publish_outlet(id, expected_version)` | admin | Draft or hidden → published; sets `ever_published`. Refuses with the list from §4.1. Does not re-run the duplicate rule (it was settled on save) | FR-26 |
 | `hide_outlet(id, expected_version, reason)` | admin | Published → hidden; reason required, from the list in DESIGN §3.2 or "Other" with text | FR-26 |
 | `delete_draft_outlet(id, expected_version)` | admin | Only if `ever_published` is false. Deletes the outlet and its products; writes a `deleted` event holding every last value. Its history stays | AC-26.5, AC-27.3 |
@@ -172,7 +172,8 @@ Changes to `outlet_towns` and `outlet_types` are recorded by the existing `priva
 - Field problems: error `invalid_fields` with a detail such as `{"phone": "invalid"}` or `{"distributor_id": "not_approved"}`.
 - Duplicate name: error `duplicate` with `{ other_id, other_name }`. The rule is checked only when an outlet is created or its name, town or branch label changes, so confirming once is enough until one of those changes.
 - `publish_blocked` with `{ problems: [...] }`; `wrong_status` (hide a draft, delete a published or hidden outlet); `in_use` with `{ published: n }` (deactivate a town or retire a type that live shops use).
-- `close_distributor` with a changed list: `{ result: 'outlets_changed', outlets: [...] }`.
+- `close_distributor` checks the account's version and status before the list, so a repeated or stale close answers `stale`; only then does a changed list answer `{ result: 'outlets_changed', outlets: [...] }`.
+- Search text is matched literally: `%` and `_` typed by a shopper are not wildcards.
 - `search_outlets` answers with `kind`: `town`, `state`, `name`, `none`, or `choose` when the typed name matches active towns in more than one state (Surulere in Lagos and Oyo); `place.options` then lists them for the shopper to pick.
 
 Staff screens also read `admin_outlet_towns` and `admin_outlet_types` (both `security_invoker`, `where is_admin()`), which add each town's and type's outlet counts.
@@ -198,6 +199,7 @@ A stale save is shown as "Changed by … at …, reload", with the typed changes
 | 20.3 | pgTAP state search grouped by town; website: "Rivers" |
 | 20.4 | pgTAP `outlet_places(q)` lists only places with published outlets, and up to 3 shop names; website: suggestions after 2 characters |
 | 20.5, 20.6 | website: shared `?state=&town=`, `?name=` and filter addresses open straight away; Back works; pgTAP: renamed town keeps its slug, same-named towns in two states stay apart |
+| 20.9 | pgTAP: a name shared by two states answers `choose` with both; website: "Which Surulere?" chips |
 | 20.7 | website: keyboard only (arrows, Enter, Escape), combobox roles |
 | 20.8 | pgTAP name search returns only published outlets in active towns, 60 and 61 characters; website: "Kitchen World" suggestion and result |
 | 21.1 | pgTAP: drafts, hidden, inactive towns and admin-only columns never returned |
