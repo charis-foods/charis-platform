@@ -5,8 +5,8 @@ import { adminApp } from '../pages/admin/app'
 
 const enter = (page: Page): Promise<void> => adminApp(page).as()
 
-const names = ['Queues', 'Applications', 'Distributors', 'Orders', 'Notifications', 'Settings'] as const
-const pages = [['/', 'Queues', 'Orders dashboard'], ['/applications', 'Applications', 'Distributor applications'], ['/distributors', 'Distributors', 'Distributors'], ['/orders', 'Orders', 'Orders'], ['/notifications', 'Notifications', 'Notifications'], ['/settings', 'Settings', 'Settings'], ['/nowhere', 'Page not found', 'Page not found']] as const
+const names = ['Queues', 'Applications', 'Distributors', 'Orders', 'Outlets', 'Notifications', 'Settings'] as const
+const pages = [['/', 'Queues', 'Orders dashboard'], ['/applications', 'Applications', 'Distributor applications'], ['/distributors', 'Distributors', 'Distributors'], ['/orders', 'Orders', 'Orders'], ['/outlets', 'Outlets', 'Outlets'], ['/notifications', 'Notifications', 'Notifications'], ['/settings', 'Settings', 'Settings'], ['/outlets/new', 'Add outlet', 'Add outlet'], ['/outlets/towns', 'Towns', 'Towns'], ['/outlets/types', 'Outlet types', 'Outlet types'], ['/nowhere', 'Page not found', 'Page not found']] as const
 
 test('the browser is headless', async ({ page }) => {
   await page.goto('/')
@@ -49,7 +49,7 @@ test('the bar links work and mark the current page', async ({ page }) => {
   await enter(page)
   const nav = page.getByRole('navigation', { name: 'Admin', exact: true })
   await expect(nav.getByRole('link')).toHaveText([...names])
-  for (const [path, name] of pages.slice(0, 6)) {
+  for (const [path, name] of pages.slice(0, names.length)) {
     await nav.getByRole('link', { name }).click()
     await expect(page).toHaveURL(path === '/settings' ? '/settings/general' : path)
     await page.mouse.move(0, 600)

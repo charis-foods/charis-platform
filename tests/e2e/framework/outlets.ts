@@ -1,0 +1,42 @@
+import { randomUUID } from 'node:crypto'
+import { z } from 'zod'
+import { local, sql } from '../../auth/local'
+import { afterTest } from './cleanup'
+
+const quoted = (text: string): string => `'${text.replaceAll("'", "''")}'`
+
+export const outletsDb = {
+  forgetTown: (name: string): void => {
+    afterTest(() => {
+      sql(`begin;
+        set local charis.personal_data_removal = 'on';
+        delete from public.outlet_events where outlet_id in (select o.id from public.outlets o join public.outlet_towns t on t.id = o.town_id where t.name = ${quoted(name)});
+        delete from public.outlets where town_id in (select id from public.outlet_towns where name = ${quoted(name)});
+        delete from public.outlet_towns where name = ${quoted(name)};
+        commit;`)
+    })
+  },
+  forgetType: (name: string): void => { afterTest(() => { sql(`delete from public.outlet_types where name = ${quoted(name)}`) }) },
+  town: (state: string, name: string): string => {
+    const id = randomUUID()
+    sql(`insert into public.outlet_towns (id, state, name, slug, created_at, updated_at) values ('${id}', ${quoted(state)}, ${quoted(name)}, ${quoted(name.toLowerCase().replace(/[^a-z0-9]+/g, '-'))}, now(), now())`)
+    outletsDb.forgetTown(name)
+    return id
+  },
+  outlet: (town: string, name: string, status: 'draft' | 'published' = 'draft', distributor: string | null = null): string => {
+    const id = randomUUID()
+    sql(`insert into public.outlets (id, name, type_id, town_id, address, distributor_id, status, ever_published, created_at, updated_at)
+      values ('${id}', ${quoted(name)}, (select id from public.outlet_types where slug = 'supermarket'), '${town}', '1 Test Road', ${distributor === null ? 'null' : `'${distributor}'`}, '${status}', ${status === 'published' ? 'true' : 'false'}, now(), now())`)
+    return id
+  },
+  status: (name: string): string => sql(`select status || coalesce(': ' || hidden_reason, '') from public.outlets where name = ${quoted(name)} order by created_at desc limit 1`),
+  count: (name: string): string => sql(`select count(*) from public.outlets where name = ${quoted(name)}`),
+  events: (name: string): string => sql(`select string_agg(e.type, ',' order by e.id) from public.outlet_events e join public.outlets o on o.id = e.outlet_id where o.name = ${quoted(name)}`),
+}
+
+const searchSchema = z.object({ kind: z.string(), total: z.number(), outlets: z.array(z.object({ name: z.string(), products: z.array(z.string()).optional(), phone: z.string().optional() })) })
+
+export const publicSearch = async (q: string): Promise<z.infer<typeof searchSchema>> => {
+  const reply = await fetch(`${local.apiUrl}/rest/v1/rpc/search_outlets?q=${encodeURIComponent(q)}`, { headers: { apikey: local.publishableKey, 'cache-control': 'no-cache' } })
+  return searchSchema.parse(await reply.json())
+}
