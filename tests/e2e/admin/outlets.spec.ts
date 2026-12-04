@@ -91,6 +91,13 @@ test('hide with a reason, see it in the list, and publish it again', async ({ ad
   await admin.goto(`/outlets?q=${encodeURIComponent(shop)}`)
   await expect(admin.text('Hidden: Moved to a new street')).toBeVisible()
   await admin.link(shop).click()
+  await step('A refused publish says the shop stays hidden', async () => {
+    await admin.field('Street address').fill('RXF5+FVR, Allen')
+    await admin.button('Publish on website').click()
+    await expect(admin.text('Saved. It stays hidden and can\'t go on the website yet:')).toBeVisible()
+    expect(outletsDb.status(shop)).toBe('hidden: Moved to a new street')
+    await admin.field('Street address').fill('1 Test Road')
+  })
   await admin.field('Shop phone').fill('0806 917 5834')
   await admin.button('Publish on website').click()
   await expect.poll(() => outletsDb.status(shop)).toBe('published')

@@ -11,7 +11,7 @@ import { AreaInput, SelectInput, Tick, TextInput } from '../ui/Inputs'
 import { Load } from '../ui/Load'
 import { Page, Work } from '../ui/Page'
 import { useAction } from '../ui/useAction'
-import { outletActs, parseProblems, phoneShown, problemField, problemWords, statusWords, useOutlet, useOutletEvents, useOutletTypes, useTowns, type Outlet, type OutletEvent, type OutletFields } from './data'
+import { outletActs, parseProblems, phoneShown, problemField, problemWords, statusWords, useOutlet, type Problem, useOutletEvents, useOutletTypes, useTowns, type Outlet, type OutletEvent, type OutletFields } from './data'
 
 const hideReasons = ['No longer stocks Charis', 'Shop has closed', 'Details being checked', 'Other'] as const
 
@@ -153,7 +153,7 @@ const Form = ({ outlet }: Readonly<{ outlet: Outlet | null }>): ReactElement => 
   const townAction = useAction()
   const busy = action.busy || townAction.busy
   const set = (key: keyof OutletFields) => (value: string): void => { setFields((was) => ({ ...was, [key]: value })) }
-  const problems = action.failure?.code === 'publish_blocked' ? parseProblems(action.failure.detail.problems) : action.failure === null && action.result === null ? carried : []
+  const problems = action.failure?.code === 'publish_blocked' ? parseProblems(action.failure.detail.problems) : action.failure === null && action.result === null && outlet !== null ? carried.filter((p) => outlet.problems.includes(p)) : []
   const created = outlet === null && (action.result?.result === 'done' || action.failure?.code === 'publish_blocked')
   const carry = action.failure?.code === 'publish_blocked' ? { problems: action.failure.detail.problems } : null
   useEffect(() => { if (created) void navigate(`/outlets/${id}`, { replace: true, state: carry }) }, [created, carry, id, navigate])
@@ -167,6 +167,11 @@ const Form = ({ outlet }: Readonly<{ outlet: Outlet | null }>): ReactElement => 
   const fieldError = (key: string, words: string): string | undefined => say(action.errors, key, words)
   const status = outlet?.status ?? 'draft'
   const hideWords = reason === 'Other' ? otherReason.trim() : reason
+  const problemSaid = (p: Problem): string => {
+    if (p === 'town_inactive' && town !== undefined) return `${town.name} is inactive. Choose an active town.`
+    if (p === 'type_retired' && typeName !== '') return `${typeName} is retired. Choose another type.`
+    return problemWords[p]
+  }
   const typedWords = (key: keyof OutletFields): string => {
     if (fields[key] === '') return '(empty)'
     if (key === 'type_id') return typeName
@@ -192,8 +197,8 @@ const Form = ({ outlet }: Readonly<{ outlet: Outlet | null }>): ReactElement => 
         )}
         {problems.length > 0 && (
           <div className="panel panel-error" role="alert">
-            <p>{status === 'published' ? 'Nothing was saved. A live shop must meet these:' : 'Saved as a draft. It can\'t go on the website yet:'}</p>
-            <ul>{problems.map((p) => <li key={p}><button type="button" className="link-button" onClick={() => { focusField(problemField[p]) }}>{problemWords[p]}</button></li>)}</ul>
+            <p>{status === 'published' ? 'Nothing was saved. A live shop must meet these:' : status === 'hidden' ? 'Saved. It stays hidden and can\'t go on the website yet:' : 'Saved as a draft. It can\'t go on the website yet:'}</p>
+            <ul>{problems.map((p) => <li key={p}><button type="button" className="link-button" onClick={() => { focusField(problemField[p]) }}>{problemSaid(p)}</button></li>)}</ul>
           </div>
         )}
         <Work title="Business">
@@ -267,7 +272,7 @@ const Form = ({ outlet }: Readonly<{ outlet: Outlet | null }>): ReactElement => 
             </fieldset>
             {reason === 'Other' && <AreaInput label="Explain why" value={otherReason} change={setOtherReason} disabled={busy} error={say(action.errors, 'reason', 'Write the reason')} />}
             <Confirm action="Hide from website" confirm="Yes, hide outlet" destructive busy={busy} check={() => { const ok = hideWords !== ''; action.setErrors(ok ? {} : { reason: 'required' }); return ok }}
-              run={() => { if (version !== null) action.run(keepVersion(outletActs.hide(id, version, hideWords), savedAt(fields, products))) }}>
+              run={() => { if (version !== null) action.run(keepVersion(outletActs.hide(id, version, hideWords), setVersion)) }}>
               <p>Hide <strong>{outlet.name}</strong> from the website. Reason: {hideWords}</p>
             </Confirm>
           </Work>
