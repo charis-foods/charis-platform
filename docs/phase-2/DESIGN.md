@@ -70,7 +70,7 @@ Change:
 - Combobox pattern: the field has `role="combobox"`, `aria-expanded` and `aria-activedescendant`; each row is a `role="option"` with no button inside it.
 - Each row: place name in Nunito 600, state in `--text-body`, outlet count right-aligned ("Port Harcourt · Rivers · 9 shops"). States show as "Rivers State · 9 shops". Up to 3 matching shops follow the places, as "Kitchen World · Abuloma, Port Harcourt"; choosing one opens the name search.
 - Matched letters in bold. Arrow keys move, Enter chooses, Escape closes. The highlighted row has a `--charis-cream` background.
-- If nothing matches: one row "No suggestions for 'Ikeja'. Press Search to see shops nearby." It is true for an unknown place and for a real town with no shops yet. The page never tells a shopper they misspelled a place. Pressing Search then shows the right state from §2.6.
+- If nothing matches: one row "No suggestions for 'Xyzville'. Press Search to see where Charis is sold." It is true for an unknown place and for a real town with no shops yet. The page never tells a shopper they misspelled a place. Pressing Search then shows the right state from §2.6.
 
 ### 2.3 Before searching (browse chips)
 
@@ -127,7 +127,7 @@ Buttons are at least 44px high. On mobile both buttons sit side by side at half 
 | Loading | Heading placeholder + 4 grey placeholder cards (`--surface-alt`, gentle pulse; no pulse if the visitor prefers reduced motion) |
 | Town empty, state has outlets | Cream notice panel (`--charis-cream`, `--radius-lg`): "No shops in **Ikeja** yet. Here are 4 in Lagos State." then the state's results |
 | Nothing in town or state | Cream panel with location icon: "We don't have stockists in **Kano** yet." + pill CTA **Contact us** + outlined **Become a distributor** |
-| Place not recognised (no town, state or shop name matches after pressing Search) | Cream panel: "We don't have shops for '**Ikeja**' yet." and "Choose a state, browse the places below, or contact us." + the browse chips + **Contact us** + **Become a distributor**. Never "check the spelling" |
+| Place not recognised (no town, state or shop name matches after pressing Search) | Cream panel: "We don't have shops for '**Xyzville**' yet." and "Choose a state, browse the places below, or contact us." + the browse chips + **Contact us** + **Become a distributor**. Never "check the spelling" |
 | Filters match nothing | "No shops match these filters." + **Clear filters** button (outlined) that clears both chip rows |
 | Can't load | "We couldn't load shops right now." + **Try again** button + Contact link. Rest of the page still works |
 
@@ -204,7 +204,7 @@ Footer bar (sticky at the bottom of the form): **Save draft** (outlined), **Save
 
 ### 3.3 History (on `/outlets/:id`)
 
-A **History** tab beside **Details**, using the shared `Timeline` component from Phase 1: each entry shows what happened, field changes as "Phone: 0806 917 5834 → 0803 …", reason for hiding, staff name and time (Lagos time). On phone it is a single column. History has no edit or delete controls.
+A **History** tab beside **Details**, using the shared `Timeline` component from Phase 1: each entry shows what happened, field changes as "Phone: 0806 917 5834 → 0803 …", reason for hiding, linking or unlinking a distributor (naming the account), staff name and time (Lagos time). On phone it is a single column. History has no edit or delete controls.
 
 ### 3.4 Towns (`/outlets/towns`)
 

@@ -150,7 +150,7 @@ Each card shows:
 
 - **AC-22.1:** If the town has no outlets but its state does, the page says so and shows the state's outlets: "No shops in Ikeja yet. Here are 4 in Lagos State."
 - **AC-22.2:** If neither has any, the page says so plainly and offers: "Contact us" (to the Contact page) and "Become a distributor" (to the distributor portal).
-- **AC-22.3:** If typed text matches no town, state or shop we list, the page says "We don't have shops for 'Ikeja' yet." with "Choose a state, browse the places below, or contact us.", the browse chips, and the Contact us and Become a distributor links. The page never tells a shopper they misspelled a place, because the place may be real and simply not listed yet. While typing, a suggestion list with no match shows one row: "No suggestions for '…'. Press Search to see shops nearby." This is true whether the place is unknown or a real town with no shops yet; Search then shows the right result (AC-22.1 to AC-22.3).
+- **AC-22.3:** If typed text matches no town, state or shop we list, the page says "We don't have shops for 'Xyzville' yet." with "Choose a state, browse the places below, or contact us.", the browse chips, and the Contact us and Become a distributor links. The page never tells a shopper they misspelled a place, because the place may be real and simply not listed yet. While typing, a suggestion list with no match shows one row: "No suggestions for '…'. Press Search to see where Charis is sold." This is true whether the place is unknown or a real town with no shops yet; Search then shows the right result (AC-22.1 to AC-22.3).
 - **AC-22.4:** While loading, the page shows placeholder cards rather than a blank space.
 - **AC-22.5:** If the database can't be reached, the page shows a friendly message with a "Try again" button and the Contact link. It never shows a technical error.
 - **AC-22.6:** Before any search, the page shows the places that have outlets as tappable chips (e.g. "Port Harcourt (9)"), so a visitor can browse without typing.
@@ -174,7 +174,7 @@ A new **Outlets** section in the staff admin lists all outlets.
 **Acceptance criteria**
 
 - **AC-24.1:** Staff can filter by status, state, town and outlet type, and search by name, phone or address.
-- **AC-24.2:** The list shows name and branch (or the address when there is no branch label, so two same-named shops can be told apart), type, town and state, status, and last changed date and person. A draft shows "Missing: …" only for what stops it being published.
+- **AC-24.2:** The list shows name and branch (or the address when there is no branch label, so two same-named shops can be told apart), type, town and state, status, and last changed date and person. A draft shows "Missing: …" only for what stops it being published. A shop whose linked distributor account is closed shows "Linked account closed", whatever its status.
 - **AC-24.3:** Counts per status are shown (e.g. Published 9 · Draft 2 · Hidden 0).
 - **AC-24.4:** Each row has a "View on website" link when published.
 - **AC-24.5:** The list works on a phone so staff can check details while visiting a shop.
@@ -228,7 +228,7 @@ Fields:
 
 ### FR-27: Change history
 
-- **AC-27.1:** Each outlet has a timeline: created, edited (which fields, old and new values), published, hidden (with reason), deleted.
+- **AC-27.1:** Each outlet has a timeline: created, edited (which fields, old and new values), published, hidden (with reason), linked to or unlinked from a distributor (naming the account), deleted.
 - **AC-27.2:** Every entry shows the staff member and time.
 - **AC-27.3:** History cannot be edited or deleted by anyone, and it outlives a deleted draft. The one exception is the lead developer's personal-data removal step, done on a person's request (ARCHITECTURE §7).
 - **AC-27.4:** Changes to towns and outlet types (add, rename, other names, inactive, retire) are recorded with who and when.
