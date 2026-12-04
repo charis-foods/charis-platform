@@ -104,7 +104,7 @@ export const useMatches = (id: string): UseQueryResult<readonly z.infer<typeof m
 
 export const useJobs = (filter: Readonly<{ text?: string; orderId?: string; distributorId?: string }>): UseQueryResult<readonly Job[]> =>
   useRead(['jobs', filter], async () => {
-    let q = db.from('notification_jobs').select(jobColumns).order('created_at', { ascending: false }).limit(100)
+    let q = db.from('notification_jobs').select(jobColumns).or('status.eq.sent,can_resend.is.true').order('created_at', { ascending: false }).limit(100)
     if (filter.orderId !== undefined) q = q.eq('order_id', filter.orderId)
     if (filter.distributorId !== undefined) q = q.eq('distributor_id', filter.distributorId)
     if (filter.text !== undefined && filter.text.trim() !== '') {
@@ -198,6 +198,6 @@ export const sendTest: Act = async (client) => {
   await call(client, z.uuid(), 'send_test_notification', {})
   return { result: 'done' }
 }
-export const resentSchema = z.object({ result: z.enum(['done', 'replaced', 'skipped', 'out_of_date', 'in_progress', 'confirm', 'no_recipient']), reason: z.string().nullable().optional() })
+export const resentSchema = z.object({ result: z.enum(['done', 'replaced', 'skipped', 'sent', 'out_of_date', 'in_progress', 'confirm', 'no_recipient']), reason: z.string().nullable().optional() })
 export type Resent = z.infer<typeof resentSchema>
 export const resend = (id: string, sure: boolean): Promise<Resent> => call(db, resentSchema, 'resend_notification', { job_id: id, confirm_possible_duplicate: sure })

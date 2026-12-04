@@ -43,7 +43,7 @@ export const Notifications = (): ReactElement => {
           <TextInput label="Search recipient, order or distributor" type="search" value={text} change={setText} />
           <button type="submit" className="button button-secondary">Search</button>
         </form>
-        <p className="muted">“May have been sent” or “Accepted”: the first email may have arrived. You will be asked to confirm before sending again.</p>
+        <p className="muted">Only emails that were sent, and each one’s current email, are listed. “May have been sent”: the first email may have arrived, so you will be asked to confirm before sending again. A sent email is kept as a record and is not sent again.</p>
         <Load query={jobs}>{(list) => <Emails jobs={list} />}</Load>
       </Work>
     </Page>

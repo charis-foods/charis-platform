@@ -100,7 +100,7 @@ declare
   r jsonb;
 begin
   select id into j from public.notification_jobs where template = t and order_id = (pg_temp.ord(n)).id and audience = 'distributor' order by seq desc limit 1;
-  update public.notification_jobs set status = 'sent' where id = j and replaced_by is null;
+  update public.notification_jobs set status = 'failed' where id = j and replaced_by is null;
   r := pg_temp.j(pg_temp.as_staff(format('select public.resend_notification(%L, true)', j)));
   return case when r ->> 'result' in ('replaced', 'out_of_date') then 'refused' else (r ->> 'result') || ':' || coalesce((select template from public.notification_jobs where id = (r ->> 'id')::uuid), '-') end;
 end $$;

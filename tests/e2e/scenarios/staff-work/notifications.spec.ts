@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { db } from '../../framework/db'
 import { expect, test } from '../../framework/fixtures'
 
-test('notifications: test email, unsent, resend, resend of one already sent, alerts', async ({ admin }) => {
+test('notifications: test email, unsent, resend, a sent email is history, alerts', async ({ admin }) => {
   await admin.as()
   const notices = admin.notifications
   await notices.open()
@@ -20,11 +20,10 @@ test('notifications: test email, unsent, resend, resend of one already sent, ale
   await expect.poll(() => db.emailsTo(recipient), { timeout: 20_000 }).toBe('failed,sent')
   await notices.open(recipient)
   const sent = notices.panel('All emails').locator('li').filter({ hasText: 'Accepted by the email provider' })
-  await sent.getByRole('button', { name: /^Resend/ }).click()
-  await expect(sent.getByText('The first email may have arrived. Send it again?')).toBeVisible()
+  await expect(sent).toBeVisible()
+  await expect(sent.getByRole('button', { name: /^Resend/ })).toHaveCount(0)
+  await expect(notices.panel('All emails').locator('li').filter({ hasText: 'Failed' })).toHaveCount(0)
   expect(db.countEmailsTo(recipient)).toBe('2')
-  await sent.getByRole('button', { name: 'Yes, send again' }).click()
-  await expect.poll(() => db.countEmailsTo(recipient)).toBe('3')
   const title = `Alert ${randomUUID().slice(0, 8)}`
   db.addAlert(title)
   await notices.reload()
