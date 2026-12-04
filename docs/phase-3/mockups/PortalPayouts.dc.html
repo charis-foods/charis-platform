@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Distributor portal — Payout account and payouts</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;900&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#4D4637}a:hover{color:#2D2D2D}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid #4D4637;outline-offset:3px}
+.card{background:#FFFFFF;border:1px solid #FFFFFF;border-radius:40px;box-shadow:0 10px 30px 5px rgba(212,212,212,.69)}
+.in{font:400 16px Nunito,sans-serif;color:#2D2D2D;background:#FFFFFF;border:1px solid #DCDCDC;border-radius:15px;padding:14px 16px;width:100%;box-sizing:border-box}
+.lb{font-weight:700;font-size:15px}
+.nav{padding:10px 14px;border-radius:15px;text-decoration:none;color:#2D2D2D;font-weight:600}
+.num{font-variant-numeric:tabular-nums}
+</style>
+</helmet>
+<div style="font-family: Nunito, system-ui, sans-serif; color: #2D2D2D; background: #FFFFFF; min-height: 100vh">
+  <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 20px 10% 12px">
+    <img src="/_blob/66d925aa2205f58106aac6f2641fe818" alt="Charis" style="height: 56px; width: auto">
+    <span style="background: #FFF6D6; color: #4D4637; font-weight: 700; font-size: 14px; border-radius: 100px; padding: 5px 12px">Distributor portal</span>
+    <span style="flex: 1"></span>
+    <nav aria-label="Portal" style="display: flex; flex-wrap: wrap; gap: 4px; font-size: 16px">
+      <a class="nav" href="#">Products</a><a class="nav" href="#">Orders</a><a class="nav" href="PortalSupermarkets.dc.html">My supermarkets</a>
+      <a class="nav" href="PortalPayouts.dc.html" aria-current="page" style="background: #FFF6D6; font-weight: 700">Profile</a>
+    </nav>
+    <a href="#" style="background: #4D4637; color: #FFFFFF; text-decoration: none; border-radius: 15px; padding: 10px 16px; font-weight: 600">Cart (3)</a>
+  </header>
+
+  <main style="padding: 32px 10% 80px; display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start">
+    <div style="flex: 1 1 100%"><h1 style="margin: 0; font-size: 48px; font-weight: 900">Payouts</h1><p style="margin: 6px 0 0; font-size: 18px; color: #696666">Where Charis pays your supermarket earnings, and what it has paid.</p></div>
+
+    <form class="card" style="flex: 1 1 420px; min-width: 0; padding: 32px; display: flex; flex-direction: column; gap: 16px">
+      <h2 style="margin: 0; font-size: 24px">Payout account</h2>
+      <p style="margin: 0; color: #696666">Charis pays your earnings into this account. Charis will phone you on your number on file to confirm it before paying.</p>
+      <div style="display: flex; flex-direction: column; gap: 6px"><label class="lb" for="bk">Bank</label><select id="bk" class="in"><option>Access Bank</option><option>GTBank</option><option>First Bank</option><option>Zenith Bank</option><option>UBA</option></select></div>
+      <div style="display: flex; flex-direction: column; gap: 6px"><label class="lb" for="an">Account name</label><input id="an" class="in" value="Ade Foods Ventures"></div>
+      <div style="display: flex; flex-direction: column; gap: 6px"><label class="lb" for="ac">Account number</label><input id="ac" class="in" inputmode="numeric" maxlength="10" value="{{ acct }}" onChange="{{ setAcct }}" aria-describedby="ach"><small id="ach" style="color: {{ hintColor }}; font-size: 14px">{{ acctHint }}</small></div>
+      <span style="font-size: 14px; color: #696666">Last changed 3 Dec 2026</span>
+      <sc-if value="{{ confirming }}" hint-placeholder-val="{{ false }}">
+        <div role="alertdialog" aria-labelledby="cf" style="background: #FFF6D6; border-radius: 20px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px">
+          <strong id="cf">Save Access Bank, {{ acct }}, Ade Foods Ventures?</strong>
+          <span style="font-size: 15px">We'll email you that it changed. Charis will phone you to confirm it before the next payout.</span>
+          <div style="display: flex; gap: 10px; flex-wrap: wrap"><button type="button" onClick="{{ save }}" style="font: 600 16px Nunito, sans-serif; background: #4D4637; color: #FFFFFF; border: 0; border-radius: 15px; padding: 10px 18px; min-height: 44px; cursor: pointer">Yes, save</button><button type="button" onClick="{{ cancel }}" style="font: 600 16px Nunito, sans-serif; background: #FFFFFF; color: #4D4637; border: 1px solid #4D4637; border-radius: 15px; padding: 10px 18px; min-height: 44px; cursor: pointer">Go back</button></div>
+        </div>
+      </sc-if>
+      <sc-if value="{{ saved }}" hint-placeholder-val="{{ false }}"><p role="status" style="margin: 0; background: #E8F3E9; color: #2E7D32; font-weight: 700; border-radius: 20px; padding: 12px 16px">Payout account saved. We've emailed you to confirm the change.</p></sc-if>
+      <button type="button" onClick="{{ ask }}" disabled="{{ badAcct }}" style="align-self: flex-start; font: 600 16px Nunito, sans-serif; background: #4D4637; color: #FFFFFF; border: 0; border-radius: 15px; padding: 12px 20px; min-height: 44px; cursor: pointer; opacity: {{ op }}">Save payout account</button>
+    </form>
+
+    <section style="flex: 1.4 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+      <h2 style="margin: 0; font-size: 24px">Payouts from Charis</h2>
+      <div class="card" style="padding: 24px 28px; display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px"><strong style="font-size: 22px" class="num">₦38,000</strong><span style="color: #696666">Paid 20 Nov 2026</span></div>
+        <span style="color: #696666">To GTBank ••••4821 · reference FT26324ABC11</span>
+        <details><summary style="cursor: pointer; font-weight: 700; color: #4D4637; min-height: 44px; display: flex; align-items: center">What this covered</summary>
+          <ul style="margin: 4px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; font-size: 15px">
+            <li>CHR-INV-00419, Kitchen World, Trans Amadi: ₦22,000</li>
+            <li>CHR-INV-00411, Wide Choice Supermarket, Ada-George Road: ₦16,000</li>
+          </ul></details>
+      </div>
+      <div class="card" style="padding: 24px 28px; display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px"><strong style="font-size: 22px" class="num">₦54,000</strong><span style="color: #696666">Paid 6 Nov 2026</span></div>
+        <span style="color: #696666">To GTBank ••••4821 · reference FT26310XYZ05</span>
+        <details><summary style="cursor: pointer; font-weight: 700; color: #4D4637; min-height: 44px; display: flex; align-items: center">What this covered</summary><p style="margin: 4px 0 0; font-size: 15px">3 orders from Kitchen World and Wide Choice Supermarket.</p></details>
+      </div>
+      <div style="background: #FDECEC; border-radius: 20px; padding: 14px 18px; font-size: 15px"><strong style="color: #C62828">Next payout: −₦4,000 adjustment.</strong> 1 carton of Oats Cereal Mix on CHR-INV-00419 was returned after it was paid out.</div>
+      <a href="PortalSupermarkets.dc.html" style="font-weight: 700">See what's due and waiting in My supermarkets →</a>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1100}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { acct: '0123456789', step: 'edit' }; }
+  renderVals() {
+    const s = this.state, ok = /^\d{10}$/.test(s.acct);
+    return { acct: s.acct, badAcct: !ok, op: ok ? 1 : 0.5,
+      acctHint: ok ? '10 digits (NUBAN)' : 'Enter the 10-digit account number.', hintColor: ok ? '#696666' : '#C62828',
+      confirming: s.step === 'confirm', saved: s.step === 'saved',
+      setAcct: (e) => this.setState({ acct: e.target.value.replace(/\D/g, '').slice(0, 10), step: 'edit' }),
+      ask: () => this.setState({ step: 'confirm' }), save: () => this.setState({ step: 'saved' }), cancel: () => this.setState({ step: 'edit' }) };
+  }
+}
+</script>
+</body>
+</html>

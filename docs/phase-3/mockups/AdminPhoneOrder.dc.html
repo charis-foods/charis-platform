@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Staff admin on a phone — Supermarket order</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;900&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#4D4637}a:hover{color:#2D2D2D}
+a:focus-visible,button:focus-visible{outline:2px solid #4D4637;outline-offset:2px}
+.pan{background:#FFFFFF;border-radius:15px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.row{display:flex;justify-content:space-between;gap:10px;font-size:15px}
+.num{font-variant-numeric:tabular-nums}
+.ob{font-family:Nunito,sans-serif;font-weight:600;font-size:15px;background:#FFFFFF;color:#4D4637;border:1px solid #4D4637;border-radius:12px;padding:10px 12px;min-height:44px;cursor:pointer;flex:1 1 140px}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 1180px; font-family: Nunito, system-ui, sans-serif; color: #2D2D2D; background: #F1F1EF">
+  <div style="background: #FFD336; font-weight: 700; font-size: 12px; letter-spacing: 0.12em; text-align: center; padding: 5px">CHARIS STAFF AREA</div>
+  <header style="background: #4D4637; color: #FFFFFF; display: flex; align-items: center; gap: 10px; padding: 10px 16px">
+    <span style="display: inline-flex; background: #FFFFFF; border-radius: 8px; padding: 3px 6px"><img src="/_blob/66d925aa2205f58106aac6f2641fe818" alt="Charis" style="height: 26px; width: auto"></span>
+    <span style="background: #FFD336; color: #2D2D2D; font-weight: 700; font-size: 12px; border-radius: 100px; padding: 3px 10px">Staff admin</span>
+    <span style="flex: 1"></span>
+    <button type="button" aria-label="Menu" style="background: none; border: 0; color: #FFFFFF; min-width: 44px; min-height: 44px; cursor: pointer"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  </header>
+  <main style="padding: 16px; display: flex; flex-direction: column; gap: 12px">
+    <a href="#" style="font-size: 14px; font-weight: 600">← Supermarket orders</a>
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <h1 style="margin: 0; font-size: 24px">CHR-INV-00456</h1>
+      <div style="display: flex; flex-wrap: wrap; gap: 6px">
+        <span style="border-radius: 100px; padding: 4px 10px; font-weight: 700; font-size: 13px; background: #E8F3E9; color: #2E7D32">Delivered 2 Dec</span>
+        <span style="border-radius: 100px; padding: 4px 10px; font-weight: 700; font-size: 13px; background: #FFF1C2; color: #4D4637">Part paid · ₦142,000 to pay</span>
+      </div>
+      <p style="margin: 0; font-size: 14px; color: #696666"><a href="#">Wide Choice Supermarket</a> · Ada-George Road, Port Harcourt</p>
+    </div>
+
+    <button type="button" style="display: flex; align-items: center; justify-content: space-between; font-family: Nunito, sans-serif; background: #4D4637; color: #FFFFFF; border: 0; border-radius: 100px; padding: 6px 6px 6px 20px; font-weight: 700; font-size: 16px; min-height: 48px; cursor: pointer">Record payment <span aria-hidden="true" style="display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 50%; background: #FFD336; color: #2D2D2D">₦</span></button>
+    <div style="display: flex; flex-wrap: wrap; gap: 8px"><button type="button" class="ob">Record return</button><button type="button" class="ob">Download invoice</button></div>
+
+    <section class="pan">
+      <h2 style="margin: 0; font-size: 18px">Money</h2>
+      <div class="row"><span>Invoice total (v2)</span><strong class="num">₦342,000</strong></div>
+      <div class="row"><span>Received</span><span class="num">₦200,000</span></div>
+      <div class="row" style="border-top: 1px solid #EEEEEE; padding-top: 8px; font-weight: 700"><span>Wide Choice owes</span><span class="num">₦142,000</span></div>
+      <div style="font-size: 13px; color: #696666">4 Dec · bank transfer · FT26338WXC91 · ₦200,000</div>
+    </section>
+
+    <section class="pan">
+      <h2 style="margin: 0; font-size: 18px">Lines</h2>
+      <div class="row"><span><strong>Oats Cereal Mix</strong><br><span style="font-size: 13px; color: #696666">8 of 10 cartons delivered · ₦24,000</span></span><strong class="num">₦192,000</strong></div>
+      <div class="row" style="border-top: 1px solid #EEEEEE; padding-top: 8px"><span><strong>Premium Date Fruit Syrup</strong><br><span style="font-size: 13px; color: #696666">5 of 5 cartons delivered · ₦30,000</span></span><strong class="num">₦150,000</strong></div>
+    </section>
+
+    <section class="pan">
+      <h2 style="margin: 0; font-size: 18px">Distributor share</h2>
+      <div class="row"><span>Ade Foods Ventures</span><a href="#">View</a></div>
+      <div class="row"><span>Margin</span><span class="num">₦52,000</span></div>
+      <div class="row"><span>Their part of delivery</span><span class="num">−₦5,000</span></div>
+      <div class="row" style="font-weight: 700"><span>Share</span><span class="num">₦47,000</span></div>
+      <span style="align-self: flex-start; border-radius: 100px; padding: 4px 10px; font-weight: 700; font-size: 13px; background: #F8F8F8; color: #696666">Pending · waiting for full payment</span>
+    </section>
+
+    <section class="pan">
+      <h2 style="margin: 0; font-size: 18px">Delivery</h2>
+      <div class="row"><span>Delivered on</span><span>2 Dec 2026</span></div>
+      <div class="row"><span>Received by</span><span>Mr Eze</span></div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1180}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Staff admin — Distributor, Supermarkets tab</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;900&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#4D4637}a:hover{color:#2D2D2D}
+a:focus-visible,button:focus-visible{outline:2px solid #4D4637;outline-offset:2px}
+.nv{padding:10px 12px;border-radius:10px;color:#2D2D2D;text-decoration:none}
+.num{font-variant-numeric:tabular-nums;text-align:right}
+th{padding:8px 6px;text-align:left;color:#696666;font-size:13px}td{padding:10px 6px;border-top:1px solid #EEEEEE;vertical-align:top}
+.pan{background:#FFFFFF;border-radius:15px;padding:20px;display:flex;flex-direction:column;gap:10px}
+.tab{font-family:Nunito,sans-serif;font-weight:600;font-size:15px;padding:8px 16px;min-height:40px;border-radius:100px;cursor:pointer;border:1px solid #DCDCDC;background:#FFFFFF;color:#2D2D2D}
+.box{flex:1 1 180px;background:#FFFFFF;border-radius:15px;padding:14px 18px;display:flex;flex-direction:column;gap:2px}
+</style>
+</helmet>
+<div style="font-family: Nunito, system-ui, sans-serif; color: #2D2D2D; background: #F1F1EF; min-height: 100vh">
+  <div style="background: #FFD336; font-weight: 700; font-size: 13px; letter-spacing: 0.12em; text-align: center; padding: 6px">CHARIS STAFF AREA</div>
+  <header style="background: #4D4637; color: #FFFFFF; display: flex; flex-wrap: wrap; align-items: center; gap: 20px; padding: 12px 32px">
+    <span style="display: inline-flex; background: #FFFFFF; border-radius: 10px; padding: 4px 8px"><img src="/_blob/66d925aa2205f58106aac6f2641fe818" alt="Charis" style="height: 34px; width: auto"></span>
+    <span style="background: #FFD336; color: #2D2D2D; font-weight: 700; font-size: 13px; border-radius: 100px; padding: 4px 12px">Staff admin</span>
+    <span style="flex: 1"></span><span style="font-size: 15px">Signed in as Ada O.</span><a href="#" style="color: #FFFFFF; font-weight: 600">Sign out</a>
+  </header>
+  <div style="display: flex; flex-wrap: wrap; gap: 24px; padding: 24px 32px; align-items: flex-start">
+    <nav aria-label="Staff" style="flex: 1 1 200px; max-width: 220px; background: #FFFFFF; border-radius: 15px; padding: 10px; display: flex; flex-direction: column; gap: 2px; font-weight: 600; font-size: 15px">
+      <a class="nv" href="#">Queues</a><a class="nv" href="#">Orders</a>
+      <a class="nv" href="AdminDistributor.dc.html" aria-current="page" style="background: #FFF6D6; box-shadow: inset 3px 0 0 #FFD336">Distributors</a>
+      <a class="nv" href="#">Outlets</a><a class="nv" href="AdminOrders.dc.html">Supermarkets</a><a class="nv" href="#">Settings</a>
+    </nav>
+
+    <main style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+      <div>
+        <a href="#" style="font-size: 14px; font-weight: 600">← Distributors</a>
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 6px">
+          <h1 style="margin: 0; font-size: 30px">Ade Foods Ventures</h1>
+          <span style="border-radius: 100px; padding: 4px 12px; font-weight: 700; font-size: 14px; background: #E8F3E9; color: #2E7D32">Approved</span>
+        </div>
+        <p style="margin: 4px 0 0; color: #696666">CHR-D-00123 · Adaeze Okafor · 0803 123 4567 · Ikeja, Lagos</p>
+      </div>
+
+      <div role="tablist" aria-label="Distributor views" style="display: flex; flex-wrap: wrap; gap: 8px">
+        <button type="button" role="tab" aria-selected="false" class="tab">Profile</button>
+        <button type="button" role="tab" aria-selected="false" class="tab">Orders</button>
+        <button type="button" role="tab" aria-selected="true" class="tab" style="border-color: #4D4637; background: #4D4637; color: #FFFFFF">Supermarkets</button>
+        <button type="button" role="tab" aria-selected="false" class="tab">Emails</button>
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 12px">
+        <div class="box"><span style="color: #696666; font-size: 14px">Pending</span><strong class="num" style="font-size: 22px; text-align: left">₦89,000</strong><span style="font-size: 13px; color: #696666">4 orders</span></div>
+        <div class="box"><span style="color: #696666; font-size: 14px">Due</span><strong class="num" style="font-size: 22px; text-align: left">₦28,000</strong><span style="font-size: 13px; color: #696666">2 orders</span></div>
+        <div class="box"><span style="color: #696666; font-size: 14px">Adjustments</span><strong class="num" style="font-size: 22px; text-align: left; color: #C62828">−₦4,000</strong><span style="font-size: 13px; color: #696666">1 return</span></div>
+        <div class="box" style="background: #FFF6D6"><span style="color: #4D4637; font-size: 14px">Payable now</span><strong class="num" style="font-size: 22px; text-align: left">₦24,000</strong><a href="AdminPayout.dc.html" style="font-size: 14px; font-weight: 700">Pay →</a></div>
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+        <section class="pan" style="flex: 2 1 480px; min-width: 0">
+          <h2 style="margin: 0; font-size: 20px">Linked branches</h2>
+          <div style="overflow-x: auto"><table style="width: 100%; border-collapse: collapse; font-size: 15px; min-width: 460px">
+            <thead><tr><th>Branch</th><th>Account</th><th>Linked since</th><th class="num">Orders</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Ada-George Road</strong><br><span style="color: #696666">Port Harcourt, Rivers</span></td><td><a href="AdminAccount.dc.html">Wide Choice Supermarket</a></td><td>18 Nov 2026</td><td class="num">2</td></tr>
+              <tr><td><strong>Trans Amadi</strong><br><span style="color: #696666">Port Harcourt, Rivers</span></td><td><a href="#">Kitchen World</a></td><td>1 Oct 2026</td><td class="num">6</td></tr>
+            </tbody>
+          </table></div>
+          <p style="margin: 0; font-size: 13px; color: #696666">Branches are linked from the supermarket account page.</p>
+        </section>
+
+        <section class="pan" style="flex: 1 1 300px; min-width: 0">
+          <h2 style="margin: 0; font-size: 20px">Payout account</h2>
+          <div style="font-size: 15px">Access Bank · Ade Foods Ventures<br><strong style="letter-spacing: 0.06em">0123456789</strong></div>
+          <span style="font-size: 14px; color: #696666">Entered by the distributor in the portal. Staff can't change it.</span>
+          <div style="background: #FFF1C2; border-radius: 12px; padding: 10px 12px; font-size: 14px">Changed 3 Dec 2026. Before: GTBank ••••4821. Confirm by phone before the next payout.</div>
+        </section>
+      </div>
+
+      <section class="pan">
+        <h2 style="margin: 0; font-size: 20px">Payouts</h2>
+        <div style="overflow-x: auto"><table style="width: 100%; border-collapse: collapse; font-size: 15px; min-width: 620px">
+          <thead><tr><th>Date</th><th>Covered</th><th>Paid to</th><th>Reference</th><th>Recorded by</th><th class="num">Amount</th></tr></thead>
+          <tbody>
+            <tr><td>20 Nov 2026</td><td>CHR-INV-00419, CHR-INV-00411</td><td>GTBank ••••4821</td><td>FT26324ABC11</td><td>Ada O. · phone check ticked</td><td class="num"><strong>₦38,000</strong></td></tr>
+            <tr><td>6 Nov 2026</td><td>3 orders</td><td>GTBank ••••4821</td><td>FT26310XYZ05</td><td>Ada O. · phone check ticked</td><td class="num"><strong>₦54,000</strong></td></tr>
+          </tbody>
+        </table></div>
+      </section>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1050}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
