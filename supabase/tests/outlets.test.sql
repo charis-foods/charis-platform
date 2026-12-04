@@ -65,12 +65,24 @@ select is(pg_temp.town('00000000-0000-4000-8000-0000000f0004', 'Lagos', ' ikeja 
 select is(pg_temp.town('00000000-0000-4000-8000-0000000f0004', 'Lagoss', 'Yaba') ->> 'error', 'ERR invalid_fields {"state": "invalid"}', 'the state must be a real state');
 select is((select string_agg(state || ':' || slug, ',' order by state) from public.outlet_towns where name = 'Surulere'), 'Lagos:surulere,Oyo:surulere', 'same-named towns keep the same slug in different states');
 select is(pg_temp.town('00000000-0000-4000-8000-0000000f0002', 'Lagos', 'Surulere Central', '{}', true, 1) ->> 'result', 'done', 'rename a town');
-select is((select slug from public.outlet_towns where id = '00000000-0000-4000-8000-0000000f0002'), 'surulere', 'a rename keeps the web address');
+select is((select slug from public.outlet_towns where id = '00000000-0000-4000-8000-0000000f0002'), 'surulere-central', 'before any shop has gone live, a rename also changes the web address');
 select is(pg_temp.town('00000000-0000-4000-8000-0000000f0002', 'Lagos', 'Surulere', '{}', true, 1) ->> 'result', 'stale', 'a stale town save changes nothing');
 select is(pg_temp.town('00000000-0000-4000-8000-0000000f0002', 'Lagos', 'Surulere', '{}', true, 1) ->> 'by', 'Person staff', 'and says who changed it');
 select is(pg_temp.town('00000000-0000-4000-8000-0000000f0002', 'Lagos', 'Surulere', '{}', true, 2) ->> 'result', 'done', 'rename it back');
 select is(pg_temp.town('00000000-0000-4000-8000-0000000f0002', 'Lagos', n, '{}', true, 3) ->> 'error', 'ERR invalid_fields {"name": "taken"}', 'a rename cannot copy another town''s name: ' || n) from unnest(array['IKEJA', 'Ikeja.', 'ikeja-']) n;
 select ok((select count(*) from public.settings_history where table_name = 'outlet_towns' and actor = pg_temp.person('staff')::text) >= 4, 'town changes are recorded with who made them');
+select is(pg_temp.town('00000000-0000-4000-8000-0000000f0009', 'Lagos', 'Wrongplace') ->> 'result', 'done', 'add a town in the wrong state by mistake');
+select is(pg_temp.town('00000000-0000-4000-8000-0000000f0009', 'Oyo', 'Rightplace', '{}', true, 1) ->> 'result', 'done', 'before any shop has gone live, its state can be corrected');
+select is((select state || ':' || slug || ':' || went_live from public.outlet_towns where id = '00000000-0000-4000-8000-0000000f0009'), 'Oyo:rightplace:false', 'and its web address follows the new name');
+insert into public.outlets (id, name, type_id, town_id, address, status, ever_published, created_at, updated_at)
+values ('00000000-0000-4000-8000-00000000d0c2', 'Live Test Shop', pg_temp.kind('other'), '00000000-0000-4000-8000-0000000f0009', '1 Test Road', 'published', true, now(), now());
+select is((select went_live from public.outlet_towns where id = '00000000-0000-4000-8000-0000000f0009'), true, 'a published shop marks its town as live');
+update public.outlets set status = 'hidden', hidden_reason = 'Shop has closed' where id = '00000000-0000-4000-8000-00000000d0c2';
+select is((select went_live from public.outlet_towns where id = '00000000-0000-4000-8000-0000000f0009'), true, 'and hiding the shop does not undo that');
+select is(pg_temp.town('00000000-0000-4000-8000-0000000f0009', 'Oyo', 'Rightplace Central', '{}', true, 2) ->> 'result', 'done', 'a live town can still be renamed');
+select is((select slug from public.outlet_towns where id = '00000000-0000-4000-8000-0000000f0009'), 'rightplace', 'but a rename keeps the web address once a shop has gone live');
+select is(pg_temp.town('00000000-0000-4000-8000-0000000f0009', 'Lagos', 'Rightplace Central', '{}', true, 3) ->> 'error', 'ERR invalid_fields {"state": "fixed"}', 'and its state is fixed');
+delete from public.outlets where id = '00000000-0000-4000-8000-00000000d0c2';
 select is(pg_temp.staff('select public.save_outlet_type(''00000000-0000-4000-8000-0000000e0001'', ''Kiosk'', 70, false, null)::text') ->> 'result', 'done', 'add an outlet type');
 select is(pg_temp.staff('select public.save_outlet_type(''00000000-0000-4000-8000-0000000e0001'', ''Kiosk'', 70, false, null)::text') ->> 'version', '1', 'repeating the type create gives the same type');
 select is(pg_temp.staff('select public.save_outlet_type(''00000000-0000-4000-8000-0000000e0002'', ''kiosk'', 80, false, null)::text') ->> 'error', 'ERR invalid_fields {"name": "taken"}', 'type names are unique');

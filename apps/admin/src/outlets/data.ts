@@ -27,7 +27,7 @@ const eventSchema = z.object({
 })
 export type OutletEvent = z.infer<typeof eventSchema>
 
-const townSchema = z.object({ id: z.uuid(), state: z.string(), name: z.string(), slug: z.string(), aliases: z.array(z.string()), active: z.boolean(), version: z.number(), published: z.number(), not_published: z.number() })
+const townSchema = z.object({ id: z.uuid(), state: z.string(), name: z.string(), slug: z.string(), aliases: z.array(z.string()), active: z.boolean(), version: z.number(), published: z.number(), not_published: z.number(), went_live: z.boolean() })
 export type Town = z.infer<typeof townSchema>
 const typeSchema = z.object({ id: z.uuid(), name: z.string(), slug: z.string(), sort_order: z.number(), retired: z.boolean(), version: z.number(), published: z.number(), used: z.number() })
 export type OutletType = z.infer<typeof typeSchema>

@@ -314,6 +314,21 @@ test('towns: rename keeps the web address, other names save, and a town with liv
   })
 })
 
+test('a town added by mistake can be corrected until a shop there has been on the website', async ({ admin }) => {
+  const [wrong, right] = [unique('Wrongtown'), unique('Righttown')]
+  const townId = outletsDb.town('Rivers', wrong)
+  outletsDb.forgetTown(right)
+  await admin.as()
+  await admin.goto('/outlets/towns')
+  await admin.button(`Edit ${wrong}`).click()
+  await expect(admin.text('the web address follows the name')).toBeVisible()
+  await admin.field('State').selectOption('Lagos')
+  await admin.field('Town name').fill(right)
+  await admin.button('Save town').click()
+  await expect(admin.text(`${right}, Lagos`)).toBeVisible()
+  expect(outletsDb.townSlug(townId)).toBe(right.toLowerCase().replace(/[^a-z0-9]+/g, '-'))
+})
+
 test('two staff editing one town: the second save is refused, again after a retry, and the other names stay', async ({ staff }) => {
   const town = unique('Staletown')
   const townId = outletsDb.town('Rivers', town)
