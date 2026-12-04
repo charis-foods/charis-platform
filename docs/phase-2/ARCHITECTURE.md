@@ -248,7 +248,16 @@ Also:
 
 ### 7.1 Where the website tests run
 
-The website is a separate repo with no tests of its own. Its journeys live in this repo under `tests/e2e/website/`, as a third Playwright project that serves a production build of `charis-website` from a sibling checkout (`../charis-website`, or the path in `WEBSITE_DIR`) against the local stack. In CI, the browser job also checks out `charis-foods/charis-website` at its `main` branch with a read-only token (§8.1) and runs them. This is new CI work and is listed in §9.
+The website is a separate repo with no tests of its own. Its journeys live in this repo under `tests/e2e/website/`, as a third Playwright project that serves a production build of `charis-website` from a sibling checkout (`../charis-website`, or the path in `WEBSITE_DIR`) against the local stack. In CI, a `website` job (desktop and 375px) checks out `charis-foods/charis-website` with a read-only deploy key (§8.1), builds it against the CI stack and runs them. Until the website change is released (§8 step 7), the job tests the `where-to-buy` branch (`WEBSITE_REF` in `.github/workflows/tests.yml`); at release it is switched to `main` in the same change.
+
+Setting up the key is a one-time owner step (Claude Code was not allowed to create credentials):
+
+```sh
+ssh-keygen -t ed25519 -N "" -C "charis-platform CI read-only" -f website_ci_key
+gh repo deploy-key add website_ci_key.pub --repo charis-foods/charis-website --title "charis-platform CI (read-only)"
+gh secret set WEBSITE_DEPLOY_KEY --repo charis-foods/charis-platform < website_ci_key
+rm website_ci_key website_ci_key.pub
+```
 
 ## 8. Build and release order
 
@@ -260,7 +269,7 @@ The website is a separate repo with no tests of its own. Its journeys live in th
 | 4 | After Phase 1's production project exists (ARCHITECTURE §11.1): `supabase db push` |
 | 5 | Release the admin app through Phase 1's release flow, so the Outlets screens are live. Before this, the owner accepts or changes each built difference in DESIGN §6.1 (S2-1 onwards) |
 | 6 | Admins check the 11 imported shops in production, tick products and publish the nine that pass. Until step 7 the website still shows the old hard-coded list, so "View on website" does not yet show the change; check with the gate instead. **Gate:** `outlet_places` in production returns Port Harcourt with 9 outlets |
-| 7 | Release the website change with the two build variables; check `/where` at 375 px and desktop against production. Read the real response header once (`curl -i` on `rpc/outlet_places`: `Cache-Control: public, max-age=300`; a bad argument: no such header), and hide then re-publish one outlet to see each change within 5 minutes |
+| 7 | Switch `WEBSITE_REF` in `.github/workflows/tests.yml` to `main` and merge the website PR; release the website change with the two build variables; check `/where` at 375 px and desktop against production. Read the real response header once (`curl -i` on `rpc/outlet_places`: `Cache-Control: public, max-age=300`; a bad argument: no such header), and hide then re-publish one outlet to see each change within 5 minutes |
 | 8 | Extend the uptime check (§8.2) and run `check:auth` |
 
 Phase 2 needs the production database, so it cannot go live before Phase 1's launch. It can be built at any time before then.
@@ -273,7 +282,7 @@ Phase 2 needs the production database, so it cannot go live before Phase 1's lau
 |---|---|---|---|---|
 | `REACT_APP_SUPABASE_URL` | website host's settings | `http://127.0.0.1:54321` in `.env.local` (git-ignored) | the production project's `https://` URL | the build stops |
 | `REACT_APP_SUPABASE_ANON_KEY` | website host's settings | local publishable key in `.env.local` | production publishable key | the build stops |
-| `WEBSITE_REPO_TOKEN` (CI only) | GitHub secret in `charis-platform` | not needed (sibling checkout) | a fine-grained token with read-only Contents on `charis-foods/charis-website` only, renewed yearly by the lead developer | the website test job fails with a clear message; other jobs still run |
+| `WEBSITE_DEPLOY_KEY` (CI only) | GitHub secret in `charis-platform`, holding the private half of a **read-only deploy key** added to `charis-foods/charis-website` only (it can read that one repo and nothing else, and does not expire; remove the key on the website repo to revoke it) | not needed (sibling checkout or `WEBSITE_DIR`) | not used | the website job prints a warning "Website tests did not run" and skips, so other work is not blocked; the website PR is not merged until the job has passed |
 
 Create React App puts a missing variable into the page as `undefined` without complaint, so a small `prebuild` script in `charis-website` stops the build unless both are set and, outside localhost, the URL starts with `https://`. `.env.example` lists the names only.
 
