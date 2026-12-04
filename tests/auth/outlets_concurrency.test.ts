@@ -177,3 +177,29 @@ test('two staff creating the same shop in one town at once: the second waits and
   expect(second).toContain('duplicate')
   expect(sql(`select count(*) from public.outlets where town_id = '${town}'`)).toBe('1')
 })
+
+test('two staff adding the same new town at once: one is added, the other is told the name is taken', async () => {
+  const by = await staff()
+  const [first, second] = [randomUUID(), randomUUID()]
+  const name = `Race ${randomUUID().slice(0, 8)}`
+  forget([], [first, second], [])
+  const add = (id: string): string => as(by.id, `select public.save_outlet_town('${id}', 'Lagos', '${name}', '{}', true, null) ->> 'result'`)
+  const [a, b] = await race(add(first), add(second))
+  expect(a).toMatch(/^done$/m)
+  expect(b).toContain('taken')
+  expect(b).not.toContain('duplicate key')
+  expect(sql(`select count(*) from public.outlet_towns where name = '${name}'`)).toBe('1')
+})
+
+test('two staff adding the same new outlet type at once: one is added, the other is told the name is taken', async () => {
+  const by = await staff()
+  const [first, second] = [randomUUID(), randomUUID()]
+  const name = `Race ${randomUUID().slice(0, 8)}`
+  forget([], [], [first, second])
+  const add = (id: string): string => as(by.id, `select public.save_outlet_type('${id}', '${name}', 900, false, null) ->> 'result'`)
+  const [a, b] = await race(add(first), add(second))
+  expect(a).toMatch(/^done$/m)
+  expect(b).toContain('taken')
+  expect(b).not.toContain('duplicate key')
+  expect(sql(`select count(*) from public.outlet_types where name = '${name}'`)).toBe('1')
+})

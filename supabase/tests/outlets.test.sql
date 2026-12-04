@@ -158,12 +158,14 @@ select is(pg_temp.hide('00000000-0000-4000-8000-00000000d011', 'Details being ch
 select is(pg_temp.town('00000000-0000-4000-8000-0000000f0005', 'Lagos', 'Yaba', '{}', false, 1) ->> 'result', 'done', 'a town with no published shops can be made inactive');
 select is(pg_temp.publish(o) ->> 'error', 'ERR publish_blocked {"problems": ["town_inactive"]}', 'a ' || s || ' shop cannot be published into an inactive town')
 from (values ('00000000-0000-4000-8000-00000000d010'::uuid, 'draft'), ('00000000-0000-4000-8000-00000000d011', 'hidden')) x(o, s);
-select is(pg_temp.hide('00000000-0000-4000-8000-00000000d003', 'x') ->> 'error', 'ERR wrong_status {"status": "draft"}', 'a draft cannot be hidden');
+select is(pg_temp.hide('00000000-0000-4000-8000-00000000d003', 'Shop has closed') ->> 'error', 'ERR wrong_status {"status": "draft"}', 'a draft cannot be hidden');
 select is(pg_temp.hide('00000000-0000-4000-8000-00000000d004', ' ') ->> 'error', 'ERR invalid_fields {"reason": "invalid"}', 'hiding needs a reason');
+select is(pg_temp.hide(r.o, r.reason) ->> 'error', 'ERR invalid_fields {"reason": "invalid"}', 'a hiding reason ' || r.said || ' is refused')
+from (values ('00000000-0000-4000-8000-00000000d004'::uuid, 'Anything', 'not on the list'), ('00000000-0000-4000-8000-00000000d004', 'Other', 'of Other with no words'), ('00000000-0000-4000-8000-00000000d004', 'Other:  ', 'of Other with only spaces'), ('00000000-0000-4000-8000-00000000d004', 'shop has closed', 'in different capitals')) r(o, reason, said);
 select is(pg_temp.hide('00000000-0000-4000-8000-00000000d004', 'Shop has closed') ->> 'result', 'done', 'hide with a reason');
-select is(pg_temp.hide('00000000-0000-4000-8000-00000000d004', 'Again') ->> 'error', 'ERR wrong_status {"status": "hidden"}', 'a hidden outlet cannot be hidden again');
+select is(pg_temp.hide('00000000-0000-4000-8000-00000000d004', 'Shop has closed') ->> 'error', 'ERR wrong_status {"status": "hidden"}', 'a hidden outlet cannot be hidden again');
 select is(pg_temp.publish('00000000-0000-4000-8000-00000000d004') ->> 'result', 'done', 'a hidden outlet can be published again');
-select is(pg_temp.hide('00000000-0000-4000-8000-00000000d004', 'Details being checked') ->> 'result', 'done', 'and hidden again');
+select is(pg_temp.hide('00000000-0000-4000-8000-00000000d004', 'Other: Moved to a new street') ->> 'result', 'done', 'and hidden again with Other and its words');
 select is(pg_temp.staff(format('select public.delete_draft_outlet(%L, %s)::text', o, pg_temp.v(o))) ->> 'error', 'ERR wrong_status {"status": "' || s || '"}', 'a ' || s || ' outlet cannot be deleted')
 from (values ('00000000-0000-4000-8000-00000000d001'::uuid, 'published'), ('00000000-0000-4000-8000-00000000d004', 'hidden')) x(o, s);
 select is(pg_temp.staff(format('select public.delete_draft_outlet(%L, %s)::text', '00000000-0000-4000-8000-00000000d003', pg_temp.v('00000000-0000-4000-8000-00000000d003'))) ->> 'result', 'done', 'a never-published draft can be deleted');

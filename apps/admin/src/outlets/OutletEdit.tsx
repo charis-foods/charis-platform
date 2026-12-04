@@ -165,14 +165,19 @@ const Form = ({ outlet }: Readonly<{ outlet: Outlet | null }>): ReactElement => 
   const productNames = (catalogue.data ?? []).filter((p) => p.active && products.includes(p.id)).map((p) => p.name)
   const states = [...new Set((places.data ?? []).map((p) => p.state))]
   const confirm = duplicate !== null ? differentBusiness : false
-  const fieldError = (key: string, words: string): string | undefined => say(action.errors, key, words)
   const status = outlet?.status ?? 'draft'
-  const hideWords = reason === 'Other' ? otherReason.trim() : reason
+  const hideWords = reason === 'Other' ? (otherReason.trim() === '' ? '' : `Other: ${otherReason.trim()}`) : reason
   const problemSaid = (p: Problem): string => {
     if (p === 'town_inactive' && outlet?.town_name != null) return `${outlet.town_name} is inactive. Choose an active town.`
     if (p === 'type_retired' && outlet?.type_name != null) return `${outlet.type_name} is retired. Choose another type.`
     return problemWords[p]
   }
+  const fieldError = (key: string, words: string): string | undefined => {
+    const said = problems.filter((p) => problemField[p] === key).map(problemSaid)
+    return say(action.errors, key, words) ?? (said.length === 0 ? undefined : said.join(' '))
+  }
+  const typedChanges = fieldKeys.filter((key) => fields[key] !== opened[key])
+  const productsChanged = [...products].sort().join() !== [...openedProducts].sort().join()
   const typedWords = (key: keyof OutletFields): string => {
     if (fields[key] === '') return '(empty)'
     if (key === 'type_id') return typeName
@@ -183,14 +188,14 @@ const Form = ({ outlet }: Readonly<{ outlet: Outlet | null }>): ReactElement => 
   return (
     <div className="columns">
       <div className="stack">
-        {outlet !== null && <p className="badges"><Badge {...statusWords[status]} />{outlet.linked_account_closed === true && <span className="badge">Linked account closed</span>}</p>}
-        {duplicate === null && action.notice}
-        {action.result?.result === 'stale' && outlet !== null && (
+        {outlet !== null && <p className="badges"><Badge {...statusWords[status]} />{outlet.linked_account_closed === true && <span className="badge">Linked account closed</span>}{status === 'hidden' && outlet.hidden_reason !== null && <span>Hidden: {outlet.hidden_reason}</span>}</p>}
+        {duplicate === null && action.failure?.code !== 'publish_blocked' && action.notice}
+        {action.result?.result === 'stale' && outlet !== null && (typedChanges.length > 0 || productsChanged) && (
           <div className="panel panel-waiting">
             <p>Your typed changes, not saved:</p>
             <ul>
-              {fieldKeys.filter((key) => fields[key] !== opened[key]).map((key) => <li key={key}>{fieldLabels[key]}: {typedWords(key)}</li>)}
-              {[...products].sort().join() !== [...openedProducts].sort().join() && <li>Products: {productNames.length === 0 ? '(none)' : productNames.join(', ')}</li>}
+              {typedChanges.map((key) => <li key={key}>{fieldLabels[key]}: {typedWords(key)}</li>)}
+              {productsChanged && <li>Products: {productNames.length === 0 ? '(none)' : productNames.join(', ')}</li>}
             </ul>
             <p>Your next save will be refused until you reload, so nothing of theirs is overwritten.</p>
             <button type="button" className="button button-secondary" onClick={() => { window.location.reload() }}>Reload</button>
