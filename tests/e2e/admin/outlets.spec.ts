@@ -77,6 +77,32 @@ test('a second shop with the same name in a town needs a branch label or a confi
   expect(outletsDb.count(shop)).toBe('2')
 })
 
+test('the different-business tick covers only the name and town it was given for', async ({ admin }) => {
+  const [town, shop, other] = [unique('Ticktown'), unique('Tick Shop'), unique('Fresh Shop')]
+  outletsDb.outlet(outletsDb.town('Rivers', town), shop)
+  await admin.as()
+  await admin.goto('/outlets/new')
+  await admin.field('Business name').fill(shop)
+  await admin.field('State').selectOption('Rivers')
+  await admin.field('Town', true).selectOption({ label: town })
+  await admin.button('Save draft').click()
+  await expect(admin.text(`There's already a “${shop}”`)).toBeVisible()
+  await admin.page.getByLabel('This is a different business').check()
+  await step('Changing the name clears the tick, and the save is not recorded as a confirmation', async () => {
+    await admin.field('Business name').fill(other)
+    await expect(admin.page.getByLabel('This is a different business')).not.toBeChecked()
+    await admin.button('Save draft').click()
+    await expect(admin.page).toHaveURL(/\/outlets\/[0-9a-f-]{36}$/)
+    await expect.poll(() => outletsDb.confirmed(other)).toBe('f')
+  })
+  await step('Renaming it back to the same name is refused again', async () => {
+    await admin.field('Business name').fill(shop)
+    await admin.button('Save draft').click()
+    await expect(admin.text(`There's already a “${shop}”`)).toBeVisible()
+    expect(outletsDb.count(shop)).toBe('1')
+  })
+})
+
 test('hide with a reason, see it in the list, and publish it again', async ({ admin }) => {
   const [town, shop] = [unique('Hidetown'), unique('Hide Shop')]
   const id = outletsDb.outlet(outletsDb.town('Rivers', town), shop, 'published')

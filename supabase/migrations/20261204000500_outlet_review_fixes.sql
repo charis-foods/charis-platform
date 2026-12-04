@@ -133,3 +133,132 @@ begin
   return jsonb_build_object('result', 'done', 'id', t.id, 'version', t.version);
 end
 $$;
+
+create or replace function public.save_outlet(id uuid, fields jsonb, product_ids uuid[], confirm_not_duplicate boolean, expected_version int) returns jsonb
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  a public.admins := private.require_admin();
+  n public.outlets := private.read_outlet(fields);
+  peek public.outlets;
+  c public.outlets;
+  d public.distributors;
+  other public.outlets;
+  wanted uuid[];
+  had uuid[];
+  old_view jsonb;
+  new_view jsonb;
+  diff jsonb;
+  problems text[];
+  creating boolean;
+  now_at timestamptz;
+begin
+  if save_outlet.id is null then perform private.refuse('id', 'required'); end if;
+  perform pg_advisory_xact_lock(hashtextextended('outlet:' || save_outlet.id::text, 0));
+  if product_ids is null then perform private.refuse('product_ids', 'required'); end if;
+  if array_position(product_ids, null) is not null then perform private.refuse('product_ids', 'invalid'); end if;
+  wanted := coalesce((select array_agg(distinct x order by x) from unnest(product_ids) x), '{}');
+  if exists (select 1 from unnest(wanted) x where not exists (select 1 from public.products p where p.id = x)) then
+    perform private.refuse('product_ids', 'invalid');
+  end if;
+  select * into peek from public.outlets x where x.id = save_outlet.id;
+  if n.name is not null and n.town_id is not null then
+    perform pg_advisory_xact_lock(hashtextextended('outlet_name:' || n.town_id::text || ':' || lower(n.name), 0));
+  end if;
+  perform private.lock_outlet_links(peek, n);
+  select * into c from public.outlets x where x.id = save_outlet.id for update;
+  creating := c.id is null;
+  if creating and (expected_version is not null or exists (select 1 from public.outlet_events e where e.outlet_id = save_outlet.id and e.type = 'deleted')) then
+    raise exception 'not_found' using errcode = 'P0001';
+  end if;
+  if not creating then
+    had := coalesce((select array_agg(op.product_id order by op.product_id) from public.outlet_products op where op.outlet_id = c.id), '{}');
+    if c.version is distinct from expected_version or c.version is distinct from peek.version then
+      if (select e.actor_id from public.outlet_events e where e.outlet_id = c.id order by e.id desc limit 1) = a.user_id
+        and had = wanted
+        and (c.name, c.branch_label, c.type_id, c.description, c.town_id, c.area, c.address, c.phone_e164, c.whatsapp_e164, c.email, c.web_url, c.distributor_id, c.internal_note)
+          is not distinct from (coalesce(n.name, (select c.name from public.distributors x where x.id = n.distributor_id and x.id = c.distributor_id and left(btrim(x.business_name), 160) = c.name)), n.branch_label, n.type_id, n.description, n.town_id, n.area, n.address, n.phone_e164, n.whatsapp_e164, n.email, n.web_url, n.distributor_id, n.internal_note)
+      then
+        return jsonb_build_object('result', 'done', 'id', c.id, 'version', c.version);
+      end if;
+      return private.outlet_stale(c);
+    end if;
+  end if;
+  if n.distributor_id is not null and n.distributor_id is distinct from c.distributor_id then
+    select * into d from public.distributors x where x.id = n.distributor_id;
+    if d.id is null or d.approval_status <> 'approved' then perform private.refuse('distributor_id', 'not_approved'); end if;
+    if n.name is null then n.name := left(btrim(d.business_name), 160); end if;
+  end if;
+  if n.type_id is not null and n.type_id is distinct from c.type_id
+    and not exists (select 1 from public.outlet_types t where t.id = n.type_id and not t.retired) then
+    perform private.refuse('type_id', 'invalid');
+  end if;
+  if n.town_id is not null and n.town_id is distinct from c.town_id
+    and not exists (select 1 from public.outlet_towns t where t.id = n.town_id) then
+    perform private.refuse('town_id', 'invalid');
+  end if;
+  if n.name is not null and n.town_id is not null and n.branch_label is null
+    and (creating or n.name is distinct from c.name or n.town_id is distinct from c.town_id or n.branch_label is distinct from c.branch_label) then
+    select * into other from public.outlets x
+    where x.id <> save_outlet.id and x.town_id = n.town_id and lower(x.name) = lower(n.name) and x.branch_label is null
+    order by x.created_at limit 1;
+    if other.id is not null and not coalesce(confirm_not_duplicate, false) then
+      raise exception 'duplicate' using errcode = 'P0001', detail = jsonb_build_object('other_id', other.id, 'other_name', other.name)::text;
+    end if;
+  end if;
+  now_at := private.clock_now();
+  n.id := save_outlet.id;
+  n.status := coalesce(c.status, 'draft');
+  n.hidden_reason := c.hidden_reason;
+  n.published_at := c.published_at;
+  n.ever_published := coalesce(c.ever_published, false);
+  if n.status = 'published' then
+    problems := public.outlet_problems(n);
+    if cardinality(problems) > 0 then
+      raise exception 'publish_blocked' using errcode = 'P0001', detail = jsonb_build_object('problems', to_jsonb(problems))::text;
+    end if;
+  end if;
+  if creating then
+    old_view := '{}';
+    insert into public.outlets (id, name, branch_label, type_id, description, town_id, area, address, phone_e164, whatsapp_e164, email, web_url,
+      status, distributor_id, internal_note, created_at, updated_at)
+    values (n.id, n.name, n.branch_label, n.type_id, n.description, n.town_id, n.area, n.address, n.phone_e164, n.whatsapp_e164, n.email, n.web_url,
+      'draft', n.distributor_id, n.internal_note, now_at, now_at)
+    returning * into c;
+  else
+    old_view := private.outlet_view(c);
+    update public.outlets x set
+      name = n.name, branch_label = n.branch_label, type_id = n.type_id, description = n.description, town_id = n.town_id, area = n.area,
+      address = n.address, phone_e164 = n.phone_e164, whatsapp_e164 = n.whatsapp_e164, email = n.email, web_url = n.web_url,
+      distributor_id = n.distributor_id, internal_note = n.internal_note
+    where x.id = c.id;
+  end if;
+  delete from public.outlet_products op where op.outlet_id = n.id and op.product_id <> all (wanted);
+  insert into public.outlet_products (outlet_id, product_id) select n.id, x from unnest(wanted) x on conflict do nothing;
+  select * into c from public.outlets x where x.id = n.id;
+  new_view := private.outlet_view(c);
+  diff := private.outlet_diff(old_view, new_view);
+  if not creating and diff = '{}' and n.distributor_id is not distinct from (select x.distributor_id from public.outlets x where x.id = n.id) and had = wanted
+    and c.distributor_id is not distinct from peek.distributor_id then
+    return jsonb_build_object('result', 'done', 'id', c.id, 'version', c.version);
+  end if;
+  if not creating then
+    update public.outlets x set version = x.version + 1, updated_at = now_at where x.id = c.id returning * into c;
+  end if;
+  if creating or diff <> '{}' then
+    insert into public.outlet_events (outlet_id, type, actor_id, at, changes, confirmed_not_duplicate)
+    values (c.id, case when creating then 'created' else 'edited' end, a.user_id, now_at, diff, other.id is not null and coalesce(confirm_not_duplicate, false));
+  end if;
+  if c.distributor_id is distinct from peek.distributor_id then
+    if peek.distributor_id is not null then
+      insert into public.outlet_events (outlet_id, type, actor_id, at, changes)
+      values (c.id, 'unlinked', a.user_id, now_at, jsonb_build_object('distributor', (select x.business_name || ' (' || x.dealer_ref || ')' from public.distributors x where x.id = peek.distributor_id)));
+    end if;
+    if c.distributor_id is not null then
+      insert into public.outlet_events (outlet_id, type, actor_id, at, changes)
+      values (c.id, 'linked', a.user_id, now_at, jsonb_build_object('distributor', (select x.business_name || ' (' || x.dealer_ref || ')' from public.distributors x where x.id = c.distributor_id)));
+    end if;
+  end if;
+  return jsonb_build_object('result', 'done', 'id', c.id, 'version', c.version);
+end
+$$;
