@@ -38,5 +38,5 @@ where f.user_id = a.user_id and f.status = 'verified' and a.status = 'active' an
   and a.email in ('staff@example.test', 'staff-two@example.test');
 commit;`
 
-execFileSync('docker', ['exec', '-i', 'supabase_db_charis', 'psql', '-U', 'postgres', '-d', 'postgres', '-Atq', '-v', 'ON_ERROR_STOP=1'], { input: statement, stdio: ['pipe', 'ignore', 'inherit'] })
+execFileSync('docker', ['exec', '-i', z.string().regex(/^supabase_db_[a-z0-9]+$/).default('supabase_db_charis').parse(process.env['CHARIS_DB_CONTAINER']), 'psql', '-U', 'postgres', '-d', 'postgres', '-Atq', '-v', 'ON_ERROR_STOP=1'], { input: statement, stdio: ['pipe', 'ignore', 'inherit'] })
 console.log('Local passwords and the webhook secret are set from .env.local, and the seeded staff have a second code')

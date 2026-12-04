@@ -19,8 +19,11 @@ export const parseStatus = (raw: string): LocalSupabase => {
   return { apiUrl: status.API_URL, publishableKey: status.PUBLISHABLE_KEY, secretKey: status.SECRET_KEY }
 }
 
+const stack = z.object({ CHARIS_DB_CONTAINER: z.string().regex(/^supabase_db_[a-z0-9]+$/).default('supabase_db_charis'), CHARIS_SUPABASE_WORKDIR: z.string().min(1).optional() }).parse(process.env)
+export const dbContainer = stack.CHARIS_DB_CONTAINER
+
 export const local: LocalSupabase = parseStatus(
-  execFileSync('npx', ['--no-install', 'supabase', 'status', '-o', 'json'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }),
+  execFileSync('npx', ['--no-install', 'supabase', 'status', '-o', 'json', ...(stack.CHARIS_SUPABASE_WORKDIR === undefined ? [] : ['--workdir', stack.CHARIS_SUPABASE_WORKDIR])], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }),
 )
 
 type JsonValue = string | number | boolean | null | readonly JsonValue[] | { readonly [key: string]: JsonValue }
@@ -66,7 +69,7 @@ export type TestUser = Credentials & Readonly<{ id: string }>
 export const newEmail = (): string => `t-${randomUUID()}@example.test`
 
 export const sql = (statement: string): string =>
-  execFileSync('docker', ['exec', '-i', 'supabase_db_charis', 'psql', '-U', 'postgres', '-d', 'postgres', '-Atq', '-v', 'ON_ERROR_STOP=1'], {
+  execFileSync('docker', ['exec', '-i', dbContainer, 'psql', '-U', 'postgres', '-d', 'postgres', '-Atq', '-v', 'ON_ERROR_STOP=1'], {
     encoding: 'utf8',
     input: statement,
     stdio: ['pipe', 'pipe', 'pipe'],
@@ -74,7 +77,7 @@ export const sql = (statement: string): string =>
 
 export const sqlLater = (statement: string): Promise<string> =>
   new Promise((resolve) => {
-    const child = spawn('docker', ['exec', '-i', 'supabase_db_charis', 'psql', '-U', 'postgres', '-d', 'postgres', '-Atq', '-v', 'ON_ERROR_STOP=1'])
+    const child = spawn('docker', ['exec', '-i', dbContainer, 'psql', '-U', 'postgres', '-d', 'postgres', '-Atq', '-v', 'ON_ERROR_STOP=1'])
     let output = ''
     const add = (chunk: Buffer): void => { output += chunk.toString('utf8') }
     child.stdout.on('data', add)

@@ -1,11 +1,13 @@
 import { expect, type Locator, type Page } from '@playwright/test'
+import { local } from '../../auth/local'
 
 export const isPhone = (page: Page): boolean => (page.viewportSize()?.width ?? 0) < 650
 
 export const watchRequests = (page: Page): string[] => {
   const outside: string[] = []
   page.on('request', (request) => {
-    if (!/^(http:\/\/localhost:417[34]\/|http:\/\/127\.0\.0\.1:54321\/|data:)/.test(request.url())) outside.push(request.url())
+    const url = request.url()
+    if (!/^(http:\/\/localhost:417[34]\/|data:)/.test(url) && !url.startsWith(`${local.apiUrl}/`)) outside.push(url)
   })
   return outside
 }
