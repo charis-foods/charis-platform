@@ -3,7 +3,7 @@
 **Status:** Draft v3, 4 December 2026. Step 1 (database) built in PR #23; steps 2 and 3 not built. v2 applied the five-reviewer review of PR #21 and the owner's decisions of 4 December 2026 (§10); v3 applies the second review and the owner's later answers that day (distributor links and closing, switched-off products, email and website on the card).
 **Read with:** `docs/ARCHITECTURE.md` (the platform this builds on; every rule there still applies), `docs/phase-2/PRD.md` (what), `docs/phase-2/DESIGN.md` (screens), `docs/phase-2/mockups/` (a snapshot of the design canvas; where it differs from DESIGN.md or the PRD, those win, see the mockups README).
 
-Everything about Phase 2 lives in `docs/phase-2/`. `docs/ARCHITECTURE.md` describes Phase 1 and is not changed by this phase. Section 9 lists what Phase 2 adds to its sections, so whoever builds Phase 2 can apply those changes there in the same pull request (CLAUDE.md: "update it in the same change").
+Everything about Phase 2 lives in `docs/phase-2/`. `docs/ARCHITECTURE.md` describes the platform; Section 9 lists what Phase 2 adds to it, and marks which additions were applied with the database (step 1) and which come with the admin screens (step 2) and the website (step 3).
 
 The public website's **Where To Buy** page (`foodsfromcharis.com/where`) stops listing 11 shops typed into its code. Instead it searches the shops ("outlets") that admins publish in the staff admin. Publishing, editing or hiding a shop shows on the website within 5 minutes (**Decision**, §10), with no code change or redeploy.
 
@@ -152,7 +152,7 @@ Same rules as ARCHITECTURE §7: one transaction, lock first, check the caller af
 
 | Function | Caller | Does | PRD (phase 2) |
 |---|---|---|---|
-| `search_outlets(q, state, town, name, area, type, product)` | anyone | `state`, `town`, `area` and `type` are slugs, `product` a product id, `name` a shop name. Normalises `q` and `name` (case, spaces, `.` and `-`). `q` is matched against every **active** town's name and other names, then the state names, then published outlet names; a `q` that only matches outlet names is answered as a name search, and the page writes it to the address as `name`. Returns the kind of match (`town`, `state`, `name`, or `none`), the outlets sorted by area then name (no area last; a name search grouped by town), type and product counts for the filters, the total, and, when a recognised town has none but its state does, the state's outlets with `fallback = true`. Only published outlets in active towns are ever matched, by any branch | FR-20–23 |
+| `search_outlets(q, state, town, name, area, type, product)` | anyone | `state`, `town`, `area` and `type` are slugs, `product` a product id, `name` a shop name. Normalises `q` and `name` (case, spaces, `.` and `-`). `q` is matched in the order given under "How the functions answer" below; a `q` that only matches outlet names is answered as a name search, and the page writes it to the address as `name`. Returns the kind of match (`town`, `state`, `area`, `name`, `choose` or `none`), the outlets sorted by area then name (no area last; a name search grouped by town), type and product counts for the filters, the total, and, when a recognised town has none but its state does, the state's outlets with `fallback = true`. Only published outlets in active towns are ever matched, by any branch | FR-20–23 |
 | `outlet_places(q)` | anyone | With no `q`: towns and states with at least one published outlet, with counts, for the state list and browse chips. With `q` (2+ characters): those towns and states filtered by the same normalisation and other names as `search_outlets`, plus up to 3 matching areas with their counts and up to 3 published shop names that match, for suggestions | AC-20.4, AC-20.8, AC-20.10, AC-22.6 |
 | `save_outlet(id, fields, product_ids, confirm_not_duplicate, expected_version)` | admin | Creates when no outlet has this `id` (the client chooses it, so a repeated create returns the same draft), otherwise updates. Checks formats (§3.1). If another outlet in the same town has the same name and neither has a branch label, refuses unless `confirm_not_duplicate` is true, and records the confirmation in the event. On a published outlet, also refuses anything `outlet_problems` lists. Records each changed field, old and new, in one event. `distributor_id` may be set or cleared on any save; a new link to an account that is not `approved` is refused ("Only approved distributors can be linked"), and linking and unlinking are recorded as `linked` / `unlinked` events. When a link is newly set and the name is empty, fills the distributor's business name only | FR-25 |
 | `publish_outlet(id, expected_version)` | admin | Draft or hidden → published; sets `ever_published`. Refuses with the list from §4.1. Does not re-run the duplicate rule (it was settled on save) | FR-26 |
@@ -179,7 +179,8 @@ Changes to `outlet_towns` and `outlet_types` are recorded by the existing `priva
 - A create with the id of a deleted draft is refused as `not_found`, so a late repeat cannot bring it back.
 - Town and type stale answers carry `by` and `at` from `settings_history`. `admin_outlet_list` carries `state_slug` and `town_slug` for "View on website".
 - **Step 2 gate:** the shared client (`packages/shared/lib/call.ts`) today maps only `invalid_fields` and `not_allowed`. Before the Outlets screens ship it must map `duplicate`, `publish_blocked`, `in_use`, `wrong_status`, `not_found` and the `outlets_changed` answer to their DESIGN words, or staff would see "We couldn't reach Charis".
-- `search_outlets` answers with `kind`: `town`, `state`, `name`, `none`, or `choose` when the typed name matches active towns in more than one state (Surulere in Lagos and Oyo); `place.options` then lists them for the shopper to pick.
+- `search_outlets` answers with `kind`: `town` (`place`: state, town and slugs), `state`, `area` (`place`: `area`, `area_slug`, `towns`), `name`, `none`, or `choose`. `choose` comes when the typed name is a town in more than one state (`place.same_name` true: "Which Surulere?"), or when the start of what was typed matches more than one town, state or neighbourhood with shops (`same_name` false: "Did you mean…?"). `place.options` lists them, each with `kind`, names, slugs and `count`.
+- `outlet_places` answers `{ towns, states, areas, shops }`: `areas` (with `q` only) are up to 3 neighbourhoods with shops whose name starts with the text.
 
 Staff screens also read `admin_outlet_towns` and `admin_outlet_types` (both `security_invoker`, `where is_admin()`), which add each town's and type's outlet counts.
 
@@ -204,7 +205,8 @@ A stale save is shown as "Changed by … at …, reload", with the typed changes
 | 20.3 | pgTAP state search grouped by town; website: "Rivers" |
 | 20.4 | pgTAP `outlet_places(q)` lists only places with published outlets, and up to 3 shop names; website: suggestions after 2 characters |
 | 20.5, 20.6 | website: shared `?state=&town=`, `?name=` and filter addresses open straight away; Back works; pgTAP: renamed town keeps its slug, same-named towns in two states stay apart |
-| 20.9 | pgTAP: a name shared by two states answers `choose` with both; website: "Which Surulere?" chips |
+| 20.9 | pgTAP: a name shared by two states answers `choose` with both; the start of several places answers `choose` with each; website: "Which Surulere?" and "Did you mean…?" chips |
+| 20.10 | pgTAP: a neighbourhood (exact, start, `?area=`) finds its shops and is suggested; website: "3 shops in Trans Amadi" |
 | 20.7 | website: keyboard only (arrows, Enter, Escape), combobox roles |
 | 20.8 | pgTAP name search returns only published outlets in active towns, 60 and 61 characters; website: "Kitchen World" suggestion and result |
 | 21.1 | pgTAP: drafts, hidden, inactive towns and admin-only columns never returned |
@@ -279,25 +281,25 @@ An empty Where To Buy page looks like a normal "no shops" state, so the uptime c
 
 When Phase 2 is built, these go into `docs/ARCHITECTURE.md` (and the files named) in the same pull request.
 
-| Section | Addition |
-|---|---|
-| Intro | A line saying Phase 2 adds the website's Where To Buy page, reading the same database (this file) |
-| §2 System context | The diagram below; "How the sites connect" notes the website's Where To Buy page |
-| §3 Repository layout | `docs/phase-2/`; `apps/admin/src/outlets/`; `tests/e2e/website/` |
-| §4.2 Staff admin | The routes in §6 |
-| §5.1 Closing | `close_distributor` gains `hide_linked_outlets`; the close dialog asks (§5, §6) |
-| §5.3 Access rules | One row for the five outlet tables (§4); `anon` may also execute `search_outlets` and `outlet_places`; `outlet_events` append-only |
-| §6.1 Tables | The tables in §3, and `outlet_towns` and `outlet_types` in the `settings_history` trigger list |
-| §7 Functions | The functions in §5 |
-| §7 Removing personal data | Also check `outlets` (contact fields of a shop the person runs) and `outlet_events.changes` |
-| §7.2 Concurrency and repeats | The lock order in §5 |
-| §8 Backups | The post-restore re-check of outlets (§8.2) |
-| §11.1 Launch | Step 3 uptime check gains the keyword check (§8.2); step 7's anonymous-call check also allows the two outlet search functions; the failure table gains the Where To Buy row and the abuse stop (§4); the config table gains §8.1, including the CI token |
-| §11.1 `check:auth` | Its recorded grants gain the two `anon` functions and the admin functions; its recorded settings include `anon`'s statement timeout |
-| §12 Testing | The grant matrix and "every table in §6.1 appears in §5.3" check cover the outlet tables; the concurrency list gains §7's cases; `tests/README.md` gains the Phase 2 AC map; the browser job checks out `charis-website` (§7.1) |
-| §13 Build order | Stage 8, Phase 2 (§8 here) |
-| §14 Decisions | The table in §10 |
-| `CLAUDE.md` | "Read first" points to `docs/phase-2/` |
+| Section | Addition | Applied |
+|---|---|---|
+| Intro | A line saying Phase 2 adds the website's Where To Buy page, reading the same database (this file) | step 1 |
+| §2 System context | The diagram below; "How the sites connect" notes the website's Where To Buy page | step 1 |
+| §3 Repository layout | `docs/phase-2/`; `apps/admin/src/outlets/`; `tests/e2e/website/` | step 1 |
+| §4.2 Staff admin | The routes in §6 | step 2 |
+| §5.1 Closing | `close_distributor` gains `hide_linked_outlets`; the close dialog asks (§5, §6) | step 1 |
+| §5.3 Access rules | One row for the five outlet tables (§4); `anon` may also execute `search_outlets` and `outlet_places`; `outlet_events` append-only | step 1 |
+| §6.1 Tables | The tables in §3, and `outlet_towns` and `outlet_types` in the `settings_history` trigger list | step 1 |
+| §7 Functions | The functions in §5 | step 1 |
+| §7 Removing personal data | Also check `outlets` (contact fields of a shop the person runs) and `outlet_events.changes` | step 1 |
+| §7.2 Concurrency and repeats | The lock order in §5 | step 1 |
+| §8 Backups | The post-restore re-check of outlets (§8.2) | step 1 |
+| §11.1 Launch | Step 3 uptime check gains the keyword check (§8.2); step 7's anonymous-call check also allows the two outlet search functions; the failure table gains the Where To Buy row and the abuse stop (§4); the config table gains §8.1, including the CI token | step 1 (grants, smoke check, failure row, concurrency); step 3 (uptime keyword, website job and token) |
+| §11.1 `check:auth` | Its recorded grants gain the two `anon` functions and the admin functions; its recorded settings include `anon`'s statement timeout | step 1 |
+| §12 Testing | The grant matrix and "every table in §6.1 appears in §5.3" check cover the outlet tables; the concurrency list gains §7's cases; `tests/README.md` gains the Phase 2 AC map; the browser job checks out `charis-website` (§7.1) | step 1 (grants, smoke check, failure row, concurrency); step 3 (uptime keyword, website job and token) |
+| §13 Build order | Stage 8, Phase 2 (§8 here) | step 1 |
+| §14 Decisions | The table in §10 | step 1 |
+| `CLAUDE.md` | "Read first" points to `docs/phase-2/` | step 1 |
 
 System context with Phase 2:
 

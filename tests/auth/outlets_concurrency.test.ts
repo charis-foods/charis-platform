@@ -164,3 +164,16 @@ test('two presses of Save draft on a new outlet: one waits, both say saved, and 
   expect(b).toMatch(/^done$/m)
   expect(sql(`select count(*) || ' ' || max(version) from public.outlets where id = '${outlet}'`)).toBe('1 1')
 })
+
+test('two staff creating the same shop in one town at once: the second waits and is told it is a duplicate', async () => {
+  const [one, two] = [await staff(), await staff()]
+  const town = newTown()
+  const [a, b] = [randomUUID(), randomUUID()]
+  forget([a, b], [town], [])
+  const create = (by: TestUser, outlet: string): string =>
+    as(by.id, `select public.save_outlet('${outlet}', jsonb_build_object('name', 'Same Shop', 'town_id', '${town}'), '{}', false, null) ->> 'result'`)
+  const [first, second] = await race(create(one, a), create(two, b))
+  expect(first).toMatch(/^done$/m)
+  expect(second).toContain('duplicate')
+  expect(sql(`select count(*) from public.outlets where town_id = '${town}'`)).toBe('1')
+})

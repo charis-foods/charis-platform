@@ -255,7 +255,7 @@ begin
       if (select e.actor_id from public.outlet_events e where e.outlet_id = c.id order by e.id desc limit 1) = a.user_id
         and had = wanted
         and (c.name, c.branch_label, c.type_id, c.description, c.town_id, c.area, c.address, c.phone_e164, c.whatsapp_e164, c.email, c.web_url, c.distributor_id, c.internal_note)
-          is not distinct from (coalesce(n.name, (select left(btrim(x.business_name), 160) from public.distributors x where x.id = n.distributor_id and x.id = c.distributor_id)), n.branch_label, n.type_id, n.description, n.town_id, n.area, n.address, n.phone_e164, n.whatsapp_e164, n.email, n.web_url, n.distributor_id, n.internal_note)
+          is not distinct from (coalesce(n.name, (select c.name from public.distributors x where x.id = n.distributor_id and x.id = c.distributor_id and left(btrim(x.business_name), 160) = c.name)), n.branch_label, n.type_id, n.description, n.town_id, n.area, n.address, n.phone_e164, n.whatsapp_e164, n.email, n.web_url, n.distributor_id, n.internal_note)
       then
         return jsonb_build_object('result', 'done', 'id', c.id, 'version', c.version);
       end if;
@@ -516,7 +516,8 @@ begin
     end if;
     return private.setting_stale('outlet_types', t.id, t.version);
   end if;
-  if exists (select 1 from public.outlet_types x where x.id <> t.id and lower(x.name) = lower(checked_name)) then
+  if exists (select 1 from public.outlet_types x where x.id <> t.id
+    and (lower(x.name) = lower(checked_name) or x.slug = private.slug(checked_name) or private.slug(x.name) = private.slug(checked_name))) then
     perform private.refuse('name', 'taken');
   end if;
   if retired and not t.retired then
@@ -654,7 +655,7 @@ create function private.area_outlets(area_slug text) returns uuid[]
 language sql stable security definer set search_path = ''
 as $$
   select coalesce(array_agg(o.id), '{}') from public.outlets o join public.outlet_towns x on x.id = o.town_id
-  where x.active and o.status = 'published' and o.area is not null and private.slug(o.area) = area_slug
+  where x.active and o.status = 'published' and o.area is not null and area_slug <> '' and private.slug(o.area) = area_slug
 $$;
 
 create function public.search_outlets(q text default null, state text default null, town text default null, name text default null,
@@ -670,6 +671,7 @@ declare
   towns uuid[];
   found_state text;
   area_slug text;
+  options jsonb;
   scope uuid[] := '{}';
   total int;
 begin
@@ -704,29 +706,41 @@ begin
           kind := 'state';
         else
           select private.slug(o.area) into area_slug from public.outlets o join public.outlet_towns x on x.id = o.town_id
-          where x.active and o.status = 'published' and private.norm(o.area) = nq limit 1;
+          where x.active and o.status = 'published' and private.norm(o.area) = nq and private.slug(o.area) <> '' limit 1;
           if area_slug is not null then
             kind := 'area';
           else
-            select array_agg(x.id order by x.state) into towns from public.outlet_towns x
-            where x.active and exists (select 1 from public.outlets o where o.town_id = x.id and o.status = 'published')
-              and (private.norm(x.name) like private.like_text(nq) || '%' or private.norm(x.name) like '% ' || private.like_text(nq) || '%'
-                or exists (select 1 from unnest(x.aliases) al where private.norm(al) like private.like_text(nq) || '%'));
-            if cardinality(towns) = 1 then
-              select * into t from public.outlet_towns x where x.id = towns[1];
-              kind := 'town';
-            elsif cardinality(towns) > 1 then
+            select coalesce(jsonb_agg(c.option order by c.k1, c.k2), '[]') into options from (
+              select 1 as k1, lower(x.name) || x.state as k2, jsonb_build_object('kind', 'town', 'state', x.state, 'state_slug', private.slug(x.state), 'town', x.name, 'town_slug', x.slug,
+                'count', (select count(*) from public.outlets o where o.town_id = x.id and o.status = 'published')) as option
+              from public.outlet_towns x
+              where x.active and exists (select 1 from public.outlets o where o.town_id = x.id and o.status = 'published')
+                and (private.norm(x.name) like private.like_text(nq) || '%' or private.norm(x.name) like '% ' || private.like_text(nq) || '%'
+                  or exists (select 1 from unnest(x.aliases) al where private.norm(al) like private.like_text(nq) || '%'))
+              union all
+              select 2, x.state, jsonb_build_object('kind', 'state', 'state', x.state, 'state_slug', private.slug(x.state), 'count', count(*))
+              from public.outlet_towns x join public.outlets o on o.town_id = x.id and o.status = 'published'
+              where x.active and (private.norm(x.state) like private.like_text(nq) || '%' or private.norm(x.state || ' state') like private.like_text(nq) || '%')
+              group by x.state
+              union all
+              select 3, private.slug(o.area), jsonb_build_object('kind', 'area', 'area', min(o.area), 'area_slug', private.slug(o.area), 'count', count(*))
+              from public.outlets o join public.outlet_towns x on x.id = o.town_id
+              where x.active and o.status = 'published' and o.area is not null and private.slug(o.area) <> '' and private.norm(o.area) like private.like_text(nq) || '%'
+              group by private.slug(o.area)) c;
+            if jsonb_array_length(options) = 1 then
+              case options -> 0 ->> 'kind'
+                when 'town' then
+                  select * into t from public.outlet_towns x where x.slug = options -> 0 ->> 'town_slug' and x.state = options -> 0 ->> 'state';
+                  kind := 'town';
+                when 'state' then
+                  found_state := options -> 0 ->> 'state';
+                  kind := 'state';
+                else
+                  area_slug := options -> 0 ->> 'area_slug';
+                  kind := 'area';
+              end case;
+            elsif jsonb_array_length(options) > 1 then
               kind := 'choose';
-            elsif (select count(distinct x.state) from public.outlet_towns x join public.outlets o on o.town_id = x.id and o.status = 'published'
-                where x.active and (private.norm(x.state) like private.like_text(nq) || '%' or private.norm(x.state || ' state') like private.like_text(nq) || '%')) = 1 then
-              select x.state into found_state from public.outlet_towns x join public.outlets o on o.town_id = x.id and o.status = 'published'
-              where x.active and (private.norm(x.state) like private.like_text(nq) || '%' or private.norm(x.state || ' state') like private.like_text(nq) || '%') limit 1;
-              kind := 'state';
-            elsif (select count(distinct private.slug(o.area)) from public.outlets o join public.outlet_towns x on x.id = o.town_id
-                where x.active and o.status = 'published' and private.norm(o.area) like private.like_text(nq) || '%') = 1 then
-              select private.slug(o.area) into area_slug from public.outlets o join public.outlet_towns x on x.id = o.town_id
-              where x.active and o.status = 'published' and private.norm(o.area) like private.like_text(nq) || '%' limit 1;
-              kind := 'area';
             elsif exists (select 1 from public.outlets o join public.outlet_towns x on x.id = o.town_id
               where o.status = 'published' and x.active and private.norm(o.name) like '%' || private.like_text(nq) || '%') then
               kind := 'name';
@@ -739,9 +753,9 @@ begin
 
   if kind = 'choose' then
     return jsonb_build_object('kind', kind, 'fallback', false, 'total', 0, 'outlets', '[]'::jsonb, 'type_counts', '[]'::jsonb, 'product_counts', '[]'::jsonb,
-      'place', jsonb_build_object('options', (select jsonb_agg(jsonb_build_object('state', x.state, 'state_slug', private.slug(x.state), 'town', x.name, 'town_slug', x.slug,
+      'place', jsonb_build_object('same_name', options is null, 'text', btrim(q), 'options', coalesce(options, (select jsonb_agg(jsonb_build_object('kind', 'town', 'state', x.state, 'state_slug', private.slug(x.state), 'town', x.name, 'town_slug', x.slug,
         'count', (select count(*) from public.outlets o where o.town_id = x.id and o.status = 'published')) order by x.state)
-        from public.outlet_towns x where x.id = any (towns))));
+        from public.outlet_towns x where x.id = any (towns)))));
   end if;
 
   if kind = 'town' then
