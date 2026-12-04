@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Staff admin — Towns and outlet types</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#4D4637}a:hover{color:#2D2D2D}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #4D4637;outline-offset:2px}
+</style>
+</helmet>
+<div style="font-family: Nunito, system-ui, sans-serif; color: #2D2D2D; background: #F1F1EF; min-height: 100vh">
+  <div style="background: #FFD336; font-weight: 700; font-size: 13px; letter-spacing: 0.12em; text-align: center; padding: 6px">CHARIS STAFF AREA</div>
+  <header style="background: #4D4637; color: #FFFFFF; display: flex; flex-wrap: wrap; align-items: center; gap: 20px; padding: 12px 32px">
+    <span style="display: inline-flex; background: #FFFFFF; border-radius: 10px; padding: 4px 8px"><img src="/_blob/645188515c320cccaf58dedd588ce69b" alt="Charis" style="height: 34px; width: auto"></span>
+    <span style="background: #FFD336; color: #2D2D2D; font-weight: 700; font-size: 13px; border-radius: 100px; padding: 4px 12px">Staff admin</span>
+    <span style="flex: 1"></span>
+    <a href="AdminOutlets.dc.html" style="color: #FFFFFF; font-weight: 600">← All outlets</a>
+  </header>
+
+  <div style="display: flex; flex-wrap: wrap; gap: 24px; padding: 24px 32px 48px; align-items: flex-start">
+    <main style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+      <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+        <div><h1 style="margin: 0; font-size: 28px">Towns</h1><p style="margin: 4px 0 0; color: #696666">Places shoppers can search for. A town only shows on the website once it has a published outlet.</p></div>
+        <button type="button" onClick="{{ openPanel }}" style="font-family: Nunito, sans-serif; font-weight: 700; font-size: 16px; padding: 12px 18px; min-height: 44px; border: 0; border-radius: 15px; background: #4D4637; color: #FFFFFF; cursor: pointer">+ Add town</button>
+      </div>
+      <div style="background: #FFFFFF; border-radius: 15px; overflow-x: auto">
+        <table style="width: 100%; border-collapse: collapse; font-size: 15px; min-width: 640px">
+          <thead><tr style="text-align: left; color: #696666; font-size: 13px; text-transform: uppercase; letter-spacing: 0.05em">
+            <th scope="col" style="padding: 12px 16px; border-bottom: 1px solid #DCDCDC">Town</th>
+            <th scope="col" style="padding: 12px 16px; border-bottom: 1px solid #DCDCDC">Other names searched</th>
+            <th scope="col" style="padding: 12px 16px; border-bottom: 1px solid #DCDCDC">Outlets</th>
+            <th scope="col" style="padding: 12px 16px; border-bottom: 1px solid #DCDCDC">Active</th>
+          </tr></thead>
+          <tbody>
+            <tr><th scope="rowgroup" colspan="4" style="text-align: left; padding: 10px 16px; background: #F8F8F8; font-size: 14px">Rivers</th></tr>
+            <sc-for list="{{ towns }}" as="t" hint-placeholder-count="1">
+              <tr>
+                <td style="padding: 12px 16px; border-bottom: 1px solid #EFEFEF; font-weight: 700">{{ t.name }}</td>
+                <td style="padding: 12px 16px; border-bottom: 1px solid #EFEFEF"><div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{ t.aliases }}" as="a" hint-placeholder-count="2"><span style="background: #FFF6D6; color: #4D4637; font-weight: 600; font-size: 13px; padding: 3px 10px; border-radius: 100px">{{ a }}</span></sc-for></div></td>
+                <td style="padding: 12px 16px; border-bottom: 1px solid #EFEFEF">{{ t.count }}</td>
+                <td style="padding: 12px 16px; border-bottom: 1px solid #EFEFEF">{{ t.active }}</td>
+              </tr>
+            </sc-for>
+          </tbody>
+        </table>
+      </div>
+      <p style="margin: 0; padding: 12px 16px; background: #FFF6D6; border-radius: 12px; font-size: 15px">Port Harcourt has 9 published outlets, so it can't be made inactive until they are moved or hidden.</p>
+
+      <h2 style="margin: 16px 0 0; font-size: 24px">Outlet types</h2>
+      <div style="background: #FFFFFF; border-radius: 15px; padding: 8px 16px">
+        <sc-for list="{{ types }}" as="y" hint-placeholder-count="6">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #EFEFEF">
+            <span style="flex: 1; font-weight: 600">{{ y.name }}</span>
+            <span style="color: #696666; font-size: 14px">{{ y.used }}</span>
+            <button type="button" aria-label="Move {{ y.name }} up" style="width: 36px; height: 36px; border: 1px solid #DCDCDC; border-radius: 10px; background: #FFFFFF">↑</button>
+            <button type="button" aria-label="Move {{ y.name }} down" style="width: 36px; height: 36px; border: 1px solid #DCDCDC; border-radius: 10px; background: #FFFFFF">↓</button>
+            <button type="button" style="font-family: Nunito, sans-serif; font-size: 14px; font-weight: 600; padding: 8px 12px; border: 1px solid #DCDCDC; border-radius: 10px; background: #FFFFFF">Rename</button>
+            <button type="button" style="font-family: Nunito, sans-serif; font-size: 14px; font-weight: 600; padding: 8px 12px; border: 1px solid #DCDCDC; border-radius: 10px; background: #FFFFFF; color: #696666">Retire</button>
+          </div>
+        </sc-for>
+        <button type="button" style="margin: 12px 0 6px; font-family: Nunito, sans-serif; font-weight: 700; font-size: 15px; padding: 10px 14px; border: 1px solid #4D4637; border-radius: 12px; background: #FFFFFF; color: #4D4637">+ Add outlet type</button>
+      </div>
+    </main>
+
+    <sc-if value="{{ panel }}" hint-placeholder-val="{{ true }}">
+      <aside aria-labelledby="add-h" style="flex: 1 1 340px; max-width: 400px; background: #FFFFFF; border-radius: 15px; padding: 24px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 0 2px 1px rgb(197, 197, 197)">
+        <h2 id="add-h" style="margin: 0; font-size: 22px">Add town</h2>
+        <div style="display: flex; flex-direction: column; gap: 6px"><label for="ts" style="font-weight: 600">State</label><select id="ts" style="font-family: Nunito, sans-serif; font-size: 16px; padding: 12px 14px; border: 1px solid #DCDCDC; border-radius: 15px; background: #FFFFFF"><option>Rivers</option><option>Lagos</option><option>FCT</option></select></div>
+        <div style="display: flex; flex-direction: column; gap: 6px"><label for="tn" style="font-weight: 600">Town name</label><input id="tn" value="{{ newName }}" onChange="{{ setName }}" placeholder="As people say it, e.g. Obio-Akpor" style="font-family: Nunito, sans-serif; font-size: 16px; padding: 12px 14px; border: 1px solid #DCDCDC; border-radius: 15px"></div>
+        <div style="display: flex; flex-direction: column; gap: 6px"><label for="ta" style="font-weight: 600">Other names <span style="font-weight: 400; color: #696666">(optional)</span></label><input id="ta" placeholder="Type a name and press Enter" style="font-family: Nunito, sans-serif; font-size: 16px; padding: 12px 14px; border: 1px solid #DCDCDC; border-radius: 15px"><p style="margin: 0; color: #696666; font-size: 14px">Short forms and spellings shoppers might type.</p></div>
+        <label style="display: flex; align-items: center; gap: 10px"><input type="checkbox" checked="{{ true }}" style="width: 18px; height: 18px; accent-color: #4D4637"> Active</label>
+        <div style="display: flex; gap: 10px; justify-content: flex-end">
+          <button type="button" onClick="{{ closePanel }}" style="font-family: Nunito, sans-serif; font-weight: 600; font-size: 16px; padding: 10px 16px; min-height: 44px; border: 1px solid #4D4637; border-radius: 15px; background: #FFFFFF; color: #4D4637; cursor: pointer">Cancel</button>
+          <button type="button" onClick="{{ add }}" style="font-family: Nunito, sans-serif; font-weight: 700; font-size: 16px; padding: 10px 16px; min-height: 44px; border: 0; border-radius: 15px; background: #4D4637; color: #FFFFFF; cursor: pointer">Add town</button>
+        </div>
+      </aside>
+    </sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { panel: true, newName: '', added: [] }; }
+  renderVals() {
+    const S = this.state;
+    const towns = [{ name: 'Port Harcourt', aliases: ['PH', 'PHC', 'Port-Harcourt'], count: '9 published · 2 draft', active: 'Yes' }]
+      .concat(S.added.map((n) => ({ name: n, aliases: [], count: 'None yet (not shown on website)', active: 'Yes' })));
+    const types = [['Supermarket', 'Used by 8'], ['Grocery store', 'Used by 2'], ['Charis distributor', 'Not used yet'], ['Pharmacy', 'Not used yet'], ['Open market', 'Not used yet'], ['Other', 'Used by 1']].map(([name, used]) => ({ name, used }));
+    return {
+      towns, types, panel: S.panel, newName: S.newName,
+      setName: (e) => this.setState({ newName: e.target.value }),
+      openPanel: () => this.setState({ panel: true }),
+      closePanel: () => this.setState({ panel: false }),
+      add: () => { const n = S.newName.trim(); if (n) this.setState({ added: S.added.concat(n), newName: '' }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

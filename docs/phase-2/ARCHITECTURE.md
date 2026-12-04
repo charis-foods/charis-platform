@@ -1,7 +1,7 @@
 # Where To Buy (Phase 2) — Architecture
 
 **Status:** Draft v1, 4 December 2026. Designed, not built.
-**Read with:** `docs/ARCHITECTURE.md` (the platform this builds on; every rule there still applies), `docs/phase-2/PRD.md` (what), `docs/phase-2/DESIGN.md` (screens, with the mockup canvas link).
+**Read with:** `docs/ARCHITECTURE.md` (the platform this builds on; every rule there still applies), `docs/phase-2/PRD.md` (what), `docs/phase-2/DESIGN.md` (screens), `docs/phase-2/mockups/` (the agreed screens, a snapshot of the canvas).
 
 Everything about Phase 2 lives in `docs/phase-2/`. `docs/ARCHITECTURE.md` describes Phase 1 and is not changed by this phase. Section 9 lists what Phase 2 adds to its sections, so whoever builds Phase 2 can apply those changes there in the same pull request (CLAUDE.md: "update it in the same change").
 

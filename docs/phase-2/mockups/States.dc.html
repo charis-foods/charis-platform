@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Where To Buy — empty, loading and error states</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#4D4637}a:hover{color:#2D2D2D}
+@keyframes pulse{50%{opacity:.55}}
+@media (prefers-reduced-motion: reduce){.sk{animation:none!important}}
+</style>
+</helmet>
+<div style="width: 1280px; height: 1320px; box-sizing: border-box; padding: 48px; font-family: Nunito, system-ui, sans-serif; color: #2D2D2D; background: #FFFFFF; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; align-content: start">
+
+  <section style="border: 1px dashed #DCDCDC; border-radius: 24px; padding: 28px; display: flex; flex-direction: column; gap: 16px">
+    <p style="margin: 0; font-size: 14px; font-weight: 700; color: #696666; text-transform: uppercase; letter-spacing: 0.06em">1 · Town has no shops, state does</p>
+    <div style="background: #FFF6D6; border-radius: 20px; padding: 18px 22px; display: flex; gap: 12px; align-items: flex-start">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4D4637" stroke-width="2" style="flex: none; margin-top: 2px"><path d="M12 21s-7-6.2-7-11a7 7 0 1 1 14 0c0 4.8-7 11-7 11z"></path><circle cx="12" cy="10" r="2.5"></circle></svg>
+      <p style="margin: 0; font-size: 17px">No shops in <strong>Bonny</strong> yet. Here are 9 in Rivers State.</p>
+    </div>
+    <h2 style="margin: 4px 0 0; font-size: 24px">9 shops in Rivers State</h2>
+    <h3 style="margin: 0; font-size: 18px; color: #4D4637">Port Harcourt</h3>
+    <div style="background: #FFFFFF; border-radius: 28px; box-shadow: 2px 2px 20px 2px rgb(204, 204, 204); padding: 20px">
+      <div style="display: flex; justify-content: space-between; gap: 12px"><strong style="font-size: 20px">Kitchen World</strong><span style="background: #FFF6D6; color: #4D4637; font-weight: 600; font-size: 14px; padding: 4px 12px; border-radius: 100px">Grocery store</span></div>
+      <p style="margin: 8px 0 0; color: #696666">1 Damiete Drive, Abuloma, Port Harcourt, Rivers</p>
+    </div>
+    <p style="margin: 0; color: #696666; font-size: 14px">…then the rest, grouped by town</p>
+  </section>
+
+  <section style="border: 1px dashed #DCDCDC; border-radius: 24px; padding: 28px; display: flex; flex-direction: column; gap: 16px">
+    <p style="margin: 0; font-size: 14px; font-weight: 700; color: #696666; text-transform: uppercase; letter-spacing: 0.06em">2 · Nothing in the town or state</p>
+    <div style="background: #FFF6D6; border-radius: 20px; padding: 32px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px">
+      <span aria-hidden="true" style="width: 56px; height: 56px; border-radius: 50%; background: #FFD336; display: flex; align-items: center; justify-content: center"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#2D2D2D" stroke-width="2"><path d="M12 21s-7-6.2-7-11a7 7 0 1 1 14 0c0 4.8-7 11-7 11z"></path><circle cx="12" cy="10" r="2.5"></circle></svg></span>
+      <h2 style="margin: 0; font-size: 24px">We don't have stockists in Kano yet</h2>
+      <p style="margin: 0; color: #696666; font-size: 16px; max-width: 420px">Tell us where you'd like to buy Charis, or sell it yourself in your area.</p>
+      <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 6px">
+        <a href="#" style="display: inline-flex; align-items: center; gap: 12px; background: #4D4637; color: #FFFFFF; text-decoration: none; border-radius: 100px; padding: 6px 22px 6px 6px; font-weight: 700"><span aria-hidden="true" style="width: 40px; height: 40px; border-radius: 50%; background: #FFD336; display: inline-flex; align-items: center; justify-content: center; color: #2D2D2D">→</span>Contact us</a>
+        <a href="#" style="display: inline-flex; align-items: center; min-height: 44px; box-sizing: border-box; border: 1px solid #4D4637; color: #4D4637; text-decoration: none; border-radius: 15px; padding: 10px 18px; font-weight: 600">Become a distributor</a>
+      </div>
+    </div>
+  </section>
+
+  <section style="border: 1px dashed #DCDCDC; border-radius: 24px; padding: 28px; display: flex; flex-direction: column; gap: 16px">
+    <p style="margin: 0; font-size: 14px; font-weight: 700; color: #696666; text-transform: uppercase; letter-spacing: 0.06em">3 · Place not recognised</p>
+    <h2 style="margin: 0; font-size: 24px">We couldn't find “Ikejja”</h2>
+    <p style="margin: 0; color: #696666; font-size: 16px">Check the spelling, or choose a state from the list above.</p>
+    <p style="margin: 8px 0 0; font-weight: 600">Places with Charis stockists</p>
+    <div style="display: flex; flex-wrap: wrap; gap: 10px">
+      <button type="button" style="font-family: Nunito, sans-serif; font-weight: 600; font-size: 16px; padding: 10px 18px; min-height: 44px; border: 1px solid #DCDCDC; border-radius: 100px; background: #FFFFFF; color: #2D2D2D">Port Harcourt (9)</button>
+    </div>
+  </section>
+
+  <section style="border: 1px dashed #DCDCDC; border-radius: 24px; padding: 28px; display: flex; flex-direction: column; gap: 16px">
+    <p style="margin: 0; font-size: 14px; font-weight: 700; color: #696666; text-transform: uppercase; letter-spacing: 0.06em">4 · Loading</p>
+    <div class="sk" aria-hidden="true" style="height: 30px; width: 60%; border-radius: 10px; background: #F0F0F0; animation: pulse 1.4s ease-in-out infinite"></div>
+    <div class="sk" aria-hidden="true" style="height: 130px; border-radius: 28px; background: #F8F8F8; animation: pulse 1.4s ease-in-out infinite"></div>
+    <div class="sk" aria-hidden="true" style="height: 130px; border-radius: 28px; background: #F8F8F8; animation: pulse 1.4s ease-in-out infinite"></div>
+    <p style="margin: 0; color: #696666; font-size: 14px">Screen readers hear “Loading shops”.</p>
+  </section>
+
+  <section style="grid-column: 1 / -1; border: 1px dashed #DCDCDC; border-radius: 24px; padding: 28px; display: flex; flex-direction: column; gap: 16px">
+    <p style="margin: 0; font-size: 14px; font-weight: 700; color: #696666; text-transform: uppercase; letter-spacing: 0.06em">5 · Can't reach the database</p>
+    <div style="background: #F8F8F8; border-radius: 20px; padding: 24px 28px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
+      <div>
+        <h2 style="margin: 0; font-size: 22px">We couldn't load shops right now</h2>
+        <p style="margin: 6px 0 0; color: #696666">Please try again in a moment. The rest of the site still works.</p>
+      </div>
+      <div style="display: flex; gap: 12px; align-items: center">
+        <button type="button" style="background: #4D4637; color: #FFFFFF; border: 0; border-radius: 15px; padding: 12px 18px; min-height: 44px; font-family: Nunito, sans-serif; font-weight: 600; font-size: 16px">Try again</button>
+        <a href="#" style="font-weight: 600">Contact us</a>
+      </div>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1320}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

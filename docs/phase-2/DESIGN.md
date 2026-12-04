@@ -3,7 +3,7 @@
 **Draft v2** | 3 December 2026 (v2: product filter in, no listing permission needed, every admin manages outlets; v3: no map positions)
 **Read with:** `docs/phase-2/PRD.md` (requirements), `docs/DESIGN.md` (verified fonts, colours, components: use only those values)
 
-This describes each screen for Phase 2: the public Where To Buy page on `foodsfromcharis.com`, and the new Outlets section in the staff admin. Clickable mockups: https://claude.ai/artifact/5pELrfVUwzjDgxJoGQzDHd (two pages: Website and Staff admin). A snapshot can go in `docs/mockups/where-to-buy/` when building starts.
+This describes each screen for Phase 2: the public Where To Buy page on `foodsfromcharis.com`, and the new Outlets section in the staff admin. Clickable mockups: https://claude.ai/artifact/5pELrfVUwzjDgxJoGQzDHd (two pages: Website and Staff admin). A snapshot is saved in `docs/phase-2/mockups/`.
 
 ---
 

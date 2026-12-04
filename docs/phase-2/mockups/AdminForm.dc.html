@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Staff admin — Edit outlet</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#4D4637}a:hover{color:#2D2D2D}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #4D4637;outline-offset:2px}
+.fl{display:flex;flex-direction:column;gap:6px;font-size:15px}
+.fl label{font-weight:600}
+.fl input,.fl select,.fl textarea{font-family:Nunito,sans-serif;font-size:16px;padding:12px 14px;border:1px solid #DCDCDC;border-radius:15px;background:#fff;color:#2D2D2D}
+.hp{color:#696666;font-size:14px;margin:0}
+</style>
+</helmet>
+<div style="font-family: Nunito, system-ui, sans-serif; color: #2D2D2D; background: #F1F1EF; min-height: 100vh">
+  <div style="background: #FFD336; font-weight: 700; font-size: 13px; letter-spacing: 0.12em; text-align: center; padding: 6px">CHARIS STAFF AREA</div>
+  <header style="background: #4D4637; color: #FFFFFF; display: flex; flex-wrap: wrap; align-items: center; gap: 20px; padding: 12px 32px">
+    <span style="display: inline-flex; background: #FFFFFF; border-radius: 10px; padding: 4px 8px"><img src="/_blob/645188515c320cccaf58dedd588ce69b" alt="Charis" style="height: 34px; width: auto"></span>
+    <span style="background: #FFD336; color: #2D2D2D; font-weight: 700; font-size: 13px; border-radius: 100px; padding: 4px 12px">Staff admin</span>
+    <span style="flex: 1"></span>
+    <a href="AdminOutlets.dc.html" style="color: #FFFFFF; font-weight: 600">← All outlets</a>
+  </header>
+
+  <div style="max-width: 1320px; margin: 0 auto; padding: 24px 32px 120px">
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+      <h1 style="margin: 0; font-size: 28px">{{ title }}</h1>
+      <span style="font-weight: 700; font-size: 13px; padding: 4px 10px; border-radius: 100px; background: #EFEFEF; color: #4A4A4A">Draft</span>
+    </div>
+    <div role="tablist" style="display: flex; gap: 4px; margin: 16px 0; border-bottom: 1px solid #DCDCDC">
+      <a href="AdminForm.dc.html" role="tab" aria-selected="true" style="padding: 10px 16px; font-weight: 700; color: #2D2D2D; text-decoration: none; border-bottom: 3px solid #FFD336">Details</a>
+      <a href="AdminHistory.dc.html" role="tab" aria-selected="false" style="padding: 10px 16px; font-weight: 600; color: #696666; text-decoration: none">History</a>
+    </div>
+
+    <sc-if value="{{ blocked }}" hint-placeholder-val="{{ true }}">
+      <div role="alert" style="background: #FDECEC; border: 1px solid #F3C2C2; border-radius: 15px; padding: 14px 18px; margin-bottom: 16px">
+        <strong style="color: #9B1C1C">Can't publish yet:</strong>
+        <ul style="margin: 6px 0 0; padding-left: 20px; color: #2D2D2D">
+          <sc-for list="{{ problems }}" as="p" hint-placeholder-count="1"><li><a href="#addr">{{ p }}</a></li></sc-for>
+        </ul>
+      </div>
+    </sc-if>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+      <form style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+        <fieldset style="border: 0; margin: 0; background: #FFFFFF; border-radius: 15px; padding: 20px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+          <legend style="float: left; width: 100%; padding: 0; font-size: 20px; font-weight: 700; grid-column: 1 / -1">Business</legend>
+          <div class="fl"><label for="n">Business name</label><input id="n" value="{{ name }}" onChange="{{ setName }}"></div>
+          <div class="fl"><label for="b">Branch label</label><input id="b" value="{{ branch }}" onChange="{{ setBranch }}"><p class="hp">Needed: another “Wide Choice Supermarket” is listed in Port Harcourt.</p></div>
+          <div class="fl"><label for="ty">Outlet type</label><select id="ty"><option>Supermarket</option><option>Grocery store</option><option>Charis distributor</option><option>Pharmacy</option><option>Open market</option><option>Other</option></select></div>
+          <div class="fl"><label for="d">Short description <span style="font-weight: 400; color: #696666">(optional)</span></label><input id="d" value="General store"><p class="hp">13 of 120 characters</p></div>
+        </fieldset>
+
+        <fieldset style="border: 0; margin: 0; background: #FFFFFF; border-radius: 15px; padding: 20px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+          <legend style="float: left; width: 100%; padding: 0; font-size: 20px; font-weight: 700; grid-column: 1 / -1">Location</legend>
+          <div class="fl"><label for="st">State</label><select id="st"><option>Rivers</option></select></div>
+          <div class="fl"><label for="tw">Town</label><select id="tw"><option>Port Harcourt</option></select><p class="hp"><a href="AdminTowns.dc.html">+ Add a new town</a></p></div>
+          <div class="fl"><label for="ar">Area / neighbourhood <span style="font-weight: 400; color: #696666">(optional)</span></label><input id="ar" value="Rumuepirikom"></div>
+          <div class="fl" id="addr"><label for="ad">Street address</label><input id="ad" value="{{ address }}" onChange="{{ setAddress }}" aria-invalid="{{ addrBad }}" aria-describedby="ad-e" style="border-color: {{ addrBorder }}">
+            <sc-if value="{{ addrBad }}" hint-placeholder-val="{{ true }}"><p id="ad-e" style="margin: 0; color: #C62828; font-size: 14px">This is a map code. Type the address as you'd give it to a driver.</p></sc-if>
+            <sc-if value="{{ addrOk }}" hint-placeholder-val="{{ false }}"><p class="hp">Directions on the website use this address.</p></sc-if>
+          </div>
+        </fieldset>
+
+        <fieldset style="border: 0; margin: 0; background: #FFFFFF; border-radius: 15px; padding: 20px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+          <legend style="float: left; width: 100%; padding: 0; font-size: 20px; font-weight: 700; grid-column: 1 / -1">Contact <span style="font-weight: 400; font-size: 15px; color: #696666">(all optional)</span></legend>
+          <div class="fl"><label for="ph">Shop phone</label><input id="ph" type="tel" value="{{ phone }}" onChange="{{ setPhone }}"><p class="hp">e.g. 0806 917 5834</p></div>
+          <div class="fl"><label for="wa">WhatsApp</label><input id="wa" type="tel" placeholder="Shop WhatsApp number"><label style="display: flex; gap: 8px; align-items: center; font-weight: 400"><input type="checkbox" style="width: 18px; height: 18px"> Same as phone</label></div>
+          <div class="fl"><label for="em">Email</label><input id="em" type="email"></div>
+          <div class="fl"><label for="wb">Website or social page</label><input id="wb" type="url"></div>
+        </fieldset>
+
+        <fieldset style="border: 0; margin: 0; background: #FFFFFF; border-radius: 15px; padding: 20px">
+          <legend style="float: left; width: 100%; padding: 0 0 12px; font-size: 20px; font-weight: 700">Products this shop usually sells</legend>
+          <div style="clear: both; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px">
+            <sc-for list="{{ prods }}" as="p" hint-placeholder-count="5">
+              <label style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid {{ p.border }}; border-radius: 15px; background: {{ p.bg }}; cursor: pointer">
+                <input type="checkbox" checked="{{ p.on }}" onChange="{{ p.toggle }}" style="width: 20px; height: 20px; accent-color: #4D4637">
+                <img src="{{ p.img }}" alt="" style="width: 40px; height: 40px; object-fit: contain">
+                <span style="font-weight: 600">{{ p.name }}</span>
+              </label>
+            </sc-for>
+          </div>
+        </fieldset>
+
+        <fieldset style="border: 0; margin: 0; background: #FFFFFF; border-radius: 15px; padding: 20px; display: flex; flex-direction: column; gap: 16px">
+          <legend style="float: left; width: 100%; padding: 0; font-size: 20px; font-weight: 700">Charis distributor link and notes</legend>
+          <div class="fl"><label for="dl">Linked distributor account <span style="font-weight: 400; color: #696666">(optional)</span></label><input id="dl" type="search" placeholder="Search by name or dealer reference, e.g. CHR-D-00123"><p class="hp">Fills in empty fields from their profile. Check them before publishing. It gives the distributor no extra access.</p></div>
+          <div class="fl"><label for="no">Internal note (staff only, never shown on the website)</label><textarea id="no" rows="2">Imported from the old Where To Buy page. Address was a map code.</textarea></div>
+        </fieldset>
+      </form>
+
+      <aside aria-label="Website preview" style="flex: 1 1 380px; max-width: 440px; position: sticky; top: 16px; display: flex; flex-direction: column; gap: 12px">
+        <p style="margin: 0; font-weight: 700; font-size: 14px; color: #696666; text-transform: uppercase; letter-spacing: 0.06em">How it will look on the website</p>
+        <article style="background: #FFFFFF; border-radius: 32px; box-shadow: 2px 2px 20px 2px rgb(204, 204, 204); padding: 24px; display: flex; flex-direction: column; gap: 10px">
+          <div style="display: flex; justify-content: space-between; gap: 10px; align-items: flex-start">
+            <div><h2 style="margin: 0; font-size: 20px">{{ name }}</h2><sc-if value="{{ branch }}" hint-placeholder-val="{{ true }}"><div style="font-weight: 600">{{ branch }} branch</div></sc-if></div>
+            <span style="flex: none; background: #FFF6D6; color: #4D4637; font-weight: 600; font-size: 14px; padding: 4px 12px; border-radius: 100px">Supermarket</span>
+          </div>
+          <p style="margin: 0; color: #696666">General store</p>
+          <p style="margin: 0; color: #696666">{{ addrShown }}, Rumuepirikom, Port Harcourt, Rivers</p>
+          <sc-if value="{{ phone }}" hint-placeholder-val="{{ true }}"><p style="margin: 0">{{ phone }}</p></sc-if>
+          <p style="margin: 0; font-size: 14px; color: #696666"><strong style="color: #2D2D2D">Usually stocks:</strong> {{ stocks }}</p>
+          <span style="align-self: flex-start; border: 1px solid #4D4637; border-radius: 15px; padding: 10px 16px; font-weight: 600; color: #4D4637">Get directions ↗</span>
+        </article>
+      </aside>
+    </div>
+  </div>
+
+  <div style="position: sticky; bottom: 0; background: #FFFFFF; border-top: 1px solid #DCDCDC; padding: 14px 32px; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 12px">
+    <sc-if value="{{ saved }}" hint-placeholder-val="{{ false }}"><span role="status" style="color: #2E7D32; font-weight: 700; margin-right: auto">✓ Published. It shows on the website within 5 minutes.</span></sc-if>
+    <button type="button" style="font-family: Nunito, sans-serif; font-weight: 600; font-size: 16px; padding: 12px 18px; min-height: 44px; border: 1px solid #4D4637; border-radius: 15px; background: #FFFFFF; color: #4D4637">Save draft</button>
+    <button type="button" onClick="{{ publish }}" style="display: inline-flex; align-items: center; gap: 12px; background: #4D4637; color: #FFFFFF; border: 0; border-radius: 100px; padding: 5px 22px 5px 5px; font-family: Nunito, sans-serif; font-weight: 700; font-size: 16px; cursor: pointer"><span aria-hidden="true" style="width: 38px; height: 38px; border-radius: 50%; background: #FFD336; color: #2D2D2D; display: inline-flex; align-items: center; justify-content: center">✓</span>Save and publish</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2000}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { name: 'Wide Choice Supermarket', branch: 'Rumuepirikom', address: 'RXF5+FVR', phone: '0806 917 5834', on: [0, 1], tried: false, saved: false }; }
+  renderVals() {
+    const S = this.state;
+    const P = [['Oats Cereal Mix', '4aab85fe48dee6f74dbadcd48ddeedcd'], ['Date Fruit Syrup', '9fced928451a4d98326881b15ae8bf4e'], ['Multi Grain Cereal', '18a139980ed1436382eaedf1a6779b81'], ['Multi Grain Whole Meal', '74ac4fb1c0207c1d190036c5d04c50e1'], ['Dates Seed Tea', 'aca00c2761d4027aa7bb9b6a4eab4129']];
+    const addrBad = /^[A-Z0-9]{4}\+[A-Z0-9]{2,3}/i.test(S.address.trim());
+    const problems = [];
+    if (!S.address.trim()) problems.push('Street address is missing');
+    else if (addrBad) problems.push('Street address is a map code (RXF5+FVR)');
+    if (!S.name.trim()) problems.push('Business name is missing');
+    const set = (k) => (e) => this.setState({ [k]: e.target.value, saved: false });
+    return {
+      title: S.name + (S.branch ? ' — ' + S.branch : ''),
+      name: S.name, branch: S.branch, address: S.address, phone: S.phone,
+      setName: set('name'), setBranch: set('branch'), setAddress: set('address'), setPhone: set('phone'),
+      addrBad, addrOk: !addrBad && !!S.address.trim(), addrBorder: addrBad ? '#C62828' : '#DCDCDC',
+      addrShown: S.address.trim() || '[Street address]',
+      problems, blocked: problems.length > 0,
+      saved: S.saved,
+      publish: () => this.setState({ tried: true, saved: problems.length === 0 }),
+      prods: P.map(([n, id], i) => { const on = S.on.includes(i); return { name: n, img: '/_blob/' + id, on, bg: on ? '#FFF6D6' : '#FFFFFF', border: on ? '#4D4637' : '#DCDCDC',
+        toggle: () => this.setState({ on: on ? S.on.filter((x) => x !== i) : S.on.concat(i), saved: false }) }; }),
+      stocks: S.on.length ? S.on.slice().sort().map((i) => P[i][0]).join(' · ') : '(none ticked: line is hidden)'
+    };
+  }
+}
+</script>
+</body>
+</html>

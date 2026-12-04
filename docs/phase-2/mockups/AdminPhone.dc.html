@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Staff admin — Outlets on a phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#4D4637}a:hover{color:#2D2D2D}
+</style>
+</helmet>
+<div style="width: 390px; height: 1240px; box-sizing: border-box; overflow: hidden; font-family: Nunito, system-ui, sans-serif; color: #2D2D2D; background: #F1F1EF">
+  <div style="background: #FFD336; font-weight: 700; font-size: 12px; letter-spacing: 0.12em; text-align: center; padding: 5px">CHARIS STAFF AREA</div>
+  <header style="background: #4D4637; color: #FFFFFF; display: flex; align-items: center; gap: 10px; padding: 8px 12px">
+    <button type="button" aria-label="Open menu" style="width: 44px; height: 44px; border: 0; background: none; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"></path></svg></button>
+    <span style="display: inline-flex; background: #FFFFFF; border-radius: 8px; padding: 3px 6px"><img src="/_blob/645188515c320cccaf58dedd588ce69b" alt="Charis" style="height: 26px; width: auto"></span>
+    <span style="background: #FFD336; color: #2D2D2D; font-weight: 700; font-size: 12px; border-radius: 100px; padding: 3px 10px">Staff admin</span>
+  </header>
+  <div style="padding: 16px; display: flex; flex-direction: column; gap: 12px">
+    <div style="display: flex; align-items: center; justify-content: space-between"><h1 style="margin: 0; font-size: 26px">Outlets</h1><a href="#" style="background: #4D4637; color: #FFFFFF; text-decoration: none; border-radius: 15px; padding: 11px 14px; font-weight: 700">+ Add</a></div>
+    <div style="display: flex; gap: 8px; overflow: hidden; white-space: nowrap">
+      <span style="flex: none; font-weight: 600; font-size: 14px; padding: 8px 14px; border-radius: 100px; background: #4D4637; color: #FFFFFF">All 11</span>
+      <span style="flex: none; font-weight: 600; font-size: 14px; padding: 8px 14px; border-radius: 100px; background: #FFFFFF; border: 1px solid #DCDCDC">Published 9</span>
+      <span style="flex: none; font-weight: 600; font-size: 14px; padding: 8px 14px; border-radius: 100px; background: #FFFFFF; border: 1px solid #DCDCDC">Draft 2</span>
+    </div>
+    <div style="display: flex; gap: 8px">
+      <label for="pq" style="position: absolute; left: -9999px">Search outlets</label>
+      <input id="pq" type="search" placeholder="Search name, phone, address" style="flex: 1; min-width: 0; font-family: Nunito, sans-serif; font-size: 16px; padding: 12px; border: 1px solid #DCDCDC; border-radius: 12px">
+      <button type="button" style="font-family: Nunito, sans-serif; font-weight: 600; font-size: 15px; padding: 0 14px; min-height: 44px; border: 1px solid #4D4637; border-radius: 12px; background: #FFFFFF; color: #4D4637">Filters</button>
+    </div>
+    <sc-for list="{{ rows }}" as="r" hint-placeholder-count="5">
+      <a href="#" style="display: block; background: #FFFFFF; border-radius: 15px; padding: 14px 16px; text-decoration: none; color: #2D2D2D">
+        <div style="display: flex; justify-content: space-between; gap: 10px; align-items: flex-start">
+          <strong style="font-size: 17px; line-height: 1.25">{{ r.name }}</strong>
+          <span style="flex: none; font-weight: 700; font-size: 12px; padding: 3px 9px; border-radius: 100px; background: {{ r.bg }}; color: {{ r.fg }}">{{ r.badge }}</span>
+        </div>
+        <div style="color: #696666; font-size: 14px; margin-top: 4px">{{ r.meta }}</div>
+        <sc-if value="{{ r.missing }}" hint-placeholder-val="{{ false }}"><div style="color: #8A5A00; font-size: 14px; font-weight: 600; margin-top: 4px">⚠ Missing: {{ r.missing }}</div></sc-if>
+      </a>
+    </sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1240}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const P = ['✓ Published', '#E6F2E7', '#1F5E23'], D = ['Draft', '#EFEFEF', '#4A4A4A'];
+    const rows = [
+      ['Kitchen World', 'Grocery store · Abuloma', P, ''],
+      ['Nengi Bio Super Market & Services Ltd', 'Grocery store · Elekahia', P, ''],
+      ['Wincare Supermarket', 'Supermarket · Elekahia', P, ''],
+      ['Maryland Supermarket', 'Grocery store · Eneka', D, 'full street address, phone'],
+      ['Chanrais Supermarket', 'Supermarket · New GRA', P, ''],
+      ['Afor Market PHC', 'Other · Peter Odili Road', P, ''],
+      ['Wide Choice Supermarket — Rumuepirikom', 'Supermarket · Rumuepirikom', D, 'full street address'],
+      ['Nextime Supermarket', 'Supermarket · Rumueme', P, '']
+    ].map(([name, meta, b, missing]) => ({ name, meta: meta + ' · Port Harcourt', badge: b[0], bg: b[1], fg: b[2], missing }));
+    return { rows };
+  }
+}
+</script>
+</body>
+</html>
