@@ -136,7 +136,7 @@ One check, `public.outlet_problems(outlet)` (callable by staff, so the admin lis
 | Type missing (`type_missing`) | "Choose an outlet type." |
 | Town missing (`town_missing`) | "Choose a town." |
 | Street address missing (`address_missing`) | "Add the street address." |
-| Address contains a map code, §3.1 (`address_map_code`) | "The address has a map code (RXF5+FVR). Type the address as you'd give it to a driver." |
+| Address contains a map code, §3.1 (`address_map_code`) | "The address has a map code in it. Type the address as you'd give it to a driver." |
 | Town inactive (`town_inactive`) | "Port Harcourt is inactive. Choose an active town." |
 | Type retired (`type_retired`) | "Open market is retired. Choose another type." |
 
@@ -173,7 +173,12 @@ Changes to `outlet_towns` and `outlet_types` are recorded by the existing `priva
 - Duplicate name: error `duplicate` with `{ other_id, other_name }`. The rule is checked only when an outlet is created or its name, town or branch label changes, so confirming once is enough until one of those changes.
 - `publish_blocked` with `{ problems: [...] }`; `wrong_status` (hide a draft, delete a published or hidden outlet); `in_use` with `{ published: n }` (deactivate a town or retire a type that live shops use).
 - `close_distributor` checks the account's version and status before the list, so a repeated or stale close answers `stale`; only then does a changed list answer `{ result: 'outlets_changed', outlets: [...] }`.
-- Search text is matched literally: `%` and `_` typed by a shopper are not wildcards.
+- Search text is matched literally: `%` and `_` typed by a shopper are not wildcards. Full stops are ignored and hyphens count as spaces, so "P.H." finds PH.
+- Search tries, in order: an exact town or other name, an exact state, then the start of a town, other name or state that has shops (the same rule as the suggestions, so "Port Har" finds Port Harcourt), then shop names.
+- `fields` in `save_outlet` is the whole form: a key left out is saved as empty. `product_ids` must always be sent (an empty list means no products); a missing list is refused.
+- A create with the id of a deleted draft is refused as `not_found`, so a late repeat cannot bring it back.
+- Town and type stale answers carry `by` and `at` from `settings_history`. `admin_outlet_list` carries `state_slug` and `town_slug` for "View on website".
+- **Step 2 gate:** the shared client (`packages/shared/lib/call.ts`) today maps only `invalid_fields` and `not_allowed`. Before the Outlets screens ship it must map `duplicate`, `publish_blocked`, `in_use`, `wrong_status`, `not_found` and the `outlets_changed` answer to their DESIGN words, or staff would see "We couldn't reach Charis".
 - `search_outlets` answers with `kind`: `town`, `state`, `name`, `none`, or `choose` when the typed name matches active towns in more than one state (Surulere in Lagos and Oyo); `place.options` then lists them for the shopper to pick.
 
 Staff screens also read `admin_outlet_towns` and `admin_outlet_types` (both `security_invoker`, `where is_admin()`), which add each town's and type's outlet counts.

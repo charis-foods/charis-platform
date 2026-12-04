@@ -1,6 +1,6 @@
 create function private.norm(value text) returns text
 language sql immutable set search_path = ''
-as $$ select btrim(regexp_replace(translate(lower(coalesce(value, '')), '.-', '  '), '[[:space:]]+', ' ', 'g')) $$;
+as $$ select btrim(regexp_replace(translate(lower(coalesce(value, '')), '-.', ' '), '[[:space:]]+', ' ', 'g')) $$;
 
 create function private.like_text(value text) returns text
 language sql immutable set search_path = ''
@@ -233,6 +233,7 @@ declare
 begin
   if save_outlet.id is null then perform private.refuse('id', 'required'); end if;
   perform pg_advisory_xact_lock(hashtextextended('outlet:' || save_outlet.id::text, 0));
+  if product_ids is null then perform private.refuse('product_ids', 'required'); end if;
   if array_position(product_ids, null) is not null then perform private.refuse('product_ids', 'invalid'); end if;
   wanted := coalesce((select array_agg(distinct x order by x) from unnest(product_ids) x), '{}');
   if exists (select 1 from unnest(wanted) x where not exists (select 1 from public.products p where p.id = x)) then
@@ -245,7 +246,9 @@ begin
   perform private.lock_outlet_links(peek, n);
   select * into c from public.outlets x where x.id = save_outlet.id for update;
   creating := c.id is null;
-  if creating and expected_version is not null then raise exception 'not_found' using errcode = 'P0001'; end if;
+  if creating and (expected_version is not null or exists (select 1 from public.outlet_events e where e.outlet_id = save_outlet.id and e.type = 'deleted')) then
+    raise exception 'not_found' using errcode = 'P0001';
+  end if;
   if not creating then
     had := coalesce((select array_agg(op.product_id order by op.product_id) from public.outlet_products op where op.outlet_id = c.id), '{}');
     if c.version is distinct from expected_version or c.version is distinct from peek.version then
@@ -415,6 +418,15 @@ begin
 end
 $$;
 
+create function private.setting_stale(table_name text, id uuid, version int) returns jsonb
+language sql stable security definer set search_path = ''
+as $$
+  select jsonb_build_object('result', 'stale', 'id', id, 'version', version) || coalesce((
+    select jsonb_build_object('by', coalesce(a.display_name, h.actor), 'at', h.at)
+    from public.settings_history h left join public.admins a on a.user_id::text = h.actor
+    where h.table_name = setting_stale.table_name and h.row_id = setting_stale.id::text order by h.id desc limit 1), '{}')
+$$;
+
 create function public.save_outlet_town(id uuid, state text, name text, aliases text[], active boolean, expected_version int) returns jsonb
 language plpgsql security definer set search_path = ''
 as $$
@@ -440,7 +452,7 @@ begin
     if expected_version is not null then raise exception 'not_found' using errcode = 'P0001'; end if;
     if private.slug(checked_name) = '' then perform private.refuse('name', 'invalid'); end if;
     if exists (select 1 from public.outlet_towns x where x.state = save_outlet_town.state
-      and (lower(x.name) = lower(checked_name) or x.slug = private.slug(checked_name))) then
+      and (lower(x.name) = lower(checked_name) or x.slug = private.slug(checked_name) or private.slug(x.name) = private.slug(checked_name))) then
       perform private.refuse('name', 'taken');
     end if;
     insert into public.outlet_towns (id, state, name, slug, aliases, active, created_at, updated_at)
@@ -452,10 +464,11 @@ begin
     if expected_version is null and (t.state, t.name, t.aliases, t.active) is not distinct from (save_outlet_town.state, checked_name, checked_aliases, save_outlet_town.active) then
       return jsonb_build_object('result', 'done', 'id', t.id, 'version', t.version);
     end if;
-    return jsonb_build_object('result', 'stale', 'id', t.id, 'version', t.version);
+    return private.setting_stale('outlet_towns', t.id, t.version);
   end if;
   if t.state <> save_outlet_town.state then perform private.refuse('state', 'fixed'); end if;
-  if exists (select 1 from public.outlet_towns x where x.id <> t.id and x.state = t.state and lower(x.name) = lower(checked_name)) then
+  if exists (select 1 from public.outlet_towns x where x.id <> t.id and x.state = t.state
+    and (lower(x.name) = lower(checked_name) or x.slug = private.slug(checked_name) or private.slug(x.name) = private.slug(checked_name))) then
     perform private.refuse('name', 'taken');
   end if;
   if t.active and not active then
@@ -501,7 +514,7 @@ begin
     if expected_version is null and (t.name, t.sort_order, t.retired) is not distinct from (checked_name, save_outlet_type.sort_order, save_outlet_type.retired) then
       return jsonb_build_object('result', 'done', 'id', t.id, 'version', t.version);
     end if;
-    return jsonb_build_object('result', 'stale', 'id', t.id, 'version', t.version);
+    return private.setting_stale('outlet_types', t.id, t.version);
   end if;
   if exists (select 1 from public.outlet_types x where x.id <> t.id and lower(x.name) = lower(checked_name)) then
     perform private.refuse('name', 'taken');
@@ -666,7 +679,25 @@ begin
       else
         select l.state into found_state from (select distinct x.state from public.locations x) l
         where private.norm(l.state) = nq or private.norm(l.state || ' state') = nq limit 1;
-        if found_state is not null then
+        if found_state is null then
+          select array_agg(x.id order by x.state) into towns from public.outlet_towns x
+          where x.active and exists (select 1 from public.outlets o where o.town_id = x.id and o.status = 'published')
+            and (private.norm(x.name) like private.like_text(nq) || '%' or private.norm(x.name) like '% ' || private.like_text(nq) || '%'
+              or exists (select 1 from unnest(x.aliases) al where private.norm(al) like private.like_text(nq) || '%'));
+          if cardinality(towns) = 1 then
+            select * into t from public.outlet_towns x where x.id = towns[1];
+            kind := 'town';
+          elsif cardinality(towns) > 1 then
+            kind := 'choose';
+          elsif (select count(distinct x.state) from public.outlet_towns x join public.outlets o on o.town_id = x.id and o.status = 'published'
+              where x.active and (private.norm(x.state) like private.like_text(nq) || '%' or private.norm(x.state || ' state') like private.like_text(nq) || '%')) = 1 then
+            select x.state into found_state from public.outlet_towns x join public.outlets o on o.town_id = x.id and o.status = 'published'
+            where x.active and (private.norm(x.state) like private.like_text(nq) || '%' or private.norm(x.state || ' state') like private.like_text(nq) || '%') limit 1;
+          end if;
+        end if;
+        if kind in ('town', 'choose') then
+          null;
+        elsif found_state is not null then
           kind := 'state';
         elsif exists (select 1 from public.outlets o join public.outlet_towns x on x.id = o.town_id
           where o.status = 'published' and x.active and private.norm(o.name) like '%' || private.like_text(nq) || '%') then
@@ -742,7 +773,7 @@ $$;
 
 create view public.admin_outlet_list with (security_invoker = true) as
   select o.id, o.name, o.branch_label, o.type_id, y.name as type_name, y.retired as type_retired, o.description,
-    o.town_id, w.name as town_name, w.state, w.active as town_active, o.area, o.address, o.phone_e164, o.whatsapp_e164,
+    o.town_id, w.name as town_name, w.state, w.active as town_active, w.slug as town_slug, btrim(regexp_replace(lower(w.state), '[^a-z0-9]+', '-', 'g'), '-') as state_slug, o.area, o.address, o.phone_e164, o.whatsapp_e164,
     o.email, o.web_url, o.status, o.hidden_reason, o.distributor_id, d.business_name as distributor_name, d.dealer_ref,
     coalesce(d.approval_status = 'closed', false) as linked_account_closed, o.internal_note, o.published_at, o.ever_published,
     o.version, o.created_at, o.updated_at,
