@@ -57,6 +57,7 @@ cross join unnest(array[
   'select public.admin_outlets_linked_to(gen_random_uuid())::text']) q;
 
 select is(pg_temp.town('00000000-0000-4000-8000-0000000f0001', 'Lagos', 'Ikeja', '{Ikj}') ->> 'result', 'done', 'add the town Ikeja');
+select is(pg_temp.town('00000000-0000-4000-8000-0000000f0001', 'Lagos', 'Ikeja', '{Ikj}'), '{"id": "00000000-0000-4000-8000-0000000f0001", "result": "done", "version": 1}', 'repeating the town create gives the same town');
 select is(pg_temp.town('00000000-0000-4000-8000-0000000f0002', 'Lagos', 'Surulere') ->> 'result', 'done', 'add Surulere in Lagos');
 select is(pg_temp.town('00000000-0000-4000-8000-0000000f0003', 'Oyo', 'Surulere') ->> 'result', 'done', 'add Surulere in Oyo too');
 select is(pg_temp.town('00000000-0000-4000-8000-0000000f0004', 'Lagos', ' ikeja ') ->> 'error', 'ERR invalid_fields {"name": "taken"}', 'a town is unique within its state');
@@ -68,6 +69,7 @@ select is(pg_temp.town('00000000-0000-4000-8000-0000000f0002', 'Lagos', 'Suruler
 select is(pg_temp.town('00000000-0000-4000-8000-0000000f0002', 'Lagos', 'Surulere', '{}', true, 2) ->> 'result', 'done', 'rename it back');
 select ok((select count(*) from public.settings_history where table_name = 'outlet_towns' and actor = pg_temp.person('staff')::text) >= 4, 'town changes are recorded with who made them');
 select is(pg_temp.staff('select public.save_outlet_type(''00000000-0000-4000-8000-0000000e0001'', ''Kiosk'', 70, false, null)::text') ->> 'result', 'done', 'add an outlet type');
+select is(pg_temp.staff('select public.save_outlet_type(''00000000-0000-4000-8000-0000000e0001'', ''Kiosk'', 70, false, null)::text') ->> 'version', '1', 'repeating the type create gives the same type');
 select is(pg_temp.staff('select public.save_outlet_type(''00000000-0000-4000-8000-0000000e0002'', ''kiosk'', 80, false, null)::text') ->> 'error', 'ERR invalid_fields {"name": "taken"}', 'type names are unique');
 select ok(exists (select 1 from public.settings_history where table_name = 'outlet_types' and actor = pg_temp.person('staff')::text), 'type changes are recorded');
 
@@ -107,6 +109,7 @@ select is(pg_temp.save('00000000-0000-4000-8000-00000000d005', jsonb_build_objec
 select is((select name from public.outlets where id = '00000000-0000-4000-8000-00000000d005'), 'approved Foods', 'linking fills in only the business name');
 select is((select phone_e164 is null and email is null and address is null from public.outlets where id = '00000000-0000-4000-8000-00000000d005'), true, 'nothing else is copied');
 select is((select string_agg(type, ',' order by id) from public.outlet_events where outlet_id = '00000000-0000-4000-8000-00000000d005'), 'created,linked', 'the link is in the history');
+select is(pg_temp.save('00000000-0000-4000-8000-00000000d005', jsonb_build_object('distributor_id', (pg_temp.dist('approved')).id, 'town_id', '00000000-0000-4000-8000-0000000f0001')) ->> 'result', 'done', 'repeating the linking save with the name left blank shows as saved');
 select is(pg_temp.save('00000000-0000-4000-8000-00000000d005', jsonb_build_object('name', 'approved Foods', 'town_id', '00000000-0000-4000-8000-0000000f0001'), '{}', false, 1) ->> 'result', 'done', 'unlink at any time');
 select is((select string_agg(type, ',' order by id) from public.outlet_events where outlet_id = '00000000-0000-4000-8000-00000000d005'), 'created,linked,unlinked', 'the unlink is in the history');
 select is(pg_temp.call('approved', 'select count(*) from public.outlets'), '0'::jsonb, 'a linked distributor gains no access');
@@ -132,6 +135,18 @@ select is(pg_temp.save(gen_random_uuid(), jsonb_build_object('type_id', '0000000
 select is(pg_temp.publish((select id from public.outlets where name = 'X' and type_id = '00000000-0000-4000-8000-0000000e0001')) ->> 'error',
   'ERR publish_blocked {"problems": ["town_missing", "address_missing", "type_retired"]}', 'an outlet of a retired type cannot be published');
 
+select is(pg_temp.save('00000000-0000-4000-8000-00000000d001', jsonb_build_object('type_id', pg_temp.kind('supermarket'), 'town_id', '00000000-0000-4000-8000-0000000f0001', 'address', '5 Allen Avenue'),
+  '{}', false, pg_temp.v('00000000-0000-4000-8000-00000000d001')) ->> 'error', 'ERR publish_blocked {"problems": ["name_missing"]}', 'a live shop cannot lose its name');
+select is(pg_temp.save('00000000-0000-4000-8000-00000000d001', jsonb_build_object('name', 'Mama Put Store', 'type_id', pg_temp.kind('supermarket'), 'address', '5 Allen Avenue'),
+  '{}', false, pg_temp.v('00000000-0000-4000-8000-00000000d001')) ->> 'error', 'ERR publish_blocked {"problems": ["town_missing"]}', 'or its town');
+select is(pg_temp.town('00000000-0000-4000-8000-0000000f0005', 'Lagos', 'Yaba') ->> 'result', 'done', 'add Yaba');
+select is(pg_temp.save(o, jsonb_build_object('name', n, 'type_id', pg_temp.kind('grocery-store'), 'town_id', '00000000-0000-4000-8000-0000000f0005', 'address', '2 Yaba Road')) ->> 'result', 'done', 'a shop in Yaba')
+from (values ('00000000-0000-4000-8000-00000000d010'::uuid, 'Yaba Draft'), ('00000000-0000-4000-8000-00000000d011', 'Yaba Hidden')) x(o, n);
+select is(pg_temp.publish('00000000-0000-4000-8000-00000000d011') ->> 'result', 'done', 'publish one');
+select is(pg_temp.hide('00000000-0000-4000-8000-00000000d011', 'Details being checked') ->> 'result', 'done', 'and hide it');
+select is(pg_temp.town('00000000-0000-4000-8000-0000000f0005', 'Lagos', 'Yaba', '{}', false, 1) ->> 'result', 'done', 'a town with no published shops can be made inactive');
+select is(pg_temp.publish(o) ->> 'error', 'ERR publish_blocked {"problems": ["town_inactive"]}', 'a ' || s || ' shop cannot be published into an inactive town')
+from (values ('00000000-0000-4000-8000-00000000d010'::uuid, 'draft'), ('00000000-0000-4000-8000-00000000d011', 'hidden')) x(o, s);
 select is(pg_temp.hide('00000000-0000-4000-8000-00000000d003', 'x') ->> 'error', 'ERR wrong_status {"status": "draft"}', 'a draft cannot be hidden');
 select is(pg_temp.hide('00000000-0000-4000-8000-00000000d004', ' ') ->> 'error', 'ERR invalid_fields {"reason": "invalid"}', 'hiding needs a reason');
 select is(pg_temp.hide('00000000-0000-4000-8000-00000000d004', 'Shop has closed') ->> 'result', 'done', 'hide with a reason');
@@ -190,6 +205,8 @@ select is(pg_temp.search('q => ''xyzville''') ->> 'kind', 'none', 'an unknown pl
 select is(pg_temp.search('q => ''port harcourt''') ->> 'total', '0', 'drafts never show, even in a known town');
 select is(r ->> 'kind' || ' ' || (r ->> 'total'), 'name 1', 'a shop name is found, published only: ' || q)
 from unnest(array['q => ''mama put''', 'name => ''Mama Put''']) q cross join lateral (select pg_temp.search(q) r) x;
+select is(pg_temp.search(format('q => %L', q)) ->> 'kind', 'none', 'typed wildcards match nothing: ' || q) from unnest(array['%%', '__', '%a%']) q;
+select is(pg_temp.anon(format('select public.outlet_places(%L)::text', q)), '{"shops": [], "towns": [], "states": []}', 'and suggest nothing: ' || q) from unnest(array['%%', '__']) q;
 select is(pg_temp.search(format('q => %L', repeat('x', 60))) ->> 'kind', 'none', 'a 60-character search is fine');
 select is(pg_temp.search(format('q => %L', repeat('x', 61))) ->> 'error', 'ERR invalid_fields {"q": "invalid"}', 'a 61-character search is refused');
 select is(pg_temp.search(format('name => %L', repeat('x', 61))) ->> 'error', 'ERR invalid_fields {"name": "invalid"}', 'and so is a 61-character name');
@@ -233,6 +250,8 @@ select is(pg_temp.as_staff('select linked_account_closed from public.admin_outle
 select is(pg_temp.as_staff('select linked_account_closed from public.admin_outlet_list where id = ''00000000-0000-4000-8000-00000000d008'''), 'false', 'but not for an approved account');
 select is(pg_temp.save(gen_random_uuid(), jsonb_build_object('distributor_id', (pg_temp.dist('other')).id)) ->> 'error', 'ERR invalid_fields {"distributor_id": "not_approved"}', 'a closed account cannot be linked');
 
+select is(pg_temp.staff(format('select public.close_distributor(id => %L, expected_version => %s, customer_message => %L, internal_note => null)::text',
+  (pg_temp.dist('gone')).id, (pg_temp.dist('gone')).version, 'Closed')) ->> 'result', 'done', 'the admin app''s call with four named arguments still works');
 create function pg_temp.close(hide boolean, shown text) returns jsonb language sql as $$
   select pg_temp.staff(format('select public.close_distributor(%L, %s, %L, null, %L, %s)::text', (pg_temp.dist('approved')).id, (pg_temp.dist('approved')).version, 'Closed', hide, shown))
 $$;
@@ -241,6 +260,9 @@ select is(pg_temp.close(true, '''{}''') ->> 'result', 'outlets_changed', 'a stal
 select is(pg_temp.close(false, '''{}''') -> 'outlets' -> 0 ->> 'name', 'Linked Shop', 'whichever choice, and returns the current list');
 select is((pg_temp.dist('approved')).approval_status, 'approved', 'the account is still open');
 select is(pg_temp.close(true, '''{00000000-0000-4000-8000-00000000d008}''') ->> 'result', 'done', 'close and hide the listed shops');
+select is(pg_temp.staff(format('select public.close_distributor(%L, %s, %L, null, true, %L)::text', (pg_temp.dist('approved')).id, (pg_temp.dist('approved')).version - 1, 'Closed', '{00000000-0000-4000-8000-00000000d008}')) ->> 'result', 'stale',
+  'repeating the close and hide is stale, not "the list changed"');
+
 select is((select status || ': ' || hidden_reason from public.outlets where id = '00000000-0000-4000-8000-00000000d008'), 'hidden: Distributor account closed', 'the linked shop is hidden');
 select is((select reason from public.outlet_events where outlet_id = '00000000-0000-4000-8000-00000000d008' order by id desc limit 1), 'Distributor account closed', 'with an event');
 select is(pg_temp.publish('00000000-0000-4000-8000-00000000d008') ->> 'result', 'done', 'staff may still publish it while the account is closed');

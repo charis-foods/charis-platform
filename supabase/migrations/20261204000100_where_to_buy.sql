@@ -2,6 +2,10 @@ create function private.norm(value text) returns text
 language sql immutable set search_path = ''
 as $$ select btrim(regexp_replace(translate(lower(coalesce(value, '')), '.-', '  '), '[[:space:]]+', ' ', 'g')) $$;
 
+create function private.like_text(value text) returns text
+language sql immutable set search_path = ''
+as $$ select replace(replace(replace(value, '\', '\\'), '%', '\%'), '_', '\_') $$;
+
 create function private.slug(value text) returns text
 language sql immutable set search_path = ''
 as $$ select btrim(regexp_replace(lower(coalesce(value, '')), '[^a-z0-9]+', '-', 'g'), '-') $$;
@@ -228,24 +232,27 @@ declare
   now_at timestamptz;
 begin
   if save_outlet.id is null then perform private.refuse('id', 'required'); end if;
+  perform pg_advisory_xact_lock(hashtextextended('outlet:' || save_outlet.id::text, 0));
   if array_position(product_ids, null) is not null then perform private.refuse('product_ids', 'invalid'); end if;
   wanted := coalesce((select array_agg(distinct x order by x) from unnest(product_ids) x), '{}');
   if exists (select 1 from unnest(wanted) x where not exists (select 1 from public.products p where p.id = x)) then
     perform private.refuse('product_ids', 'invalid');
   end if;
   select * into peek from public.outlets x where x.id = save_outlet.id;
+  if n.name is not null and n.town_id is not null then
+    perform pg_advisory_xact_lock(hashtextextended('outlet_name:' || n.town_id::text || ':' || lower(n.name), 0));
+  end if;
   perform private.lock_outlet_links(peek, n);
   select * into c from public.outlets x where x.id = save_outlet.id for update;
   creating := c.id is null;
   if creating and expected_version is not null then raise exception 'not_found' using errcode = 'P0001'; end if;
   if not creating then
     had := coalesce((select array_agg(op.product_id order by op.product_id) from public.outlet_products op where op.outlet_id = c.id), '{}');
-    if c.version is distinct from peek.version then return private.outlet_stale(c); end if;
-    if c.version is distinct from expected_version then
+    if c.version is distinct from expected_version or c.version is distinct from peek.version then
       if (select e.actor_id from public.outlet_events e where e.outlet_id = c.id order by e.id desc limit 1) = a.user_id
         and had = wanted
         and (c.name, c.branch_label, c.type_id, c.description, c.town_id, c.area, c.address, c.phone_e164, c.whatsapp_e164, c.email, c.web_url, c.distributor_id, c.internal_note)
-          is not distinct from (n.name, n.branch_label, n.type_id, n.description, n.town_id, n.area, n.address, n.phone_e164, n.whatsapp_e164, n.email, n.web_url, n.distributor_id, n.internal_note)
+          is not distinct from (coalesce(n.name, (select left(btrim(x.business_name), 160) from public.distributors x where x.id = n.distributor_id and x.id = c.distributor_id)), n.branch_label, n.type_id, n.description, n.town_id, n.area, n.address, n.phone_e164, n.whatsapp_e164, n.email, n.web_url, n.distributor_id, n.internal_note)
       then
         return jsonb_build_object('result', 'done', 'id', c.id, 'version', c.version);
       end if;
@@ -420,6 +427,7 @@ declare
   now_at timestamptz := private.clock_now();
 begin
   if save_outlet_town.id is null then perform private.refuse('id', 'required'); end if;
+  perform pg_advisory_xact_lock(hashtextextended('outlet_town:' || save_outlet_town.id::text, 0));
   if active is null then perform private.refuse('active', 'required'); end if;
   if not exists (select 1 from public.locations l where l.state = save_outlet_town.state) then perform private.refuse('state', 'invalid'); end if;
   if array_position(aliases, null) is not null then perform private.refuse('aliases', 'invalid'); end if;
@@ -440,7 +448,12 @@ begin
     returning * into t;
     return jsonb_build_object('result', 'done', 'id', t.id, 'version', t.version);
   end if;
-  if t.version is distinct from expected_version then return jsonb_build_object('result', 'stale', 'id', t.id, 'version', t.version); end if;
+  if t.version is distinct from expected_version then
+    if expected_version is null and (t.state, t.name, t.aliases, t.active) is not distinct from (save_outlet_town.state, checked_name, checked_aliases, save_outlet_town.active) then
+      return jsonb_build_object('result', 'done', 'id', t.id, 'version', t.version);
+    end if;
+    return jsonb_build_object('result', 'stale', 'id', t.id, 'version', t.version);
+  end if;
   if t.state <> save_outlet_town.state then perform private.refuse('state', 'fixed'); end if;
   if exists (select 1 from public.outlet_towns x where x.id <> t.id and x.state = t.state and lower(x.name) = lower(checked_name)) then
     perform private.refuse('name', 'taken');
@@ -469,6 +482,7 @@ declare
   in_use int;
 begin
   if save_outlet_type.id is null then perform private.refuse('id', 'required'); end if;
+  perform pg_advisory_xact_lock(hashtextextended('outlet_type:' || save_outlet_type.id::text, 0));
   if retired is null then perform private.refuse('retired', 'required'); end if;
   if sort_order is null or sort_order not between 0 and 1000 then perform private.refuse('sort_order', 'invalid'); end if;
   select * into t from public.outlet_types x where x.id = save_outlet_type.id for update;
@@ -483,7 +497,12 @@ begin
     returning * into t;
     return jsonb_build_object('result', 'done', 'id', t.id, 'version', t.version);
   end if;
-  if t.version is distinct from expected_version then return jsonb_build_object('result', 'stale', 'id', t.id, 'version', t.version); end if;
+  if t.version is distinct from expected_version then
+    if expected_version is null and (t.name, t.sort_order, t.retired) is not distinct from (checked_name, save_outlet_type.sort_order, save_outlet_type.retired) then
+      return jsonb_build_object('result', 'done', 'id', t.id, 'version', t.version);
+    end if;
+    return jsonb_build_object('result', 'stale', 'id', t.id, 'version', t.version);
+  end if;
   if exists (select 1 from public.outlet_types x where x.id <> t.id and lower(x.name) = lower(checked_name)) then
     perform private.refuse('name', 'taken');
   end if;
@@ -534,6 +553,9 @@ begin
   if array_position(shown_outlet_ids, null) is not null then perform private.refuse('shown_outlet_ids', 'invalid'); end if;
   perform 1 from auth.users u join public.distributors x on x.user_id = u.id where x.id = close_distributor.id for update of u;
   perform 1 from public.distributors x where x.id = close_distributor.id for update;
+  if not exists (select 1 from public.distributors x where x.id = close_distributor.id and x.version = expected_version and x.approval_status = 'approved') then
+    return private.decide_distributor(close_distributor.id, expected_version, '{approved}', 'closed', 'closed', customer_message, internal_note);
+  end if;
   if shown_outlet_ids is not null then
     current_ids := coalesce((select array_agg(o.id order by o.id) from public.outlets o
       where o.distributor_id = close_distributor.id and o.status = 'published'), '{}');
@@ -583,15 +605,15 @@ begin
       from (
         select t.state, t.name, t.slug, count(*) as n
         from public.outlet_towns t join public.outlets o on o.town_id = t.id and o.status = 'published'
-        where t.active and (q is null or private.norm(t.name) like nq || '%' or private.norm(t.name) like '% ' || nq || '%'
-          or exists (select 1 from unnest(t.aliases) al where private.norm(al) like nq || '%'))
+        where t.active and (q is null or private.norm(t.name) like private.like_text(nq) || '%' or private.norm(t.name) like '% ' || private.like_text(nq) || '%'
+          or exists (select 1 from unnest(t.aliases) al where private.norm(al) like private.like_text(nq) || '%'))
         group by t.id) x), '[]'),
     'states', coalesce((
       select jsonb_agg(jsonb_build_object('state', x.state, 'state_slug', private.slug(x.state), 'count', x.n) order by x.state)
       from (
         select t.state, count(*) as n
         from public.outlet_towns t join public.outlets o on o.town_id = t.id and o.status = 'published'
-        where t.active and (q is null or private.norm(t.state) like nq || '%' or private.norm(t.state || ' state') like nq || '%')
+        where t.active and (q is null or private.norm(t.state) like private.like_text(nq) || '%' or private.norm(t.state || ' state') like private.like_text(nq) || '%')
         group by t.state) x), '[]'),
     'shops', case when q is null then '[]'::jsonb else coalesce((
       select jsonb_agg(jsonb_build_object('name', x.name, 'branch_label', x.branch_label, 'area', x.area, 'town', x.town,
@@ -599,7 +621,7 @@ begin
       from (
         select o.id, o.name, o.branch_label, o.area, t.name as town, t.state
         from public.outlets o join public.outlet_towns t on t.id = o.town_id
-        where o.status = 'published' and t.active and private.norm(o.name) like '%' || nq || '%'
+        where o.status = 'published' and t.active and private.norm(o.name) like '%' || private.like_text(nq) || '%'
         order by lower(o.name), o.id limit 3) x), '[]') end);
 end
 $$;
@@ -647,7 +669,7 @@ begin
         if found_state is not null then
           kind := 'state';
         elsif exists (select 1 from public.outlets o join public.outlet_towns x on x.id = o.town_id
-          where o.status = 'published' and x.active and private.norm(o.name) like '%' || nq || '%') then
+          where o.status = 'published' and x.active and private.norm(o.name) like '%' || private.like_text(nq) || '%') then
           kind := 'name';
         end if;
       end if;
@@ -676,7 +698,7 @@ begin
   elsif kind = 'name' then
     place := jsonb_build_object('name', btrim(coalesce(search_outlets.name, q)));
     scope := coalesce((select array_agg(o.id) from public.outlets o join public.outlet_towns x on x.id = o.town_id
-      where x.active and o.status = 'published' and private.norm(o.name) like '%' || nq || '%'), '{}');
+      where x.active and o.status = 'published' and private.norm(o.name) like '%' || private.like_text(nq) || '%'), '{}');
   else
     place := jsonb_build_object('text', btrim(coalesce(q, search_outlets.name, '')));
   end if;

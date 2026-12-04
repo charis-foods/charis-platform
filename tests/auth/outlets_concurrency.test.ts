@@ -152,3 +152,15 @@ test('closing with the shown list while a linked shop is unlinked: the close see
   expect(b).toMatch(/^outlets_changed$/m)
   expect(status(outlet)).toBe('published')
 })
+
+test('two presses of Save draft on a new outlet: one waits, both say saved, and there is one draft', async () => {
+  const by = await staff()
+  const town = newTown()
+  const outlet = randomUUID()
+  forget([outlet], [town], [])
+  const create = as(by.id, `select public.save_outlet('${outlet}', jsonb_build_object('name', 'Pressed Twice', 'town_id', '${town}'), '{}', false, null) ->> 'result'`)
+  const [a, b] = await race(create, create)
+  expect(a).toMatch(/^done$/m)
+  expect(b).toMatch(/^done$/m)
+  expect(sql(`select count(*) || ' ' || max(version) from public.outlets where id = '${outlet}'`)).toBe('1 1')
+})

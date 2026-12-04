@@ -128,6 +128,7 @@ Buttons are at least 44px high. On mobile both buttons sit side by side at half 
 | Town empty, state has outlets | Cream notice panel (`--charis-cream`, `--radius-lg`): "No shops in **Ikeja** yet. Here are 4 in Lagos State." then the state's results |
 | Nothing in town or state | Cream panel with location icon: "We don't have stockists in **Kano** yet." + pill CTA **Contact us** + outlined **Become a distributor** |
 | Place not recognised (no town, state or shop name matches after pressing Search) | Cream panel: "We don't have shops for '**Xyzville**' yet." and "Choose a state, browse the places below, or contact us." + the browse chips + **Contact us** + **Become a distributor**. Never "check the spelling" |
+| Same town name in more than one state ("Surulere") | Heading "Which Surulere?" and one chip per state with its count, e.g. `Surulere, Lagos (3)`, each opening `?state=…&town=…`. A town with no shops yet shows `(0)` and opens the fallback or empty state |
 | Filters match nothing | "No shops match these filters." + **Clear filters** button (outlined) that clears both chip rows |
 | Can't load | "We couldn't load shops right now." + **Try again** button + Contact link. Rest of the page still works |
 
