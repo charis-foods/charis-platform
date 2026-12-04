@@ -203,3 +203,27 @@ test('two staff adding the same new outlet type at once: one is added, the other
   expect(b).not.toContain('duplicate key')
   expect(sql(`select count(*) from public.outlet_types where name = '${name}'`)).toBe('1')
 })
+
+test('two staff publishing the first two shops in a town at once: both go live, with no deadlock', async () => {
+  const by = await staff()
+  const town = newTown()
+  const [one, two] = [newOutlet(town, supermarket()), newOutlet(town, supermarket())]
+  forget([one, two], [town], [])
+  const [a, b] = await race(publish(by, one), publish(by, two))
+  expect(a).toMatch(/^done$/m)
+  expect(b).toMatch(/^done$/m)
+  expect(b).not.toContain('deadlock')
+  expect(sql(`select count(*) from public.outlet_town_live where town_id = '${town}'`)).toBe('1')
+})
+
+test('changing a town\'s state while its first shop is published: the state change waits, then is refused', async () => {
+  const by = await staff()
+  const town = newTown()
+  const outlet = newOutlet(town, supermarket())
+  forget([outlet], [town], [])
+  const move = as(by.id, `select public.save_outlet_town('${town}', 'Oyo', (select name from public.outlet_towns where id = '${town}'), '{}', true, ${v('outlet_towns', town)}) ->> 'result'`)
+  const [a, b] = await race(publish(by, outlet), move)
+  expect(a).toMatch(/^done$/m)
+  expect(b).toContain('fixed')
+  expect(sql(`select state from public.outlet_towns where id = '${town}'`)).toBe('Lagos')
+})

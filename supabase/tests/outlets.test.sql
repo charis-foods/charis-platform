@@ -73,12 +73,14 @@ select is(pg_temp.town('00000000-0000-4000-8000-0000000f0002', 'Lagos', n, '{}',
 select ok((select count(*) from public.settings_history where table_name = 'outlet_towns' and actor = pg_temp.person('staff')::text) >= 4, 'town changes are recorded with who made them');
 select is(pg_temp.town('00000000-0000-4000-8000-0000000f0009', 'Lagos', 'Wrongplace') ->> 'result', 'done', 'add a town in the wrong state by mistake');
 select is(pg_temp.town('00000000-0000-4000-8000-0000000f0009', 'Oyo', 'Rightplace', '{}', true, 1) ->> 'result', 'done', 'before any shop has gone live, its state can be corrected');
-select is((select state || ':' || slug || ':' || went_live from public.outlet_towns where id = '00000000-0000-4000-8000-0000000f0009'), 'Oyo:rightplace:false', 'and its web address follows the new name');
+select is((select state || ':' || slug || ':' || exists (select 1 from public.outlet_town_live where town_id = '00000000-0000-4000-8000-0000000f0009') from public.outlet_towns where id = '00000000-0000-4000-8000-0000000f0009'), 'Oyo:rightplace:false', 'and its web address follows the new name');
+create temp table town_history_before as select count(*) as n from public.settings_history where table_name = 'outlet_towns' and row_id = '00000000-0000-4000-8000-0000000f0009'::text;
 insert into public.outlets (id, name, type_id, town_id, address, status, ever_published, created_at, updated_at)
 values ('00000000-0000-4000-8000-00000000d0c2', 'Live Test Shop', pg_temp.kind('other'), '00000000-0000-4000-8000-0000000f0009', '1 Test Road', 'published', true, now(), now());
-select is((select went_live from public.outlet_towns where id = '00000000-0000-4000-8000-0000000f0009'), true, 'a published shop marks its town as live');
+select is(exists (select 1 from public.outlet_town_live where town_id = '00000000-0000-4000-8000-0000000f0009'), true, 'a published shop marks its town as live');
+select is((select count(*) from public.settings_history where table_name = 'outlet_towns' and row_id = '00000000-0000-4000-8000-0000000f0009'::text), (select n from town_history_before), 'without writing a town change into the change history');
 update public.outlets set status = 'hidden', hidden_reason = 'Shop has closed' where id = '00000000-0000-4000-8000-00000000d0c2';
-select is((select went_live from public.outlet_towns where id = '00000000-0000-4000-8000-0000000f0009'), true, 'and hiding the shop does not undo that');
+select is(exists (select 1 from public.outlet_town_live where town_id = '00000000-0000-4000-8000-0000000f0009'), true, 'and hiding the shop does not undo that');
 select is(pg_temp.town('00000000-0000-4000-8000-0000000f0009', 'Oyo', 'Rightplace Central', '{}', true, 2) ->> 'result', 'done', 'a live town can still be renamed');
 select is((select slug from public.outlet_towns where id = '00000000-0000-4000-8000-0000000f0009'), 'rightplace', 'but a rename keeps the web address once a shop has gone live');
 select is(pg_temp.town('00000000-0000-4000-8000-0000000f0009', 'Lagos', 'Rightplace Central', '{}', true, 3) ->> 'error', 'ERR invalid_fields {"state": "fixed"}', 'and its state is fixed');
