@@ -2,7 +2,9 @@ import { randomUUID } from 'node:crypto'
 import { expect, test } from '../framework/fixtures'
 import { expectNoSideScroll } from '../framework/layout'
 import { outletsDb, publicSearch } from '../framework/outlets'
-import { people, setApproval } from '../framework/people'
+import { sql } from '../../auth/local'
+import { catalogue } from '../framework/catalogue'
+import { people, renameDistributor, setApproval } from '../framework/people'
 import { step } from '../framework/step'
 
 const unique = (words: string): string => `${words} ${randomUUID().slice(0, 8)}`
@@ -336,4 +338,50 @@ test('editing a live shop: a change that breaks the rules is refused and the liv
   await expect.poll(() => outletsDb.address(shop)).toBe('9 New Street')
   const found = await publicSearch(town)
   expect(found.outlets.map((o) => o.address)).toEqual(['9 New Street'])
+})
+
+test('link a distributor, see a switched-off product, and open the other outlet from a duplicate warning', async ({ admin }) => {
+  const who = await people.distributor()
+  const business = unique('Linkco')
+  renameDistributor(who, { business })
+  const offName = unique('Old Syrup')
+  const off = catalogue.addProduct(offName, unique('Testcat'))
+  sql(`update public.products set active = false where id = '${off}'`)
+  const town = unique('Linktown')
+  const townId = outletsDb.town('Rivers', town)
+  const otherId = outletsDb.outlet(townId, business)
+  await admin.as()
+  await admin.goto('/outlets/new')
+  await step('Search and link an approved distributor; the name fills in', async () => {
+    await admin.field('Linked distributor account (optional)').fill(business)
+    await admin.page.getByRole('button', { name: `Link ${business}` }).click()
+    await expect(admin.text(`Linked to ${business}.`)).toBeVisible()
+    await expect(admin.field('Business name')).toHaveValue(business)
+  })
+  await step('Remove the link and link again', async () => {
+    await admin.button('Remove link').click()
+    await expect(admin.field('Linked distributor account (optional)')).toBeVisible()
+    await admin.field('Linked distributor account (optional)').fill(business)
+    await admin.page.getByRole('button', { name: `Link ${business}` }).click()
+    await expect(admin.text(`Linked to ${business}.`)).toBeVisible()
+  })
+  await step('A switched-off product says it is not shown on the website', async () => {
+    await expect(admin.page.locator('label', { hasText: offName })).toContainText('Switched off: not shown on the website')
+    await admin.page.getByLabel(offName).check()
+  })
+  await step('The duplicate warning links to the other outlet in a new tab', async () => {
+    await admin.field('State').selectOption('Rivers')
+    await admin.field('Town', true).selectOption({ label: town })
+    await admin.button('Save draft').click()
+    const other = admin.page.getByRole('link', { name: /Open the other outlet/ })
+    await expect(other).toHaveAttribute('href', `/outlets/${otherId}`)
+    await expect(other).toHaveAttribute('target', '_blank')
+  })
+  await step('Confirm a different business; the link and product are saved', async () => {
+    await admin.page.getByLabel('This is a different business').check()
+    await admin.button('Save draft').click()
+    await expect(admin.page).toHaveURL(/\/outlets\/[0-9a-f-]{36}$/)
+    await expect.poll(() => sql(`select distributor_id from public.outlets where name = '${business}' and id <> '${otherId}'`)).toBe(who.distributorId)
+    expect(sql(`select count(*) from public.outlet_products p join public.outlets o on o.id = p.outlet_id where o.name = '${business}' and p.product_id = '${off}'`)).toBe('1')
+  })
 })
