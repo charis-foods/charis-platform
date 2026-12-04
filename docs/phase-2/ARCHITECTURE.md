@@ -53,7 +53,7 @@ sequenceDiagram
 |---|---|
 | `charis-website` | `/where` keeps its route, header and hero. The hard-coded `Distributor` cards are replaced by a search box, place chips, filters and cards read from the two public functions with plain `fetch` (no new library). Two build variables, `REACT_APP_SUPABASE_URL` and `REACT_APP_SUPABASE_ANON_KEY` (the publishable key, public by design), checked at build time (§8.1). The old list is removed in the same release |
 | `apps/admin` | New `src/outlets/` with the routes in §6 and an **Outlets** group in the side nav |
-| `supabase/migrations` | One migration for the tables, grants, functions and the `close_distributor` change below, with its pgTAP tests. A second, data-only migration loads today's 11 shops as drafts (§3.2) |
+| `supabase/migrations` | `20261204000100` for the tables, grants, functions and the `close_distributor` change below, with its pgTAP tests. `20261204000200`, data only, loads today's 11 shops as drafts (§3.2). `20261204000300` to `20261204000500` add the admin step's changes (PR #24): neighbourhood suggestions, `move_outlet_type`, hide reasons, name locks, the duplicate confirmation rule and `outlet_town_live` |
 | `apps/portal` | No change |
 | `packages/shared` | `lib/database.types.ts` is regenerated after the migration (Phase 1 §4.3). No other change: the website shares no code with the platform (ARCHITECTURE §2); it copies the card styles from DESIGN.md |
 | `tests/e2e/website/` (this repo) | The website journeys (§7), run by Playwright against a local build of `charis-website` (§7.1) |
@@ -126,6 +126,8 @@ Descriptions are carried over as they are today ("General store", "Nigeria's fin
 - `outlet_events` is append-only: no role has `update` or `delete` on it, and Phase 1's `private.keep_fixed` trigger refuses both. Its one exception is Phase 1's owner-only personal-data removal step (`charis.personal_data_removal` set by the `postgres` user, ARCHITECTURE §7), so a private number typed in by mistake can be removed from history on request.
 - Distributors get nothing from these tables.
 - The ARCHITECTURE §5.3 grants list gains the two `anon` functions and the admin functions, and the pgTAP grant check and `check:auth`'s recorded grants cover them (§9). The ARCHITECTURE §11.1 smoke check's "except reading `locations`" becomes "except reading `locations` and calling the two outlet search functions".
+
+- `outlet_town_live`: staff read it (RLS `admin_read`); nothing writes it from the browser. The `mark_town_live` trigger adds a row when an outlet is published in a town, and no function removes one.
 
 ### 4.1 Publish rules
 
@@ -257,7 +259,7 @@ The website is a separate repo with no tests of its own. Its journeys live in th
 | 3 | Website `/where` against the local stack: `npm start` in `charis-website` with `.env.local` pointing at `127.0.0.1:54321`; website Playwright tests (§7.1) |
 | 4 | After Phase 1's production project exists (ARCHITECTURE §11.1): `supabase db push` |
 | 5 | Release the admin app through Phase 1's release flow, so the Outlets screens are live. Before this, the owner accepts or changes each built difference in DESIGN §6.1 (S2-1 onwards) |
-| 6 | Admins check the 11 imported shops in production, tick products and publish the nine that pass. **Gate:** `outlet_places` in production returns Port Harcourt with 9 outlets |
+| 6 | Admins check the 11 imported shops in production, tick products and publish the nine that pass. Until step 7 the website still shows the old hard-coded list, so "View on website" and the "shows on Where To Buy within 5 minutes" message are not yet true; check with the gate instead. **Gate:** `outlet_places` in production returns Port Harcourt with 9 outlets |
 | 7 | Release the website change with the two build variables; check `/where` at 375 px and desktop against production. Read the real response header once (`curl -i` on `rpc/outlet_places`: `Cache-Control: public, max-age=300`; a bad argument: no such header), and hide then re-publish one outlet to see each change within 5 minutes |
 | 8 | Extend the uptime check (§8.2) and run `check:auth` |
 
