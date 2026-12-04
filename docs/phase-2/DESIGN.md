@@ -70,7 +70,7 @@ Change:
 - Combobox pattern: the field has `role="combobox"`, `aria-expanded` and `aria-activedescendant`; each row is a `role="option"` with no button inside it.
 - Each row: place name in Nunito 600, state in `--text-body`, outlet count right-aligned ("Port Harcourt · Rivers · 9 shops"). States show as "Rivers State · 9 shops". Up to 3 matching shops follow the places, as "Kitchen World · Abuloma, Port Harcourt"; choosing one opens the name search.
 - Matched letters in bold. Arrow keys move, Enter chooses, Escape closes. The highlighted row has a `--charis-cream` background.
-- If nothing matches: one row "No town, state or shop matches 'Ikeja'." The page never tells a shopper they misspelled a place (it may be real and simply not listed yet). Pressing Search then shows the right state from §2.6.
+- If nothing matches: one row "No suggestions for 'Ikeja'. Press Search to see shops nearby." It is true for an unknown place and for a real town with no shops yet. The page never tells a shopper they misspelled a place. Pressing Search then shows the right state from §2.6.
 
 ### 2.3 Before searching (browse chips)
 
@@ -82,7 +82,7 @@ Below the search card: "Places with Charis stockists" and a wrap of chips, one p
 - Shop-name search: "1 shop named 'Kitchen World'" (or "3 shops named 'Wide Choice'"), grouped under town sub-headings when they are in more than one town.
 - "Change place" link scrolls back to the search field and focuses it.
 - **Type chips:** same chip style; the selected chip is brown with white text and a tick icon (so selection isn't shown by colour alone). Counts in each chip. "All" first.
-- **Product filter (FR-23):** a second row labelled "Stocks", chips per product.
+- **Product filter (FR-23):** a second row labelled "Stocks", one chip per product that is switched on and usually stocked by at least one shop in the results. Switched-off products never get a chip or a count.
 - Filter changes update the list in place and the count in the heading, and are announced to screen readers ("Showing 8 supermarkets").
 
 ### 2.5 Outlet card
@@ -176,6 +176,7 @@ Published 9 · Draft 2 · Hidden 0
 - Under the name: the branch label, or the street address when there is none, so two same-named shops can be told apart.
 - A draft that can't be published yet shows "⚠" and a short form of what stops publishing (architecture §4.1): "Missing: address", "Address has map code", "Town inactive", "Type retired". Optional fields such as phone are never listed.
 - A hidden outlet shows its hide reason under the name ("Hidden: Distributor account closed").
+- An outlet whose linked distributor account has been closed shows "Linked account closed" under the name, whatever its status. Staff may still publish it (a decision of 4 Dec 2026).
 - "Last change" shows the date and the person.
 - Whole row opens the outlet; "View ↗" opens the public result for that town.
 - Phone (≤649px): rows become stacked cards with the same fields; filters collapse behind a **Filters** button.
@@ -190,7 +191,7 @@ Form sections, each a white panel with an h3:
 2. **Location** — State (select), Town (searchable select of that state's towns, with "+ Add new town" opening a small inline form), Area / neighbourhood, Street address (help text: "Full address as you'd give it to a driver. Directions use this, so it can't contain a map code like RXF5+FVR.").
 3. **Contact** — Phone, WhatsApp ("Same as phone" checkbox), Email, Website or social link. Phone help text: "The shop's business number, e.g. 0806 917 5834. Never a person's private number." Website help text: "Starts with https://".
 4. **Products this shop usually sells** (FR-23) — checkboxes of every Charis product on the product list, with product photo thumbnails. Staff tick what the shop sells. A product switched off in the catalogue shows "Switched off: not shown on the website" beside its box.
-5. **Charis distributor link** — "Linked distributor account (optional)": search by name or dealer reference among accounts that are not closed. Choosing one fills in the business name only if it is empty, and shows "Nothing else is copied from their account. Type the shop's public contact details yourself." There is no copy button. A linked account has **Remove link**, available at any time.
+5. **Charis distributor link** — "Linked distributor account (optional)": search by name or dealer reference among **approved** accounts only. Choosing one fills in the business name only if it is empty, and shows "Nothing else is copied from their account. Type the shop's public contact details yourself." There is no copy button. A linked account has **Remove link**, available at any time.
 6. **Notes** — Internal note field, labelled **"Internal note (staff only, never shown on the website)"** with a lock icon.
 
 Footer bar (sticky at the bottom of the form): **Save draft** (outlined), **Save and publish** (pill CTA), and, for a draft that was never published, **Delete draft** (text button, `--error` text) opening a dialog "Delete this draft? It is removed from the list. Its history is kept." with **Cancel** and **Delete draft**. For a hidden outlet: **Save changes** (outlined) and **Publish on website** (pill CTA), with the same publish checks. For a published outlet: **Save changes** (pill) and **Hide from website** (text button, opens a dialog asking for a reason: "No longer stocks Charis", "Shop has closed", "Details being checked", or "Other", which shows a required text field; **Hide outlet** stays disabled until a reason is chosen and, for Other, typed). Buttons are disabled while a save is in flight.
@@ -209,16 +210,16 @@ A **History** tab beside **Details**, using the shared `Timeline` component from
 
 - Table grouped by state: Town, Other names (as small chips), Published outlets count, Active.
 - **Add town** opens a side panel: State, Town name, Other names (type and press Enter to add each), Active.
-- Making a town inactive while it has published outlets shows: "Port Harcourt has 9 published outlets. Move or hide them first." with a link to that filtered list. Retiring an outlet type in use shows the same kind of message (§3.5).
+- Making a town inactive while it has published outlets shows: "Port Harcourt has 9 published outlets. Move or hide them first." with a link to that filtered list.
+- Phone: the table becomes stacked cards (town, other names, count, active); the side panel opens full screen.
 
 ### 3.4a Closing a distributor (Phase 1 screen, `/distributors/:id`)
 
-When the account has published shops linked to it, the existing Close dialog adds a section: "Shops on Where To Buy linked to this account: Kitchen World (Abuloma), …" and two radio choices, **Hide these shops from the website** and **Leave them on the website**. Neither is chosen at first, and **Close account** stays disabled until one is. Accounts with no linked published shops see the dialog as today.
-- Phone: the table becomes stacked cards (town, other names, count, active); the side panel opens full screen.
+When the account has published shops linked to it, the existing Close dialog adds a section: "Shops on Where To Buy linked to this account: Kitchen World (Abuloma), …" and two radio choices, **Hide these shops from the website** and **Leave them on the website**. Neither is chosen at first, and **Close account** stays disabled until one is. If the linked shops change while the dialog is open, closing is refused and the dialog shows the new list to choose again. Accounts with no linked published shops see the dialog as today.
 
 ### 3.5 Outlet types (`/outlets/types`, any admin)
 
-Simple list with **Move up** / **Move down** buttons, Rename, and Retire (no drag, so it works the same with a keyboard and on a phone). Retired types show greyed with "Retired" text.
+Simple list with **Move up** / **Move down** buttons, Rename, and Retire (no drag, so it works the same with a keyboard and on a phone). Retired types show greyed with "Retired" text. Retiring a type that published outlets use is refused with: "8 published outlets use Supermarket. Change their type or hide them first." and a link to that filtered list.
 
 ---
 

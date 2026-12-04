@@ -78,13 +78,13 @@ Table `check` constraints hold whatever writes the row, including the data migra
 - A published outlet has a non-blank name, type, town and address, and an address with no map code (§4.1). A **map code** is a Google plus code: 4 to 8 characters from `23456789CFGHJMPQRVWX`, a `+`, then 2 or 3 more (`[23456789CFGHJMPQRVWX]{4,8}\+[23456789CFGHJMPQRVWX]{2,3}`, case-insensitive, anywhere in the address). An ordinary "+" such as "Km 4+200" is not one.
 - `ever_published` is true once an outlet has been published, and never goes back.
 
-The checks that need other rows (the town is active, the type is not retired, the duplicate rule, a linked account is not closed) are made by the functions (§5).
+The checks that need other rows (the town is active, the type is not retired, the duplicate rule, a newly linked account is approved) are made by the functions (§5).
 
 - **Why towns are not `locations`.** Shoppers search by town, and a town does not match one LGA: shops people call "Port Harcourt" sit in both Port Harcourt and Obio/Akpor LGAs. `outlet_towns` is the list shoppers search; its state is checked against `locations` so spellings stay the same as the portal's. Town names repeat across states (Surulere in Lagos and Oyo), so a town is always addressed by state and town together.
 - **No map positions (Decision).** Directions open a map search for the shop's name and written address, so an address containing a map code such as `RXF5+FVR` cannot be published (§4.1).
 - **Phones** are stored as `+234…`; the website shows them as `0806 917 5834`.
 - **Products (Decision, 4 Dec 2026).** Admins decide by hand which Charis products each shop usually sells: any product in `products` can be ticked. There is no separate "sold to the public" setting. The public functions show only products that are currently `active`; a tick on a switched-off product is kept and shows again when the product is switched back on (**Decision**, 4 Dec 2026).
-- **Linked distributors (Decision, 4 Dec 2026).** The link (`distributor_id`) lets admins see which shops are Charis distributors. Staff can link a shop to a distributor at any time, as long as that account is not closed, and remove the link at any time. A distributor's portal profile is never copied or shown: linking fills only the business name, and only if the field is empty. Their contact name, phone, email and delivery address belong to the account (Phase 1 privacy notice) and are never copied. When an account is closed, staff choose whether its linked shops are hidden or left up (§5).
+- **Linked distributors (Decision, 4 Dec 2026).** The link (`distributor_id`) lets admins see which shops are Charis distributors. Staff can link a shop to a distributor at any time, as long as that account is **approved** (not pending, declined or closed), and remove the link at any time. A distributor's portal profile is never copied or shown: linking fills only the business name, and only if the field is empty. Their contact name, phone, email and delivery address belong to the account (Phase 1 privacy notice) and are never copied. When an account is closed, staff choose whether its linked shops are hidden or left up (§5).
 
 ```mermaid
 erDiagram
@@ -140,13 +140,13 @@ One check, `private.outlet_publish_problems(outlet)`, lists what stops an outlet
 | Town inactive | "Port Harcourt is inactive. Choose an active town." |
 | Type retired | "Open market is retired. Choose another type." |
 
-The refusal lists every problem, so the form can show them all (DESIGN §3.2). A linked account's status is not a publish rule: staff decide what happens to a closed distributor's shops (§5).
+The refusal lists every problem, so the form can show them all (DESIGN §3.2). A linked account's status is not a publish rule (**Decision**, 4 Dec 2026): staff may publish a shop at any time, even when its linked account has since been closed. The admin list notes "Linked account closed" on such a shop so nobody is surprised (§6).
 
 ## 5. Functions
 
 Same rules as ARCHITECTURE §7: one transaction, lock first, check the caller after the locks, check `expected_version`, write `outlet_events`, return only what the caller may read.
 
-**Lock order:** the caller's `admins` row (`for share`), then the distributor, then the outlet type, then the town, then the outlet. Outlet functions lock what the outlet points at `for share`: the linked distributor (old and new), the type (old and new) and the town (old and new), each pair in id order; `close_distributor` locks the distributor `for update`, `save_outlet_type` the type and `save_outlet_town` the town. So a town cannot be made inactive, or a type retired, while an outlet is being published or moved into it, and a link cannot be made to an account that is closing.
+**Lock order:** the caller's `admins` row (`for share`), then the distributor, then the outlet type, then the town, then the outlet. Outlet functions lock what the outlet points at `for share`: the linked distributor (old and new), the type (old and new) and the town (old and new), each pair in id order; `close_distributor` locks the distributor `for update`, `save_outlet_type` the type and `save_outlet_town` the town. So a town cannot be made inactive, or a type retired, while an outlet is being published or moved into it, and a link cannot be made to an account that is being closed.
 
 **Repeats:** as in ARCHITECTURE §7.2, a stale `expected_version` changes nothing and returns the current state with who changed it last. The screen shows "Saved" only when the last change was the caller's **and** the fields and products sent equal the current row (a true repeat). Any other stale save is shown as stale, with the typed changes listed (§6).
 
@@ -154,13 +154,13 @@ Same rules as ARCHITECTURE §7: one transaction, lock first, check the caller af
 |---|---|---|---|
 | `search_outlets(q, state, town, name, type, product)` | anyone | `state`, `town` and `type` are slugs, `product` a product id, `name` a shop name. Normalises `q` and `name` (case, spaces, `.` and `-`). `q` is matched against every **active** town's name and other names, then the state names, then published outlet names; a `q` that only matches outlet names is answered as a name search, and the page writes it to the address as `name`. Returns the kind of match (`town`, `state`, `name`, or `none`), the outlets sorted by area then name (no area last; a name search grouped by town), type and product counts for the filters, the total, and, when a recognised town has none but its state does, the state's outlets with `fallback = true`. Only published outlets in active towns are ever matched, by any branch | FR-20–23 |
 | `outlet_places(q)` | anyone | With no `q`: towns and states with at least one published outlet, with counts, for the state list and browse chips. With `q` (2+ characters): those towns and states filtered by the same normalisation and other names as `search_outlets`, plus up to 3 published shop names that match, for suggestions | AC-20.4, AC-20.8, AC-22.6 |
-| `save_outlet(id, fields, product_ids, confirm_not_duplicate, expected_version)` | admin | Creates when no outlet has this `id` (the client chooses it, so a repeated create returns the same draft), otherwise updates. Checks formats (§3.1). If another outlet in the same town has the same name and neither has a branch label, refuses unless `confirm_not_duplicate` is true, and records the confirmation in the event. On a published outlet, also refuses anything `outlet_publish_problems` lists. Records each changed field, old and new, in one event. `distributor_id` may be set or cleared on any save; a new link to an account whose status is `closed` is refused ("This distributor's account is closed"), and linking and unlinking are recorded as `linked` / `unlinked` events. When a link is newly set and the name is empty, fills the distributor's business name only | FR-25 |
+| `save_outlet(id, fields, product_ids, confirm_not_duplicate, expected_version)` | admin | Creates when no outlet has this `id` (the client chooses it, so a repeated create returns the same draft), otherwise updates. Checks formats (§3.1). If another outlet in the same town has the same name and neither has a branch label, refuses unless `confirm_not_duplicate` is true, and records the confirmation in the event. On a published outlet, also refuses anything `outlet_publish_problems` lists. Records each changed field, old and new, in one event. `distributor_id` may be set or cleared on any save; a new link to an account that is not `approved` is refused ("Only approved distributors can be linked"), and linking and unlinking are recorded as `linked` / `unlinked` events. When a link is newly set and the name is empty, fills the distributor's business name only | FR-25 |
 | `publish_outlet(id, expected_version)` | admin | Draft or hidden → published; sets `ever_published`. Refuses with the list from §4.1. Does not re-run the duplicate rule (it was settled on save) | FR-26 |
 | `hide_outlet(id, expected_version, reason)` | admin | Published → hidden; reason required, from the list in DESIGN §3.2 or "Other" with text | FR-26 |
 | `delete_draft_outlet(id, expected_version)` | admin | Only if `ever_published` is false. Deletes the outlet and its products; writes a `deleted` event holding every last value. Its history stays | AC-26.5, AC-27.3 |
 | `save_outlet_town(id, state, name, aliases, active, expected_version)` | admin | Name unique in its state; slug set on create only; refuses to deactivate a town with published outlets | FR-28 |
 | `save_outlet_type(id, name, sort_order, retired, expected_version)` | admin | Add, rename, reorder, retire. A type is never deleted. Retiring is refused while a published outlet uses the type ("8 published outlets use Supermarket. Change their type or hide them first."), as for towns, so a live shop never has a retired type. A retired type is not offered for new outlets and cannot be published (§4.1) | FR-28 |
-| `close_distributor(…, hide_linked_outlets)` (Phase 1, extended) | admin | As today, with one new argument, `hide_linked_outlets boolean default false` (the default keeps the live admin app working). When true, it hides every published outlet linked to that account in the same transaction, with the reason "Distributor account closed" and an event; when false, they stay up. The links themselves stay. Reopening changes nothing on the outlets. The admin close dialog lists the linked published outlets and asks (**Decision**, 4 Dec 2026) | §5.5 |
+| `close_distributor(…, hide_linked_outlets, shown_outlet_ids)` (Phase 1, extended) | admin | As today, with two new arguments, `hide_linked_outlets boolean default false` and `shown_outlet_ids uuid[] default null`. Postgres would add a second function rather than change the first, so the migration **drops** `public.close_distributor(uuid, int, text, text)`, creates the six-argument version, and repeats Phase 1's grants (execute for `authenticated` only, revoked from `public`, `anon` and `service_role`); `check:auth`'s recorded grants are updated to the new signature. Exactly one `close_distributor` then exists, and the live admin app's four-argument call still works through the defaults. Between the database push and the admin release (§8 steps 4 and 5) no outlet can be linked yet, because links are made only in the new Outlets screens, so the default cannot leave a linked shop up unasked. When true, it hides, in the same transaction, the published outlets linked to that account that the dialog listed (`shown_outlet_ids`); if the linked published outlets have changed since the dialog opened, nothing is closed and the current list is returned so the admin can choose again. Each hidden outlet gets the reason "Distributor account closed" and an event; when false, they stay up. The links themselves stay. Reopening changes nothing on the outlets. The admin close dialog lists the linked published outlets and asks (**Decision**, 4 Dec 2026) | §5.5 |
 | `admin_outlets_linked_to(distributor_id)` | admin | The published outlets linked to an account, for the close dialog | §5.5 |
 
 Changes to `outlet_towns` and `outlet_types` are recorded by the existing `private.record_history` trigger in `settings_history`, as Phase 1 does for catalogue and settings.
@@ -169,7 +169,7 @@ Changes to `outlet_towns` and `outlet_types` are recorded by the existing `priva
 
 | Route | Screen (canvas) |
 |---|---|
-| `/outlets` | List with status tabs and counts, search, state, town and type filters, "Missing: …" on drafts (publish blockers only), the hide reason under hidden outlets, last changed (date and person), the branch label, or the address when there is none, under the name, "View on website" (AdminOutlets, AdminPhone) |
+| `/outlets` | List with status tabs and counts, search, state, town and type filters, "Missing: …" on drafts (publish blockers only), the hide reason under hidden outlets, "Linked account closed" where it applies, last changed (date and person), the branch label, or the address when there is none, under the name, "View on website" (AdminOutlets, AdminPhone) |
 | `/outlets/new`, `/outlets/:id` | Form with a live preview of the public card. Draft: Save draft, Save and publish, Delete draft (never-published only, with a confirm). Published: Save changes, Hide from website with a reason. Hidden: Save changes, Publish on website. History tab (AdminForm, AdminHistory). Buttons are disabled while a call is in flight (ARCHITECTURE §4.4) |
 | `/outlets/towns`, `/outlets/types` | Towns with other names; outlet types (AdminTowns) |
 | `/distributors/:id` (Phase 1) | The Close dialog gains, when the account has linked published outlets: "Shops on Where To Buy linked to this account: …" and a choice, "Hide these shops" or "Leave them on the website" (no default; one must be chosen) |
@@ -189,7 +189,7 @@ A stale save is shown as "Changed by … at …, reload", with the typed changes
 | 20.7 | website: keyboard only (arrows, Enter, Escape), combobox roles |
 | 20.8 | pgTAP name search returns only published outlets in active towns, 60 and 61 characters; website: "Kitchen World" suggestion and result |
 | 21.1 | pgTAP: drafts, hidden, inactive towns and admin-only columns never returned |
-| 21.2 | website: heading counts for town, state and name results |
+| 21.2 | website: heading counts for town, state and name results; pgTAP: 200 outlets returned in full, 201 cut to 200 with the true total |
 | 21.3 | pgTAP and website: area then name, no area last |
 | 21.4 | website: type and product chips narrow in place; "No shops match these filters" with Clear filters |
 | 21.5, 21.6 | website: missing phone and WhatsApp left out; `tel:+234…` link shown as `0806 917 5834` |
@@ -199,21 +199,22 @@ A stale save is shown as "Changed by … at …, reload", with the typed changes
 | 22.4 | website: placeholder cards while loading (slowed response) |
 | 22.5 | website: database stopped shows the error state, rest of page works; cache test: errors carry no cache header |
 | 22.6 | website: browse chips with counts |
-| 23.1 | pgTAP: any product can be ticked; a switched-off product's name is not returned and returns when switched on |
+| 23.1 | pgTAP: any product can be ticked; a switched-off product's name, filter chip and count are not returned, `product=<its id>` finds no shop, and all return when it is switched on |
 | 23.2, 23.3 | website: "Usually stocks" label; no line when nothing is ticked |
 | 24.1–24.5 | admin: filters, search, status counts, branch or address under the name, Missing shows blockers only, hide reason under hidden, View on website, phone layout |
-| 25.1–25.5 | admin: field errors kept beside fields, draft saved incomplete, duplicate refused then confirmed, preview, history entry with old and new values |
+| 25.1–25.5 | admin: field errors kept beside fields, draft saved incomplete, duplicate refused then confirmed, preview, history entry with old and new values; pgTAP boundaries: description 120 accepted and 121 refused, phone and WhatsApp formats, email format, `web_url` with `http://` or `javascript:` refused |
 | 25.6, 25.8 | pgTAP: stale save refused; own true repeat returns "saved"; own stale save with different content is stale; same create `id` twice gives one draft; admin: double press on Save draft |
-| 25.7 | pgTAP: a linked distributor gains no access to outlet tables; linking copies the business name only; linking a closed account refused, unlinking always allowed |
+| 25.7 | pgTAP: a linked distributor gains no access to outlet tables; linking copies the business name only; linking a pending, declined or closed account refused, linking an approved one allowed, unlinking always allowed |
 | 26.1, 26.4 | pgTAP: each §4.1 problem refused on publish and on saving a published outlet; "Km 4+200" accepted |
-| 26.2 | admin: hide reasons, Other needs text |
+| 26.2 | admin: hide reasons, Other needs text; pgTAP: hide of a draft or hidden outlet refused, reason required |
+| 26.6 | pgTAP: hidden → published runs the §4.1 checks; publish of an already-published outlet changes nothing; admin: Publish on website on a hidden outlet |
 | 26.3 | website: publish then view, and hide then view, each in a fresh browser context |
 | 26.5 | pgTAP: delete refused for published or hidden; a draft's delete keeps history; admin: Delete draft with confirm |
-| 27.1–27.3 | pgTAP: every event type written; no role can update or delete `outlet_events`, except the owner removal step; admin: History tab |
+| 27.1–27.3 | pgTAP: every event type written; update and delete refused as `anon`, `authenticated` (admin and distributor) and as `postgres` without the setting; allowed only as `postgres` with `charis.personal_data_removal` on; admin: History tab |
 | 27.4 | pgTAP: town and type changes land in `settings_history` |
 | 28.1–28.3 | pgTAP and admin: add, rename (slug kept), other names, deactivate refused while in use, unused towns not suggested |
 | 28.4, 28.5 | data migration: starting types; pgTAP: retire refused while a published outlet uses the type, retired type not offered or publishable |
-| §5.5 closing | pgTAP: `close_distributor` with `hide_linked_outlets` true hides them, false leaves them, default false; admin: the close dialog's choice |
+| §5.5 closing | pgTAP: exactly one `close_distributor` exists, with Phase 1's grants; the four-argument named call still closes and hides nothing; `hide_linked_outlets` true hides the listed outlets, false leaves them; a changed list returns the current list and closes nothing; admin: the close dialog's choice |
 
 Also:
 - **Concurrency** (added to ARCHITECTURE §12's list): deactivate a town against publishing into it and against moving an outlet into it (the town change waits, then is refused); retire a type against publishing with it (same); two saves on one outlet (the second is stale); close a distributor against linking an outlet to it (the link waits, then is refused).
@@ -334,6 +335,7 @@ Decided by the project owner, 3 and 4 December 2026:
 | **4 Dec 2026, D2:** starting outlet types are Supermarket, Grocery store, Charis distributor, Pharmacy, Open market, Other | §3.2 |
 | **4 Dec 2026, D3:** the page goes live with the nine shops that pass; the two with map-code addresses stay drafts until real addresses are found | §3.2, §8 |
 | **4 Dec 2026, D4 (as revised by the owner the same day):** when a distributor's account is closed, staff choose whether its linked shops are hidden or left on the website; nothing happens on its own, and reopening changes nothing | §5, §6 |
-| **4 Dec 2026:** staff can link a shop to a distributor at any time, as long as the account is not closed, and remove the link at any time | §3, §5 |
+| **4 Dec 2026:** staff can link a shop to a distributor at any time, only if the account is approved, and remove the link at any time | §3, §5 |
+| **4 Dec 2026:** staff can publish a shop at any time, even when its linked account has been closed | §4.1 |
 | **4 Dec 2026:** a switched-off product is not shown on shops while it is off; the tick is kept | §3, §4 |
 | **4 Dec 2026:** a shop's email and website show on its public card | §4; DESIGN §2.5 |

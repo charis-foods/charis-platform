@@ -31,7 +31,7 @@ The live **Where To Buy** page (`/where`, `src/components/WhereTo/WhereTo.jsx` i
 | Results | List of outlet cards with address, phone, directions link | Opening hours shown as "Open now" |
 | Products | **Decision:** "Usually stocks" products per outlet, with a product filter | Live stock levels |
 | Staff management | Add, edit, publish, hide, and see change history of outlets; manage towns | Bulk import from a spreadsheet |
-| Link to Phase 1 | Optionally link an outlet to an approved distributor account | Distributor opts in to listing from the portal |
+| Link to Phase 1 | Optionally link an outlet to an approved distributor account (§5.5) | Distributor opts in to listing from the portal |
 | Feedback | "Can't find a shop near you?" link to Contact | Public "report wrong details" and "suggest a shop" forms |
 
 ## 4. Roles and permissions
@@ -89,8 +89,8 @@ Two branches of the same business are two outlets. Each must have its own addres
 - **Decision:** staff may list a shop without asking it first. No permission record is needed to publish.
 - Public contact details are the shop's business details only: shop phone, WhatsApp number, email, website or social page. Never a person's private number.
 - An outlet linked to a Phase 1 distributor account never copies the distributor's portal profile. Linking fills in only the business name, if the name is empty. The account's contact name, phone, email and delivery address are never copied: staff type the shop's public contact details themselves. Changing the distributor's portal profile does not change the public listing.
-- **Decision (4 Dec 2026):** staff can link a shop to a distributor at any time, as long as the account is not closed, and remove the link at any time.
-- **Decision (4 Dec 2026):** when staff close a distributor's account, the close screen lists that distributor's published shops and staff choose: hide them (reason "Distributor account closed") or leave them on the website. Nothing happens on its own, and reopening the account changes nothing on the shops.
+- **Decision (4 Dec 2026):** staff can link a shop to a distributor at any time, but only to an **approved** account (not pending, declined or closed), and remove the link at any time.
+- **Decision (4 Dec 2026):** when staff close a distributor's account, the close screen lists that distributor's published shops and staff choose: hide them (reason "Distributor account closed") or leave them on the website. Nothing happens on its own, and reopening the account changes nothing on the shops. Staff may publish such a shop again at any time, even while the account stays closed; the admin list notes "Linked account closed" on it.
 - Website links must start with `https://`.
 
 ### 5.6 Changes show within 5 minutes
@@ -103,7 +103,7 @@ The website reads published outlets from the database when the page loads. **Dec
 
 **Description**
 
-At the top of the Where To Buy page, a visitor types a town, city or state. As they type, suggestions show the matching towns and states that have published outlets. Choosing one (or pressing Search) shows the results.
+At the top of the Where To Buy page, a visitor types a town, city or state. As they type, suggestions show the matching towns and states that have published outlets, and up to 3 matching shop names. Choosing one (or pressing Search) shows the results.
 
 The visitor can also pick a state from a list instead of typing.
 
@@ -112,7 +112,7 @@ The visitor can also pick a state from a list instead of typing.
 - **AC-20.1:** Search ignores capital letters, extra spaces, full stops and hyphens ("port harcourt", "Port-Harcourt", "PORT HARCOURT " all match).
 - **AC-20.2:** A town's other names match ("PH" finds Port Harcourt).
 - **AC-20.3:** Typing a state name ("Rivers", "Lagos", "FCT") shows all published outlets in that state, grouped by town.
-- **AC-20.4:** Suggestions appear after 2 characters and list only towns and states with at least one published outlet, each with its outlet count. Pressing Search still recognises any active town or state, including one with no shops yet (FR-22).
+- **AC-20.4:** Suggestions appear after 2 characters and list only towns and states with at least one published outlet, each with its outlet count, then up to 3 published shops whose names match (AC-20.8). Pressing Search still recognises any active town or state, including one with no shops yet (FR-22).
 - **AC-20.5:** The search result has its own web address (e.g. `/where?state=rivers&town=port-harcourt` or `/where?state=rivers`, with filters added as `&type=supermarket` or `&product=…`), so it can be shared or bookmarked and the browser Back button works. Renaming a town does not change its address.
 - **AC-20.6:** Opening a shared result address shows that result straight away.
 - **AC-20.7:** The search works with the keyboard alone and is announced properly by screen readers (labelled field, suggestions as a list).
@@ -150,7 +150,7 @@ Each card shows:
 
 - **AC-22.1:** If the town has no outlets but its state does, the page says so and shows the state's outlets: "No shops in Ikeja yet. Here are 4 in Lagos State."
 - **AC-22.2:** If neither has any, the page says so plainly and offers: "Contact us" (to the Contact page) and "Become a distributor" (to the distributor portal).
-- **AC-22.3:** If typed text matches no town, state or shop we list, the page says "We don't have shops for 'Ikeja' yet." with "Choose a state, browse the places below, or contact us.", the browse chips, and the Contact us and Become a distributor links. The page never tells a shopper they misspelled a place, because the place may be real and simply not listed yet. While typing, a suggestion list with no match shows one row: "No town, state or shop matches 'Ikeja'."
+- **AC-22.3:** If typed text matches no town, state or shop we list, the page says "We don't have shops for 'Ikeja' yet." with "Choose a state, browse the places below, or contact us.", the browse chips, and the Contact us and Become a distributor links. The page never tells a shopper they misspelled a place, because the place may be real and simply not listed yet. While typing, a suggestion list with no match shows one row: "No suggestions for '…'. Press Search to see shops nearby." This is true whether the place is unknown or a real town with no shops yet; Search then shows the right result (AC-22.1 to AC-22.3).
 - **AC-22.4:** While loading, the page shows placeholder cards rather than a blank space.
 - **AC-22.5:** If the database can't be reached, the page shows a friendly message with a "Try again" button and the Contact link. It never shows a technical error.
 - **AC-22.6:** Before any search, the page shows the places that have outlets as tappable chips (e.g. "Port Harcourt (9)"), so a visitor can browse without typing.
@@ -201,7 +201,7 @@ Fields:
 | WhatsApp | No | Same check |
 | Email, website or social link | No | Email checked as an address; links must start with `https://` |
 | Products usually stocked | No | FR-23 |
-| Linked distributor account | No | Search Phase 1 distributors that are not closed, by name or dealer reference; fills in only the business name, if empty. Can be removed at any time (§5.5) |
+| Linked distributor account | No | Search **approved** Phase 1 distributors by name or dealer reference; fills in only the business name, if empty. Can be removed at any time (§5.5) |
 | Internal note | No | Never shown publicly |
 
 **Acceptance criteria**
@@ -279,7 +279,8 @@ None required. **Decision:** admin and staff are responsible for checking that l
 | Starting outlet types | **Decided 4 Dec 2026:** Supermarket, Grocery store, Charis distributor, Pharmacy, Open market, Other |
 | Launch with all 11 shops? | **Decided 4 Dec 2026:** no; go live with the nine that pass, the two plus-code shops stay drafts |
 | Distributor account closed | **Decided 4 Dec 2026:** staff choose whether its linked shops are hidden or left up; nothing automatic; reopening changes nothing |
-| Linking a distributor | **Decided 4 Dec 2026:** at any time, to an account that is not closed; unlinking at any time |
+| Linking a distributor | **Decided 4 Dec 2026:** at any time, to approved accounts only; unlinking at any time |
+| Publishing a shop whose linked account is closed | **Decided 4 Dec 2026:** allowed at any time; staff decide |
 | Switched-off products | **Decided 4 Dec 2026:** not shown on shops while off; the tick is kept |
 | Shop email and website | **Decided 4 Dec 2026:** shown on the public card |
 
