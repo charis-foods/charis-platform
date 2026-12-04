@@ -735,14 +735,14 @@ isOneToOne: false
                   ]
                 },"outlet_towns": {
                   Row: {
-                    "active": boolean,"aliases": (string)[],"created_at": string,"id": string,"name": string,"slug": string,"state": string,"updated_at": string,"version": number
+                    "active": boolean,"aliases": (string)[],"created_at": string,"id": string,"name": string,"slug": string,"state": string,"updated_at": string,"version": number,"went_live": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "active"?: boolean,"aliases"?: (string)[],"created_at": string,"id"?: string,"name": string,"slug": string,"state": string,"updated_at": string,"version"?: number
+                    "active"?: boolean,"aliases"?: (string)[],"created_at": string,"id"?: string,"name": string,"slug": string,"state": string,"updated_at": string,"version"?: number,"went_live"?: boolean
                   }
                   Update: {
-                    "active"?: boolean,"aliases"?: (string)[],"created_at"?: string,"id"?: string,"name"?: string,"slug"?: string,"state"?: string,"updated_at"?: string,"version"?: number
+                    "active"?: boolean,"aliases"?: (string)[],"created_at"?: string,"id"?: string,"name"?: string,"slug"?: string,"state"?: string,"updated_at"?: string,"version"?: number,"went_live"?: boolean
                   }
                   Relationships: [
                     
@@ -1394,14 +1394,14 @@ isOneToOne: false
                   ]
                 },"admin_outlet_towns": {
                   Row: {
-                    "active": boolean,"aliases": (string)[],"id": string,"name": string,"not_published": number | null,"published": number | null,"slug": string,"state": string,"version": number
+                    "active": boolean,"aliases": (string)[],"id": string,"name": string,"not_published": number | null,"published": number | null,"slug": string,"state": string,"version": number,"went_live": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                           "active"?: boolean | null,"aliases"?: (string)[] | null,"id"?: string | null,"name"?: string | null,"not_published"?: never,"published"?: never,"slug"?: string | null,"state"?: string | null,"version"?: number | null
+                           "active"?: boolean | null,"aliases"?: (string)[] | null,"id"?: string | null,"name"?: string | null,"not_published"?: never,"published"?: never,"slug"?: string | null,"state"?: string | null,"version"?: number | null,"went_live"?: boolean | null
                          }
                         Update: {
-                           "active"?: boolean | null,"aliases"?: (string)[] | null,"id"?: string | null,"name"?: string | null,"not_published"?: never,"published"?: never,"slug"?: string | null,"state"?: string | null,"version"?: number | null
+                           "active"?: boolean | null,"aliases"?: (string)[] | null,"id"?: string | null,"name"?: string | null,"not_published"?: never,"published"?: never,"slug"?: string | null,"state"?: string | null,"version"?: number | null,"went_live"?: boolean | null
                          }
                         Relationships: [
                     

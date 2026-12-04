@@ -237,7 +237,7 @@ Fields:
 
 ### FR-28: Manage towns and outlet types
 
-- **AC-28.1:** Staff can add a town to a state, rename it, add other names, and mark it inactive. A town is unique within its state. Renaming keeps its web address.
+- **AC-28.1:** Staff can add a town to a state, rename it, add other names, and mark it inactive. A town is unique within its state. Once a shop in the town has been on the website, renaming keeps its web address and the state is fixed. Before that, a town added by mistake can be corrected: renaming also changes its web address, and its state can be changed (owner decision, 4 Dec 2026).
 - **AC-28.2:** A town with published outlets cannot be made inactive until those outlets are moved or hidden.
 - **AC-28.3:** Towns with no published outlets never appear in public suggestions.
 - **AC-28.4:** Admins manage outlet types. Starting list (**Decision, 4 Dec 2026**): Supermarket, Grocery store, Charis distributor, Pharmacy, Open market, Other.

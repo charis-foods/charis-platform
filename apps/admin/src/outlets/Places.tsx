@@ -23,9 +23,10 @@ const TownEdit = ({ town, states, onClose }: Readonly<{ town: Town | null; state
     <Work title={town === null ? 'Add town' : `Edit ${town.name}`}>
       {action.notice}
       {inUse !== null && town !== null && <p className="panel panel-error" role="alert">{town.name} has {String(inUse)} published {inUse === 1 ? 'outlet' : 'outlets'}. Move or hide them first. <Link to={`/outlets?town=${town.id}&status=published`}>See them</Link></p>}
-      {town === null
-        ? <SelectInput label="State" value={state} change={setState} disabled={action.busy} error={say(action.errors, 'state', 'Choose a state')} options={[['', 'Choose…'], ...states.map((s) => [s, s] as const)]} />
-        : <p>State: <strong>{town.state}</strong> (fixed once saved)</p>}
+      {town === null || !town.went_live
+        ? <SelectInput label="State" value={state} change={setState} disabled={action.busy} error={say(action.errors, 'state', town === null ? 'Choose a state' : 'The state can no longer be changed: a shop here has been on the website')} options={[['', 'Choose…'], ...states.map((s) => [s, s] as const)]} />
+        : <p>State: <strong>{town.state}</strong> (fixed: a shop here has been on the website)</p>}
+      {town !== null && <p className="muted">{town.went_live ? 'Renaming keeps the web address, so shared links still work.' : 'No shop here has been on the website yet, so the web address follows the name.'}</p>}
       <TextInput label="Town name" value={name} change={setName} disabled={action.busy} error={say(action.errors, 'name', 'That name, or the web address of a town once called that, is already used in this state. Or the name is not valid.')} />
       <TextInput label="Other names (optional)" help="Short forms and spellings shoppers might type, separated by commas, e.g. PH, PHC" value={aliases} change={setAliases} disabled={action.busy} error={say(action.errors, 'aliases', 'Up to 20 names of up to 40 characters')} />
       <Tick checked={active} change={setActive} disabled={action.busy}>Active (shoppers can search it)</Tick>

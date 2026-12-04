@@ -1,3 +1,27 @@
+alter table public.outlet_towns add column went_live boolean not null default false;
+update public.outlet_towns t set went_live = true where exists (select 1 from public.outlets o where o.town_id = t.id and o.ever_published);
+
+create function private.mark_town_live() returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if new.status = 'published' and new.town_id is not null then
+    update public.outlet_towns t set went_live = true where t.id = new.town_id and not t.went_live;
+  end if;
+  return null;
+end
+$$;
+
+create trigger mark_town_live after insert or update of status, town_id on public.outlets for each row execute function private.mark_town_live();
+
+create or replace view public.admin_outlet_towns with (security_invoker = true) as
+  select t.id, t.state, t.name, t.slug, t.aliases, t.active, t.version,
+    (select count(*) from public.outlets o where o.town_id = t.id and o.status = 'published')::int as published,
+    (select count(*) from public.outlets o where o.town_id = t.id and o.status <> 'published')::int as not_published,
+    t.went_live
+  from public.outlet_towns t
+  where (select public.is_admin());
+
 create or replace function public.hide_outlet(id uuid, expected_version int, reason text) returns jsonb
 language plpgsql security definer set search_path = ''
 as $$
@@ -34,6 +58,7 @@ declare
   checked_aliases text[];
   t public.outlet_towns;
   in_use int;
+  live_before boolean;
   now_at timestamptz := private.clock_now();
 begin
   if save_outlet_town.id is null then perform private.refuse('id', 'required'); end if;
@@ -65,8 +90,9 @@ begin
     end if;
     return private.setting_stale('outlet_towns', t.id, t.version);
   end if;
-  if t.state <> save_outlet_town.state then perform private.refuse('state', 'fixed'); end if;
-  if exists (select 1 from public.outlet_towns x where x.id <> t.id and x.state = t.state
+  live_before := t.went_live or exists (select 1 from public.outlets o where o.town_id = t.id and o.ever_published);
+  if t.state <> save_outlet_town.state and live_before then perform private.refuse('state', 'fixed'); end if;
+  if exists (select 1 from public.outlet_towns x where x.id <> t.id and x.state = save_outlet_town.state
     and (lower(x.name) = lower(checked_name) or x.slug = private.slug(checked_name) or private.slug(x.name) = private.slug(checked_name))) then
     perform private.refuse('name', 'taken');
   end if;
@@ -74,10 +100,10 @@ begin
     select count(*) into in_use from public.outlets o where o.town_id = t.id and o.status = 'published';
     if in_use > 0 then raise exception 'in_use' using errcode = 'P0001', detail = jsonb_build_object('published', in_use)::text; end if;
   end if;
-  if (t.name, t.aliases, t.active) is not distinct from (checked_name, checked_aliases, active) then
+  if (t.state, t.name, t.aliases, t.active) is not distinct from (save_outlet_town.state, checked_name, checked_aliases, active) then
     return jsonb_build_object('result', 'done', 'id', t.id, 'version', t.version);
   end if;
-  update public.outlet_towns x set name = checked_name, aliases = checked_aliases, active = save_outlet_town.active,
+  update public.outlet_towns x set state = save_outlet_town.state, slug = case when live_before then x.slug else private.slug(checked_name) end, name = checked_name, aliases = checked_aliases, active = save_outlet_town.active,
     version = x.version + 1, updated_at = now_at
   where x.id = t.id returning * into t;
   return jsonb_build_object('result', 'done', 'id', t.id, 'version', t.version);
