@@ -5,6 +5,8 @@ https://claude.ai/artifact/6wCSFywfQk2ANGhgonDL6F
 
 This folder is a snapshot of that canvas, so the agreed screens stay in the repo even if the canvas changes. The live canvas is the easiest way to view them: open it and press **Play** on a screen marked interactive to click through it. Requirements are in `../PRD.md` and screen rules in `../DESIGN.md`.
 
+These mockups were drawn before v2 of `../DESIGN.md` (the review of PR #26). Where they differ, for example colours, the adjustment tick, where the payout account is entered, the phone-change warning and the record-payment fields, `../DESIGN.md` wins.
+
 **All prices, quantities, delivery charges, invoice numbers and people are made-up examples.** Shop names are from Where To Buy; the distributors are made up.
 
 ## Screens
@@ -23,6 +25,9 @@ This folder is a snapshot of that canvas, so the agreed screens stay in the repo
 | `PortalSupermarkets.dc.html` | Distributor portal | My supermarkets, with a shop filter (interactive) |
 | `PortalPayouts.dc.html` | Distributor portal | Payout account and payouts (interactive) |
 | `PortalPhone.dc.html` | Distributor portal | My supermarkets on a phone |
+| `AdminAccountForm.dc.html` | Staff admin | New or edit supermarket account |
+| `AdminPrices.dc.html` | Staff admin | Settings › Prices with the supermarket price and margin columns |
+| `AdminDistributor.dc.html` | Staff admin | Distributor admin page, Supermarkets tab |
 | `canvas.json` | — | Canvas layout: pages, positions, notes |
 
 ## Files and images
