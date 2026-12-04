@@ -42,6 +42,7 @@ export const outletsDb = {
   townActive: (id: string): string => sql(`select active from public.outlet_towns where id = '${id}'`),
   townCount: (state: string, name: string): string => sql(`select count(*) from public.outlet_towns where state = ${quoted(state)} and lower(name) = lower(${quoted(name)})`),
   townAliases: (id: string, alias: string): void => { sql(`update public.outlet_towns set aliases = array[${quoted(alias)}], version = version + 1 where id = '${id}'`) },
+  confirmed: (name: string): string => sql(`select coalesce(bool_or(e.confirmed_not_duplicate), false) from public.outlet_events e join public.outlets o on o.id = e.outlet_id where o.name = ${quoted(name)}`),
   townAliasList: (id: string): string => sql(`select aliases from public.outlet_towns where id = '${id}'`),
   events: (name: string): string => sql(`select string_agg(e.type, ',' order by e.id) from public.outlet_events e join public.outlets o on o.id = e.outlet_id where o.name = ${quoted(name)}`),
 }

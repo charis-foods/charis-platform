@@ -139,7 +139,7 @@ const Form = ({ outlet }: Readonly<{ outlet: Outlet | null }>): ReactElement => 
   const [products, setProducts] = useState<readonly string[]>(outlet?.product_ids ?? [])
   const [linkedName, setLinkedName] = useState(outlet?.distributor_name ?? null)
   const [state, setState] = useState(outlet?.state ?? '')
-  const [differentBusiness, setDifferentBusiness] = useState(false)
+  const [confirmedFor, setConfirmedFor] = useState<string | null>(null)
   const [reason, setReason] = useState('')
   const [otherReason, setOtherReason] = useState('')
   const [newTown, setNewTown] = useState('')
@@ -164,7 +164,10 @@ const Form = ({ outlet }: Readonly<{ outlet: Outlet | null }>): ReactElement => 
   const town = (towns.data ?? []).find((t) => t.id === fields.town_id)
   const productNames = (catalogue.data ?? []).filter((p) => p.active && products.includes(p.id)).map((p) => p.name)
   const states = [...new Set((places.data ?? []).map((p) => p.state))]
-  const confirm = duplicate !== null ? differentBusiness : false
+  const pairKey = [fields.name.trim().toLowerCase(), fields.town_id, fields.branch_label.trim(), duplicate?.other_id ?? ''].join('|')
+  const differentBusiness = duplicate !== null && confirmedFor === pairKey
+  const confirm = differentBusiness
+  const reasonTooLong = reason === 'Other' && otherReason.trim().length > 490
   const status = outlet?.status ?? 'draft'
   const hideWords = reason === 'Other' ? (otherReason.trim() === '' ? '' : `Other: ${otherReason.trim()}`) : reason
   const problemSaid = (p: Problem): string => {
@@ -258,7 +261,7 @@ const Form = ({ outlet }: Readonly<{ outlet: Outlet | null }>): ReactElement => 
           <div className="panel panel-yellow" role="alert">
             <p>There's already a “{duplicate.other_name ?? fields.name}” in {town?.name ?? 'this town'}. Add a branch label, or confirm this is a different business.</p>
             {duplicate.other_id !== undefined && <p><a href={`/outlets/${duplicate.other_id}`} target="_blank" rel="noreferrer">Open the other outlet<span className="visually-hidden"> (opens in new tab)</span> ↗</a></p>}
-            <Tick checked={differentBusiness} change={setDifferentBusiness} disabled={busy}>This is a different business</Tick>
+            <Tick checked={differentBusiness} change={(on) => { setConfirmedFor(on ? pairKey : null) }} disabled={busy}>This is a different business</Tick>
           </div>
         )}
         <div className="actions outlet-footer">
@@ -276,8 +279,8 @@ const Form = ({ outlet }: Readonly<{ outlet: Outlet | null }>): ReactElement => 
               {hideReasons.map((r) => <label key={r} className="check"><input type="radio" name="hide-reason" checked={reason === r} disabled={busy} onChange={() => { setReason(r) }} /><span>{r}</span></label>)}
               {reason === '' && say(action.errors, 'reason', 'x') !== undefined && <p className="field-error" role="alert">Choose a reason.</p>}
             </fieldset>
-            {reason === 'Other' && <AreaInput label="Explain why" value={otherReason} change={setOtherReason} disabled={busy} error={say(action.errors, 'reason', 'Write the reason')} />}
-            <Confirm action="Hide from website" confirm="Yes, hide outlet" destructive busy={busy} check={() => { const ok = hideWords !== ''; action.setErrors(ok ? {} : { reason: 'required' }); return ok }}
+            {reason === 'Other' && <AreaInput label="Explain why" help={`${String(otherReason.trim().length)} of 490 characters`} value={otherReason} change={setOtherReason} disabled={busy} error={say(action.errors, 'reason', reasonTooLong ? 'Keep it to 490 characters or fewer' : 'Write the reason')} />}
+            <Confirm action="Hide from website" confirm="Yes, hide outlet" destructive busy={busy} check={() => { const ok = hideWords !== '' && !reasonTooLong; action.setErrors(ok ? {} : { reason: 'required' }); return ok }}
               run={() => { if (version !== null) action.run(keepVersion(outletActs.hide(id, version, hideWords), setVersion)) }}>
               <p>Hide <strong>{outlet.name}</strong> from the website. Reason: {hideWords}</p>
             </Confirm>

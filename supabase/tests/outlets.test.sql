@@ -112,6 +112,8 @@ select is(pg_temp.save('00000000-0000-4000-8000-00000000d002', jsonb_build_objec
 select is(pg_temp.save('00000000-0000-4000-8000-00000000d002', jsonb_build_object('name', 'Mama Put Store', 'town_id', '00000000-0000-4000-8000-0000000f0002')) ->> 'result', 'done', 'another town is fine');
 select is(pg_temp.save('00000000-0000-4000-8000-00000000d003', jsonb_build_object('name', 'Mama Put Store', 'town_id', '00000000-0000-4000-8000-0000000f0001'), '{}', true) ->> 'result', 'done', 'a confirmed different business is saved');
 select is((select confirmed_not_duplicate from public.outlet_events where outlet_id = '00000000-0000-4000-8000-00000000d003'), true, 'and the confirmation is recorded');
+select is(pg_temp.save('00000000-0000-4000-8000-00000000d0c1', jsonb_build_object('name', 'Unique Corner Shop', 'town_id', '00000000-0000-4000-8000-0000000f0001'), '{}', true) ->> 'result', 'done', 'a confirmation sent when there is no duplicate still saves');
+select is((select confirmed_not_duplicate from public.outlet_events where outlet_id = '00000000-0000-4000-8000-00000000d0c1' order by id desc limit 1), false, 'but is not recorded as a confirmed different business');
 select is(pg_temp.save('00000000-0000-4000-8000-00000000d004', jsonb_build_object('name', 'Mama Put Store', 'branch_label', 'Opebi', 'town_id', '00000000-0000-4000-8000-0000000f0001')) ->> 'result', 'done', 'a branch label is fine');
 
 select is(pg_temp.save(gen_random_uuid(), jsonb_build_object('distributor_id', (pg_temp.dist(who)).id)) ->> 'error', 'ERR invalid_fields {"distributor_id": "not_approved"}', 'cannot link a ' || who || ' account')
@@ -299,7 +301,7 @@ select is((select status from public.outlets where id = '00000000-0000-4000-8000
 select is(pg_temp.as_staff('select string_agg(type, '','' order by id) from public.admin_outlet_events where outlet_id = ''00000000-0000-4000-8000-00000000d005'''), 'created,linked,unlinked', 'staff read history through the view');
 select is(pg_temp.as_staff('select last_changed_by from public.admin_outlet_list where name = ''Kitchen World'''), 'Imported from the old page', 'the list says who changed each outlet last');
 select is(pg_temp.as_staff('select problems::text from public.admin_outlet_list where name = ''Maryland Supermarket'''), '{address_map_code}', 'the list shows what stops publishing');
-select is(pg_temp.as_staff('select published || '','' || not_published from public.admin_outlet_towns where name = ''Ikeja'''), '5,2', 'the towns list counts outlets');
+select is(pg_temp.as_staff('select published || '','' || not_published from public.admin_outlet_towns where name = ''Ikeja'''), '5,3', 'the towns list counts outlets');
 select is(pg_temp.as_staff('select published || '','' || used from public.admin_outlet_types where slug = ''supermarket'''), '2,10', 'the types list counts outlets');
 
 select is(pg_temp.town(i, st, n) ->> 'result', 'done', 'add ' || n) from (values ('00000000-0000-4000-8000-0000000f0010'::uuid, 'Kano', 'Kano Town'), ('00000000-0000-4000-8000-0000000f0011', 'Kaduna', 'Kaduna Town')) x(i, st, n);

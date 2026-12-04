@@ -298,3 +298,5 @@ The admin screens (PR #24) differ from §3 in these places. Each still works at 
 | S2-16 | Lock icon on Internal note; retired types greyed | The label says "staff only, never shown on the website"; retired types say "Retired" in text | §3.2, §3.5 |
 | S2-17 | Answer wording is for outlets only | The not_found and wrong_status words are shared, so Phase 1 screens (catalogue, orders, payments, delivery) also show "This no longer exists. Someone may have deleted it." instead of "We couldn't reach Charis" when a record has gone | §3.2 |
 | S2-18 | Other hide reasons carry the word Other | A shop hidden with Other shows "Hidden: Other: <the typed words>" in the list and on the outlet, so staff can tell a typed reason from a listed one. The outlet page also shows the hide reason next to the Hidden badge | §3.1, §3.2 |
+| S2-19 | Desktop outlet list is a table with columns (Name / branch, Type, Town, Status, Last change) | Stacked cards at every width, showing the same fields | §3.1 |
+| S2-20 | Status filter is a select ("Status ▾") | Status is a row of buttons: All, Published, Draft, Hidden; the counts above it follow the search and the other filters | §3.1 |
