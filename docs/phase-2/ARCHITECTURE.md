@@ -1,11 +1,11 @@
 # Where To Buy (Phase 2) — Architecture
 
-**Status:** Draft v1, 4 December 2026. Designed, not built.
-**Read with:** `docs/ARCHITECTURE.md` (the platform this builds on; every rule there still applies), `docs/phase-2/PRD.md` (what), `docs/phase-2/DESIGN.md` (screens), `docs/phase-2/mockups/` (the agreed screens, a snapshot of the canvas).
+**Status:** Draft v2, 4 December 2026. Designed, not built. v2 applies the five-reviewer review of PR #21 and the owner's decisions of 4 December 2026 (§10).
+**Read with:** `docs/ARCHITECTURE.md` (the platform this builds on; every rule there still applies), `docs/phase-2/PRD.md` (what), `docs/phase-2/DESIGN.md` (screens), `docs/phase-2/mockups/` (a snapshot of the design canvas; where it differs from DESIGN.md or the PRD, those win, see the mockups README).
 
 Everything about Phase 2 lives in `docs/phase-2/`. `docs/ARCHITECTURE.md` describes Phase 1 and is not changed by this phase. Section 9 lists what Phase 2 adds to its sections, so whoever builds Phase 2 can apply those changes there in the same pull request (CLAUDE.md: "update it in the same change").
 
-The public website's **Where To Buy** page (`foodsfromcharis.com/where`) stops listing 11 shops typed into its code. Instead it searches the shops ("outlets") that admins publish in the staff admin. Publishing, editing or hiding a shop shows on the website within 5 minutes, with no code change or redeploy.
+The public website's **Where To Buy** page (`foodsfromcharis.com/where`) stops listing 11 shops typed into its code. Instead it searches the shops ("outlets") that admins publish in the staff admin. Publishing, editing or hiding a shop shows on the website within 5 minutes (**Decision**, §10), with no code change or redeploy.
 
 ## 1. How the parts connect
 
@@ -15,8 +15,8 @@ flowchart LR
   STAFF(["Charis admin"]) --> ACCESS["Cloudflare Access"] --> OUT["Staff admin · Outlets<br/>/outlets · /outlets/towns · /outlets/types"]
 
   subgraph SB["Supabase (same project as the portal)"]
-    PUB["search_outlets()<br/>outlet_places()<br/>security definer · anon may execute"]
-    ADM["save_outlet · publish_outlet · hide_outlet<br/>delete_draft_outlet · save_outlet_town · save_outlet_type<br/>is_admin() · expected_version"]
+    PUB["search_outlets()<br/>outlet_places()<br/>security definer · stable · anon may execute"]
+    ADM["save_outlet · publish_outlet · hide_outlet<br/>delete_draft_outlet · save_outlet_town · save_outlet_type<br/>close_distributor (Phase 1, extended)"]
     T[("outlets · outlet_towns · outlet_types<br/>outlet_products · outlet_events")]
     PROD[("products<br/>(Phase 1)")]
   end
@@ -36,13 +36,13 @@ sequenceDiagram
   participant DB as Postgres
   participant W as Website /where
   participant S as Shopper
-  A->>DB: save_outlet(id, fields, expected_version)
-  DB->>DB: lock row · is_admin() · version check · write outlet + outlet_events
+  A->>DB: save_outlet(id, fields, product_ids, confirm_not_duplicate, expected_version)
+  DB->>DB: lock admin · town · outlet · checks · write outlet + outlet_events
   A->>DB: publish_outlet(id, expected_version)
-  DB->>DB: check §4 rules · status = published · event
+  DB->>DB: §4.1 publish rules · status = published · event
   S->>W: types "PH"
-  W->>DB: GET rpc/outlet_places (suggestions)
-  W->>DB: GET rpc/search_outlets?town_slug=port-harcourt
+  W->>DB: GET rpc/outlet_places?q=ph (suggestions)
+  W->>DB: GET rpc/search_outlets?state=rivers&town=port-harcourt
   DB-->>W: published outlets, public fields, sorted by area then name
   W-->>S: cards: call · get directions · usually stocks
 ```
@@ -51,26 +51,40 @@ sequenceDiagram
 
 | Part | Change |
 |---|---|
-| `charis-website` | `/where` keeps its route, header and hero. The hard-coded `Distributor` cards are replaced by a search box, place chips, filters and cards read from the two public functions with plain `fetch` (no new library). Two build variables: `REACT_APP_SUPABASE_URL` and `REACT_APP_SUPABASE_ANON_KEY` (the publishable key, public by design). The old list is removed in the same release |
+| `charis-website` | `/where` keeps its route, header and hero. The hard-coded `Distributor` cards are replaced by a search box, place chips, filters and cards read from the two public functions with plain `fetch` (no new library). Two build variables, `REACT_APP_SUPABASE_URL` and `REACT_APP_SUPABASE_ANON_KEY` (the publishable key, public by design), checked at build time (§8.1). The old list is removed in the same release |
 | `apps/admin` | New `src/outlets/` with the routes in §6 and an **Outlets** group in the side nav |
-| `supabase/migrations` | One migration for the tables, grants, views and functions below, with its pgTAP tests. A second, data-only migration loads today's 11 shops as drafts |
+| `supabase/migrations` | One migration for the tables, grants, functions and the `close_distributor` change below, with its pgTAP tests. A second, data-only migration loads today's 11 shops as drafts (§3.2) |
 | `apps/portal` | No change |
-| `packages/shared` | No change. The website shares no code with the platform (ARCHITECTURE §2); it copies the card styles from DESIGN.md |
+| `packages/shared` | `lib/database.types.ts` is regenerated after the migration (Phase 1 §4.3). No other change: the website shares no code with the platform (ARCHITECTURE §2); it copies the card styles from DESIGN.md |
+| `tests/e2e/website/` (this repo) | The website journeys (§7), run by Playwright against a local build of `charis-website` (§7.1) |
 
 ## 3. Data
 
 | Table | Columns |
 |---|---|
-| `outlet_towns` | `id`, `state` (must be a state in `locations`), `name`, `slug` (unique per state), `aliases text[]` (e.g. `PH`, `PHC`), `active`, `version`, timestamps |
-| `outlet_types` | `id`, `name` (unique), `sort_order`, `retired`, `version` |
-| `outlets` | `id`, `name`, `branch_label`, `type_id`, `description` (≤ 120), `town_id`, `area`, `address`, `phone_e164`, `whatsapp_e164`, `email`, `web_url`, `status` (`draft` / `published` / `hidden`), `hidden_reason`, `distributor_id` (nullable, `on delete set null`), `internal_note`, `published_at`, `version`, timestamps |
+| `outlet_towns` | `id`, `state` (must be a state in `locations`), `name`, `slug` (unique per state, set at creation and never changed by a rename), `aliases text[]` (e.g. `PH`, `PHC`), `active`, `version`, timestamps |
+| `outlet_types` | `id`, `name` (unique), `slug` (unique, set at creation, never changed), `sort_order`, `retired`, `version` |
+| `outlets` | `id` (chosen by the client on create, §5), `name`, `branch_label`, `type_id`, `description` (≤ 120), `town_id`, `area`, `address`, `phone_e164`, `whatsapp_e164`, `email`, `web_url`, `status` (`draft` / `published` / `hidden`), `hidden_reason`, `distributor_id` (nullable), `internal_note`, `published_at`, `ever_published`, `version`, timestamps |
 | `outlet_products` | `outlet_id`, `product_id` (Phase 1 `products`), primary key on both |
-| `outlet_events` | append-only: `outlet_id`, `type`, `actor_id`, `at`, `changes jsonb` (field: old, new), `reason` |
+| `outlet_events` | append-only: `id`, `outlet_id` (not a foreign key, so events outlive a deleted draft), `type` (`created`, `edited`, `published`, `hidden`, `deleted`), `actor_id`, `at`, `changes jsonb` (field: old, new; for `deleted`, every last value), `reason`, `confirmed_not_duplicate` |
 
-- **Why towns are not `locations`.** Shoppers search by town, and a town does not match one LGA: shops people call "Port Harcourt" sit in both Port Harcourt and Obio/Akpor LGAs. `outlet_towns` is the list shoppers search; its state is checked against `locations` so spellings stay the same as the portal's.
-- **No map positions (Decision).** Directions open a map search for the shop's name and written address, so `publish_outlet` refuses map codes such as `RXF5+FVR`.
-- **Phones** are stored as `+234…` and checked by the functions; the website shows them as `0806 917 5834`.
-- A linked distributor's portal profile is never copied or exposed. The link exists so admins can see which shops are Charis distributors.
+**State slugs** are derived from the fixed state names in `locations` (lower case, spaces to hyphens: `rivers`, `akwa-ibom`, `fct`) and never change.
+
+### 3.1 Rules every row keeps
+
+Table `check` constraints hold whatever writes the row, including the data migration:
+
+- `phone_e164` and `whatsapp_e164` match `^\+234[0-9]{10}$`; `description` ≤ 120; `email` is a plain address (one `@`, a dot in the domain, ≤ 254); `web_url` starts with `https://`, has a host, ≤ 300; names, branch labels, area and address are trimmed and ≤ 160 / 80 / 80 / 300.
+- A published outlet has a non-blank name, type, town and address, and an address with no map code (§4.1).
+- `ever_published` is true once an outlet has been published, and never goes back.
+
+The checks that need other rows (the town is active, the type is not retired, the duplicate rule) are made by the functions (§5).
+
+- **Why towns are not `locations`.** Shoppers search by town, and a town does not match one LGA: shops people call "Port Harcourt" sit in both Port Harcourt and Obio/Akpor LGAs. `outlet_towns` is the list shoppers search; its state is checked against `locations` so spellings stay the same as the portal's. Town names repeat across states (Surulere in Lagos and Oyo), so a town is always addressed by state and town together.
+- **No map positions (Decision).** Directions open a map search for the shop's name and written address, so an address containing a map code such as `RXF5+FVR` cannot be published (§4.1).
+- **Phones** are stored as `+234…`; the website shows them as `0806 917 5834`.
+- **Products (Decision, 4 Dec 2026).** Admins decide by hand which Charis products each shop usually sells: any product in `products` can be ticked. There is no separate "sold to the public" setting.
+- **Linked distributors.** The link (`distributor_id`) lets admins see which shops are Charis distributors. A distributor's portal profile is never copied or shown: linking fills only the business name, and only if the field is empty. Their contact name, phone, email and delivery address belong to the account (Phase 1 privacy notice) and are never copied. Closing the linked account hides the shop (§5, Decision D4).
 
 ```mermaid
 erDiagram
@@ -82,74 +96,154 @@ erDiagram
   DISTRIBUTORS |o--o{ OUTLETS : "may be linked"
 ```
 
+### 3.2 The data migration
+
+A data-only migration inserts the starting outlet types (Supermarket, Grocery store, Charis distributor, Pharmacy, Open market, Other; **Decision**), the town Port Harcourt in Rivers with the other names `PH`, `PHC` and `Port-Harcourt`, and today's 11 shops as **drafts**, with an `outlet_events` row `created` by "Imported from the old page". Each row is cleaned on the way in: names trimmed, the placeholder description and the "-" phone stored as null, and Charis's own email on Chanrais left out.
+
+| Shop | Type | Branch label | Area | Address | Phone |
+|---|---|---|---|---|---|
+| Next Cash and Carry Supermarket | Supermarket | | Trans Amadi | Behind Pabod Brewery, Oginigba | 0705 784 8364 |
+| Nextime Supermarket | Supermarket | | Rumueme | Lenu Plaza, Sani Abacha Road, GRA Phase 3 | 0702 500 2009 |
+| Livinchun Supermarket | Supermarket | | Trans Amadi | Opposite Oando, 181 Peter Odili Road | — |
+| Chanrais Supermarket | Supermarket | | New GRA | 13 Port Harcourt–Aba Expressway | 0816 771 7359 |
+| Kitchen World | Grocery store | | Abuloma | 1 Damiete Drive | 0902 600 0840 |
+| Afor Market PHC | Other | | Peter Odili Road | 1 Lydia Abam Close | 0818 852 4117 |
+| Wide Choice Supermarket | Supermarket | Ada-George Road | Rumuochita | Plot 170, Ada-George Road | 0806 917 5834 |
+| Wide Choice Supermarket | Supermarket | Rumuepirikom | Rumuepirikom | RXF5+FVR, Rumuepirikom | 0806 917 5834 |
+| Nengi Bio Super Market & Services Ltd | Grocery store | | Elekahia | 7 Rumukalagbor Road, off Elekahia Waterlines, Link Road | 0806 793 6230 |
+| Wincare Supermarket | Supermarket | | Elekahia | Plot 2B, 4th Street, Elekahia Housing Estate | 0803 668 7187 |
+| Maryland Supermarket | Grocery store | | Eneka | V2R6+2PJ, Eneka Link Road | — |
+
+Descriptions are carried over as they are today ("General store", "Nigeria's finest hypermart", …) except the placeholder. Types and areas are a first sort from today's text; admins check every row before publishing. **Nine pass the publish rules as loaded; the two Wide Choice Rumuepirikom and Maryland rows are refused for their map codes and stay drafts (Decision D3: the page goes live with nine).**
+
 ## 4. Access
 
-- **Signed out (the website) reads nothing directly.** `anon` gets no table or view grant for any outlet table; it may only execute `search_outlets` and `outlet_places`. These are `security definer`, read only, and return only: name, branch label, type, description, area, address, town, state, phone, WhatsApp, email, web address and product names, for outlets that are **published**, in an **active** town, with a name, type, town and address. Drafts, hidden outlets, `internal_note`, `hidden_reason`, `distributor_id`, versions and events never leave the database.
-- Both public functions set `Cache-Control: public, max-age=300` through PostgREST's `response.headers`, which is the "within 5 minutes" in PRD §5.6. They limit `q` to 60 characters and return at most 200 outlets.
+- **Signed out (the website) reads nothing directly.** `anon` gets no table or view grant for any outlet table; it may only execute `search_outlets` and `outlet_places`. These are `security definer`, `stable`, read only, and return only: name, branch label, type, description, area, address, town, state, phone, WhatsApp, email, web address and product names, for outlets that are **published**, in an **active** town. Drafts, hidden outlets, `internal_note`, `hidden_reason`, `distributor_id`, versions and events never leave the database.
+- **Caching (Decision, 4 Dec 2026: within 5 minutes).** On success both public functions set `Cache-Control: public, max-age=300` through PostgREST's `response.headers`; an error is never cached, so "Try again" (AC-22.5) reaches the database. Before building the website on it, the header is proved on the local stack: a GET call returns it, and a call with the database stopped does not (§7). They limit `q` to 60 characters and return at most 200 outlets, plus the true total so the page can say when a list is cut.
+- **Load.** Expected traffic is small (one search per visitor, a few hundred a day at most). The functions run under `anon`'s statement timeout, which stays at Supabase's default and is one of `check:auth`'s recorded values. If the Supabase usage email or the uptime check shows abuse, the lead developer puts a Cloudflare route with a rate limit in front of the two calls; nothing is built for this in advance.
 - **Admins** (the one staff role, ARCHITECTURE §5.2) read the tables through `admin_outlet_list` (`security_invoker`, `where is_admin()`) and change them only through the functions in §5. There is no outlet-specific role (**Decision**: every staff account can manage the list).
+- `outlet_events` is append-only: no role has `update` or `delete` on it, and a trigger refuses both.
 - Distributors get nothing from these tables.
-- The ARCHITECTURE §5.3 grants list gains the two `anon` functions and the admin functions, and the pgTAP grant check covers them. The ARCHITECTURE §11.1 smoke check's "except reading `locations`" becomes "except reading `locations` and calling the two outlet search functions".
+- The ARCHITECTURE §5.3 grants list gains the two `anon` functions and the admin functions, and the pgTAP grant check and `check:auth`'s recorded grants cover them (§9). The ARCHITECTURE §11.1 smoke check's "except reading `locations`" becomes "except reading `locations` and calling the two outlet search functions".
+
+### 4.1 Publish rules
+
+One check, `private.outlet_publish_problems(outlet)`, lists what stops an outlet being public. `publish_outlet` refuses while it lists anything, and so does `save_outlet` on a published outlet (an edit cannot take a live shop below the rules):
+
+- name, type, town or street address missing;
+- the address **contains** a map code (a plus code such as `RXF5+FVR` anywhere in it, not only on its own);
+- the town is inactive, or the type is retired.
+
+The refusal lists every problem, so the form can show them all (DESIGN §3.2).
 
 ## 5. Functions
 
 Same rules as ARCHITECTURE §7: one transaction, lock first, check the caller after the locks, check `expected_version`, write `outlet_events`, return only what the caller may read.
 
+**Lock order:** the caller's `admins` row (`for share`), then the distributor (only `close_distributor`), then the town, then the outlet. Outlet functions lock the outlet's town (old and new, in id order, when it moves) `for share`; `save_outlet_town` locks the town `for update`. So a town cannot be made inactive while an outlet is being published or moved into it. **Repeats:** as in ARCHITECTURE §7.2, a stale `expected_version`, including a repeat of the caller's own successful call, changes nothing and returns the current state with who changed it last; the screen shows "Saved" when the last change was the caller's.
+
 | Function | Caller | Does | PRD (phase 2) |
 |---|---|---|---|
-| `search_outlets(q, state, town_slug, type_id, product_id)` | anyone | Normalises `q` (case, spaces, `.` and `-`), matches town names, aliases, states and outlet names. Returns the matched place, the outlets sorted by area then name (no area last), type and product counts for the filters, and, when a town has none but its state does, the state's outlets with `fallback = true` | FR-20–23 |
-| `outlet_places()` | anyone | Towns and states with at least one published outlet, with counts, for suggestions, the state list and the browse chips | AC-20.4, AC-22.6 |
-| `save_outlet(id, fields, product_ids, expected_version)` | admin | Creates (`id` null, status draft) or updates. Checks phone format, description length and a duplicate name in the same town without a branch label (returns a warning the screen must confirm). Records each changed field, old and new, in one event | FR-25 |
-| `publish_outlet(id, expected_version)` | admin | Draft or hidden → published. Refuses, listing what is missing: name, type, town, address, an address that is only a map code, an inactive town | FR-26 |
-| `hide_outlet(id, expected_version, reason)` | admin | Published → hidden; reason required | FR-26 |
-| `delete_draft_outlet(id, expected_version)` | admin | Only if it was never published; its events go with it | AC-26.5 |
-| `save_outlet_town(id, state, name, aliases, active, expected_version)` | admin | Name unique in its state; refuses to deactivate a town with published outlets | FR-28 |
-| `save_outlet_type(id, name, sort_order, retired, expected_version)` | admin | Add, rename, reorder, retire; a type in use cannot be deleted | FR-28 |
+| `search_outlets(q, state, town, type, product, name)` | anyone | `state`, `town` and `type` are slugs, `product` a product id. Normalises `q` (case, spaces, `.` and `-`) and matches it against every **active** town's name and other names, the state names and, as a last resort, outlet names. Returns the matched place (or "not recognised"), the outlets sorted by area then name (no area last), type and product counts for the filters, the total, and, when a recognised town has none but its state does, the state's outlets with `fallback = true` | FR-20–23 |
+| `outlet_places(q)` | anyone | With no `q`: towns and states with at least one published outlet, with counts, for the state list and browse chips. With `q` (2+ characters): the same list filtered by the same normalisation and other names as `search_outlets`, for suggestions | AC-20.4, AC-22.6 |
+| `save_outlet(id, fields, product_ids, confirm_not_duplicate, expected_version)` | admin | Creates when no outlet has this `id` (the client chooses it, so a repeated create returns the same draft), otherwise updates. Checks formats (§3.1). If another outlet in the same town has the same name and neither has a branch label, refuses unless `confirm_not_duplicate` is true, and records the confirmation in the event. On a published outlet, also refuses anything `outlet_publish_problems` lists. Records each changed field, old and new, in one event. When `distributor_id` is newly set and the name is empty, fills the distributor's business name only | FR-25 |
+| `publish_outlet(id, expected_version)` | admin | Draft or hidden → published; sets `ever_published`. Refuses with the list from §4.1. Does not re-run the duplicate rule (it was settled on save) | FR-26 |
+| `hide_outlet(id, expected_version, reason)` | admin | Published → hidden; reason required, from the list in DESIGN §3.2 or "Other" with text | FR-26 |
+| `delete_draft_outlet(id, expected_version)` | admin | Only if `ever_published` is false. Deletes the outlet and its products; writes a `deleted` event holding every last value. Its history stays | AC-26.5, AC-27.3 |
+| `save_outlet_town(id, state, name, aliases, active, expected_version)` | admin | Name unique in its state; slug set on create only; refuses to deactivate a town with published outlets | FR-28 |
+| `save_outlet_type(id, name, sort_order, retired, expected_version)` | admin | Add, rename, reorder, retire. A type is never deleted; a retired type is not offered for new outlets and cannot be published (§4.1) | FR-28 |
+| `close_distributor` (Phase 1, extended) | admin | As today, and in the same transaction hides every published outlet linked to that account, with the reason "Distributor account closed" and an event. Reopening the account does not republish them; admins do that by hand (**Decision D4**) | §5.5 |
+
+Changes to `outlet_towns` and `outlet_types` are recorded by the existing `private.record_history` trigger in `settings_history`, as Phase 1 does for catalogue and settings.
 
 ## 6. Admin screens
 
 | Route | Screen (canvas) |
 |---|---|
-| `/outlets` | List with status tabs and counts, search, state, town and type filters, "Missing: …" on drafts, last changed, "View on website" (AdminOutlets, AdminPhone) |
-| `/outlets/new`, `/outlets/:id` | Form with a live preview of the public card; Save draft, Save and publish, Hide from website with a reason; History tab (AdminForm, AdminHistory) |
+| `/outlets` | List with status tabs and counts, search, state, town and type filters, "Missing: …" on drafts (publish blockers only), last changed (date and person), the branch label, or the address when there is none, under the name, "View on website" (AdminOutlets, AdminPhone) |
+| `/outlets/new`, `/outlets/:id` | Form with a live preview of the public card; Save draft, Save and publish, Hide from website with a reason; History tab (AdminForm, AdminHistory). Buttons are disabled while a call is in flight (ARCHITECTURE §4.4) |
 | `/outlets/towns`, `/outlets/types` | Towns with other names; outlet types (AdminTowns) |
 
 A stale save is shown as "Changed by … at …, reload", with the typed changes listed so they aren't lost (ARCHITECTURE §7.2's pattern).
 
 ## 7. Tests
 
-- **pgTAP:** `anon` and a distributor can call the two public functions and nothing else on these tables; drafts, hidden outlets, inactive towns and every admin-only column never appear in either function's result; every admin function refused without `aal2`; publish refuses each missing item and a map-code address; stale versions refused; aliases, case and punctuation match; the state fallback; sort order; product filter; the 200 limit.
-- **Playwright, website** (against the local stack, 375 px and desktop): browse chips, type-ahead with the keyboard, shared result address and Back, type and product filters, town fallback, nothing found, the database stopped (friendly error, rest of page works).
-- **Playwright, admin:** add town, add outlet, duplicate warning, publish blocked then passed, appears on the website, hide with reason, history, stale save.
-- **Data migration:** loads 11 drafts in Port Harcourt; 9 can be published as they are and the 2 map-code addresses are refused.
+A table in `tests/README.md` maps every Phase 2 acceptance criterion (FR-20 to FR-28) to a check here or a named manual step, as for Phase 1 (ARCHITECTURE §12).
+
+- **pgTAP:**
+  - `anon` and a distributor can call the two public functions and nothing else on these tables; drafts, hidden outlets, inactive towns and every admin-only column never appear in either function's result; every admin function refused without `aal2`.
+  - Publish refuses each missing item, an address that is a map code and one that contains a map code, an inactive town and a retired type. `save_outlet` on a published outlet refuses the same, and a draft may be saved incomplete.
+  - Status changes: publish of an already-published outlet, hide of a draft, re-publish of a hidden one, delete of a published or hidden outlet (refused), delete of a draft (history kept, `deleted` event).
+  - No role can update or delete `outlet_events`.
+  - Duplicate rule: unlabelled refused, labelled saved, confirmed saved and recorded.
+  - Repeats: the same create `id` twice gives one draft; stale versions refused; a repeat of one's own save returns the current state.
+  - Boundaries: description 120 and 121, `q` 60 and 61, 200 and 201 outlets (total still right), `web_url` without `https://` and `javascript:` refused, phone formats.
+  - Search: aliases, case and punctuation match; two same-named towns in different states stay apart; a town renamed keeps its slug; the state fallback; a recognised town with no shops versus a place not recognised; sort order; type and product filters.
+  - `close_distributor` hides linked published outlets; a town in use cannot be deactivated (AC-28.2); a retired type is not offered and cannot be published (AC-28.5).
+  - Town and type changes land in `settings_history`.
+- **Concurrency** (added to ARCHITECTURE §12's list): deactivate a town against publishing into it, and against moving an outlet into it; two saves on one outlet; close a distributor against publishing its linked outlet.
+- **Cache:** on the local stack, a GET to each public function returns `Cache-Control: public, max-age=300`, and an error response does not.
+- **Playwright, website** (`tests/e2e/website/`, 375 px and desktop): browse chips, type-ahead with the keyboard, shared result address and Back, type and product filters, town fallback, nothing found, a name with "&" in the directions link, the database stopped (friendly error, rest of page works). Each publish-then-view check uses a fresh browser context, so the 5-minute cache does not hide the change.
+- **Playwright, admin:** add town, add outlet, duplicate warning, publish blocked then passed, appears on the website, hide with reason, history, stale save, double press on Save draft.
+- **Data migration:** loads 11 drafts in Port Harcourt; exactly 9 pass the publish rules and the 2 map-code addresses are refused.
+
+### 7.1 Where the website tests run
+
+The website is a separate repo with no tests of its own. Its journeys live in this repo under `tests/e2e/website/`, as a third Playwright project that serves a production build of `charis-website` from a sibling checkout (`../charis-website`, or the path in `WEBSITE_DIR`) against the local stack. In CI, the browser job also checks out `charis-foods/charis-website` with a read-only token and runs them. This is new CI work and is listed in §9.
 
 ## 8. Build and release order
 
 | Step | What |
 |---|---|
-| 1 | Migration, grants, functions and pgTAP tests (local) |
+| 1 | Migration, grants, functions and pgTAP tests (local); prove the cache header (§7) |
 | 2 | Admin Outlets screens and their Playwright tests (local) |
-| 3 | Website `/where` against the local stack: `npm start` in `charis-website` with `.env.local` pointing at `127.0.0.1:54321` |
-| 4 | After Phase 1's production project exists (ARCHITECTURE §11.1): `supabase db push`; admins clean up and publish the 11 shops in production, ticking products |
-| 5 | Release the website change (on Vercel or Cloudflare, whichever hosts it then) with the two build variables; check `/where` at 375 px and desktop |
-| 6 | Add the two functions to the uptime check |
+| 3 | Website `/where` against the local stack: `npm start` in `charis-website` with `.env.local` pointing at `127.0.0.1:54321`; website Playwright tests (§7.1) |
+| 4 | After Phase 1's production project exists (ARCHITECTURE §11.1): `supabase db push` |
+| 5 | Release the admin app through Phase 1's release flow, so the Outlets screens are live |
+| 6 | Admins check the 11 imported shops in production, tick products and publish the nine that pass. **Gate:** `outlet_places` in production returns Port Harcourt with 9 outlets |
+| 7 | Release the website change with the two build variables; check `/where` at 375 px and desktop against production |
+| 8 | Extend the uptime check (§8.2) and run `check:auth` |
 
 Phase 2 needs the production database, so it cannot go live before Phase 1's launch. It can be built at any time before then.
 
+**Rollback.** A bad migration is fixed forward with a new migration, as in Phase 1. A bad website release is undone by redeploying the previous website build from the host; the old hard-coded list is still in that build and in git.
+
+### 8.1 Website configuration
+
+| Variable | Source | Local | Production | If missing |
+|---|---|---|---|---|
+| `REACT_APP_SUPABASE_URL` | website host's settings | `http://127.0.0.1:54321` in `.env.local` (git-ignored) | the production project's `https://` URL | the build stops |
+| `REACT_APP_SUPABASE_ANON_KEY` | website host's settings | local publishable key in `.env.local` | production publishable key | the build stops |
+
+Create React App puts a missing variable into the page as `undefined` without complaint, so a small `prebuild` script in `charis-website` stops the build unless both are set and, outside localhost, the URL starts with `https://`. `.env.example` lists the names only.
+
+### 8.2 Noticing problems
+
+An empty Where To Buy page looks like a normal "no shops" state, so the uptime check (ARCHITECTURE §11.1, "When something breaks") gains one keyword check: `outlet_places` in production must return at least one place. It emails the uptime owner and cover. Phase 1's failure table gains a row: "Where To Buy empty or failing | website shows no shops or the error state | uptime keyword check | check the last outlet changes and grants; republish or fix forward". After a database restore, admins re-check published and hidden outlets, since changes after the backup are lost.
+
 ## 9. Additions to the main architecture
 
-When Phase 2 is built, these go into `docs/ARCHITECTURE.md` in the same pull request.
+When Phase 2 is built, these go into `docs/ARCHITECTURE.md` (and the files named) in the same pull request.
 
 | Section | Addition |
 |---|---|
 | Intro | A line saying Phase 2 adds the website's Where To Buy page, reading the same database (this file) |
 | §2 System context | The diagram below; "How the sites connect" notes the website's Where To Buy page |
-| §3 Repository layout | `docs/phase-2/`; `apps/admin/src/outlets/` |
+| §3 Repository layout | `docs/phase-2/`; `apps/admin/src/outlets/`; `tests/e2e/website/` |
 | §4.2 Staff admin | The routes in §6 |
-| §5.3 Access rules | One row for the five outlet tables (§4); `anon` may also execute `search_outlets` and `outlet_places` |
+| §5.1 Closing | `close_distributor` also hides the account's linked outlets (§5) |
+| §5.3 Access rules | One row for the five outlet tables (§4); `anon` may also execute `search_outlets` and `outlet_places`; `outlet_events` append-only |
+| §6.1 Tables | The tables in §3, and `outlet_towns` and `outlet_types` in the `settings_history` trigger list |
 | §7 Functions | The functions in §5 |
-| §11.1 Launch, step 7 | The anonymous-call check also allows the two outlet search functions |
+| §7 Removing personal data | Also check `outlets` (contact fields of a shop the person runs) and `outlet_events.changes` |
+| §7.2 Concurrency and repeats | The lock order in §5 |
+| §8 Backups | The post-restore re-check of outlets (§8.2) |
+| §11.1 Launch | Step 3 uptime check gains the keyword check (§8.2); step 7's anonymous-call check also allows the two outlet search functions; the failure table gains the Where To Buy row; the config table gains §8.1 |
+| §11.1 `check:auth` | Its recorded grants gain the two `anon` functions and the admin functions; its recorded settings include `anon`'s statement timeout |
+| §12 Testing | The grant matrix and "every table in §6.1 appears in §5.3" check cover the outlet tables; the concurrency list gains §7's cases; `tests/README.md` gains the Phase 2 AC map; the browser job checks out `charis-website` (§7.1) |
 | §13 Build order | Stage 8, Phase 2 (§8 here) |
 | §14 Decisions | The table in §10 |
+| `CLAUDE.md` | "Read first" points to `docs/phase-2/` |
 
 System context with Phase 2:
 
@@ -198,3 +292,11 @@ Decided by the project owner, 3 and 4 December 2026:
 | No map positions; directions use the written address | §3 |
 | Admins check listings are still correct; no automatic reminders | PRD §9 |
 | All Phase 2 documents live in `docs/phase-2/` | this file |
+| **4 Dec 2026, D1:** admins tick, shop by shop, any Charis product the shop sells; there is no "sold to the public" product setting | §3 |
+| **4 Dec 2026, D2:** one staff member can publish alone | §5 |
+| **4 Dec 2026, D2:** only drafts never published can be deleted, and their history is kept | §5 |
+| **4 Dec 2026, D2:** website changes show within 5 minutes | §4 |
+| **4 Dec 2026, D2:** shoppers can also search by shop name | §5 |
+| **4 Dec 2026, D2:** starting outlet types are Supermarket, Grocery store, Charis distributor, Pharmacy, Open market, Other | §3.2 |
+| **4 Dec 2026, D3:** the page goes live with the nine shops that pass; the two with map-code addresses stay drafts until real addresses are found | §3.2, §8 |
+| **4 Dec 2026, D4:** closing a distributor's account hides its linked shops; reopening does not republish them | §5 |

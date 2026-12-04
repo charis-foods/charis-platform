@@ -3,7 +3,7 @@
 Saved on 4 December 2026 from the Claude Design canvas **"Charis Where To Buy — Phase 2 mockups"**:
 https://claude.ai/artifact/5pELrfVUwzjDgxJoGQzDHd
 
-This folder is a snapshot of that canvas, so the agreed screens stay in the repo even if the canvas changes. The live canvas is the easiest way to view them: open it and press **Play** on a screen marked interactive to click through it. Requirements are in `../PRD.md`, screen rules in `../DESIGN.md`, and how it is built in `../ARCHITECTURE.md`.
+This folder is a snapshot of that canvas, so the screens stay in the repo even if the canvas changes. Their new styles still need the owner's approval (`../DESIGN.md` §6). The live canvas is the easiest way to view them: open it and press **Play** on a screen marked interactive to click through it. Requirements are in `../PRD.md`, screen rules in `../DESIGN.md`, and how it is built in `../ARCHITECTURE.md`.
 
 The shop names, addresses and phone numbers are the 11 on today's Where To Buy page, cleaned up. Two only have map codes for addresses, so they stay drafts and the page shows 9. **The products each shop stocks are examples** until admins tick the real ones.
 
@@ -20,6 +20,23 @@ The shop names, addresses and phone numbers are the 11 on today's Where To Buy p
 | `AdminTowns.dc.html` | Staff admin | Towns and outlet types (interactive) |
 | `AdminPhone.dc.html` | Staff admin | Outlet list on a phone |
 | `canvas.json` | — | Canvas layout: pages, positions, notes |
+
+## Where the mockups are out of date
+
+The mockups were drawn before the review of 4 December 2026. Where they differ from `../DESIGN.md` or `../PRD.md`, **those documents win**. Known differences:
+
+| Mockup | Shows | Build instead |
+|---|---|---|
+| `PhoneResults` | Product chips in one row, cut off (`overflow-x: hidden`), only one product shown | Type and product chips wrap onto more lines; every product chip visible (DESIGN §2.7, AC-21.8) |
+| `PhoneResults` | Phone link and Change place under 44px tall; Get directions opens in the same tab | 44px or taller; directions open in a new tab (AC-21.7, AC-21.8) |
+| `Main` | Suggestions are buttons inside `role="option"`, no arrow, Enter or Escape keys; Search with no match does nothing | The combobox in DESIGN §2.2 and §4; Search with no match shows "We couldn't find …" (DESIGN §2.6) |
+| `Main` | Empty suggestion row says "Check the spelling" | "No shops listed for '…' yet. Press Search to see what's nearby." (DESIGN §2.2) |
+| `Main`, `PhoneResults` | "Usually stocks:" line always shown; no WhatsApp button | Line left out when no products are ticked; WhatsApp button when a number exists (DESIGN §2.5) |
+| `Main` | `/where?town=…` addresses | `/where?state=…&town=…` (DESIGN §2.8) |
+| `AdminForm` | Map-code check only at the start of the address, only on publish; distributor link "fills in empty fields from their profile" | Any map code anywhere is refused, on publish and on saving a published outlet; linking fills the business name only (ARCHITECTURE §3, §4.1) |
+| `AdminHistory` | Hide reason "Other (explain in the note)" with no text field | "Other" shows a required text field (DESIGN §3.2, AC-26.2) |
+| `AdminOutlets`, `AdminPhone` | "Missing: … phone" on drafts; "Last changed" without the person | Missing lists only publish blockers; last change shows date and person (DESIGN §3.1, AC-24.2) |
+| — | No phone versions of the form, history, hide dialog, towns, suggestions or empty states | Build from the phone rules in DESIGN §2.7 and §3 |
 
 ## Files and images
 
