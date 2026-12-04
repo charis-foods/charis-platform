@@ -90,7 +90,7 @@ Two branches of the same business are two outlets. Each must have its own addres
 - Public contact details are the shop's business details only: shop phone, WhatsApp number, email, website or social page. Never a person's private number.
 - An outlet linked to a Phase 1 distributor account never copies the distributor's portal profile. Linking fills in only the business name, if the name is empty. The account's contact name, phone, email and delivery address are never copied: staff type the shop's public contact details themselves. Changing the distributor's portal profile does not change the public listing.
 - **Decision (4 Dec 2026):** staff can link a shop to a distributor at any time, but only to an **approved** account (not pending, declined or closed), and remove the link at any time.
-- **Decision (4 Dec 2026):** when staff close a distributor's account, the close screen lists that distributor's published shops and staff choose: hide them (reason "Distributor account closed") or leave them on the website. Nothing happens on its own, and reopening the account changes nothing on the shops. Staff may publish such a shop again at any time, even while the account stays closed; the admin list notes "Linked account closed" on it.
+- **Decision (4 Dec 2026):** when staff close a distributor's account, the close screen lists that distributor's published shops and staff choose: hide them (reason "Distributor account closed") or leave them on the website. Nothing happens on its own, and reopening the account changes nothing on the shops by itself. **Decision (4 Dec 2026):** the reopen screen lists the shops that were hidden when the account closed, each with a **Publish on website** button. Staff may publish such a shop again at any time, even while the account stays closed; the admin list notes "Linked account closed" on it.
 - Website links must start with `https://`.
 
 ### 5.6 Changes show within 5 minutes
@@ -112,9 +112,11 @@ The visitor can also pick a state from a list instead of typing.
 - **AC-20.1:** Search ignores capital letters, extra spaces, full stops and hyphens ("port harcourt", "Port-Harcourt", "PORT HARCOURT " all match).
 - **AC-20.2:** A town's other names match ("PH" finds Port Harcourt).
 - **AC-20.3:** Typing a state name ("Rivers", "Lagos", "FCT") shows all published outlets in that state, grouped by town.
-- **AC-20.4:** Suggestions appear after 2 characters and list only towns and states with at least one published outlet, each with its outlet count, then up to 3 published shops whose names match (AC-20.8). Pressing Search still recognises any active town or state, including one with no shops yet (FR-22).
+- **AC-20.4:** Suggestions appear after 2 characters and list only towns and states with at least one published outlet, each with its outlet count, then up to 3 neighbourhoods with shops and up to 3 published shops whose names match (AC-20.8, AC-20.10). Pressing Search still recognises any active town or state, including one with no shops yet (FR-22).
 - **AC-20.5:** The search result has its own web address (e.g. `/where?state=rivers&town=port-harcourt` or `/where?state=rivers`, with filters added as `&type=supermarket` or `&product=…`), so it can be shared or bookmarked and the browser Back button works. Renaming a town does not change its address.
 - **AC-20.6:** Opening a shared result address shows that result straight away.
+- **AC-20.9:** If the typed name is a town in more than one state (PRD §5.3: Surulere is in Lagos and in Oyo), the page asks which one, listing each with its state and shop count.
+- **AC-20.10:** **Decision (4 Dec 2026):** a neighbourhood also finds shops: typing an area such as "Trans Amadi" shows the published shops in that area (`/where?area=trans-amadi`), and areas appear in the suggestions.
 - **AC-20.7:** The search works with the keyboard alone and is announced properly by screen readers (labelled field, suggestions as a list).
 - **AC-20.8:** Searching a shop's name (e.g. "Kitchen World") also finds it. **Decision (4 Dec 2026).** A shared name search uses `/where?name=…`.
 
@@ -283,6 +285,9 @@ None required. **Decision:** admin and staff are responsible for checking that l
 | Publishing a shop whose linked account is closed | **Decided 4 Dec 2026:** allowed at any time; staff decide |
 | Switched-off products | **Decided 4 Dec 2026:** not shown on shops while off; the tick is kept |
 | Shop email and website | **Decided 4 Dec 2026:** shown on the public card |
+| Searching a neighbourhood | **Decided 4 Dec 2026:** matches areas too and shows that area's shops |
+| Reopening a closed distributor | **Decided 4 Dec 2026:** the reopen screen lists the shops hidden by the close, with Publish on website for each |
+| Same town name in two states | **Decided 4 Dec 2026:** the page asks "Which Surulere?" |
 
 ## 12. Definition of done
 
