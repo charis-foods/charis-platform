@@ -297,3 +297,4 @@ The admin screens (PR #24) differ from §3 in these places. Each still works at 
 | S2-15 | The reopen dialog lists the shops hidden at close | The list sits on the distributor page above Reopen, each with Publish on website | §3.4a |
 | S2-16 | Lock icon on Internal note; retired types greyed | The label says "staff only, never shown on the website"; retired types say "Retired" in text | §3.2, §3.5 |
 | S2-17 | Answer wording is for outlets only | The not_found and wrong_status words are shared, so Phase 1 screens (catalogue, orders, payments, delivery) also show "This no longer exists. Someone may have deleted it." instead of "We couldn't reach Charis" when a record has gone | §3.2 |
+| S2-18 | Other hide reasons carry the word Other | A shop hidden with Other shows "Hidden: Other: <the typed words>" in the list and on the outlet, so staff can tell a typed reason from a listed one. The outlet page also shows the hide reason next to the Hidden badge | §3.1, §3.2 |

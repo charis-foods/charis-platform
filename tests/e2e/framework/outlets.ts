@@ -40,6 +40,9 @@ export const outletsDb = {
   typeOrder: (): string => sql(`select string_agg(name, ',' order by sort_order, name) from public.outlet_types`),
   townSlug: (id: string): string => sql(`select slug from public.outlet_towns where id = '${id}'`),
   townActive: (id: string): string => sql(`select active from public.outlet_towns where id = '${id}'`),
+  townCount: (state: string, name: string): string => sql(`select count(*) from public.outlet_towns where state = ${quoted(state)} and lower(name) = lower(${quoted(name)})`),
+  townAliases: (id: string, alias: string): void => { sql(`update public.outlet_towns set aliases = array[${quoted(alias)}], version = version + 1 where id = '${id}'`) },
+  townAliasList: (id: string): string => sql(`select aliases from public.outlet_towns where id = '${id}'`),
   events: (name: string): string => sql(`select string_agg(e.type, ',' order by e.id) from public.outlet_events e join public.outlets o on o.id = e.outlet_id where o.name = ${quoted(name)}`),
 }
 

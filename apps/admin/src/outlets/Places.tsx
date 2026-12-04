@@ -12,6 +12,7 @@ const splitNames = (text: string): readonly string[] => text.split(',').map((nam
 
 const TownEdit = ({ town, states, onClose }: Readonly<{ town: Town | null; states: readonly string[]; onClose: () => void }>): ReactElement => {
   const [id] = useState(() => town?.id ?? crypto.randomUUID())
+  const [version] = useState(town?.version ?? null)
   const [state, setState] = useState(town?.state ?? '')
   const [name, setName] = useState(town?.name ?? '')
   const [aliases, setAliases] = useState(town?.aliases.join(', ') ?? '')
@@ -29,7 +30,7 @@ const TownEdit = ({ town, states, onClose }: Readonly<{ town: Town | null; state
       <TextInput label="Other names (optional)" help="Short forms and spellings shoppers might type, separated by commas, e.g. PH, PHC" value={aliases} change={setAliases} disabled={action.busy} error={say(action.errors, 'aliases', 'Up to 20 names of up to 40 characters')} />
       <Tick checked={active} change={setActive} disabled={action.busy}>Active (shoppers can search it)</Tick>
       <div className="actions">
-        <button type="button" className="button" disabled={action.busy} onClick={() => { action.run(outletActs.town(id, state, name, splitNames(aliases), active, town?.version ?? null)) }}>{town === null ? 'Add town' : 'Save town'}</button>
+        <button type="button" className="button" disabled={action.busy} onClick={() => { action.run(outletActs.town(id, state, name, splitNames(aliases), active, version)) }}>{town === null ? 'Add town' : 'Save town'}</button>
         <button type="button" className="button button-secondary" disabled={action.busy} onClick={onClose}>Cancel</button>
       </div>
     </Work>
@@ -90,16 +91,17 @@ const TypeRow = ({ type, above, below }: Readonly<{ type: OutletType; above: Out
 export const OutletTypes = (): ReactElement => {
   const types = useOutletTypes()
   const [name, setName] = useState('')
-  const action = useAction(() => { setName('') })
+  const [newId, setNewId] = useState(() => crypto.randomUUID())
+  const action = useAction(() => { setName(''); setNewId(crypto.randomUUID()) })
   return (
     <Page title="Outlet types">
       <Link to="/outlets">← All outlets</Link>
       <Work title="Add outlet type">
         {action.notice}
-        <TextInput label="New outlet type" value={name} change={setName} disabled={action.busy} error={say(action.errors, 'name', 'That name is already used, or is not valid')} />
+        <TextInput label="New outlet type" value={name} change={(v) => { setName(v); setNewId(crypto.randomUUID()) }} disabled={action.busy} error={say(action.errors, 'name', 'That name is already used, or is not valid')} />
         <button type="button" className="button" disabled={action.busy || name.trim() === ''} onClick={() => {
           const last = Math.max(0, ...(types.data ?? []).map((t) => t.sort_order))
-          action.run(outletActs.type(crypto.randomUUID(), name, Math.min(1000, last + 10), false, null))
+          action.run(outletActs.type(newId, name, Math.min(1000, last + 10), false, null))
         }}>Add outlet type</button>
       </Work>
       <Work>
