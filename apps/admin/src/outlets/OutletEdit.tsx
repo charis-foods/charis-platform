@@ -1,0 +1,273 @@
+import { Badge } from '@charis/shared/components/Badge'
+import { Confirm } from '@charis/shared/components/Confirm'
+import type { Act } from '@charis/shared/lib/call'
+import { lagosTime } from '@charis/shared/lib/dates'
+import { useEffect, useState, type ReactElement } from 'react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { z } from 'zod'
+import { useDistributors, usePlaces, useProducts } from '../data'
+import { say } from '../ui/check'
+import { AreaInput, SelectInput, Tick, TextInput } from '../ui/Inputs'
+import { Load } from '../ui/Load'
+import { Page, Work } from '../ui/Page'
+import { useAction } from '../ui/useAction'
+import { outletActs, parseProblems, phoneShown, problemWords, statusWords, useOutlet, useOutletEvents, useOutletTypes, useTowns, type Outlet, type OutletEvent, type OutletFields } from './data'
+
+const hideReasons = ['No longer stocks Charis', 'Shop has closed', 'Details being checked', 'Other'] as const
+
+const fieldKeys: readonly (keyof OutletFields)[] = ['name', 'branch_label', 'type_id', 'description', 'town_id', 'area', 'address', 'phone', 'whatsapp', 'email', 'web_url', 'distributor_id', 'internal_note']
+
+const blank: OutletFields = { name: '', branch_label: '', type_id: '', description: '', town_id: '', area: '', address: '', phone: '', whatsapp: '', email: '', web_url: '', distributor_id: '', internal_note: '' }
+
+const fieldsOf = (o: Outlet): OutletFields => ({
+  name: o.name ?? '', branch_label: o.branch_label ?? '', type_id: o.type_id ?? '', description: o.description ?? '', town_id: o.town_id ?? '', area: o.area ?? '', address: o.address ?? '',
+  phone: phoneShown(o.phone_e164) ?? '', whatsapp: phoneShown(o.whatsapp_e164) ?? '', email: o.email ?? '', web_url: o.web_url ?? '', distributor_id: o.distributor_id ?? '', internal_note: o.internal_note ?? '',
+})
+
+const saveThenPublish = (id: string, fields: OutletFields, products: readonly string[], confirm: boolean, version: number | null): Act => async (client) => {
+  const saved = await outletActs.save(id, fields, products, confirm, version)(client)
+  if (saved.result !== 'done' || saved.version === undefined) return saved
+  return outletActs.publish(id, saved.version)(client)
+}
+
+const Preview = ({ fields, typeName, townLine, products }: Readonly<{ fields: OutletFields; typeName: string; townLine: string; products: readonly string[] }>): ReactElement => (
+  <section className="outlet-card" aria-label="How it will look on the website">
+    <div className="outlet-card-top"><strong className="outlet-card-name">{fields.name.trim() === '' ? 'Business name' : fields.name}</strong>{typeName !== '' && <span className="badge">{typeName}</span>}</div>
+    {fields.branch_label.trim() !== '' && <span>{fields.branch_label}</span>}
+    {fields.description.trim() !== '' && <span className="muted">{fields.description}</span>}
+    <span>{[fields.address.trim() === '' ? 'Street address' : fields.address, fields.area, townLine].filter((part) => part.trim() !== '').join(', ')}</span>
+    {fields.phone.trim() !== '' && <span>{fields.phone}</span>}
+    {fields.email.trim() !== '' && <span>{fields.email}</span>}
+    {fields.web_url.trim() !== '' && <span>Website ↗</span>}
+    {products.length > 0 && <span className="muted">Usually stocks: {products.join(' · ')}</span>}
+    <span className="outlet-card-buttons"><span className="button button-secondary">Get directions ↗</span>{fields.whatsapp.trim() !== '' && <span className="button button-secondary">WhatsApp</span>}</span>
+  </section>
+)
+
+const pairSchema = z.object({ old: z.unknown(), new: z.unknown() })
+const shown = (v: unknown): string => (v === null || v === undefined ? '(empty)' : Array.isArray(v) ? v.map(shown).join(', ') : typeof v === 'string' ? v : JSON.stringify(v))
+
+const changeWords = (changes: Readonly<Record<string, unknown>>): string =>
+  Object.entries(changes).map(([field, value]) => {
+    const pair = pairSchema.safeParse(value)
+    const label = (field[0]?.toUpperCase() ?? '') + field.slice(1).replace('_', ' ')
+    return pair.success ? `${label}: ${shown(pair.data.old)} → ${shown(pair.data.new)}` : `${label}: ${shown(value)}`
+  }).join(' · ')
+
+const eventTitle: Readonly<Record<OutletEvent['type'], string>> = {
+  created: 'Created as draft', edited: 'Details edited', published: 'Published', hidden: 'Hidden from website', deleted: 'Deleted', linked: 'Linked to a distributor', unlinked: 'Distributor link removed',
+}
+
+const History = ({ id }: Readonly<{ id: string }>): ReactElement => {
+  const events = useOutletEvents(id)
+  return (
+    <Work title="History">
+      <p className="muted">History can't be edited or deleted. Times are Nigerian time.</p>
+      <Load query={events}>
+        {(list) => <ul className="plain-list">{list.map((e) => (
+          <li key={e.id} className="event">
+            <strong>{eventTitle[e.type]}</strong>
+            <span className="muted">{e.actor_name ?? 'Charis'} · {lagosTime(e.at)}</span>
+            {e.type === 'edited' || e.type === 'linked' || e.type === 'unlinked' ? <span>{changeWords(e.changes)}</span> : null}
+            {e.reason !== null && <span>Reason: {e.reason}</span>}
+            {e.confirmed_not_duplicate && <span>Confirmed as a different business</span>}
+          </li>
+        ))}</ul>}
+      </Load>
+    </Work>
+  )
+}
+
+const Linker = ({ value, name, change, disabled }: Readonly<{ value: string; name: string | null; change: (id: string, business: string) => void; disabled: boolean }>): ReactElement => {
+  const [text, setText] = useState('')
+  const found = useDistributors({ status: 'approved', text })
+  if (value !== '') {
+    return (
+      <div className="stack">
+        <p>Linked to <strong>{name ?? 'a distributor'}</strong>. Nothing else is copied from their account. Type the shop's public contact details yourself.</p>
+        <button type="button" className="button button-secondary" disabled={disabled} onClick={() => { change('', '') }}>Remove link</button>
+      </div>
+    )
+  }
+  return (
+    <div className="stack">
+      <TextInput label="Linked distributor account (optional)" help="Search approved distributors by name or dealer reference" type="search" value={text} change={setText} disabled={disabled} />
+      {text.trim().length >= 2 && <Load query={found}>{(list) => list.length === 0 ? <p className="muted">No approved distributor matches.</p> : (
+        <ul className="plain-list">{list.slice(0, 5).map((d) => <li key={d.id}><button type="button" className="button button-secondary" disabled={disabled} onClick={() => { change(d.id, d.business_name); setText('') }}>Link {d.business_name} ({d.dealer_ref})</button></li>)}</ul>
+      )}</Load>}
+    </div>
+  )
+}
+
+const Form = ({ outlet }: Readonly<{ outlet: Outlet | null }>): ReactElement => {
+  const navigate = useNavigate()
+  const [id] = useState(() => outlet?.id ?? crypto.randomUUID())
+  const [fields, setFields] = useState<OutletFields>(outlet === null ? blank : fieldsOf(outlet))
+  const [products, setProducts] = useState<readonly string[]>(outlet?.product_ids ?? [])
+  const [linkedName, setLinkedName] = useState(outlet?.distributor_name ?? null)
+  const [state, setState] = useState(outlet?.state ?? '')
+  const [differentBusiness, setDifferentBusiness] = useState(false)
+  const [reason, setReason] = useState('')
+  const [otherReason, setOtherReason] = useState('')
+  const [newTown, setNewTown] = useState('')
+  const towns = useTowns()
+  const types = useOutletTypes()
+  const catalogue = useProducts()
+  const location = useLocation()
+  const carried = parseProblems(z.object({ problems: z.array(z.string()) }).safeParse(location.state).data?.problems)
+  const places = usePlaces()
+  const action = useAction()
+  const townAction = useAction()
+  const busy = action.busy || townAction.busy
+  const set = (key: keyof OutletFields) => (value: string): void => { setFields((was) => ({ ...was, [key]: value })) }
+  const version = outlet?.version ?? null
+  const problems = action.failure?.code === 'publish_blocked' ? parseProblems(action.failure.detail.problems) : action.failure === null && action.result === null ? carried : []
+  const created = outlet === null && (action.result?.result === 'done' || action.failure?.code === 'publish_blocked')
+  const carry = action.failure?.code === 'publish_blocked' ? { problems: action.failure.detail.problems } : null
+  useEffect(() => { if (created) void navigate(`/outlets/${id}`, { replace: true, state: carry }) }, [created, carry, id, navigate])
+  const duplicate = action.failure?.code === 'duplicate' ? action.failure.detail : null
+  const stateTowns = (towns.data ?? []).filter((t) => t.state === state)
+  const typeName = (types.data ?? []).find((t) => t.id === fields.type_id)?.name ?? ''
+  const town = (towns.data ?? []).find((t) => t.id === fields.town_id)
+  const productNames = (catalogue.data ?? []).filter((p) => p.active && products.includes(p.id)).map((p) => p.name)
+  const states = [...new Set((places.data ?? []).map((p) => p.state))]
+  const confirm = duplicate !== null ? differentBusiness : false
+  const fieldError = (key: string, words: string): string | undefined => say(action.errors, key, words)
+  const status = outlet?.status ?? 'draft'
+  const hideWords = reason === 'Other' ? otherReason.trim() : reason
+  return (
+    <div className="columns">
+      <div className="stack">
+        {outlet !== null && <p className="badges"><Badge {...statusWords[status]} />{outlet.linked_account_closed === true && <span className="badge">Linked account closed</span>}</p>}
+        {action.notice}
+        {action.result?.result === 'stale' && outlet !== null && (
+          <div className="panel panel-waiting">
+            <p>Your typed changes, not saved:</p>
+            <ul>{fieldKeys.filter((key) => fields[key] !== fieldsOf(outlet)[key]).map((key) => <li key={key}>{key.replace('_', ' ')}: {fields[key] === '' ? '(empty)' : fields[key]}</li>)}</ul>
+            <button type="button" className="button button-secondary" onClick={() => { window.location.reload() }}>Reload</button>
+          </div>
+        )}
+        {problems.length > 0 && (
+          <div className="panel panel-error" role="alert">
+            <p>{status === 'published' ? 'Nothing was saved. A live shop must meet these:' : 'Saved. It can\'t go on the website yet:'}</p>
+            <ul>{problems.map((p) => <li key={p}>{problemWords[p]}</li>)}</ul>
+          </div>
+        )}
+        <Work title="Business">
+          <TextInput label="Business name" value={fields.name} change={set('name')} disabled={busy} error={fieldError('name', 'Write the business name, up to 160 characters')} />
+          <TextInput label="Branch label (optional)" value={fields.branch_label} change={set('branch_label')} disabled={busy} error={fieldError('branch_label', 'Up to 80 characters')} />
+          <Load query={types}>{(list) => <SelectInput label="Outlet type" value={fields.type_id} change={set('type_id')} disabled={busy} error={fieldError('type_id', 'Choose an outlet type that is not retired')}
+            options={[['', 'Choose…'], ...list.filter((t) => !t.retired || t.id === fields.type_id).map((t) => [t.id, t.name] as const)]} />}</Load>
+          <AreaInput label="Short description (optional)" help={`${String(fields.description.length)} of 120 characters`} value={fields.description} change={set('description')} disabled={busy} error={fieldError('description', 'Up to 120 characters')} />
+        </Work>
+        <Work title="Location">
+          <SelectInput label="State" value={state} change={(v) => { setState(v); set('town_id')('') }} disabled={busy} options={[['', 'Choose…'], ...states.map((s) => [s, s] as const)]} />
+          <SelectInput label="Town" value={fields.town_id} change={set('town_id')} disabled={busy || state === ''} error={fieldError('town_id', 'Choose a town')}
+            options={[['', state === '' ? 'Choose a state first' : 'Choose…'], ...stateTowns.map((t) => [t.id, t.active ? t.name : `${t.name} (inactive)`] as const)]} />
+          {state !== '' && (
+            <div className="inline-add">
+              {townAction.notice}
+              <TextInput label={`+ Add a new town in ${state}`} value={newTown} change={setNewTown} disabled={busy} error={say(townAction.errors, 'name', 'That town is already listed in this state, or the name is not valid')} />
+              <button type="button" className="button button-secondary" disabled={busy || newTown.trim() === ''} onClick={() => {
+                const townId = crypto.randomUUID()
+                townAction.run(async (client) => {
+                  const r = await outletActs.town(townId, state, newTown, [], true, null)(client)
+                  if (r.result === 'done') { set('town_id')(townId); setNewTown('') }
+                  return r
+                })
+              }}>Add town</button>
+            </div>
+          )}
+          <TextInput label="Area or neighbourhood (optional)" value={fields.area} change={set('area')} disabled={busy} error={fieldError('area', 'Up to 80 characters')} />
+          <AreaInput label="Street address" help="Full address as you'd give it to a driver. Directions use this, so it can't contain a map code like RXF5+FVR." value={fields.address} change={set('address')} disabled={busy} error={fieldError('address', 'Write the street address, up to 300 characters')} />
+        </Work>
+        <Work title="Contact (all optional)">
+          <TextInput label="Shop phone" type="tel" help="The shop's business number, e.g. 0806 917 5834. Never a person's private number." value={fields.phone} change={set('phone')} disabled={busy} error={fieldError('phone', 'Write a Nigerian phone number, e.g. 0806 917 5834')} />
+          <TextInput label="WhatsApp" type="tel" value={fields.whatsapp} change={set('whatsapp')} disabled={busy} error={fieldError('whatsapp', 'Write a Nigerian phone number, e.g. 0806 917 5834')} />
+          <Tick checked={fields.whatsapp !== '' && fields.whatsapp === fields.phone} change={(on) => { set('whatsapp')(on ? fields.phone : '') }} disabled={busy || fields.phone === ''}>WhatsApp is the same as the phone</Tick>
+          <TextInput label="Email" type="email" value={fields.email} change={set('email')} disabled={busy} error={fieldError('email', 'Write an email address')} />
+          <TextInput label="Website or social page" help="Starts with https://" value={fields.web_url} change={set('web_url')} disabled={busy} error={fieldError('web_url', 'Write a full address starting with https://')} />
+        </Work>
+        <Work title="Products this shop usually sells">
+          <Load query={catalogue}>{(list) => <div className="stack">{list.map((p) => (
+            <Tick key={p.id} checked={products.includes(p.id)} disabled={busy} change={(on) => { setProducts((was) => (on ? [...was, p.id] : was.filter((x) => x !== p.id))) }}>
+              {p.name}{!p.active && <span className="muted"> · Switched off: not shown on the website</span>}
+            </Tick>
+          ))}</div>}</Load>
+        </Work>
+        <Work title="Charis distributor link and notes">
+          <Linker value={fields.distributor_id} name={linkedName} disabled={busy} change={(linked, business) => { set('distributor_id')(linked); setLinkedName(business === '' ? null : business); if (linked !== '' && fields.name.trim() === '') set('name')(business) }} />
+          {say(action.errors, 'distributor_id', 'x') !== undefined && <p className="field-error">Only approved distributors can be linked.</p>}
+          <AreaInput label="Internal note (staff only, never shown on the website)" value={fields.internal_note} change={set('internal_note')} disabled={busy} error={fieldError('internal_note', 'Up to 2000 characters')} />
+        </Work>
+        {duplicate !== null && (
+          <div className="panel panel-yellow" role="alert">
+            <p>There's already a “{duplicate.other_name ?? fields.name}” in {town?.name ?? 'this town'}. Add a branch label, or confirm this is a different business.</p>
+            {duplicate.other_id !== undefined && <p><Link to={`/outlets/${duplicate.other_id}`}>Open the other outlet</Link></p>}
+            <Tick checked={differentBusiness} change={setDifferentBusiness} disabled={busy}>This is a different business</Tick>
+          </div>
+        )}
+        <div className="actions outlet-footer">
+          {status === 'draft' && <button type="button" className="button button-secondary" disabled={busy} onClick={() => { action.run(outletActs.save(id, fields, products, confirm, version)) }}>Save draft</button>}
+          {status === 'draft' && <button type="button" className="button" disabled={busy} onClick={() => { action.run(saveThenPublish(id, fields, products, confirm, version)) }}>Save and publish</button>}
+          {status === 'hidden' && <button type="button" className="button button-secondary" disabled={busy} onClick={() => { action.run(outletActs.save(id, fields, products, confirm, version)) }}>Save changes</button>}
+          {status === 'hidden' && outlet !== null && <button type="button" className="button" disabled={busy} onClick={() => { action.run(saveThenPublish(id, fields, products, confirm, outlet.version)) }}>Publish on website</button>}
+          {status === 'published' && <button type="button" className="button" disabled={busy} onClick={() => { action.run(outletActs.save(id, fields, products, confirm, version)) }}>Save changes</button>}
+        </div>
+        {status === 'published' && outlet !== null && (
+          <Work title="Hide from website">
+            <p className="muted">It stops showing on Where To Buy within 5 minutes. You can publish it again later.</p>
+            <fieldset className="field">
+              <legend>Reason</legend>
+              {hideReasons.map((r) => <label key={r} className="check"><input type="radio" name="hide-reason" checked={reason === r} disabled={busy} onChange={() => { setReason(r) }} /><span>{r}</span></label>)}
+            </fieldset>
+            {reason === 'Other' && <AreaInput label="Explain why" value={otherReason} change={setOtherReason} disabled={busy} error={say(action.errors, 'reason', 'Write the reason')} />}
+            <Confirm action="Hide from website" confirm="Yes, hide outlet" destructive busy={busy} check={() => { const ok = hideWords !== ''; action.setErrors(ok ? {} : { reason: 'required' }); return ok }}
+              run={() => { action.run(outletActs.hide(id, outlet.version, hideWords)) }}>
+              <p>Hide <strong>{outlet.name}</strong> from the website. Reason: {hideWords}</p>
+            </Confirm>
+          </Work>
+        )}
+        {status === 'draft' && outlet !== null && !outlet.ever_published && (
+          <Work title="Delete draft">
+            <Confirm action="Delete draft" confirm="Yes, delete draft" destructive busy={busy} check={() => true} run={() => {
+              action.run(async (client) => {
+                const r = await outletActs.remove(id, outlet.version)(client)
+                if (r.result === 'done') void navigate('/outlets', { replace: true })
+                return r
+              })
+            }}>
+              <p>Delete this draft? It is removed from the list and cannot be restored here. Its history is kept in Charis's records.</p>
+            </Confirm>
+          </Work>
+        )}
+      </div>
+      <div className="stack outlet-side">
+        <Preview fields={fields} typeName={typeName} townLine={town === undefined ? '' : `${town.name}, ${town.state}`} products={productNames} />
+      </div>
+    </div>
+  )
+}
+
+const Existing = ({ id }: Readonly<{ id: string }>): ReactElement => {
+  const outlet = useOutlet(id)
+  const [tab, setTab] = useState<'details' | 'history'>('details')
+  return (
+    <Page title="Outlet" heading={outlet.data?.name ?? 'Outlet'}>
+      <Link to="/outlets">← All outlets</Link>
+      <div className="tabs" role="group" aria-label="Show">
+        <button type="button" className="chip" aria-pressed={tab === 'details'} onClick={() => { setTab('details') }}>Details</button>
+        <button type="button" className="chip" aria-pressed={tab === 'history'} onClick={() => { setTab('history') }}>History</button>
+      </div>
+      {tab === 'history' ? <History id={id} /> : (
+        <Load query={outlet}>{(o) => o === null ? <Work><p>This outlet was deleted, or there is no such outlet.</p></Work> : <Form key={o.id} outlet={o} />}</Load>
+      )}
+    </Page>
+  )
+}
+
+export const OutletEdit = (): ReactElement => {
+  const id = useParams()['id']
+  if (id === undefined) return <Page title="Add outlet"><Link to="/outlets">← All outlets</Link><Form outlet={null} /></Page>
+  return <Existing key={id} id={id} />
+}

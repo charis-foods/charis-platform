@@ -263,6 +263,7 @@ Look: yellow "CHARIS STAFF AREA" strip, brown bar with white links and a "Staff 
 | `/orders/:id/complete` | Actual delivery date; "Undo delivery record" (AdminComplete) | FR-09 |
 | `/distributors`, `/distributors/:id` | Profile, orders, emails sent; close or reopen the account, listing its open orders | §8 |
 | `/notifications` | Dashboard alerts; unsent emails with Resend; all emails sent, searchable by recipient | NOT-03/04 |
+| `/outlets`, `/outlets/new`, `/outlets/:id`, `/outlets/towns`, `/outlets/types` | Phase 2 Where To Buy: outlet list, add and edit with preview and history, towns, outlet types (`docs/phase-2/ARCHITECTURE.md` §6) | |
 | `/settings/*` | Products, prices, units, minimums, zones, locations, bank account, lead time, notification recipients, admins (list and Remove access), product description and image, delivery restrictions, change history | §10 |
 
 Screen behaviour that matters for correctness:

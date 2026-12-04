@@ -302,6 +302,9 @@ select is(pg_temp.search('q => ''ka''') -> 'place' ->> 'same_name', 'false', 'an
 select is((select string_agg(e ->> 'kind' || ':' || (e ->> 'area'), ',') from jsonb_array_elements(pg_temp.search('q => ''gba''') -> 'place' -> 'options') e),
   'area:Gbagada,area:Gbaja', 'two neighbourhoods starting alike ask which');
 select is(pg_temp.search('q => ''gbag''') ->> 'kind', 'area', 'one match goes straight there');
+select is(pg_temp.save('00000000-0000-4000-8000-00000000d022', jsonb_build_object('name', 'North Three', 'type_id', pg_temp.kind('pharmacy'), 'town_id', '00000000-0000-4000-8000-0000000f0010', 'area', 'Ọọ', 'address', '3 North Road')) ->> 'result', 'done', 'a shop whose area has no Latin letters');
+select is(pg_temp.publish('00000000-0000-4000-8000-00000000d022') ->> 'result', 'done', 'publish it');
+select is(pg_temp.anon('select public.outlet_places(''ọọ'')::text') -> 'areas', '[]', 'an area search cannot find is never suggested');
 
 select * from finish();
 rollback;

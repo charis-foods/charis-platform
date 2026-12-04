@@ -284,9 +284,9 @@ When Phase 2 is built, these go into `docs/ARCHITECTURE.md` (and the files named
 | Section | Addition | Applied |
 |---|---|---|
 | Intro | A line saying Phase 2 adds the website's Where To Buy page, reading the same database (this file) | step 1 |
-| §2 System context | The diagram below; "How the sites connect" notes the website's Where To Buy page | step 1 |
+| §2 System context | The diagram below; "How the sites connect" notes the website's Where To Buy page | step 1 (the "How the sites connect" line); step 3 (the diagram) |
 | §3 Repository layout | `docs/phase-2/`; `apps/admin/src/outlets/`; `tests/e2e/website/` | step 1 |
-| §4.2 Staff admin | The routes in §6 | step 2 |
+| §4.2 Staff admin | The routes in §6 | step 2 (applied) |
 | §5.1 Closing | `close_distributor` gains `hide_linked_outlets`; the close dialog asks (§5, §6) | step 1 |
 | §5.3 Access rules | One row for the five outlet tables (§4); `anon` may also execute `search_outlets` and `outlet_places`; `outlet_events` append-only | step 1 |
 | §6.1 Tables | The tables in §3, and `outlet_towns` and `outlet_types` in the `settings_history` trigger list | step 1 |
@@ -296,7 +296,7 @@ When Phase 2 is built, these go into `docs/ARCHITECTURE.md` (and the files named
 | §8 Backups | The post-restore re-check of outlets (§8.2) | step 1 |
 | §11.1 Launch | Step 3 uptime check gains the keyword check (§8.2); step 7's anonymous-call check also allows the two outlet search functions; the failure table gains the Where To Buy row and the abuse stop (§4); the config table gains §8.1, including the CI token | step 1 (grants, smoke check, failure row, concurrency); step 3 (uptime keyword, website job and token) |
 | §11.1 `check:auth` | Its recorded grants gain the two `anon` functions and the admin functions; its recorded settings include `anon`'s statement timeout | step 1 |
-| §12 Testing | The grant matrix and "every table in §6.1 appears in §5.3" check cover the outlet tables; the concurrency list gains §7's cases; `tests/README.md` gains the Phase 2 AC map; the browser job checks out `charis-website` (§7.1) | step 1 (grants, smoke check, failure row, concurrency); step 3 (uptime keyword, website job and token) |
+| §12 Testing | The grant matrix and "every table in §6.1 appears in §5.3" check cover the outlet tables; the concurrency list gains §7's cases; `tests/README.md` gains the Phase 2 AC map; the browser job checks out `charis-website` (§7.1) | step 1 (grant matrix, §6.1/§5.3 check, concurrency, AC map); step 2 (admin journeys); step 3 (browser job and website journeys) |
 | §13 Build order | Stage 8, Phase 2 (§8 here) | step 1 |
 | §14 Decisions | The table in §10 | step 1 |
 | `CLAUDE.md` | "Read first" points to `docs/phase-2/` | step 1 |
