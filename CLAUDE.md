@@ -9,6 +9,7 @@ Ordering system for Charis Foods distributors in Nigeria. One repo, two web apps
 - `docs/DESIGN.md`: the verified fonts, colours, components and assets from the public website. Both apps must look like the website. Use these values; don't invent new ones.
 - `docs/ARCHITECTURE.md`: how the apps, database, functions and deployment fit together, and the build order. Follow it; if something needs to change, update it in the same change.
 - `docs/mockups/`: the agreed screens (`distributor/` for the portal, `admin/` for the admin app).
+- `docs/phase-2/`: Phase 2, Where To Buy (the website's shop finder and the admin Outlets section): its PRD, DESIGN, ARCHITECTURE and mockups.
 
 ## Git
 - **Never push to `main`.** Always work on a branch, push the branch and open a pull request into `main`. This holds for every change, however small, including documents.
