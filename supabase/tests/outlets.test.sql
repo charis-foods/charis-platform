@@ -168,6 +168,12 @@ select is(pg_temp.staff('select public.save_outlet_type(''00000000-0000-4000-800
 select is(pg_temp.save(gen_random_uuid(), jsonb_build_object('type_id', '00000000-0000-4000-8000-0000000e0001')) ->> 'error', 'ERR invalid_fields {"type_id": "invalid"}', 'a retired type is not offered');
 select is(pg_temp.publish((select id from public.outlets where name = 'X' and type_id = '00000000-0000-4000-8000-0000000e0001')) ->> 'error',
   'ERR publish_blocked {"problems": ["town_missing", "address_missing", "type_retired"]}', 'an outlet of a retired type cannot be published');
+select is(pg_temp.staff('select public.save_outlet_type(''00000000-0000-4000-8000-0000000e0001'', ''Kiosk'', 70, false, 2)::text') ->> 'result', 'done', 'a retired type can be brought back');
+select is((select retired from public.outlet_types where id = '00000000-0000-4000-8000-0000000e0001'), false, 'and is offered again');
+select is(pg_temp.staff('select public.save_outlet_type(''00000000-0000-4000-8000-0000000e0001'', ''Kiosk'', 70, true, 3)::text') ->> 'result', 'done', 'and can be retired again');
+select is(pg_temp.staff('select public.save_outlet_type(''00000000-0000-4000-8000-0000000e0007'', ''Rename Me'', 90, false, null)::text') ->> 'result', 'done', 'add a type to rename');
+select is(pg_temp.staff('select public.save_outlet_type(''00000000-0000-4000-8000-0000000e0007'', ''Super Market'', 90, false, 1)::text') ->> 'result', 'done', 'rename it; its web address stays');
+select is(pg_temp.staff('select public.save_outlet_type(''00000000-0000-4000-8000-0000000e0008'', ''Super-Market'', 95, false, null)::text') ->> 'error', 'ERR invalid_fields {"name": "taken"}', 'a new type cannot look the same as a renamed one');
 
 select is(pg_temp.save('00000000-0000-4000-8000-00000000d001', jsonb_build_object('type_id', pg_temp.kind('supermarket'), 'town_id', '00000000-0000-4000-8000-0000000f0001', 'address', '5 Allen Avenue'),
   '{}', false, pg_temp.v('00000000-0000-4000-8000-00000000d001')) ->> 'error', 'ERR publish_blocked {"problems": ["name_missing"]}', 'a live shop cannot lose its name');

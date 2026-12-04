@@ -77,6 +77,40 @@ test('a second shop with the same name in a town needs a branch label or a confi
   expect(outletsDb.count(shop)).toBe('2')
 })
 
+test('missing and badly written details show beside their own fields, and the typing is kept', async ({ admin }) => {
+  const shop = unique('Field Shop')
+  await admin.as()
+  await admin.goto('/outlets/new')
+  await admin.field('Business name').fill(shop)
+  await admin.field('Shop phone').fill('12345')
+  await admin.field('Email').fill('not an email')
+  await admin.field('Website or social page').fill('http://example.test')
+  await admin.button('Save draft').click()
+  const beside = (words: string) => admin.fieldErrors.filter({ hasText: words })
+  await expect(beside('Write a Nigerian phone number')).toBeVisible()
+  await expect(admin.field('Business name')).toHaveValue(shop)
+  await expect(admin.field('Shop phone')).toHaveValue('12345')
+  await expect(admin.field('Email')).toHaveValue('not an email')
+  expect(outletsDb.count(shop)).toBe('0')
+  await admin.field('Shop phone').fill('0803 111 2233')
+  await admin.button('Save draft').click()
+  await expect(beside('Write an email address')).toBeVisible()
+  await admin.field('Email').fill('shop@example.test')
+  await admin.button('Save draft').click()
+  await expect(beside('Write a full address starting with https://')).toBeVisible()
+  expect(outletsDb.count(shop)).toBe('0')
+  await step('Fix the link, then publishing names each missing detail beside its field', async () => {
+    await admin.field('Website or social page').fill('https://example.test')
+    await admin.button('Save and publish').click()
+    await expect(admin.page).toHaveURL(/\/outlets\/[0-9a-f-]{36}$/)
+    await expect(beside('Choose an outlet type.')).toBeVisible()
+    await expect(beside('Choose a town.')).toBeVisible()
+    await expect(beside('Add the street address.')).toBeVisible()
+    await expect(admin.field('Shop phone')).toHaveValue('0803 111 2233')
+    expect(outletsDb.status(shop)).toBe('draft')
+  })
+})
+
 test('the different-business tick covers only the name and town it was given for', async ({ admin }) => {
   const [town, shop, other] = [unique('Ticktown'), unique('Tick Shop'), unique('Fresh Shop')]
   outletsDb.outlet(outletsDb.town('Rivers', town), shop)
@@ -195,6 +229,10 @@ test('a type in use cannot be retired; an unused one can', async ({ admin }) => 
   await row.getByRole('button', { name: 'Retire' }).click()
   await expect(row.getByText('Retired')).toBeVisible()
   await expectNoSideScroll(admin.page)
+  await row.getByRole('button', { name: 'Bring back' }).click()
+  await expect(row.getByText('Used by 0')).toBeVisible()
+  await admin.goto('/outlets/new')
+  await expect(admin.field('Outlet type').locator('option', { hasText: kind })).toHaveCount(1)
 })
 
 test('closing a distributor asks about their shops, and reopening lists the hidden ones', async ({ admin }) => {

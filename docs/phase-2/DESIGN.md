@@ -303,3 +303,4 @@ The admin screens (PR #24) differ from §3 in these places. Each still works at 
 | S2-21 | Town other names shown as small chips | Shown as text ("Also: PH, PHC"), with a count of shops not published next to the published count | §3.4 |
 | S2-22 | "Missing:" flags on drafts | Shown on every outlet that is not published, so a hidden outlet also shows what would stop it going back on the website | §3.1 |
 | S2-23 | (no words given for success) | After Publish: "Published. It shows on Where To Buy within 5 minutes." After Hide: "Hidden. It leaves Where To Buy within 5 minutes." | §3.2 |
+| S2-24 | Retire only | A retired type shows **Bring back**, which offers it for new outlets again (a type retired by mistake can be undone without a database edit) | §3.5 |

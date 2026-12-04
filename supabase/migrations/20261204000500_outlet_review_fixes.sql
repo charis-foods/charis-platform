@@ -136,7 +136,7 @@ begin
   if t.id is null then
     if expected_version is not null then raise exception 'not_found' using errcode = 'P0001'; end if;
     if private.slug(checked_name) = '' then perform private.refuse('name', 'invalid'); end if;
-    if exists (select 1 from public.outlet_types x where lower(x.name) = lower(checked_name) or x.slug = private.slug(checked_name)) then
+    if exists (select 1 from public.outlet_types x where lower(x.name) = lower(checked_name) or x.slug = private.slug(checked_name) or private.slug(x.name) = private.slug(checked_name)) then
       perform private.refuse('name', 'taken');
     end if;
     insert into public.outlet_types (id, name, slug, sort_order, retired)
