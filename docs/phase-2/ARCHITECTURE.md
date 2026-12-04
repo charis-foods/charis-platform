@@ -128,19 +128,19 @@ Descriptions are carried over as they are today ("General store", "Nigeria's fin
 
 ### 4.1 Publish rules
 
-One check, `private.outlet_publish_problems(outlet)`, lists what stops an outlet being public. `publish_outlet` refuses while it lists anything, and so does `save_outlet` on a published outlet (an edit cannot take a live shop below the rules):
+One check, `public.outlet_problems(outlet)` (callable by staff, so the admin list can show it too), lists what stops an outlet being public, as codes. `publish_outlet` refuses while it lists anything, and so does `save_outlet` on a published outlet (an edit cannot take a live shop below the rules):
 
-| Problem | Words shown to staff |
+| Problem (code) | Words shown to staff |
 |---|---|
-| Name missing | "Add the business name." |
-| Type missing | "Choose an outlet type." |
-| Town missing | "Choose a town." |
-| Street address missing | "Add the street address." |
-| Address contains a map code (§3.1) | "The address has a map code (RXF5+FVR). Type the address as you'd give it to a driver." |
-| Town inactive | "Port Harcourt is inactive. Choose an active town." |
-| Type retired | "Open market is retired. Choose another type." |
+| Name missing (`name_missing`) | "Add the business name." |
+| Type missing (`type_missing`) | "Choose an outlet type." |
+| Town missing (`town_missing`) | "Choose a town." |
+| Street address missing (`address_missing`) | "Add the street address." |
+| Address contains a map code, §3.1 (`address_map_code`) | "The address has a map code (RXF5+FVR). Type the address as you'd give it to a driver." |
+| Town inactive (`town_inactive`) | "Port Harcourt is inactive. Choose an active town." |
+| Type retired (`type_retired`) | "Open market is retired. Choose another type." |
 
-The refusal lists every problem, so the form can show them all (DESIGN §3.2). A linked account's status is not a publish rule (**Decision**, 4 Dec 2026): staff may publish a shop at any time, even when its linked account has since been closed. The admin list notes "Linked account closed" on such a shop so nobody is surprised (§6).
+The refusal (`publish_blocked`, with the codes) lists every problem, so the form can show them all (DESIGN §3.2). A linked account's status is not a publish rule (**Decision**, 4 Dec 2026): staff may publish a shop at any time, even when its linked account has since been closed. The admin list notes "Linked account closed" on such a shop so nobody is surprised (§6).
 
 ## 5. Functions
 
@@ -164,6 +164,18 @@ Same rules as ARCHITECTURE §7: one transaction, lock first, check the caller af
 | `admin_outlets_linked_to(distributor_id)` | admin | The published outlets linked to an account, for the close dialog | §5.5 |
 
 Changes to `outlet_towns` and `outlet_types` are recorded by the existing `private.record_history` trigger in `settings_history`, as Phase 1 does for catalogue and settings.
+
+**How the functions answer** (as built in migration `20261204000100_where_to_buy.sql`):
+
+- Success: `{ result: 'done', id, version }`. A new outlet, town or type starts at version 1.
+- Stale screen: `{ result: 'stale', id, status, version, by, at }`, where `by` and `at` are the last change.
+- Field problems: error `invalid_fields` with a detail such as `{"phone": "invalid"}` or `{"distributor_id": "not_approved"}`.
+- Duplicate name: error `duplicate` with `{ other_id, other_name }`. The rule is checked only when an outlet is created or its name, town or branch label changes, so confirming once is enough until one of those changes.
+- `publish_blocked` with `{ problems: [...] }`; `wrong_status` (hide a draft, delete a published or hidden outlet); `in_use` with `{ published: n }` (deactivate a town or retire a type that live shops use).
+- `close_distributor` with a changed list: `{ result: 'outlets_changed', outlets: [...] }`.
+- `search_outlets` answers with `kind`: `town`, `state`, `name`, `none`, or `choose` when the typed name matches active towns in more than one state (Surulere in Lagos and Oyo); `place.options` then lists them for the shopper to pick.
+
+Staff screens also read `admin_outlet_towns` and `admin_outlet_types` (both `security_invoker`, `where is_admin()`), which add each town's and type's outlet counts.
 
 ## 6. Admin screens
 

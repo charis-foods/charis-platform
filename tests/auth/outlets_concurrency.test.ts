@@ -1,0 +1,154 @@
+import { randomUUID } from 'node:crypto'
+import { expect, onTestFinished, test } from 'vitest'
+import { createUser, makeStaff, newEmail, removeEverythingFor, sql, sqlLater, staffSignIn, type TestUser } from './local'
+import { newDistributor, type Distributor } from './orders'
+
+const remember = (email: string): void => { onTestFinished(() => { removeEverythingFor(email) }) }
+
+const staff = async (): Promise<TestUser> => {
+  const email = newEmail()
+  remember(email)
+  const user = await createUser(email)
+  makeStaff(user)
+  await staffSignIn(user)
+  return user
+}
+const as = (id: string, statement: string): string => {
+  const session = sql(`select id from auth.sessions where user_id = '${id}' order by created_at desc limit 1`)
+  return `select set_config('request.jwt.claims', '${JSON.stringify({ sub: id, session_id: session, role: 'authenticated', aal: 'aal2' })}', true) is null as skip; ${statement};`
+}
+const until = async (marker: string, where: string): Promise<boolean> => {
+  for (const end = Date.now() + 15_000; Date.now() < end; ) {
+    if (sql(`select count(*) from pg_stat_activity where application_name = '${marker}' and ${where}`) === '1') return true
+    await new Promise((resolve) => setTimeout(resolve, 40))
+  }
+  return false
+}
+const race = async (first: string, second: string): Promise<readonly [string, string]> => {
+  const [a, b] = [`a-${randomUUID()}`, `b-${randomUUID()}`]
+  const holder = sqlLater(`set application_name = '${a}'; begin; ${first} select pg_sleep(3); commit;`)
+  expect(await until(a, `wait_event = 'PgSleep'`)).toBe(true)
+  const waiter = sqlLater(`set application_name = '${b}'; begin; ${second} commit;`)
+  expect(await until(b, `wait_event_type = 'Lock'`)).toBe(true)
+  return [await holder, await waiter]
+}
+
+const forget = (outlets: readonly string[], towns: readonly string[], types: readonly string[]): void => {
+  onTestFinished(() => {
+    const list = (ids: readonly string[]): string => ids.length === 0 ? `'{}'::uuid[]` : `array[${ids.map((id) => `'${id}'`).join(', ')}]::uuid[]`
+    sql(`begin;
+      set local charis.personal_data_removal = 'on';
+      delete from public.outlet_events where outlet_id = any (${list(outlets)});
+      delete from public.outlets where id = any (${list(outlets)});
+      delete from public.outlet_towns where id = any (${list(towns)});
+      delete from public.outlet_types where id = any (${list(types)});
+      commit;`)
+  })
+}
+const supermarket = (): string => sql(`select id from public.outlet_types where slug = 'supermarket'`)
+const newTown = (): string => {
+  const id = randomUUID()
+  sql(`insert into public.outlet_towns (id, state, name, slug, created_at, updated_at) values ('${id}', 'Lagos', 'Town ${id}', 'town-${id}', now(), now())`)
+  return id
+}
+const newOutlet = (town: string, type: string, distributor: string | null = null, status: 'draft' | 'published' = 'draft'): string => {
+  const id = randomUUID()
+  sql(`insert into public.outlets (id, name, type_id, town_id, address, distributor_id, status, ever_published, created_at, updated_at)
+    values ('${id}', 'Shop ${id}', '${type}', '${town}', '1 Test Road', ${distributor === null ? 'null' : `'${distributor}'`}, '${status}', ${status === 'published' ? 'true' : 'false'}, now(), now())`)
+  return id
+}
+const v = (table: string, id: string): string => sql(`select version from public.${table} where id = '${id}'`)
+const status = (id: string): string => sql(`select status from public.outlets where id = '${id}'`)
+const publish = (by: TestUser, outlet: string): string => as(by.id, `select public.publish_outlet('${outlet}', ${v('outlets', outlet)}) ->> 'result'`)
+const deactivate = (by: TestUser, town: string): string =>
+  as(by.id, `select public.save_outlet_town('${town}', 'Lagos', (select name from public.outlet_towns where id = '${town}'), '{}', false, ${v('outlet_towns', town)}) ->> 'result'`)
+
+test('publishing into a town while it is made inactive: the town change waits, then is refused', async () => {
+  const by = await staff()
+  const town = newTown()
+  const outlet = newOutlet(town, supermarket())
+  forget([outlet], [town], [])
+  const [a, b] = await race(publish(by, outlet), deactivate(by, town))
+  expect(a).toMatch(/^done$/m)
+  expect(b).toContain('in_use')
+  expect(status(outlet)).toBe('published')
+  expect(sql(`select active from public.outlet_towns where id = '${town}'`)).toBe('t')
+})
+
+test('moving a published outlet into a town while it is made inactive: the town change waits, then is refused', async () => {
+  const by = await staff()
+  const [from, to] = [newTown(), newTown()]
+  const outlet = newOutlet(from, supermarket(), null, 'published')
+  forget([outlet], [from, to], [])
+  const move = as(by.id, `select public.save_outlet('${outlet}', jsonb_build_object('name', 'Moved', 'type_id', '${supermarket()}', 'town_id', '${to}', 'address', '1 Test Road'), '{}', false, ${v('outlets', outlet)}) ->> 'result'`)
+  const [a, b] = await race(move, deactivate(by, to))
+  expect(a).toMatch(/^done$/m)
+  expect(b).toContain('in_use')
+})
+
+test('retiring a type while an outlet is published with it: the retire waits, then is refused', async () => {
+  const by = await staff()
+  const town = newTown()
+  const type = randomUUID()
+  sql(`insert into public.outlet_types (id, name, slug, sort_order) values ('${type}', 'Type ${type}', 'type-${type}', 900)`)
+  const outlet = newOutlet(town, type)
+  forget([outlet], [town], [type])
+  const retire = as(by.id, `select public.save_outlet_type('${type}', 'Type ${type}', 900, true, ${v('outlet_types', type)}) ->> 'result'`)
+  const [a, b] = await race(publish(by, outlet), retire)
+  expect(a).toMatch(/^done$/m)
+  expect(b).toContain('in_use')
+})
+
+test('two saves of one outlet: the second is stale and changes nothing', async () => {
+  const [one, two] = [await staff(), await staff()]
+  const town = newTown()
+  const outlet = newOutlet(town, supermarket())
+  forget([outlet], [town], [])
+  const version = v('outlets', outlet)
+  const save = (by: TestUser, name: string): string =>
+    as(by.id, `select public.save_outlet('${outlet}', jsonb_build_object('name', '${name}', 'town_id', '${town}'), '{}', false, ${version}) ->> 'result'`)
+  const [a, b] = await race(save(one, 'First'), save(two, 'Second'))
+  expect(a).toMatch(/^done$/m)
+  expect(b).toMatch(/^stale$/m)
+  expect(sql(`select name from public.outlets where id = '${outlet}'`)).toBe('First')
+})
+
+test('linking an outlet while the account is being closed: the link waits, then is refused', async () => {
+  const by = await staff()
+  const who: Distributor = await newDistributor(remember)
+  const town = newTown()
+  const outlet = newOutlet(town, supermarket())
+  forget([outlet], [town], [])
+  const close = as(by.id, `select public.close_distributor('${who.distributorId}', ${v('distributors', who.distributorId)}, 'm', null, false, '{}') ->> 'result'`)
+  const link = as(by.id, `select public.save_outlet('${outlet}', jsonb_build_object('name', 'Linked', 'town_id', '${town}', 'distributor_id', '${who.distributorId}'), '{}', false, ${v('outlets', outlet)}) ->> 'result'`)
+  const [a, b] = await race(close, link)
+  expect(a).toMatch(/^done$/m)
+  expect(b).toContain('not_approved')
+})
+
+test('closing with the shown list while a linked draft is published: the close sees the change and asks again', async () => {
+  const by = await staff()
+  const who: Distributor = await newDistributor(remember)
+  const town = newTown()
+  const outlet = newOutlet(town, supermarket(), who.distributorId)
+  forget([outlet], [town], [])
+  const close = as(by.id, `select public.close_distributor('${who.distributorId}', ${v('distributors', who.distributorId)}, 'm', null, true, '{}') ->> 'result'`)
+  const [a, b] = await race(publish(by, outlet), close)
+  expect(a).toMatch(/^done$/m)
+  expect(b).toMatch(/^outlets_changed$/m)
+  expect(sql(`select approval_status from public.distributors where id = '${who.distributorId}'`)).toBe('approved')
+})
+
+test('closing with the shown list while a linked shop is unlinked: the close sees the change and asks again', async () => {
+  const by = await staff()
+  const who: Distributor = await newDistributor(remember)
+  const town = newTown()
+  const outlet = newOutlet(town, supermarket(), who.distributorId, 'published')
+  forget([outlet], [town], [])
+  const unlink = as(by.id, `select public.save_outlet('${outlet}', jsonb_build_object('name', (select name from public.outlets where id = '${outlet}'), 'type_id', '${supermarket()}', 'town_id', '${town}', 'address', '1 Test Road'), '{}', false, ${v('outlets', outlet)}) ->> 'result'`)
+  const close = as(by.id, `select public.close_distributor('${who.distributorId}', ${v('distributors', who.distributorId)}, 'm', null, true, array['${outlet}']::uuid[]) ->> 'result'`)
+  const [a, b] = await race(unlink, close)
+  expect(a).toMatch(/^done$/m)
+  expect(b).toMatch(/^outlets_changed$/m)
+  expect(status(outlet)).toBe('published')
+})
