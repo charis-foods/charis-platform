@@ -13,7 +13,7 @@ The Charis platform is two web apps on one database:
 
 Both are built from this repo, share the Charis styles and the Supabase database, and deploy separately.
 
-**Phase 2 (Where To Buy)** adds the public website's Where To Buy page, which searches the shops staff publish, and an **Outlets** section in the staff admin. Both read the same database. Its full design is `docs/phase-2/ARCHITECTURE.md`; this document records what it changes here. Its database is built (stage 8, step 1); the admin screens and the website page are not yet.
+**Phase 2 (Where To Buy)** adds the public website's Where To Buy page, which searches the shops staff publish, and an **Outlets** section in the staff admin. Both read the same database. Its full design is `docs/phase-2/ARCHITECTURE.md`; this document records what it changes here. Its database (stage 8, step 1) and the admin Outlets screens (step 2) are built; the website page (step 3) waits for the production database.
 
 This document describes how the platform is put together: the parts, where each business rule is enforced, the database, and how it is deployed. Where it adds to the PRD it is marked **Decision** (§14). Facts only Charis can supply are settings, never hard-coded.
 
@@ -263,7 +263,7 @@ Look: yellow "CHARIS STAFF AREA" strip, brown bar with white links and a "Staff 
 | `/orders/:id/complete` | Actual delivery date; "Undo delivery record" (AdminComplete) | FR-09 |
 | `/distributors`, `/distributors/:id` | Profile, orders, emails sent; close or reopen the account, listing its open orders | §8 |
 | `/notifications` | Dashboard alerts; unsent emails with Resend; all emails sent, searchable by recipient | NOT-03/04 |
-| `/outlets`, `/outlets/new`, `/outlets/:id`, `/outlets/towns`, `/outlets/types` | Phase 2 Where To Buy: outlet list, add and edit with preview and history, towns, outlet types (`docs/phase-2/ARCHITECTURE.md` §6) | |
+| `/outlets`, `/outlets/new`, `/outlets/:id`, `/outlets/towns`, `/outlets/types` | Phase 2 Where To Buy: outlet list, add and edit with preview and history, towns, outlet types (`docs/phase-2/ARCHITECTURE.md` §6) | FR-24–28 |
 | `/settings/*` | Products, prices, units, minimums, zones, locations, bank account, lead time, notification recipients, admins (list and Remove access), product description and image, delivery restrictions, change history | §10 |
 
 Screen behaviour that matters for correctness:
@@ -596,7 +596,7 @@ Every function runs in one transaction, in this order: lock the rows it needs �
 | `create_*` / `update_*` for product, variant, price, zone, location; `set_variant_restriction`; `update_settings` (everything except the bank account and terms) | admin | against the version shown; history by trigger. A variant cannot be made available without unit, units in it, price, minimum and increment. Seller details and recipients cannot be emptied | §10 |
 | `remove_admin(user_id, reason)` | admin | §5.4 | §3 |
 | `mark_notification_read(id)`, `resend_notification(job_id, confirm_possible_duplicate)`, `send_test_notification()` | admin | §9 | NOT-03/04 |
-| Phase 2: `save_outlet`, `publish_outlet`, `hide_outlet`, `delete_draft_outlet`, `save_outlet_town`, `save_outlet_type`, `admin_outlets_linked_to`, `outlet_problems` | admin | `docs/phase-2/ARCHITECTURE.md` §4.1, §5 | FR-24–28 |
+| Phase 2: `save_outlet`, `publish_outlet`, `hide_outlet`, `delete_draft_outlet`, `save_outlet_town`, `save_outlet_type`, `move_outlet_type`, `admin_outlets_linked_to`, `outlet_problems` | admin | `docs/phase-2/ARCHITECTURE.md` §4.1, §5 | FR-24–28 |
 | Phase 2: `search_outlets`, `outlet_places` | anyone (`anon` too) | published shops' public fields only; `Cache-Control: public, max-age=300` | FR-20–23 |
 
 Owner-only functions, in `private`: `open_admin_enrolment`, `activate_admin`, `set_bank_account_lock`, `set_owner_contact`, `mark_pdf_missing` (so Retry can make a lost PDF again). Each writes history and sends an owner notice. **The only changes ever made to production by hand** are these, and: creating an Auth user for a new admin (§5.4), setting or rotating the two kinds of Vault value (function addresses and the webhook secret, with `vault.create_secret` / `vault.update_secret`, written in the runbook, followed by a test notification and a dated note), the Auth settings in §11.1, changing a lost login email (§5.1), the personal data checklist below, and §8's restore. The Access list and Cloudflare settings are outside the database and are changed only as §5.4 and §11.1 say. CLAUDE.md points here.
@@ -971,7 +971,7 @@ Each stage delivers the portal and admin screens that go with it, so the stage c
 | 5. Delivery | schedules, completions and their functions; the delivery parts of void and refund closing; overdue | Delivery date on dashboard and order | Schedule, reschedule, complete, reopen, delivery queues | FR-08, FR-09, §8 |
 | 6. Hardening (local) | all §12 checks recorded | mobile and accessibility pass; production build checked with `wrangler dev` | phone pass for queues and review | §11, §13 |
 | 7. Launch | §11.1 | deploy | deploy, Cloudflare Access | §11.1 |
-| 8. Phase 2, Where To Buy | outlet tables, the two public search functions, staff outlet functions, the 11 shops as drafts (**built**) | — | Outlets section | `docs/phase-2/ARCHITECTURE.md` §8 |
+| 8. Phase 2, Where To Buy | outlet tables, the two public search functions, staff outlet functions, the 11 shops as drafts (**built**) | — | Outlets section (**built**) | `docs/phase-2/ARCHITECTURE.md` §8 |
 
 Within stage 1, staff sign-in was built in two parts, basic first; the second factor and the lead developer's functions followed, before the hosted proof below (§5.4).
 

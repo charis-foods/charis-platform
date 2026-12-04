@@ -54,7 +54,8 @@ cross join unnest(array[
   'select public.delete_draft_outlet(gen_random_uuid(), 1)::text',
   'select public.save_outlet_town(gen_random_uuid(), ''Lagos'', ''X'', ''{}'', true, null)::text',
   'select public.save_outlet_type(gen_random_uuid(), ''X'', 1, false, null)::text',
-  'select public.admin_outlets_linked_to(gen_random_uuid())::text']) q;
+  'select public.admin_outlets_linked_to(gen_random_uuid())::text',
+  'select public.move_outlet_type(gen_random_uuid(), 1, gen_random_uuid(), 1)::text']) q;
 
 select is(pg_temp.town('00000000-0000-4000-8000-0000000f0001', 'Lagos', 'Ikeja', '{Ikj}') ->> 'result', 'done', 'add the town Ikeja');
 select is(pg_temp.town('00000000-0000-4000-8000-0000000f0001', 'Lagos', 'Ikeja', '{Ikj}'), '{"id": "00000000-0000-4000-8000-0000000f0001", "result": "done", "version": 1}', 'repeating the town create gives the same town');
@@ -74,6 +75,13 @@ select is(pg_temp.staff('select public.save_outlet_type(''00000000-0000-4000-800
 select is(pg_temp.staff('select public.save_outlet_type(''00000000-0000-4000-8000-0000000e0001'', ''Kiosk'', 70, false, null)::text') ->> 'version', '1', 'repeating the type create gives the same type');
 select is(pg_temp.staff('select public.save_outlet_type(''00000000-0000-4000-8000-0000000e0002'', ''kiosk'', 80, false, null)::text') ->> 'error', 'ERR invalid_fields {"name": "taken"}', 'type names are unique');
 select ok(exists (select 1 from public.settings_history where table_name = 'outlet_types' and actor = pg_temp.person('staff')::text), 'type changes are recorded');
+select is(pg_temp.staff('select public.save_outlet_type(''00000000-0000-4000-8000-0000000e0003'', ''Stall'', 75, false, null)::text') ->> 'result', 'done', 'add a type to move');
+select is(pg_temp.staff('select public.save_outlet_type(''00000000-0000-4000-8000-0000000e0004'', ''Booth'', 85, false, null)::text') ->> 'result', 'done', 'add a second type to move');
+select is(pg_temp.staff('select public.move_outlet_type(''00000000-0000-4000-8000-0000000e0004'', 1, ''00000000-0000-4000-8000-0000000e0003'', 1)::text') ->> 'result', 'done', 'two types swap places in one call');
+select is((select string_agg(name || '=' || sort_order || '/v' || version, ',' order by name) from public.outlet_types where id in ('00000000-0000-4000-8000-0000000e0004', '00000000-0000-4000-8000-0000000e0003')), 'Booth=75/v2,Stall=85/v2', 'both orders and versions changed together');
+select is(pg_temp.staff('select public.move_outlet_type(''00000000-0000-4000-8000-0000000e0004'', 2, ''00000000-0000-4000-8000-0000000e0003'', 1)::text') ->> 'result', 'stale', 'a stale second type refuses the whole move');
+select is((select string_agg(name || '=' || sort_order, ',' order by name) from public.outlet_types where id in ('00000000-0000-4000-8000-0000000e0004', '00000000-0000-4000-8000-0000000e0003')), 'Booth=75,Stall=85', 'a refused move changes neither type');
+select is(pg_temp.staff('select public.move_outlet_type(''00000000-0000-4000-8000-0000000e0004'', 2, ''00000000-0000-4000-8000-0000000e0004'', 2)::text') ->> 'error', 'ERR invalid_fields {"other_id": "invalid"}', 'a type cannot swap with itself');
 
 select is(pg_temp.save('00000000-0000-4000-8000-00000000d001', jsonb_build_object('name', 'Mama Put Store', 'type_id', pg_temp.kind('supermarket'),
   'town_id', '00000000-0000-4000-8000-0000000f0001', 'area', 'Allen', 'address', '5 Allen Avenue', 'phone', '0803 123 4567', 'whatsapp', '+234 803 123 4567',

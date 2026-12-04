@@ -56,7 +56,7 @@ export const call = async <S extends z.ZodType, F extends keyof Functions>(db: S
   }
   if (error?.code === '42501') throw new NotAllowed()
   const answered = answerCodeSchema.safeParse(error?.message)
-  if (error !== null && answered.success) throw new Answered(answered.data, answerDetailSchema.parse(readDetail(error.details)))
+  if (error !== null && answered.success) throw new Answered(answered.data, answerDetailSchema.safeParse(readDetail(error.details)).data ?? {})
   if (error !== null) throw error
   return schema.parse(data)
 }

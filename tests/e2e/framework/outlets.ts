@@ -31,6 +31,13 @@ export const outletsDb = {
   },
   status: (name: string): string => sql(`select status || coalesce(': ' || hidden_reason, '') from public.outlets where name = ${quoted(name)} order by created_at desc limit 1`),
   count: (name: string): string => sql(`select count(*) from public.outlets where name = ${quoted(name)}`),
+  area: (name: string): string => sql(`select coalesce(area, '') from public.outlets where name = ${quoted(name)} order by created_at desc limit 1`),
+  set: (id: string, column: 'phone_e164' | 'area' | 'address' | 'status', value: string | null): void => {
+    sql(`update public.outlets set ${column} = ${value === null ? 'null' : quoted(value)}${column === 'status' && value !== 'draft' ? ', ever_published = true' : ''}${column === 'status' && value === 'hidden' ? `, hidden_reason = 'Details being checked'` : ''} where id = '${id}'`)
+  },
+  typeOrder: (): string => sql(`select string_agg(name, ',' order by sort_order, name) from public.outlet_types`),
+  townSlug: (id: string): string => sql(`select slug from public.outlet_towns where id = '${id}'`),
+  townActive: (id: string): string => sql(`select active from public.outlet_towns where id = '${id}'`),
   events: (name: string): string => sql(`select string_agg(e.type, ',' order by e.id) from public.outlet_events e join public.outlets o on o.id = e.outlet_id where o.name = ${quoted(name)}`),
 }
 

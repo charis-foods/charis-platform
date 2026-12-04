@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { expect, test } from '../framework/fixtures'
 import { expectNoSideScroll } from '../framework/layout'
 import { outletsDb, publicSearch } from '../framework/outlets'
-import { people } from '../framework/people'
+import { people, setApproval } from '../framework/people'
 import { step } from '../framework/step'
 
 const unique = (words: string): string => `${words} ${randomUUID().slice(0, 8)}`
@@ -23,6 +23,10 @@ test('add a town and an outlet, fix a map code, publish, and the website finds i
     await admin.field('Street address').fill('RXF5+FVR, Allen')
     await admin.field('Shop phone').fill('0803 111 2233')
     await admin.page.getByLabel('Premium Date Fruit Syrup').check()
+    const preview = admin.page.getByRole('region', { name: 'How it will look on the website' })
+    await expect(preview.getByText(shop)).toBeVisible()
+    await expect(preview.getByText('0803 111 2233')).toBeVisible()
+    await expect(preview.getByText('Usually stocks: Premium Date Fruit Syrup')).toBeVisible()
   })
   await step('Publishing is refused for the map code, but the draft is saved', async () => {
     await admin.button('Save and publish').click()
@@ -46,7 +50,7 @@ test('add a town and an outlet, fix a map code, publish, and the website finds i
   await step('The history shows each step', async () => {
     await admin.button('History').click()
     await expect(admin.text('Created as draft')).toBeVisible()
-    await expect(admin.main.getByText('Published', { exact: true })).toBeVisible()
+    await expect(admin.main.locator('.event').getByText('Published', { exact: true })).toBeVisible()
     expect(outletsDb.events(shop)).toBe('created,edited,published')
   })
   await expectNoSideScroll(admin.page)
@@ -75,6 +79,8 @@ test('hide with a reason, see it in the list, and publish it again', async ({ ad
   const id = outletsDb.outlet(outletsDb.town('Rivers', town), shop, 'published')
   await admin.as()
   await admin.goto(`/outlets/${id}`)
+  await admin.button('Hide from website').click()
+  await expect(admin.text('Choose a reason.')).toBeVisible()
   await admin.page.getByLabel('Other').check()
   await admin.button('Hide from website').click()
   await expect(admin.text('Write the reason')).toBeVisible()
@@ -113,7 +119,7 @@ test('two staff editing one outlet: the second is told who changed it and keeps 
   await otherStaff.field('Area or neighbourhood (optional)').fill('Second Area')
   await otherStaff.button('Save draft').click()
   await expect(otherStaff.text(/Changed by .* Reload to see their changes\./)).toBeVisible()
-  await expect(otherStaff.text('area: Second Area')).toBeVisible()
+  await expect(otherStaff.text('Area or neighbourhood: Second Area')).toBeVisible()
 })
 
 test('a type in use cannot be retired; an unused one can', async ({ admin }) => {
@@ -127,6 +133,11 @@ test('a type in use cannot be retired; an unused one can', async ({ admin }) => 
   await admin.field('New outlet type').fill(kind)
   await admin.button('Add outlet type').click()
   const row = admin.page.getByRole('listitem').filter({ has: admin.page.getByLabel(`Name of type ${kind}`) })
+  const before = outletsDb.typeOrder()
+  await row.getByRole('button', { name: 'Move up' }).click()
+  await expect.poll(() => outletsDb.typeOrder()).not.toBe(before)
+  const names = before.split(',')
+  expect(outletsDb.typeOrder().split(',').slice(-2)).toEqual([kind, names[names.length - 2]])
   await row.getByRole('button', { name: 'Retire' }).click()
   await expect(row.getByText('Retired')).toBeVisible()
 })
@@ -151,4 +162,135 @@ test('closing a distributor asks about their shops, and reopening lists the hidd
   await expect(admin.text('Shops hidden when this account closed:')).toBeVisible()
   await admin.button(`Publish ${shop} on website`).click()
   await expect.poll(() => outletsDb.status(shop)).toBe('published')
+})
+
+test('the list counts, filters and flags outlets, and links published ones to the website', async ({ admin }) => {
+  const who = await people.distributor()
+  const town = unique('Listtown')
+  const townId = outletsDb.town('Rivers', town)
+  const [live, draft, hidden] = [unique('Live Shop'), unique('Draft Shop'), unique('Hidden Shop')]
+  const liveId = outletsDb.outlet(townId, live, 'published', who.distributorId)
+  outletsDb.set(outletsDb.outlet(townId, draft), 'address', null)
+  outletsDb.set(outletsDb.outlet(townId, hidden), 'status', 'hidden')
+  outletsDb.set(liveId, 'phone_e164', '+2348031112233')
+  await admin.as()
+  await admin.goto(`/outlets?town=${townId}`)
+  await expect(admin.text('Published 1 · Draft 1 · Hidden 1')).toBeVisible()
+  const row = (name: string) => admin.page.getByRole('listitem').filter({ hasText: name })
+  await expect(row(draft).getByText('⚠ Missing: address')).toBeVisible()
+  await expect(row(live).getByText('⚠')).toHaveCount(0)
+  await expect(row(hidden).getByText('Hidden: Details being checked')).toBeVisible()
+  const view = row(live).getByRole('link', { name: /View on website/ })
+  await expect(view).toHaveAttribute('href', new RegExp(`/where\\?state=rivers&town=${outletsDb.townSlug(townId)}$`))
+  await expect(view).toHaveAttribute('target', '_blank')
+  await expect(row(live).getByText('Linked account closed')).toHaveCount(0)
+  await step('Closing the linked account flags the shop; reopening clears it', async () => {
+    setApproval(who, 'closed')
+    await admin.reload()
+    await expect(row(live).getByText('Linked account closed')).toBeVisible()
+    setApproval(who, 'approved')
+    await admin.reload()
+    await expect(row(live).getByText('Linked account closed')).toHaveCount(0)
+  })
+  await step('Status, type and text filters narrow the list', async () => {
+    await admin.button('Draft', true).click()
+    await expect(row(draft)).toBeVisible()
+    await expect(row(live)).toHaveCount(0)
+    await admin.button('All', true).click()
+    await expect(row(live)).toBeVisible()
+    await admin.field('Type').selectOption({ label: 'Pharmacy' })
+    await expect(admin.text('No outlet matches. Clear the search or filters to see all.')).toBeVisible()
+    await admin.field('Type').selectOption({ label: 'All types' })
+    await expect(row(draft)).toBeVisible()
+    await admin.field('Search name, phone, address').fill('0803 111 2233')
+    await admin.button('Search', true).click()
+    await expect(row(live)).toBeVisible()
+    await expect(row(draft)).toHaveCount(0)
+  })
+  await expectNoSideScroll(admin.page)
+})
+
+test('towns: rename keeps the web address, other names save, and a town with live shops cannot be made inactive', async ({ admin }) => {
+  const town = unique('Renametown')
+  const alias = unique('RT')
+  const townId = outletsDb.town('Rivers', town)
+  outletsDb.outlet(townId, unique('Town Shop'), 'published')
+  const slug = outletsDb.townSlug(townId)
+  await admin.as()
+  await admin.goto('/outlets/towns')
+  await admin.button(`Edit ${town}`).click()
+  await admin.field('Town name').fill(`${town} Central`)
+  await admin.field('Other names (optional)').fill(`${alias}, Rename T`)
+  await admin.button('Save town').click()
+  await expect(admin.text(`Also: Rename T, ${alias}`)).toBeVisible()
+  expect(outletsDb.townSlug(townId)).toBe(slug)
+  await admin.button(`Edit ${town} Central`).click()
+  await admin.page.getByLabel('Active (shoppers can search it)').uncheck()
+  await admin.button('Save town').click()
+  await expect(admin.text(/has 1 published outlet\. Move or hide them first\./)).toBeVisible()
+  expect(outletsDb.townActive(townId)).toBe('t')
+})
+
+test('a double press of Save draft on a new outlet makes one draft', async ({ admin }) => {
+  const [town, shop] = [unique('Doubletown'), unique('Double Shop')]
+  outletsDb.town('Rivers', town)
+  await admin.as()
+  await admin.goto('/outlets/new')
+  await admin.field('Business name').fill(shop)
+  await admin.field('State').selectOption('Rivers')
+  await admin.field('Town', true).selectOption({ label: town })
+  await admin.button('Save draft').dblclick()
+  await expect(admin.page).toHaveURL(/\/outlets\/[0-9a-f-]{36}$/)
+  expect(outletsDb.count(shop)).toBe('1')
+})
+
+test('after a stale save, saving again is still refused and nothing of theirs is overwritten', async ({ staff, otherStaff }) => {
+  const [town, shop] = [unique('Twicetown'), unique('Twice Shop')]
+  const id = outletsDb.outlet(outletsDb.town('Rivers', town), shop)
+  await staff.as()
+  await otherStaff.as()
+  await staff.goto(`/outlets/${id}`)
+  await otherStaff.goto(`/outlets/${id}`)
+  await staff.field('Area or neighbourhood (optional)').fill('First Area')
+  await staff.button('Save draft').click()
+  await expect.poll(() => outletsDb.area(shop)).toBe('First Area')
+  await otherStaff.field('Shop phone').fill('0803 999 0000')
+  await otherStaff.button('Save draft').click()
+  await expect(otherStaff.text(/Changed by .* Reload to see their changes\./)).toBeVisible()
+  await otherStaff.page.bringToFront()
+  await otherStaff.button('Save draft').click()
+  await expect(otherStaff.text(/Changed by .* Reload to see their changes\./)).toBeVisible()
+  expect(outletsDb.area(shop)).toBe('First Area')
+})
+
+test('when the linked shops change while closing, the dialog shows the new list and asks again', async ({ admin }) => {
+  const who = await people.distributor()
+  const town = unique('Changetown')
+  const townId = outletsDb.town('Rivers', town)
+  const [first, second] = [unique('First Linked'), unique('Second Linked')]
+  outletsDb.outlet(townId, first, 'published', who.distributorId)
+  await admin.as()
+  await admin.goto(`/distributors/${who.distributorId}`)
+  await admin.field('Message to distributor (they will see this)').fill('Your account is closed.')
+  await admin.field('Reason (admin only)').fill('Test close')
+  await expect(admin.text(first)).toBeVisible()
+  await admin.page.getByLabel('Hide these shops from the website').check()
+  outletsDb.outlet(townId, second, 'published', who.distributorId)
+  await admin.button('Close account').click()
+  await admin.button('Yes, close account').click()
+  await expect(admin.text('The shops linked to this account changed while you were deciding.')).toBeVisible()
+  await expect(admin.text(second)).toBeVisible()
+  await expect(admin.page.getByLabel('Hide these shops from the website')).not.toBeChecked()
+  await admin.page.getByLabel('Leave them on the website').check()
+  await admin.button('Close account').click()
+  await admin.button('Yes, close account').click()
+  await expect.poll(() => outletsDb.status(second)).toBe('published')
+  await expect.poll(() => outletsDb.status(first)).toBe('published')
+})
+
+test('a signed-out visitor is sent to sign in from every outlet page', async ({ page }) => {
+  for (const path of ['/outlets', '/outlets/new', '/outlets/towns', '/outlets/types']) {
+    await page.goto(path)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Staff sign in')
+  }
 })
