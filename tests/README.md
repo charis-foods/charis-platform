@@ -50,5 +50,6 @@ A spec asks for `portal` (the distributor app on its page), `admin` (the staff a
 | NOT-05, 06 | `e2e/scenarios` (signed-out link), `functions/get_receipt`, `functions/invoice_pdf` |
 | DES-01 to 04, 06 to 09 | `e2e/portal/layout`, `e2e/admin/layout`, `e2e/scenarios/checkout/keyboard-only`, and the fit, contrast and target checks in every journey |
 | DES-05, DES-10 | By hand, by Charis: **not done yet** |
+| Phase 2, AC-20 to 28 (database) | `outlets.test.sql` (import, access, towns, types, save, publish, hide, delete, history, search, suggestions, closing a distributor), `auth/outlets_concurrency`; the full map is `docs/phase-2/ARCHITECTURE.md` §7. Admin and website checks come with build steps 2 and 3 |
 
 **Not proved here:** hosted Supabase, Google sign-in, real email delivery, a real iPhone or Android, a real authenticator app, Cloudflare. Tests work out the second code from the secret stored in the local database.

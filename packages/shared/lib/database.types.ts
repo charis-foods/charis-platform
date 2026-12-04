@@ -687,6 +687,136 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"outlet_events": {
+                  Row: {
+                    "actor_id": string | null,"at": string,"changes": NonNullable<Json>,"confirmed_not_duplicate": boolean,"id": number,"outlet_id": string,"reason": string | null,"type": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_id"?: string | null,"at": string,"changes"?: NonNullable<Json>,"confirmed_not_duplicate"?: boolean,"id"?: never,"outlet_id": string,"reason"?: string | null,"type": string
+                  }
+                  Update: {
+                    "actor_id"?: string | null,"at"?: string,"changes"?: NonNullable<Json>,"confirmed_not_duplicate"?: boolean,"id"?: never,"outlet_id"?: string,"reason"?: string | null,"type"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"outlet_products": {
+                  Row: {
+                    "outlet_id": string,"product_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "outlet_id": string,"product_id": string
+                  }
+                  Update: {
+                    "outlet_id"?: string,"product_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "outlet_products_outlet_id_fkey"
+      columns: ["outlet_id"]
+isOneToOne: false
+      referencedRelation: "admin_outlet_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "outlet_products_outlet_id_fkey"
+      columns: ["outlet_id"]
+isOneToOne: false
+      referencedRelation: "outlets"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "outlet_products_product_id_fkey"
+      columns: ["product_id"]
+isOneToOne: false
+      referencedRelation: "products"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"outlet_towns": {
+                  Row: {
+                    "active": boolean,"aliases": (string)[],"created_at": string,"id": string,"name": string,"slug": string,"state": string,"updated_at": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"aliases"?: (string)[],"created_at": string,"id"?: string,"name": string,"slug": string,"state": string,"updated_at": string,"version"?: number
+                  }
+                  Update: {
+                    "active"?: boolean,"aliases"?: (string)[],"created_at"?: string,"id"?: string,"name"?: string,"slug"?: string,"state"?: string,"updated_at"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"outlet_types": {
+                  Row: {
+                    "id": string,"name": string,"retired": boolean,"slug": string,"sort_order": number,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: string,"name": string,"retired"?: boolean,"slug": string,"sort_order"?: number,"version"?: number
+                  }
+                  Update: {
+                    "id"?: string,"name"?: string,"retired"?: boolean,"slug"?: string,"sort_order"?: number,"version"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"outlets": {
+                  Row: {
+                    "address": string | null,"area": string | null,"branch_label": string | null,"created_at": string,"description": string | null,"distributor_id": string | null,"email": string | null,"ever_published": boolean,"hidden_reason": string | null,"id": string,"internal_note": string | null,"name": string | null,"phone_e164": string | null,"published_at": string | null,"status": string,"town_id": string | null,"type_id": string | null,"updated_at": string,"version": number,"web_url": string | null,"whatsapp_e164": string | null,"outlet_problems": (string)[] | null
+                  }
+                  ComputedFields: "outlet_problems"
+                  Insert: {
+                    "address"?: string | null,"area"?: string | null,"branch_label"?: string | null,"created_at": string,"description"?: string | null,"distributor_id"?: string | null,"email"?: string | null,"ever_published"?: boolean,"hidden_reason"?: string | null,"id": string,"internal_note"?: string | null,"name"?: string | null,"phone_e164"?: string | null,"published_at"?: string | null,"status"?: string,"town_id"?: string | null,"type_id"?: string | null,"updated_at": string,"version"?: number,"web_url"?: string | null,"whatsapp_e164"?: string | null
+                  }
+                  Update: {
+                    "address"?: string | null,"area"?: string | null,"branch_label"?: string | null,"created_at"?: string,"description"?: string | null,"distributor_id"?: string | null,"email"?: string | null,"ever_published"?: boolean,"hidden_reason"?: string | null,"id"?: string,"internal_note"?: string | null,"name"?: string | null,"phone_e164"?: string | null,"published_at"?: string | null,"status"?: string,"town_id"?: string | null,"type_id"?: string | null,"updated_at"?: string,"version"?: number,"web_url"?: string | null,"whatsapp_e164"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "outlets_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: false
+      referencedRelation: "admin_distributor_matches"
+      referencedColumns: ["distributor_id"]
+    },{
+      foreignKeyName: "outlets_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: false
+      referencedRelation: "admin_distributor_matches"
+      referencedColumns: ["other_id"]
+    },{
+      foreignKeyName: "outlets_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: false
+      referencedRelation: "distributors"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "outlets_town_id_fkey"
+      columns: ["town_id"]
+isOneToOne: false
+      referencedRelation: "admin_outlet_towns"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "outlets_town_id_fkey"
+      columns: ["town_id"]
+isOneToOne: false
+      referencedRelation: "outlet_towns"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "outlets_type_id_fkey"
+      columns: ["type_id"]
+isOneToOne: false
+      referencedRelation: "admin_outlet_types"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "outlets_type_id_fkey"
+      columns: ["type_id"]
+isOneToOne: false
+      referencedRelation: "outlet_types"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"payment_confirmations": {
                   Row: {
                     "confirmed_at": string,"confirmed_by": string,"id": string,"invoice_id": string,"lead_time_basis": string,"lead_time_days": number,"order_id": string,"short_reason": string | null,"voided_at": string | null
@@ -1204,6 +1334,92 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"admin_outlet_events": {
+                  Row: {
+                    "actor_id": string | null,"actor_name": string | null,"at": string,"changes": NonNullable<Json>,"confirmed_not_duplicate": boolean,"id": number,"outlet_id": string,"reason": string | null,"type": string
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                },"admin_outlet_list": {
+                  Row: {
+                    "address": string | null,"area": string | null,"branch_label": string | null,"created_at": string,"dealer_ref": string | null,"description": string | null,"distributor_id": string | null,"distributor_name": string | null,"email": string | null,"ever_published": boolean,"hidden_reason": string | null,"id": string,"internal_note": string | null,"last_changed_at": string | null,"last_changed_by": string | null,"linked_account_closed": boolean | null,"name": string | null,"phone_e164": string | null,"problems": (string)[] | null,"product_ids": (string)[] | null,"published_at": string | null,"state": string | null,"status": string,"town_active": boolean | null,"town_id": string | null,"town_name": string | null,"type_id": string | null,"type_name": string | null,"type_retired": boolean | null,"updated_at": string,"version": number,"web_url": string | null,"whatsapp_e164": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "outlets_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: false
+      referencedRelation: "admin_distributor_matches"
+      referencedColumns: ["distributor_id"]
+    },{
+      foreignKeyName: "outlets_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: false
+      referencedRelation: "admin_distributor_matches"
+      referencedColumns: ["other_id"]
+    },{
+      foreignKeyName: "outlets_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: false
+      referencedRelation: "distributors"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "outlets_town_id_fkey"
+      columns: ["town_id"]
+isOneToOne: false
+      referencedRelation: "admin_outlet_towns"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "outlets_town_id_fkey"
+      columns: ["town_id"]
+isOneToOne: false
+      referencedRelation: "outlet_towns"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "outlets_type_id_fkey"
+      columns: ["type_id"]
+isOneToOne: false
+      referencedRelation: "admin_outlet_types"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "outlets_type_id_fkey"
+      columns: ["type_id"]
+isOneToOne: false
+      referencedRelation: "outlet_types"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"admin_outlet_towns": {
+                  Row: {
+                    "active": boolean,"aliases": (string)[],"id": string,"name": string,"not_published": number | null,"published": number | null,"slug": string,"state": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "active"?: boolean | null,"aliases"?: (string)[] | null,"id"?: string | null,"name"?: string | null,"not_published"?: never,"published"?: never,"slug"?: string | null,"state"?: string | null,"version"?: number | null
+                         }
+                        Update: {
+                           "active"?: boolean | null,"aliases"?: (string)[] | null,"id"?: string | null,"name"?: string | null,"not_published"?: never,"published"?: never,"slug"?: string | null,"state"?: string | null,"version"?: number | null
+                         }
+                        Relationships: [
+                    
+                  ]
+                },"admin_outlet_types": {
+                  Row: {
+                    "id": string,"name": string,"published": number | null,"retired": boolean,"slug": string,"sort_order": number,"used": number | null,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "id"?: string | null,"name"?: string | null,"published"?: never,"retired"?: boolean | null,"slug"?: string | null,"sort_order"?: number | null,"used"?: never,"version"?: number | null
+                         }
+                        Update: {
+                           "id"?: string | null,"name"?: string | null,"published"?: never,"retired"?: boolean | null,"slug"?: string | null,"sort_order"?: number | null,"used"?: never,"version"?: number | null
+                         }
+                        Relationships: [
+                    
+                  ]
                 },"admin_queue_counts": {
                   Row: {
                     "count": number | null,"oldest": string | null,"queue": string | null
@@ -1493,6 +1709,9 @@ isOneToOne: false
 "admin_account_allowed":
 { Args: { "id": string }; Returns: boolean
                            },
+"admin_outlets_linked_to":
+{ Args: { "distributor_id": string }; Returns: Json
+                           },
 "approve_distributor":
 { Args: { "customer_message": string,"expected_version": number,"id": string,"internal_note": string }; Returns: Json
                            },
@@ -1527,7 +1746,7 @@ isOneToOne: false
 { Args: { "job_id": string }; Returns: Json
                            },
 "close_distributor":
-{ Args: { "customer_message": string,"expected_version": number,"id": string,"internal_note": string }; Returns: Json
+{ Args: { "customer_message": string,"expected_version": number,"hide_linked_outlets"?: boolean,"id": string,"internal_note": string,"shown_outlet_ids"?: (string)[] }; Returns: Json
                            },
 "complete_order":
 { Args: { "delivered_on": string,"expected_version": number,"internal_note": string,"order_id": string,"received_by": string }; Returns: Json
@@ -1553,6 +1772,9 @@ isOneToOne: false
 "decline_distributor":
 { Args: { "customer_message": string,"expected_version": number,"id": string,"internal_note": string }; Returns: Json
                            },
+"delete_draft_outlet":
+{ Args: { "expected_version": number,"id": string }; Returns: Json
+                           },
 "finish_invoice_pdf":
 { Args: { "id": string,"sha256": string }; Returns: boolean
                            },
@@ -1564,6 +1786,9 @@ isOneToOne: false
                            },
 "go_ahead_short":
 { Args: { "customer_message": string,"expected_version": number,"order_id": string,"reason": string }; Returns: Json
+                           },
+"hide_outlet":
+{ Args: { "expected_version": number,"id": string,"reason": string }; Returns: Json
                            },
 "invoice_for_pdf":
 { Args: { "id": string }; Returns: Json
@@ -1598,8 +1823,17 @@ isOneToOne: false
 "order_wording":
 { Args: { "id": string }; Returns: string
                            },
+"outlet_places":
+{ Args: { "q"?: string }; Returns: Json
+                           },
+"outlet_problems":
+{ Args: { "o": Omit<Database["public"]['Tables']["outlets"]['Row'], Database["public"]['Tables']["outlets"]['ComputedFields']> }; Returns: (string)[]
+                           },
 "place_order":
 { Args: { "idem_key": string,"quote_hash": string }; Returns: Json
+                           },
+"publish_outlet":
+{ Args: { "expected_version": number,"id": string }; Returns: Json
                            },
 "quote_cart":
 { Args: Record<PropertyKey, never>; Returns: Json
@@ -1634,8 +1868,20 @@ isOneToOne: false
 "resend_notification":
 { Args: { "confirm_possible_duplicate": boolean,"job_id": string }; Returns: Json
                            },
+"save_outlet":
+{ Args: { "confirm_not_duplicate": boolean,"expected_version": number,"fields": Json,"id": string,"product_ids": (string)[] }; Returns: Json
+                           },
+"save_outlet_town":
+{ Args: { "active": boolean,"aliases": (string)[],"expected_version": number,"id": string,"name": string,"state": string }; Returns: Json
+                           },
+"save_outlet_type":
+{ Args: { "expected_version": number,"id": string,"name": string,"retired": boolean,"sort_order": number }; Returns: Json
+                           },
 "schedule_delivery":
 { Args: { "customer_note": string,"date": string,"expected_version": number,"order_id": string }; Returns: Json
+                           },
+"search_outlets":
+{ Args: { "name"?: string,"product"?: string,"q"?: string,"state"?: string,"town"?: string,"type"?: string }; Returns: Json
                            },
 "send_test_notification":
 { Args: Record<PropertyKey, never>; Returns: string
