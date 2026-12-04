@@ -493,6 +493,22 @@ test('editing a live shop: a change that breaks the rules is refused and the liv
   expect(found.outlets.map((o) => o.address)).toEqual(['9 New Street'])
 })
 
+test('moving a live shop into an inactive town is refused, naming the town chosen', async ({ admin }) => {
+  const [home, closed, shop] = [unique('Hometown'), unique('Shuttown'), unique('Move Shop')]
+  const homeId = outletsDb.town('Rivers', home)
+  const closedId = outletsDb.town('Rivers', closed)
+  sql(`update public.outlet_towns set active = false where id = '${closedId}'`)
+  const id = outletsDb.outlet(homeId, shop, 'published')
+  await admin.as()
+  await admin.goto(`/outlets/${id}`)
+  await admin.field('Town', true).selectOption({ label: `${closed} (inactive)` })
+  await admin.button('Save changes').click()
+  await expect(admin.text('Nothing was saved. A live shop must meet these:')).toBeVisible()
+  await expect(admin.fieldErrors.filter({ hasText: `${closed} is inactive. Choose an active town.` })).toBeVisible()
+  await expect(admin.text(`${home} is inactive`)).toHaveCount(0)
+  expect(outletsDb.status(shop)).toBe('published')
+})
+
 test('link a distributor, see a switched-off product, and open the other outlet from a duplicate warning', async ({ admin }) => {
   const who = await people.distributor()
   const business = unique('Linkco')
