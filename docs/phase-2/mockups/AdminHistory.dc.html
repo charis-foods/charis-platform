@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Staff admin — Outlet history and hide</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#4D4637}a:hover{color:#2D2D2D}
+a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #4D4637;outline-offset:2px}
+</style>
+</helmet>
+<div style="position: relative; font-family: Nunito, system-ui, sans-serif; color: #2D2D2D; background: #F1F1EF; min-height: 100vh">
+  <div style="background: #FFD336; font-weight: 700; font-size: 13px; letter-spacing: 0.12em; text-align: center; padding: 6px">CHARIS STAFF AREA</div>
+  <header style="background: #4D4637; color: #FFFFFF; display: flex; flex-wrap: wrap; align-items: center; gap: 20px; padding: 12px 32px">
+    <span style="display: inline-flex; background: #FFFFFF; border-radius: 10px; padding: 4px 8px"><img src="/_blob/645188515c320cccaf58dedd588ce69b" alt="Charis" style="height: 34px; width: auto"></span>
+    <span style="background: #FFD336; color: #2D2D2D; font-weight: 700; font-size: 13px; border-radius: 100px; padding: 4px 12px">Staff admin</span>
+    <span style="flex: 1"></span>
+    <a href="AdminOutlets.dc.html" style="color: #FFFFFF; font-weight: 600">← All outlets</a>
+  </header>
+
+  <div style="max-width: 1100px; margin: 0 auto; padding: 24px 32px 48px">
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+      <h1 style="margin: 0; font-size: 28px">Next Cash and Carry Supermarket</h1>
+      <span style="font-weight: 700; font-size: 13px; padding: 4px 10px; border-radius: 100px; background: {{ badgeBg }}; color: {{ badgeFg }}">{{ badge }}</span>
+      <span style="flex: 1"></span>
+      <sc-if value="{{ live }}" hint-placeholder-val="{{ true }}">
+        <a href="Main.dc.html" style="font-weight: 600">View on website ↗</a>
+        <button type="button" onClick="{{ openHide }}" style="font-family: Nunito, sans-serif; font-weight: 600; font-size: 16px; padding: 10px 16px; min-height: 44px; border: 1px solid #C62828; border-radius: 15px; background: #FFFFFF; color: #C62828; cursor: pointer">Hide from website</button>
+      </sc-if>
+    </div>
+    <div role="tablist" style="display: flex; gap: 4px; margin: 16px 0; border-bottom: 1px solid #DCDCDC">
+      <a href="AdminForm.dc.html" role="tab" aria-selected="false" style="padding: 10px 16px; font-weight: 600; color: #696666; text-decoration: none">Details</a>
+      <span role="tab" aria-selected="true" style="padding: 10px 16px; font-weight: 700; border-bottom: 3px solid #FFD336">History</span>
+    </div>
+
+    <ol style="list-style: none; margin: 0; padding: 24px; background: #FFFFFF; border-radius: 15px; display: flex; flex-direction: column; gap: 0">
+      <sc-for list="{{ events }}" as="e" hint-placeholder-count="5">
+        <li style="display: flex; gap: 16px; padding: 14px 0; border-bottom: 1px solid #EFEFEF">
+          <span aria-hidden="true" style="flex: none; width: 12px; height: 12px; margin-top: 6px; border-radius: 50%; background: {{ e.dot }}"></span>
+          <div style="flex: 1; min-width: 0">
+            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px"><strong style="font-size: 16px">{{ e.what }}</strong><span style="color: #696666; font-size: 14px">{{ e.when }} · {{ e.who }}</span></div>
+            <sc-if value="{{ e.detail }}" hint-placeholder-val="{{ true }}"><p style="margin: 4px 0 0; color: #696666; font-size: 15px">{{ e.detail }}</p></sc-if>
+          </div>
+        </li>
+      </sc-for>
+    </ol>
+    <p style="margin: 12px 0 0; color: #696666; font-size: 14px">History can't be edited or deleted. Times are Nigerian time.</p>
+  </div>
+
+  <sc-if value="{{ dialog }}" hint-placeholder-val="{{ true }}">
+    <div style="position: absolute; inset: 0; background: rgba(45, 45, 45, 0.45); display: flex; align-items: flex-start; justify-content: center; padding-top: 160px">
+      <div role="dialog" aria-modal="true" aria-labelledby="hide-h" style="width: 520px; max-width: calc(100% - 32px); background: #FFFFFF; border-radius: 24px; padding: 28px; box-shadow: 0 10px 30px 5px rgba(0,0,0,0.15); display: flex; flex-direction: column; gap: 14px">
+        <h2 id="hide-h" style="margin: 0; font-size: 22px">Hide this outlet from the website?</h2>
+        <p style="margin: 0; color: #696666">It stops showing on Where To Buy within 5 minutes. You can publish it again later.</p>
+        <fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
+          <legend style="font-weight: 700; padding: 0 0 6px">Reason</legend>
+          <sc-for list="{{ reasons }}" as="r" hint-placeholder-count="4">
+            <label style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid {{ r.border }}; border-radius: 12px; background: {{ r.bg }}; cursor: pointer"><input type="radio" name="reason" checked="{{ r.on }}" onChange="{{ r.pick }}" style="width: 18px; height: 18px; accent-color: #4D4637"> {{ r.label }}</label>
+          </sc-for>
+        </fieldset>
+        <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px">
+          <button type="button" onClick="{{ close }}" style="font-family: Nunito, sans-serif; font-weight: 600; font-size: 16px; padding: 10px 16px; min-height: 44px; border: 1px solid #4D4637; border-radius: 15px; background: #FFFFFF; color: #4D4637; cursor: pointer">Cancel</button>
+          <button type="button" onClick="{{ hide }}" disabled="{{ noReason }}" style="font-family: Nunito, sans-serif; font-weight: 700; font-size: 16px; padding: 10px 16px; min-height: 44px; border: 0; border-radius: 15px; background: #C62828; color: #FFFFFF; cursor: pointer; opacity: {{ btnOpacity }}">Hide outlet</button>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { dialog: true, reason: null, hidden: false }; }
+  renderVals() {
+    const S = this.state;
+    const R = ['No longer stocks Charis', 'Shop has closed', 'Details being checked', 'Other (explain in the note)'];
+    const base = [
+      { what: 'Published', when: '3 Dec 2026, 14:20', who: 'Staff', detail: '', dot: '#2E7D32' },
+      { what: 'Products ticked', when: '3 Dec 2026, 14:18', who: 'Staff', detail: 'Added: Oats Cereal Mix, Date Fruit Syrup, Multi Grain Cereal, Multi Grain Whole Meal, Dates Seed Tea', dot: '#FFD336' },
+      { what: 'Details edited', when: '3 Dec 2026, 14:15', who: 'Staff', detail: 'Area: (empty) → Trans Amadi · Address: Behind Pabod Brewery, Oginigba, Trans Amadi, Port Harcourt → Behind Pabod Brewery, Oginigba', dot: '#FFD336' },
+      { what: 'Created as draft', when: '3 Dec 2026, 09:00', who: 'Imported from old page', detail: '', dot: '#9A9A9A' }
+    ];
+    const events = S.hidden ? [{ what: 'Hidden from website', when: 'Just now', who: 'Staff', detail: 'Reason: ' + R[S.reason], dot: '#C62828' }].concat(base) : base;
+    return {
+      live: !S.hidden,
+      badge: S.hidden ? 'Hidden' : '✓ Published', badgeBg: S.hidden ? '#FFF6D6' : '#E6F2E7', badgeFg: S.hidden ? '#4D4637' : '#1F5E23',
+      events, dialog: S.dialog,
+      openHide: () => this.setState({ dialog: true }),
+      close: () => this.setState({ dialog: false }),
+      hide: () => { if (S.reason !== null) this.setState({ hidden: true, dialog: false }); },
+      noReason: S.reason === null, btnOpacity: S.reason === null ? 0.5 : 1,
+      reasons: R.map((label, i) => ({ label, on: S.reason === i, bg: S.reason === i ? '#FFF6D6' : '#FFFFFF', border: S.reason === i ? '#4D4637' : '#DCDCDC', pick: () => this.setState({ reason: i }) }))
+    };
+  }
+}
+</script>
+</body>
+</html>

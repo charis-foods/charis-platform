@@ -1,0 +1,266 @@
+# Where To Buy (Phase 2): Screen Design
+
+**Draft v4** | 4 December 2026 (v2: product filter in, no listing permission needed, every admin manages outlets; v3: no map positions; v4: the five-reviewer review of PR #21 and the owner's decisions of 4 December 2026: chips wrap on phones, no copying from distributor profiles, one not-found wording, phone rules for every screen, new styles listed for approval in §6)
+**Read with:** `docs/phase-2/PRD.md` (requirements), `docs/DESIGN.md` (verified fonts, colours, components: use only those values)
+
+This describes each screen for Phase 2: the public Where To Buy page on `foodsfromcharis.com`, and the new Outlets section in the staff admin. Clickable mockups: https://claude.ai/artifact/5pELrfVUwzjDgxJoGQzDHd (two pages: Website and Staff admin). A snapshot is saved in `docs/phase-2/mockups/`.
+
+---
+
+## 1. What to keep from the current page
+
+The current `/where` page (`WhereTo.jsx`, `Distributor.jsx`) sets the look. Keep:
+
+- The cream hero (`--charis-cream-soft`) with the large Nunito 700 title "Where To Buy" in `--text-navy`, and the three hero images (`Where1/2/3.png`) on desktop.
+- The listing card idea: Charis logo on the left on desktop, name in Nunito 700, description in `--text-body`, and the 30px yellow-tint **icon chips** for location and phone (`TiLocation`, `BsFillTelephoneFill`).
+- The site header and footer unchanged.
+
+Change:
+
+| Today | Phase 2 |
+|---|---|
+| Hero is `100vh` tall, so the list is below the fold | Hero is content height (about 420px desktop) with the **search card** sitting on it, so search is the first thing seen |
+| Cards are full-width with 70px padding, one per row | Two cards per row on desktop (one on tablet and mobile), 24–32px padding, `--radius-xl` corners, `--shadow-soft` |
+| Card name 30px | 24px (h3), so long names and branch labels fit |
+| Phone and address are plain text | Phone is a `tel:` link; WhatsApp and Get directions are buttons |
+| "-" for missing phone | Row left out |
+| Clickable `div`s, no focus | Real links and buttons, visible focus (DESIGN.md §6) |
+
+---
+
+## 2. Public page: `foodsfromcharis.com/where`
+
+### 2.1 Layout (desktop, ≥1025px)
+
+```
+┌──────────────────────────── site header ─────────────────────────────┐
+│                                                                       │
+│                 Where To Buy                       (cream hero)       │
+│     Find a supermarket, store or distributor near you                 │
+│                                                                       │
+│   ┌─────────────────────── search card (white) ───────────────────┐   │
+│   │ Town, city or state                                           │   │
+│   │ ┌───────────────────────────────────────────┐ ┌────────────┐  │   │
+│   │ │ 📍 e.g. Port Harcourt, Lagos, Abuja        │ │  Search  ● │  │   │
+│   │ └───────────────────────────────────────────┘ └────────────┘  │   │
+│   │ or choose a state  [ Select state ▾ ]                         │   │
+│   └───────────────────────────────────────────────────────────────┘   │
+│   (hero images sit behind/below the card edges on desktop only)       │
+├───────────────────────────────────────────────────────────────────────┤
+│  9 shops in Port Harcourt, Rivers                   Change place      │
+│  [All 9] [Supermarket 6] [Grocery store 2] [Other 1]                   │
+│                                                                       │
+│  ┌──────────── card ───────────┐   ┌──────────── card ───────────┐    │
+│  └─────────────────────────────┘   └─────────────────────────────┘    │
+│  ...                                                                  │
+│                                                                       │
+│  Can't find a shop near you?  Contact us · Become a distributor       │
+├──────────────────────────── site footer ─────────────────────────────┤
+```
+
+- Content width: the site's `10%` side padding, max 1200px.
+- Search card: white, `--radius-xl`, `--shadow-card`, 32px padding, max width 760px, centred, overlapping the bottom of the hero by about 60px.
+- Field: label above ("Town, city or state", Nunito 600 16px); input with `1px solid --charis-gold-line` (the site's outlined search style), `--radius-md`, 16px padding, location icon on the left, 18px text.
+- Search button: the site's **pill CTA** (brown pill, 48px yellow circle with a search icon, white Nunito 700 text). On mobile, it drops below the field at full width.
+- "or choose a state": a native `<select>` styled as a field, listing only states that have outlets, with counts ("Rivers (9)").
+
+### 2.2 Type-ahead suggestions
+
+- Opens under the field after 2 characters, filled from `outlet_places(q)`, so other names ("PH") and spellings match exactly as Search does. A reply for older text is ignored, so fast typing or Back never shows stale suggestions or results. White panel, `--radius-md`, `--shadow-menu`, max 6 rows.
+- Combobox pattern: the field has `role="combobox"`, `aria-expanded` and `aria-activedescendant`; each row is a `role="option"` with no button inside it.
+- Each row: place name in Nunito 600, state in `--text-body`, outlet count right-aligned ("Port Harcourt · Rivers · 9 shops"). States show as "Rivers State · 9 shops". Up to 3 matching shops follow the places, as "Kitchen World · Abuloma, Port Harcourt"; choosing one opens the name search.
+- Matched letters in bold. Arrow keys move, Enter chooses, Escape closes. The highlighted row has a `--charis-cream` background.
+- If nothing matches: one row "No suggestions for 'Xyzville'. Press Search to see where Charis is sold." It is true for an unknown place and for a real town with no shops yet. The page never tells a shopper they misspelled a place. Pressing Search then shows the right state from §2.6.
+
+### 2.3 Before searching (browse chips)
+
+Below the search card: "Places with Charis stockists" and a wrap of chips, one per town with outlets, e.g. `Port Harcourt (9)`. Chip: white, `1px solid --border`, `--radius-pill`, 10px 18px padding, Nunito 600 16px; hover and focus border `--charis-brown`. Tapping a chip runs that search.
+
+### 2.4 Results header and filters
+
+- Heading (h2, Nunito 700 30px; 24px on mobile): "9 shops in Port Harcourt, Rivers". Cards are ordered by area, then name. For a state: "9 shops in Rivers State", then results grouped under town sub-headings (h3) in alphabetical order.
+- Shop-name search: "1 shop named 'Kitchen World'" (or "3 shops named 'Wide Choice'"), grouped under town sub-headings when they are in more than one town.
+- "Change place" link scrolls back to the search field and focuses it.
+- **Type chips:** same chip style; the selected chip is brown with white text and a tick icon (so selection isn't shown by colour alone). Counts in each chip. "All" first.
+- **Product filter (FR-23):** a second row labelled "Stocks", one chip per product that is switched on and usually stocked by at least one shop in the results. Switched-off products never get a chip or a count.
+- Filter changes update the list in place and the count in the heading, and are announced to screen readers ("Showing 8 supermarkets").
+
+### 2.5 Outlet card
+
+```
+┌──────────────────────────────────────────────────────────────┐
+│  [logo]   Wide Choice Supermarket                [Supermarket]│
+│           Ada-George Road branch                              │
+│           General store                                       │
+│                                                               │
+│           (📍) Plot 170, Ada-George Road, Rumuochita,         │
+│                Port Harcourt, Rivers                          │
+│           (📞) 0806 917 5834                                  │
+│           (✉) shop@example.com   (🌐) Website ↗               │
+│           Usually stocks: Oats Cereal Mix · Date Fruit Syrup  │
+│                                                               │
+│           [ Get directions ↗ ]  [ WhatsApp ]                  │
+└──────────────────────────────────────────────────────────────┘
+```
+
+| Part | Style |
+|---|---|
+| Card | White, `--radius-xl`, `--shadow-soft`, 28px padding (20px mobile). Hover as site cards (DESIGN.md §3) on desktop only |
+| Logo | Charis logo 72px wide, desktop only (hidden ≤649px as today). Later (not in Phase 2): the shop's own logo |
+| Name | Nunito 700 24px, `--text-strong` |
+| Branch label | Nunito 600 16px, `--text-strong` |
+| Type badge | Top right (below name on mobile): `--charis-cream` background, `--charis-brown` text, Nunito 600 14px, `--radius-pill`. "Charis distributor" uses `--charis-yellow` background with `--text-strong` text |
+| Description | 16px `--text-body` (not the site's `#9A9A9A`) |
+| Info rows | Existing icon chip (30px, `--charis-yellow-tint`) + 16px `--text-body` text. Address wraps; town and state on the last line |
+| Phone | `tel:+234…` link, shown as `0806 917 5834`, underlined on hover/focus; at least 44px tall |
+| Email and website (**Decision**, 4 Dec 2026) | Info rows with the same icon chip, only when entered: email as a `mailto:` link; website as "Website" (or "Facebook", "Instagram" when the address is one of those) opening in a new tab, accessible name "Website of Kitchen World (opens in new tab)". At least 44px tall |
+| Usually stocks | 14px `--text-body`, product names separated by " · ", only products currently switched on. Left out entirely when none are ticked or all ticked ones are off |
+| Get directions | Outlined button: `1px solid --charis-brown`, `--radius-md`, Nunito 600 16px, opens maps in a new tab, searched by the shop's name and address joined and encoded with `encodeURIComponent` (names contain "&"), external-link icon, accessible name "Get directions to Wide Choice Supermarket, Ada-George Road (opens in new tab)" |
+| WhatsApp | Same outlined style, WhatsApp icon (react-icons `BsWhatsapp`), only when a number exists |
+
+Buttons are at least 44px high. On mobile both buttons sit side by side at half width each, or stack if the screen is narrower than 340px.
+
+### 2.6 States
+
+| State | What shows |
+|---|---|
+| Loading | Heading placeholder + 4 grey placeholder cards (`--surface-alt`, gentle pulse; no pulse if the visitor prefers reduced motion) |
+| Town empty, state has outlets | Cream notice panel (`--charis-cream`, `--radius-lg`): "No shops in **Ikeja** yet. Here are 4 in Lagos State." then the state's results |
+| Nothing in town or state | Cream panel with location icon: "We don't have stockists in **Kano** yet." + pill CTA **Contact us** + outlined **Become a distributor** |
+| Place not recognised (no town, state or shop name matches after pressing Search) | Cream panel: "We don't have shops for '**Xyzville**' yet." and "Choose a state, browse the places below, or contact us." + the browse chips + **Contact us** + **Become a distributor**. Never "check the spelling" |
+| Filters match nothing | "No shops match these filters." + **Clear filters** button (outlined) that clears both chip rows |
+| Can't load | "We couldn't load shops right now." + **Try again** button + Contact link. Rest of the page still works |
+
+### 2.7 Mobile (≤649px, must pass at 375px)
+
+- Hero: title 44px, subtitle 18px, hero images hidden (as today), 24px side padding.
+- Search card: full width minus 16px each side, 20px padding, Search button full width below the field.
+- After a search, the page scrolls to the results heading.
+- Filter chips (type and product) **wrap onto more lines**; nothing scrolls sideways, not even inside a strip (AC-21.8). Every product chip is visible.
+- "Change place" and every chip are at least 44px tall.
+- Cards one per row, logo hidden, type badge under the name.
+- Suggestions: the panel spans the search card's width; rows are at least 44px tall.
+- Empty, not found, loading and can't-load states: the same panels as desktop at full width, with their buttons full width and stacked.
+
+### 2.8 Address and page title
+
+- `/where` → browse view. `/where?state=rivers&town=port-harcourt` → town results. `/where?state=rivers` → state results. `/where?name=kitchen+world` → shop-name search. Filters add `&type=supermarket` and `&product=<product id>`. Town, state and type slugs never change, so shared links keep working after a rename.
+- Page title updates: "Where to buy Charis in Port Harcourt | Charis Foods".
+
+---
+
+## 3. Staff admin: Outlets section
+
+Uses the admin look from the Phase 1 mockups: yellow "CHARIS STAFF AREA" strip, brown bar, grey work surface with white panels, dense tables, Nunito throughout. Add **Outlets** to the side nav (after Distributors), with sub-items **All outlets**, **Towns** and **Outlet types**. Every admin account sees the whole section.
+
+### 3.1 Outlet list (`/outlets`)
+
+```
+Outlets                                                [ + Add outlet ]
+Published 9 · Draft 2 · Hidden 0
+
+[Search name, phone, address…]  [Status ▾] [State ▾] [Town ▾] [Type ▾]
+
+┌──────────────────────────┬──────────────┬───────────────┬───────────┬──────────────────┐
+│ Name / branch            │ Type         │ Town, state   │ Status    │ Last change      │
+├──────────────────────────┼──────────────┼───────────────┼───────────┼──────────────────┤
+│ Wide Choice Supermarket  │ Supermarket  │ Port Harcourt │ ● Published│ 2 Dec · Ada O.  │
+│ Ada-George Road          │              │ Rivers        │  View ↗   │                  │
+│ Maryland Supermarket     │ Grocery store│ Port Harcourt │ ○ Draft    │ 3 Dec · system  │
+│  V2R6+2PJ, Eneka Link Rd │              │ Rivers        │           │                  │
+│  ⚠ Address has map code  │              │               │           │                  │
+└──────────────────────────┴──────────────┴───────────────┴───────────┴──────────────────┘
+```
+
+- Status badges, text plus colour: **Published** (green `--success` text on pale green), **Draft** (`--text-body` on `--surface-alt`), **Hidden** (`--charis-brown` on `--charis-cream`, eye-off icon).
+- Under the name: the branch label, or the street address when there is none, so two same-named shops can be told apart.
+- A draft that can't be published yet shows "⚠" and a short form of what stops publishing (architecture §4.1): "Missing: address", "Address has map code", "Town inactive", "Type retired". Optional fields such as phone are never listed.
+- A hidden outlet shows its hide reason under the name ("Hidden: Distributor account closed").
+- An outlet whose linked distributor account has been closed shows "Linked account closed" under the name, whatever its status. Staff may still publish it (a decision of 4 Dec 2026).
+- "Last change" shows the date and the person.
+- Whole row opens the outlet; "View ↗" opens the public result for that town.
+- Phone (≤649px): rows become stacked cards with the same fields; filters collapse behind a **Filters** button.
+
+### 3.2 Add / edit outlet (`/outlets/new`, `/outlets/:id`)
+
+Two columns on desktop: **form** (left, about 60%) and **live preview** of the public card (right, sticky). On phone (≤649px): one column, sections stacked in the same order, the preview behind a "Preview" button that opens it full screen with a Close button, the publish-blocked list at the top, and the footer bar's buttons full width and stacked (Save and publish first).
+
+Form sections, each a white panel with an h3:
+
+1. **Business** — Business name, Branch label, Outlet type, Short description (character counter, 120 max).
+2. **Location** — State (select), Town (searchable select of that state's towns, with "+ Add new town" opening a small inline form), Area / neighbourhood, Street address (help text: "Full address as you'd give it to a driver. Directions use this, so it can't contain a map code like RXF5+FVR.").
+3. **Contact** — Phone, WhatsApp ("Same as phone" checkbox), Email, Website or social link. Phone help text: "The shop's business number, e.g. 0806 917 5834. Never a person's private number." Website help text: "Starts with https://".
+4. **Products this shop usually sells** (FR-23) — checkboxes of every Charis product on the product list, with product photo thumbnails. Staff tick what the shop sells. A product switched off in the catalogue shows "Switched off: not shown on the website" beside its box.
+5. **Charis distributor link** — "Linked distributor account (optional)": search by name or dealer reference among **approved** accounts only. Choosing one fills in the business name only if it is empty, and shows "Nothing else is copied from their account. Type the shop's public contact details yourself." There is no copy button. A linked account has **Remove link**, available at any time.
+6. **Notes** — Internal note field, labelled **"Internal note (staff only, never shown on the website)"** with a lock icon.
+
+Footer bar (sticky at the bottom of the form): **Save draft** (outlined), **Save and publish** (pill CTA), and, for a draft that was never published, **Delete draft** (text button, `--error` text) opening a dialog "Delete this draft? It is removed from the list. Its history is kept." with **Cancel** and **Delete draft**. For a hidden outlet: **Save changes** (outlined) and **Publish on website** (pill CTA), with the same publish checks. For a published outlet: **Save changes** (pill) and **Hide from website** (text button, opens a dialog asking for a reason: "No longer stocks Charis", "Shop has closed", "Details being checked", or "Other", which shows a required text field; **Hide outlet** stays disabled until a reason is chosen and, for Other, typed). Buttons are disabled while a save is in flight.
+
+- Duplicate (AC-25.3): when the save is refused because another outlet in the same town has the same name and neither has a branch label, a yellow-tint panel above the footer says "There's already a 'Wide Choice Supermarket' in Port Harcourt. Add a branch label, or confirm this is a different business." with a link to the other outlet and a checkbox "This is a different business". Saving again with it ticked records the confirmation.
+- Publish blocked: list every problem the server returns at the top of the form, in the words in architecture §4.1, each linking to its field. The same list appears when **Save changes** on a published outlet is refused.
+- An exact repeat of your own save shows "Saved". An out-of-date save with different details shows the stale dialog below, even when the last change was yours.
+- Stale edit (AC-25.6): dialog "Ada O. changed this outlet at 14:02. Reload to see their changes." with **Reload** (your typed changes are listed so they aren't lost silently).
+- Errors under each field in `--error`, labels above every field, visible focus (DESIGN.md §4 Form fields).
+
+### 3.3 History (on `/outlets/:id`)
+
+A **History** tab beside **Details**, using the shared `Timeline` component from Phase 1: each entry shows what happened, field changes as "Phone: 0806 917 5834 → 0803 …", reason for hiding, linking or unlinking a distributor (naming the account), staff name and time (Lagos time). On phone it is a single column. History has no edit or delete controls.
+
+### 3.4 Towns (`/outlets/towns`)
+
+- Table grouped by state: Town, Other names (as small chips), Published outlets count, Active.
+- **Add town** opens a side panel: State, Town name, Other names (type and press Enter to add each), Active.
+- Making a town inactive while it has published outlets shows: "Port Harcourt has 9 published outlets. Move or hide them first." with a link to that filtered list.
+- Phone: the table becomes stacked cards (town, other names, count, active); the side panel opens full screen.
+
+### 3.4a Closing a distributor (Phase 1 screen, `/distributors/:id`)
+
+When the account has published shops linked to it, the existing Close dialog adds a section: "Shops on Where To Buy linked to this account: Kitchen World (Abuloma), …" and two radio choices, **Hide these shops from the website** and **Leave them on the website**. Neither is chosen at first, and **Close account** stays disabled until one is. If the linked shops change while the dialog is open, closing is refused and the dialog shows the new list to choose again. Accounts with no linked published shops see the dialog as today.
+
+### 3.5 Outlet types (`/outlets/types`, any admin)
+
+Simple list with **Move up** / **Move down** buttons, Rename, and Retire (no drag, so it works the same with a keyboard and on a phone). Retired types show greyed with "Retired" text. Retiring a type that published outlets use is refused with: "8 published outlets use Supermarket. Change their type or hide them first." and a link to that filtered list.
+
+---
+
+## 4. Accessibility checklist for this phase
+
+- Search field has a visible label, and suggestions follow the combobox pattern (`role="combobox"`, `aria-expanded`, `aria-activedescendant`).
+- Result count changes are announced (`aria-live="polite"`).
+- Every card's links say which shop they are for.
+- Chips are buttons with `aria-pressed`.
+- Contrast: no white text on yellow; body text at least `--text-body`.
+- Reduced motion respected for placeholders and card hover.
+
+## 5. Mockups
+
+The snapshot in `docs/phase-2/mockups/` has desktop versions of all nine screens below and phone versions of two (website town results, admin outlet list). The other phone layouts are not drawn: build them from the phone rules in §2.7, §3.1, §3.2, §3.3 and §3.4. Where a mockup differs from this file or the PRD, this file and the PRD win (see the mockups README).
+
+1. Where To Buy: browse (before search)
+2. Type-ahead open
+3. Town results with filters
+4. State results grouped by town
+5. Town empty with state fallback, and nothing found
+6. Admin: outlet list
+7. Admin: add/edit outlet with preview
+8. Admin: hide dialog and history
+9. Admin: towns
+
+## 6. New styles awaiting approval
+
+Like Phase 1 (`docs/DESIGN.md` §9, DES-03), each style the website does not already have needs the owner's approval before launch. These are **Pending**:
+
+| # | Extension | Where |
+|---|---|---|
+| P2-1 | Search card overlapping the hero, with the pill Search button | §2.1 |
+| P2-2 | Type-ahead suggestion panel | §2.2 |
+| P2-3 | Place chips and filter chips (selected: brown with a tick) | §2.3, §2.4 |
+| P2-4 | Outlet card with type badge; yellow "Charis distributor" badge | §2.5 |
+| P2-5 | Outlined Get directions and WhatsApp buttons | §2.5 |
+| P2-6 | Cream notice panel for empty and fallback states | §2.6 |
+| P2-7 | Grey placeholder cards while loading | §2.6 |
+| P2-8 | Admin outlet status badges (Published, Draft, Hidden) | §3.1 |
+| P2-9 | Admin form with sticky live preview | §3.2 |
+| P2-10 | Email and website rows on the outlet card | §2.5 |
+
+The canvas dates from 3 December 2026. None of these styles has a recorded approval yet; when the owner approves one, its row says so with the date.
