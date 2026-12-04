@@ -93,17 +93,15 @@ $$;
 create function public.can_resend(j public.notification_jobs) returns boolean
 language sql stable security definer set search_path = ''
 as $$
-  select coalesce((select public.is_admin()) and j.replaced_by is null and j.status not in ('skipped', 'sent') and private.job_still_true(j), false)
+  select coalesce((select public.is_admin()) and j.replaced_by is null
+    and (j.status in ('failed', 'unknown') or private.job_is_stuck(j, private.clock_now())) and private.job_still_true(j), false)
 $$;
 revoke all on function public.can_resend(public.notification_jobs) from public, anon, service_role;
 grant execute on function public.can_resend(public.notification_jobs) to authenticated;
 
 create or replace view public.admin_unsent_jobs with (security_invoker = true) as
-  select j.*, public.can_resend(j) as can_resend from public.notification_jobs j
-  where (select public.is_admin()) and public.can_resend(j)
-    and (j.status in ('failed', 'unknown')
-      or (j.status = 'pending' and j.created_at <= now() - interval '5 minutes')
-      or (j.status = 'sending' and j.claimed_at <= now() - interval '10 minutes'));
+  select j.* from public.notification_jobs j
+  where public.can_resend(j);
 
 create or replace function public.resend_notification(job_id uuid, confirm_possible_duplicate boolean) returns jsonb
 language plpgsql security definer set search_path = ''
@@ -136,7 +134,7 @@ begin
   if j.status in ('pending', 'sending') and not private.job_is_stuck(j, now_at) then
     return jsonb_build_object('result', 'in_progress');
   end if;
-  if j.audience = 'distributor' and not private.job_still_true(j) then
+  if not private.job_still_true(j) then
     update public.notification_jobs set status = 'skipped', last_error = 'The order changed' where id = j.id and status <> 'sent';
     return jsonb_build_object('result', 'out_of_date');
   end if;
@@ -165,5 +163,117 @@ begin
   end loop;
   update public.notification_jobs set replaced_by = first_id where id = j.id;
   return jsonb_build_object('result', 'done', 'id', first_id);
+end
+$$;
+
+create or replace function public.finish_invoice_pdf(id uuid, sha256 text) returns boolean
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  i public.invoices;
+  o public.orders;
+  first_time boolean;
+  now_at timestamptz;
+begin
+  select * into o from public.orders x where x.id = (select y.order_id from public.invoices y where y.id = finish_invoice_pdf.id) for update;
+  select * into i from public.invoices x where x.id = finish_invoice_pdf.id for update;
+  if i.id is null or i.pdf_status = 'ready' then return false; end if;
+  first_time := i.pdf_ready_at is null;
+  now_at := private.clock_now();
+  update public.invoices x set pdf_status = 'ready', pdf_sha256 = finish_invoice_pdf.sha256, pdf_ready_at = coalesce(x.pdf_ready_at, now_at) where x.id = i.id;
+  if first_time then
+    perform private.add_event(o.id, 'invoice_ready', 'system', 'customer', jsonb_build_object('version_no', i.version_no), now_at);
+    if i.superseded_at is null then
+      if i.version_no > 1 and private.payable(o) and private.account_allowed(i.bank_snapshot) then
+        perform private.order_email(o, 'invoice_ready', i.id::text, 'Invoice ' || o.invoice_number || ' is ready',
+          'Your invoice ' || o.invoice_number || ' for order ' || o.order_number || ' is ready. Sign in to the portal to download it and see how to pay.' || private.pay_words(o) || ' Always check the portal before paying. Charis never sends account details by email.',
+          '/orders/' || o.id || '/invoice', now_at);
+      end if;
+    end if;
+  end if;
+  return true;
+end
+$$;
+
+create or replace function public.submit_payment(order_id uuid, idem_key uuid, amount_kobo bigint, payment_date date, payer text, bank_ref text, note text, file_paths text[]) returns jsonb
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  mine uuid;
+  o public.orders;
+  s public.payment_submissions;
+  m record;
+  hash text;
+  now_at timestamptz;
+  today date;
+  payer_text text;
+  ref_text text;
+  note_text text;
+  path text;
+  errors jsonb := '{}';
+  was_cancelled boolean;
+begin
+  perform 1 from public.distributors d where d.user_id = auth.uid() for share;
+  select * into o from public.orders x where x.id = submit_payment.order_id and x.distributor_id = public.approved_distributor_id() for update;
+  mine := public.approved_distributor_id();
+  if o.id is null or o.distributor_id is distinct from mine then raise exception 'not_allowed' using errcode = '42501'; end if;
+  if idem_key is null then raise exception 'invalid_request' using errcode = 'P0001'; end if;
+  hash := encode(sha256(convert_to(jsonb_build_array(amount_kobo, payment_date, btrim(payer), coalesce(btrim(bank_ref), ''), coalesce(btrim(note), ''), file_paths)::text, 'utf8')), 'hex');
+  select * into s from public.payment_submissions x where x.order_id = o.id and x.idempotency_key = idem_key;
+  if s.id is not null then
+    return jsonb_build_object('result', case when s.request_hash = hash then 'submitted' else 'different' end, 'status', o.status)
+      || case when s.request_hash = hash then '{}'::jsonb else jsonb_build_object('reported_amount_kobo', s.reported_amount_kobo, 'payment_date', s.payment_date) end;
+  end if;
+  if o.status not in ('awaiting_payment', 'payment_needs_attention', 'cancelled')
+    or not exists (select 1 from public.invoices i where i.order_id = o.id and i.pdf_ready_at is not null) then
+    return jsonb_build_object('result', 'not_now', 'status', o.status);
+  end if;
+  now_at := private.clock_now();
+  today := private.lagos_day(now_at);
+  select * into m from private.money(o.id);
+  if amount_kobo is null or amount_kobo <= 0 or amount_kobo > m.total * 10 then errors := errors || '{"amount": "invalid"}'; end if;
+  if payment_date is null or payment_date > today or payment_date < private.lagos_day(o.issued_at) - 90 then errors := errors || '{"payment_date": "invalid"}'; end if;
+  payer_text := btrim(coalesce(payer, ''), E' \t\r\n');
+  if payer_text !~ '[[:alnum:]]' or length(payer_text) > 120 then errors := errors || '{"payer": "invalid"}'; end if;
+  ref_text := nullif(btrim(coalesce(bank_ref, ''), E' \t\r\n'), '');
+  if length(ref_text) > 60 then errors := errors || '{"bank_ref": "invalid"}'; end if;
+  note_text := nullif(btrim(coalesce(note, ''), E' \t\r\n'), '');
+  if length(note_text) > 500 then errors := errors || '{"note": "invalid"}'; end if;
+  if file_paths is null or cardinality(file_paths) not between 1 and 3 or array_position(file_paths, null) is not null
+    or (select count(distinct p) from unnest(file_paths) p) <> cardinality(file_paths) then
+    errors := errors || '{"files": "invalid"}';
+  else
+    foreach path in array file_paths loop
+      if path not like mine::text || '/' || idem_key::text || '/%'
+        or exists (select 1 from public.submission_files f where f.storage_path = path)
+        or not exists (select 1 from storage.objects b where b.bucket_id = 'receipts' and b.name = path
+          and (b.metadata ->> 'size')::bigint between 1 and 10485760
+          and b.metadata ->> 'mimetype' in ('application/pdf', 'image/jpeg', 'image/png')) then
+        errors := errors || '{"files": "invalid"}';
+      end if;
+    end loop;
+  end if;
+  perform private.refuse_fields(errors);
+  was_cancelled := o.status = 'cancelled';
+  insert into public.payment_submissions (order_id, idempotency_key, request_hash, reported_amount_kobo, payment_date, payer_name, bank_txn_ref, note, submitted_at)
+  values (o.id, idem_key, hash, amount_kobo, submit_payment.payment_date, payer_text, ref_text, note_text, now_at) returning * into s;
+  insert into public.submission_files (submission_id, storage_path, mime_type, size_bytes)
+  select s.id, b.name, b.metadata ->> 'mimetype', (b.metadata ->> 'size')::bigint
+  from unnest(file_paths) with ordinality p(name, n) join storage.objects b on b.bucket_id = 'receipts' and b.name = p.name order by p.n;
+  o := private.move_order(o, case when was_cancelled then 'cancelled' else 'payment_under_review' end, now_at);
+  perform private.add_event(o.id, 'payment_submitted', 'distributor', 'customer', jsonb_build_object('reported_amount_kobo', amount_kobo, 'cancelled', was_cancelled), now_at);
+  insert into public.admin_notifications (type, order_id, title, created_at)
+  values (case when was_cancelled then 'receipt_after_cancel' else 'payment_submitted' end, o.id,
+    case when was_cancelled then 'Receipt for a cancelled order: ' else 'Payment submitted: ' end || o.invoice_number, now_at);
+  perform private.queue_order_admin_emails(o, case when was_cancelled then 'cancelled_receipt' else 'payment_submitted' end, s.id::text,
+    case when was_cancelled then 'Receipt for a cancelled order ' else 'Payment submitted for ' end || o.invoice_number,
+    'Dealer ' || (o.buyer_snapshot ->> 'dealer_ref') || ', ' || (o.buyer_snapshot ->> 'business_name') || ', sent a receipt for invoice ' || o.invoice_number
+      || '. Reported amount (not confirmed): ' || private.naira(amount_kobo) || '.' || case when was_cancelled then ' The order is cancelled.' else '' end,
+    case when was_cancelled then '/orders/' || o.id else '/orders/' || o.id || '/review' end, now_at);
+  if was_cancelled then
+    perform private.order_email(o, 'cancelled_receipt', s.id::text, 'We received your receipt for ' || o.invoice_number,
+      'Received. This order was cancelled. Do not pay. Charis will check.', '/orders/' || o.id, now_at);
+  end if;
+  return jsonb_build_object('result', 'submitted', 'status', o.status);
 end
 $$;

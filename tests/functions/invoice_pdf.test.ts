@@ -142,14 +142,14 @@ test('the database makes the PDF, and the owner downloads the same bytes', async
   for (const part of [snapshot.order_number, snapshot.invoice_number, `Amount due ₦${snapshot.total}`, 'TEST Charis account', '0000000000']) expect(text).toContain(part)
 })
 
-test('two calls at once, and a call after a lost reply, keep one file and one email', async () => {
+test('two calls at once, and a call after a lost reply, keep one file and send no email', async () => {
   stopAutomatic()
   const mine = await buyer()
   expect((await Promise.all(Array.from({ length: 4 }, () => make(mine.invoice)))).map(({ status }) => status)).toEqual([204, 204, 204, 204])
   const before = state(mine.invoice)
   expect((await make(mine.invoice)).status).toBe(204)
   expect(state(mine.invoice)).toBe(before)
-  expect(sql(`select count(*) from public.notification_jobs where order_id = '${mine.order}' and template = 'invoice_ready'`)).toBe('1')
+  expect(sql(`select count(*) from public.notification_jobs where order_id = '${mine.order}' and template = 'invoice_ready'`)).toBe('0')
 })
 
 test('if saving the result is lost, the next call finishes with the file already stored', async () => {

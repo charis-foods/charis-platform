@@ -32,7 +32,7 @@ const answer: Readonly<Record<Exclude<Resent['result'], 'confirm'>, string>> = {
   in_progress: 'This email is still being sent. Wait a few minutes.', no_recipient: 'There is nobody to send it to. Set the notification recipients first.',
 }
 
-const Row = ({ job }: Readonly<{ job: Job }>): ReactElement => {
+const Row = ({ job, canResend }: Readonly<{ job: Job; canResend: boolean }>): ReactElement => {
   const client = useQueryClient()
   const [ask, setAsk] = useState(false)
   const again = useMutation({
@@ -51,7 +51,7 @@ const Row = ({ job }: Readonly<{ job: Job }>): ReactElement => {
         <Badge {...state(job)} />
         {job.last_error !== null && job.status !== 'sent' && <span className="muted">{job.last_error}</span>}
       </div>
-      {job.can_resend && !ask && <button type="button" className="button button-secondary" aria-label={`Resend ${name} to ${job.recipient}`} disabled={again.isPending} onClick={() => { again.mutate(false) }}>Resend</button>}
+      {canResend && !ask && <button type="button" className="button button-secondary" aria-label={`Resend ${name} to ${job.recipient}`} disabled={again.isPending} onClick={() => { again.mutate(false) }}>Resend</button>}
       {ask && (
         <div className="confirm">
           <p>The first email may have arrived. Send it again?</p>
@@ -67,4 +67,4 @@ const Row = ({ job }: Readonly<{ job: Job }>): ReactElement => {
   )
 }
 
-export const Emails = ({ jobs }: Readonly<{ jobs: readonly Job[] }>): ReactElement => (jobs.length === 0 ? <p className="muted">Nothing here yet.</p> : <ul className="plain-list">{jobs.map((job) => <Row key={job.id} job={job} />)}</ul>)
+export const Emails = ({ jobs, canResend = false }: Readonly<{ jobs: readonly Job[]; canResend?: boolean }>): ReactElement => (jobs.length === 0 ? <p className="muted">Nothing here yet.</p> : <ul className="plain-list">{jobs.map((job) => <Row key={job.id} job={job} canResend={canResend} />)}</ul>)

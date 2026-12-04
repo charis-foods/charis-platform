@@ -104,5 +104,5 @@ test('the whole journey: apply, approve, order, invoice, pay, flag, resubmit, co
   await expect(staff.orders.badge('Delivered / Done')).toBeVisible()
   await staff.order(id).open()
   await staff.fits()
-  await expect.poll(() => db.emailsFor(id), { timeout: 40_000 }).toBe('delivered:sent delivery_date:sent invoice_ready:sent payment_confirmed:sent payment_submitted:sent receipt_requested:sent')
+  await expect.poll(() => db.emailsFor(id), { timeout: 40_000 }).toBe('delivered:sent delivery_date:sent payment_confirmed:sent receipt_requested:sent')
 })

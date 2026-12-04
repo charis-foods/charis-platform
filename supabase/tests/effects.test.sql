@@ -23,7 +23,7 @@ insert into pg_temp.effects values
   ('x4', 'record', 'payment_confirmed', null, 'money_recorded:internal more_money:customer', 'recorded:-:-:-', 'payment_confirmed'),
   ('x5', 'correct', 'payment_confirmed', null, 'payment_corrected:internal', 'corrected:-:Typed wrong:-', null),
   ('x6', 'void', 'ready_for_delivery', null, 'confirmation_withdrawn:customer', 'voided:-:Wrong order:Sorry', 'confirmation_withdrawn'),
-  ('x7', 'submit', 'awaiting_payment', null, 'payment_submitted:customer', null, 'payment_submitted');
+  ('x7', 'submit', 'awaiting_payment', null, 'payment_submitted:customer', null, null);
 select pg_temp.in_status('bystander_refunded', 'refunded', 'other');
 select pg_temp.in_status(n, from_status) from pg_temp.effects;
 select pg_temp.in_status('bystander_' || s, s, 'other') from unnest(array['awaiting_payment', 'payment_under_review', 'short_payment', 'payment_confirmed', 'ready_for_delivery', 'delivered', 'cancelled']) s;
@@ -80,13 +80,13 @@ select pg_temp.in_status('n1', 'payment_under_review');
 select pg_temp.act('record_refund', 'n1', ', 1, ''2026-10-01'', ''n'', false, ''r'', ''m''');
 select pg_temp.record('n1', jsonb_build_array(pg_temp.credit(50000000)), 'new_invoice', 'why');
 select pg_temp.ready('n1');
-select is((select string_agg(template, ',' order by template) from public.notification_jobs where order_id = (pg_temp.ord('n1')).id and source_id = (pg_temp.inv('n1')).id::text), 'invoice_settled', 'a new invoice with nothing to pay says so');
+select is((select string_agg(template, ',' order by template) from public.notification_jobs where order_id = (pg_temp.ord('n1')).id and source_id = (pg_temp.inv('n1')).id::text), null, 'a new invoice with nothing to pay sends no email: the distributor sees it on the site');
 select is((select count(*)::int from public.order_events where order_id = (pg_temp.ord('n1')).id and type = 'invoice_ready' and actor_role = 'system' and actor_id is null), 2, 'and each PDF is recorded');
 select pg_temp.in_status('n2', 'awaiting_payment');
 select pg_temp.in_status('n3', 'payment_under_review');
 select pg_temp.new_order('n4', pdf => false);
 select pg_temp.ready('n4');
-select is((select string_agg(template, ',') from public.notification_jobs where order_id = (pg_temp.ord('n4')).id), 'invoice_ready', 'a first invoice asks to be paid');
+select is((select string_agg(template, ',') from public.notification_jobs where order_id = (pg_temp.ord('n4')).id), null, 'a first invoice sends no email: the distributor sees it on the site');
 select is(pg_temp.as_person('other', format('select public.order_wording(%L)', (pg_temp.ord('n2')).id)), null, 'nobody learns the wording of another order');
 select is(pg_temp.as_person('other', format('select (public.order_money(%L)).total', (pg_temp.ord('n2')).id)), null, 'or its money');
 select is(pg_temp.as_person('approved', format('select public.order_wording(%L)', gen_random_uuid())), null, 'or of no order');
@@ -154,9 +154,7 @@ select pg_temp.submit('q1'), pg_temp.act('flag_payment', 'q1', ', ''no_payment_f
 select pg_temp.record('q2', jsonb_build_array(pg_temp.credit(1)), 'wait', message => 'm');
 select is(pg_temp.claim_old(t, n), 'skipped', t || ' from before a newer decision is not sent') from (values ('money_requested', 'q1'), ('balance_pending', 'q2'), ('receipt_requested', 'q3')) v(t, n);
 select is(pg_temp.claim_old('balance_pending', 'q4'), 'sent', 'the latest is');
-select is(pg_temp.claim_old('invoice_settled', 'n1'), 'sent', 'a settled invoice is told');
 select pg_temp.void('n1');
-select is(pg_temp.claim_old('invoice_settled', 'n1'), 'skipped', 'unless the payment was withdrawn');
 select pg_temp.correct('q4', pg_temp.credit(2));
 select is(pg_temp.claim_old('balance_pending', 'q4'), 'skipped', 'an email is not sent once the order has changed, even with no newer email');
 update public.notification_jobs set status = 'failed' where order_id = (pg_temp.ord('q4')).id and template = 'balance_pending';
@@ -173,10 +171,9 @@ select is(pg_temp.as_staff('select count(*) from public.admin_unsent_jobs where 
 select pg_temp.in_status('q6', 'payment_under_review');
 select pg_temp.record('q6', jsonb_build_array(pg_temp.credit(50000000)), 'new_invoice', 'why');
 select pg_temp.ready('q6');
-update public.notification_jobs set status = 'sent' where order_id = (pg_temp.ord('q6')).id and template = 'invoice_settled';
+update public.notification_jobs set status = 'sent' where order_id = (pg_temp.ord('q6')).id and template = 'payment_confirmed';
 select pg_temp.act('record_refund', 'q6', ', 1, ''2026-10-02'', ''n'', false, ''r'', ''m''');
-select is((select row(status, replaced_by)::text from public.notification_jobs where order_id = (pg_temp.ord('q6')).id and template = 'invoice_settled'), '(sent,)', 'a sent email stays in the history as it was');
-select is(pg_temp.claim_old('invoice_settled', 'q6'), 'skipped', 'and "nothing more to pay" is not sent again after a refund');
+select is((select row(status, replaced_by)::text from public.notification_jobs where order_id = (pg_temp.ord('q6')).id and template = 'payment_confirmed'), '(sent,)', 'a sent email stays in the history as it was');
 select pg_temp.in_status('q7', 'payment_under_review');
 select pg_temp.record('q7', jsonb_build_array(pg_temp.credit(50000000)), 'new_invoice', 'why');
 select pg_temp.act('record_refund', 'q7', ', 1, ''2026-10-02'', ''n'', false, ''r'', ''m''');
@@ -203,9 +200,6 @@ select pg_temp.lock('1212121212');
 select is((select row(old_value ->> 'account_number', new_value ->> 'account_number')::text from private.bank_account_lock_history order by id desc limit 1), '(0123456789,1212121212)', 'the lock keeps what it was before');
 select pg_temp.lock('0123456789'); select pg_temp.set_account('0123456789');
 select pg_temp.in_status('v1', 'cancelled');
-update public.notification_jobs set status = 'pending', created_at = private.clock_now() - interval '6 minutes' where order_id = (pg_temp.ord('v1')).id and template = 'invoice_ready';
-select is(pg_temp.j(pg_temp.as_staff(format('select public.resend_notification(%L, false)', (select id from public.notification_jobs where order_id = (pg_temp.ord('v1')).id and template = 'invoice_ready')))) ->> 'result', 'replaced', 'a stuck email of a closed order is already replaced by the closing email');
-select is((select row(j.status, j.last_error, n.template)::text from public.notification_jobs j join public.notification_jobs n on n.id = j.replaced_by where j.order_id = (pg_temp.ord('v1')).id and j.template = 'invoice_ready'), '(pending,"A newer email replaced it",order_cancelled)', 'and is linked to it');
 update public.settings set notification_recipients = '{}' where id = 1;
 insert into public.notification_jobs (id, audience, recipient, template, payload, status, created_at) values ('00000000-0000-4000-8000-0000000000e9', 'admin', '', 'payment_submitted', '{}', 'failed', now());
 select is(pg_temp.as_staff('select public.resend_notification(''00000000-0000-4000-8000-0000000000e9'', true)')::jsonb, '{"result": "no_recipient"}', 'with no recipients there is nobody to send to');
@@ -235,8 +229,8 @@ select pg_temp.at('2026-10-01T13:00:00Z');
 select pg_temp.in_status('em2', 'payment_under_review');
 select pg_temp.record('em2', jsonb_build_array(pg_temp.credit(50000000)), 'new_invoice', 'why');
 select pg_temp.ready('em2');
-select is(pg_temp.mail('em2', 'invoice_settled'), 'A new version of invoice ' || (pg_temp.ord('em2')).invoice_number || ' for order ' || (pg_temp.ord('em2')).order_number || ' replaces the earlier one. You have nothing more to pay. Your payment is confirmed. Delivery is from 8 October 2026. Charis will set your date.', '"nothing more to pay" says the payment is confirmed');
-select is((select row(j.status, n.template)::text from public.notification_jobs j join public.notification_jobs n on n.id = j.replaced_by where j.order_id = (pg_temp.ord('em2')).id and j.template = 'payment_confirmed'), '(skipped,invoice_settled)', 'so the confirmation it replaced is not lost');
+select is((select count(*)::int from public.notification_jobs where order_id = (pg_temp.ord('em2')).id and template = 'invoice_settled'), 0, 'a new invoice that leaves nothing to pay sends no email');
+select is((select string_agg(coalesce(replaced_by::text, 'kept'), ',') from public.notification_jobs where order_id = (pg_temp.ord('em2')).id and template = 'payment_confirmed' and audience = 'distributor'), 'kept', 'so the payment confirmed email is kept');
 select pg_temp.in_status('em3', 'short_payment');
 select pg_temp.act('record_refund', 'em3', ', 1, ''2026-10-01'', ''n'', false, ''r'', ''Sent back''');
 select is(pg_temp.mail('em3', 'refund_recorded'), 'Charis has recorded a refund of ₦0.01 for order ' || (pg_temp.ord('em3')).order_number || E'. Check the portal for what Charis needs from you.\n\nFrom Charis: Sent back', 'a refund while waiting on the distributor says to check the portal');
@@ -250,7 +244,6 @@ select pg_temp.ready('em5');
 select is(pg_temp.mail('em5', 'invoice_ready'), 'Your invoice ' || (pg_temp.ord('em5')).invoice_number || ' for order ' || (pg_temp.ord('em5')).order_number || ' is ready. Sign in to the portal to download it and see how to pay. If you have already paid, do not pay again: send another receipt. Always check the portal before paying. Charis never sends account details by email.', 'a revised invoice when no payment was found keeps "do not pay again"');
 select pg_temp.lock('0123456789'), pg_temp.set_account('0123456789');
 select pg_temp.in_status('em6', 'awaiting_payment');
-select is(pg_temp.mail('em6', 'invoice_ready'), 'Your invoice ' || (pg_temp.ord('em6')).invoice_number || ' for order ' || (pg_temp.ord('em6')).order_number || ' is ready. Sign in to the portal to download it and see how to pay. Always check the portal before paying. Charis never sends account details by email.', 'a first invoice is unchanged');
 create function pg_temp.subject(n text, t text) returns text language sql as $$
   select payload ->> 'subject' from public.notification_jobs where order_id = (pg_temp.ord(n)).id and template = t and audience = 'distributor' order by seq desc limit 1
 $$;
@@ -278,7 +271,8 @@ select pg_temp.new_order('em11', pdf => false);
 select pg_temp.lock('6666666666');
 select pg_temp.ready('em11');
 select is((select string_agg(template, ',' order by seq) from public.notification_jobs where order_id = (pg_temp.ord('em11')).id and audience = 'distributor'), 'do_not_pay', 'a PDF finished after the bank changed writes no invoice email, so "do not pay" stays the newest');
-select is(pg_temp.as_staff(format('select string_agg(j.template, %L) from public.notification_jobs j where j.order_id = %L and j.audience = %L and public.can_resend(j)', ',', (pg_temp.ord('em1')).id, 'distributor')), (select template from public.notification_jobs where order_id = (pg_temp.ord('em1')).id and audience = 'distributor' order by seq desc limit 1), 'only the newest email of an order can be resent');
+update public.notification_jobs set status = 'failed' where id = (select id from public.notification_jobs where order_id = (pg_temp.ord('em1')).id and audience = 'distributor' order by seq desc limit 1);
+select is(pg_temp.as_staff(format('select string_agg(j.template, %L) from public.notification_jobs j where j.order_id = %L and j.audience = %L and public.can_resend(j)', ',', (pg_temp.ord('em1')).id, 'distributor')), (select template from public.notification_jobs where order_id = (pg_temp.ord('em1')).id and audience = 'distributor' order by seq desc limit 1), 'only the newest email of an order, once it has failed, can be resent');
 select is(pg_temp.as_person('nobody', format('select count(*) from public.notification_jobs j where public.can_resend(j) and j.order_id = %L', (pg_temp.ord('em1')).id)), '0', 'and nobody but staff is told it can');
 update public.notification_jobs set status = 'sent' where id = (select id from public.notification_jobs where order_id = (pg_temp.ord('em1')).id and audience = 'distributor' order by seq desc limit 1);
 select is(pg_temp.as_staff(format('select count(*) from public.notification_jobs j where public.can_resend(j) and j.order_id = %L', (pg_temp.ord('em1')).id)), '0', 'once that email is sent it is history and cannot be resent');

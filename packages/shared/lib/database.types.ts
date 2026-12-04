@@ -1214,14 +1214,14 @@ isOneToOne: false
                   ]
                 },"admin_unsent_jobs": {
                   Row: {
-                    "audience": string,"can_resend": boolean | null,"claimed_at": string | null,"created_at": string,"distributor_id": string | null,"id": string,"last_error": string | null,"order_id": string | null,"order_version": number | null,"original_at": string | null,"payload": NonNullable<Json>,"recipient": string,"replaced_by": string | null,"sent_at": string | null,"seq": number,"source_id": string | null,"status": string,"template": string
+                    "audience": string,"claimed_at": string | null,"created_at": string,"distributor_id": string | null,"id": string,"last_error": string | null,"order_id": string | null,"order_version": number | null,"original_at": string | null,"payload": NonNullable<Json>,"recipient": string,"replaced_by": string | null,"sent_at": string | null,"seq": number,"source_id": string | null,"status": string,"template": string
                   }
                   ComputedFields: never
                   Insert: {
-                           "audience"?: string | null,"can_resend"?: never,"claimed_at"?: string | null,"created_at"?: string | null,"distributor_id"?: string | null,"id"?: string | null,"last_error"?: string | null,"order_id"?: string | null,"order_version"?: number | null,"original_at"?: string | null,"payload"?: Json | null,"recipient"?: string | null,"replaced_by"?: string | null,"sent_at"?: string | null,"seq"?: number | null,"source_id"?: string | null,"status"?: string | null,"template"?: string | null
+                           "audience"?: string | null,"claimed_at"?: string | null,"created_at"?: string | null,"distributor_id"?: string | null,"id"?: string | null,"last_error"?: string | null,"order_id"?: string | null,"order_version"?: number | null,"original_at"?: string | null,"payload"?: Json | null,"recipient"?: string | null,"replaced_by"?: string | null,"sent_at"?: string | null,"seq"?: number | null,"source_id"?: string | null,"status"?: string | null,"template"?: string | null
                          }
                         Update: {
-                           "audience"?: string | null,"can_resend"?: never,"claimed_at"?: string | null,"created_at"?: string | null,"distributor_id"?: string | null,"id"?: string | null,"last_error"?: string | null,"order_id"?: string | null,"order_version"?: number | null,"original_at"?: string | null,"payload"?: Json | null,"recipient"?: string | null,"replaced_by"?: string | null,"sent_at"?: string | null,"seq"?: number | null,"source_id"?: string | null,"status"?: string | null,"template"?: string | null
+                           "audience"?: string | null,"claimed_at"?: string | null,"created_at"?: string | null,"distributor_id"?: string | null,"id"?: string | null,"last_error"?: string | null,"order_id"?: string | null,"order_version"?: number | null,"original_at"?: string | null,"payload"?: Json | null,"recipient"?: string | null,"replaced_by"?: string | null,"sent_at"?: string | null,"seq"?: number | null,"source_id"?: string | null,"status"?: string | null,"template"?: string | null
                          }
                         Relationships: [
                     {
