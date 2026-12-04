@@ -68,11 +68,16 @@ export type OutletFields = Readonly<{
   name: string; branch_label: string; type_id: string; description: string; town_id: string; area: string; address: string; phone: string; whatsapp: string; email: string; web_url: string; distributor_id: string; internal_note: string
 }>
 
+const marked = (status: 'published' | 'hidden', act: Act): Act => async (client) => {
+  const acted = await act(client)
+  return acted.result === 'done' ? { ...acted, status } : acted
+}
+
 export const outletActs = {
   save: (id: string, fields: OutletFields, productIds: readonly string[], confirm: boolean, version: number | null): Act => (client) =>
     call(client, actedSchema, 'save_outlet', { id, fields, product_ids: [...productIds], confirm_not_duplicate: confirm, expected_version: version }),
-  publish: (id: string, version: number): Act => (client) => call(client, actedSchema, 'publish_outlet', { id, expected_version: version }),
-  hide: (id: string, version: number, reason: string): Act => (client) => call(client, actedSchema, 'hide_outlet', { id, expected_version: version, reason }),
+  publish: (id: string, version: number): Act => marked('published', (client) => call(client, actedSchema, 'publish_outlet', { id, expected_version: version })),
+  hide: (id: string, version: number, reason: string): Act => marked('hidden', (client) => call(client, actedSchema, 'hide_outlet', { id, expected_version: version, reason })),
   remove: (id: string, version: number): Act => (client) => call(client, actedSchema, 'delete_draft_outlet', { id, expected_version: version }),
   town: (id: string, state: string, name: string, aliases: readonly string[], active: boolean, version: number | null): Act => (client) =>
     call(client, actedSchema, 'save_outlet_town', { id, state, name, aliases: [...aliases], active, expected_version: version }),

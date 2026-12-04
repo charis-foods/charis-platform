@@ -116,6 +116,7 @@ test('hide with a reason, see it in the list, and publish it again', async ({ ad
   await admin.field('Explain why').fill('Moved to a new street')
   await admin.button('Hide from website').click()
   await admin.button('Yes, hide outlet').click()
+  await expect(admin.text('Hidden. It leaves Where To Buy within 5 minutes.')).toBeVisible()
   await expect.poll(() => outletsDb.status(shop)).toBe('hidden: Other: Moved to a new street')
   await admin.goto(`/outlets?q=${encodeURIComponent(shop)}`)
   await expect(admin.text('Hidden: Other: Moved to a new street').first()).toBeVisible()
@@ -130,6 +131,7 @@ test('hide with a reason, see it in the list, and publish it again', async ({ ad
   })
   await admin.field('Shop phone').fill('0806 917 5834')
   await admin.button('Publish on website').click()
+  await expect(admin.text('Published. It shows on Where To Buy within 5 minutes.')).toBeVisible()
   await expect.poll(() => outletsDb.status(shop)).toBe('published')
   await step('On the same screen, without reloading, it can be hidden again', async () => {
     await admin.page.getByLabel('Shop has closed').check()

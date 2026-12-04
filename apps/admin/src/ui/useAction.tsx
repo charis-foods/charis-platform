@@ -23,7 +23,14 @@ export const staleWords = (stale: Stale): string => {
   return 'This changed since you opened it. Nothing was changed. Check the details and try again.'
 }
 
+const outletDone: Readonly<Record<string, string>> = {
+  published: 'Published. It shows on Where To Buy within 5 minutes.',
+  hidden: 'Hidden. It leaves Where To Buy within 5 minutes.',
+}
+
 const doneWords = (status: string | undefined): string => {
+  const outlet = status === undefined ? undefined : outletDone[status]
+  if (outlet !== undefined) return outlet
   const order = orderStatusSchema.safeParse(status)
   return order.success ? `Saved. ${statusBadge(order.data).words}.` : 'Saved.'
 }
