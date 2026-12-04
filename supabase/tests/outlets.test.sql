@@ -207,7 +207,8 @@ select is(pg_temp.search('q => ''ikeja''') -> 'outlets' -> 1 -> 'products', '["H
 update public.products set active = false where id = '00000000-0000-4000-8000-000000000a03';
 select is(r ->> 'kind', 'state', 'the state is found from: ' || q) from unnest(array['lagos', 'Lagos State', 'LAGOS']) q cross join lateral (select pg_temp.search(format('q => %L', q)) r) x;
 select is(pg_temp.search('state => ''lagos''') ->> 'total', '3', 'a state shows its outlets');
-select is(pg_temp.search('q => ''surulere''') -> 'place' -> 'options', '[{"town": "Surulere", "count": 0, "state": "Lagos", "town_slug": "surulere", "state_slug": "lagos"}, {"town": "Surulere", "count": 0, "state": "Oyo", "town_slug": "surulere", "state_slug": "oyo"}]',
+select is(pg_temp.search('q => ''surulere''') -> 'place' ->> 'same_name', 'true', 'a shared town name is marked as such');
+select is(pg_temp.search('q => ''surulere''') -> 'place' -> 'options', '[{"kind": "town", "town": "Surulere", "count": 0, "state": "Lagos", "town_slug": "surulere", "state_slug": "lagos"}, {"kind": "town", "town": "Surulere", "count": 0, "state": "Oyo", "town_slug": "surulere", "state_slug": "oyo"}]',
   'a name shared by two states asks which one');
 select is(pg_temp.search('state => ''lagos'', town => ''surulere''') ->> 'fallback', 'true', 'a town with no shops falls back to its state');
 select is(pg_temp.search('state => ''lagos'', town => ''surulere''') ->> 'total', '3', 'with the state''s outlets');
@@ -290,6 +291,17 @@ select is(pg_temp.as_staff('select last_changed_by from public.admin_outlet_list
 select is(pg_temp.as_staff('select problems::text from public.admin_outlet_list where name = ''Maryland Supermarket'''), '{address_map_code}', 'the list shows what stops publishing');
 select is(pg_temp.as_staff('select published || '','' || not_published from public.admin_outlet_towns where name = ''Ikeja'''), '5,2', 'the towns list counts outlets');
 select is(pg_temp.as_staff('select published || '','' || used from public.admin_outlet_types where slug = ''supermarket'''), '2,10', 'the types list counts outlets');
+
+select is(pg_temp.town(i, st, n) ->> 'result', 'done', 'add ' || n) from (values ('00000000-0000-4000-8000-0000000f0010'::uuid, 'Kano', 'Kano Town'), ('00000000-0000-4000-8000-0000000f0011', 'Kaduna', 'Kaduna Town')) x(i, st, n);
+select is(pg_temp.save(o, jsonb_build_object('name', n, 'type_id', pg_temp.kind('pharmacy'), 'town_id', w, 'area', ar, 'address', '1 North Road')) ->> 'result', 'done', 'a shop in ' || ar)
+from (values ('00000000-0000-4000-8000-00000000d020'::uuid, 'North One', '00000000-0000-4000-8000-0000000f0010'::uuid, 'Gbagada'), ('00000000-0000-4000-8000-00000000d021', 'North Two', '00000000-0000-4000-8000-0000000f0011', 'Gbaja')) x(o, n, w, ar);
+select is(pg_temp.publish(o) ->> 'result', 'done', 'publish') from unnest(array['00000000-0000-4000-8000-00000000d020'::uuid, '00000000-0000-4000-8000-00000000d021']) o;
+select is((select string_agg(e ->> 'kind' || ':' || coalesce(e ->> 'town', e ->> 'state'), ',') from jsonb_array_elements(pg_temp.search('q => ''ka''') -> 'place' -> 'options') e),
+  'town:Kaduna Town,town:Kano Town,state:Kaduna,state:Kano', 'the start of several places asks which, listing towns then states');
+select is(pg_temp.search('q => ''ka''') -> 'place' ->> 'same_name', 'false', 'and is not marked as a shared name');
+select is((select string_agg(e ->> 'kind' || ':' || (e ->> 'area'), ',') from jsonb_array_elements(pg_temp.search('q => ''gba''') -> 'place' -> 'options') e),
+  'area:Gbagada,area:Gbaja', 'two neighbourhoods starting alike ask which');
+select is(pg_temp.search('q => ''gbag''') ->> 'kind', 'area', 'one match goes straight there');
 
 select * from finish();
 rollback;
