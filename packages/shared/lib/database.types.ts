@@ -421,9 +421,9 @@ isOneToOne: false
                   ]
                 },"notification_jobs": {
                   Row: {
-                    "audience": string,"claimed_at": string | null,"created_at": string,"distributor_id": string | null,"id": string,"last_error": string | null,"order_id": string | null,"order_version": number | null,"original_at": string | null,"payload": NonNullable<Json>,"recipient": string,"replaced_by": string | null,"sent_at": string | null,"seq": number,"source_id": string | null,"status": string,"template": string
+                    "audience": string,"claimed_at": string | null,"created_at": string,"distributor_id": string | null,"id": string,"last_error": string | null,"order_id": string | null,"order_version": number | null,"original_at": string | null,"payload": NonNullable<Json>,"recipient": string,"replaced_by": string | null,"sent_at": string | null,"seq": number,"source_id": string | null,"status": string,"template": string,"can_resend": boolean | null
                   }
-                  ComputedFields: never
+                  ComputedFields: "can_resend"
                   Insert: {
                     "audience": string,"claimed_at"?: string | null,"created_at": string,"distributor_id"?: string | null,"id"?: string,"last_error"?: string | null,"order_id"?: string | null,"order_version"?: number | null,"original_at"?: string | null,"payload": NonNullable<Json>,"recipient": string,"replaced_by"?: string | null,"sent_at"?: string | null,"seq"?: never,"source_id"?: string | null,"status"?: string,"template": string
                   }
@@ -1214,14 +1214,14 @@ isOneToOne: false
                   ]
                 },"admin_unsent_jobs": {
                   Row: {
-                    "audience": string,"claimed_at": string | null,"created_at": string,"distributor_id": string | null,"id": string,"last_error": string | null,"order_id": string | null,"original_at": string | null,"payload": NonNullable<Json>,"recipient": string,"replaced_by": string | null,"sent_at": string | null,"source_id": string | null,"status": string,"template": string
+                    "audience": string,"claimed_at": string | null,"created_at": string,"distributor_id": string | null,"id": string,"last_error": string | null,"order_id": string | null,"order_version": number | null,"original_at": string | null,"payload": NonNullable<Json>,"recipient": string,"replaced_by": string | null,"sent_at": string | null,"seq": number,"source_id": string | null,"status": string,"template": string
                   }
                   ComputedFields: never
                   Insert: {
-                           "audience"?: string | null,"claimed_at"?: string | null,"created_at"?: string | null,"distributor_id"?: string | null,"id"?: string | null,"last_error"?: string | null,"order_id"?: string | null,"original_at"?: string | null,"payload"?: Json | null,"recipient"?: string | null,"replaced_by"?: string | null,"sent_at"?: string | null,"source_id"?: string | null,"status"?: string | null,"template"?: string | null
+                           "audience"?: string | null,"claimed_at"?: string | null,"created_at"?: string | null,"distributor_id"?: string | null,"id"?: string | null,"last_error"?: string | null,"order_id"?: string | null,"order_version"?: number | null,"original_at"?: string | null,"payload"?: Json | null,"recipient"?: string | null,"replaced_by"?: string | null,"sent_at"?: string | null,"seq"?: number | null,"source_id"?: string | null,"status"?: string | null,"template"?: string | null
                          }
                         Update: {
-                           "audience"?: string | null,"claimed_at"?: string | null,"created_at"?: string | null,"distributor_id"?: string | null,"id"?: string | null,"last_error"?: string | null,"order_id"?: string | null,"original_at"?: string | null,"payload"?: Json | null,"recipient"?: string | null,"replaced_by"?: string | null,"sent_at"?: string | null,"source_id"?: string | null,"status"?: string | null,"template"?: string | null
+                           "audience"?: string | null,"claimed_at"?: string | null,"created_at"?: string | null,"distributor_id"?: string | null,"id"?: string | null,"last_error"?: string | null,"order_id"?: string | null,"order_version"?: number | null,"original_at"?: string | null,"payload"?: Json | null,"recipient"?: string | null,"replaced_by"?: string | null,"sent_at"?: string | null,"seq"?: number | null,"source_id"?: string | null,"status"?: string | null,"template"?: string | null
                          }
                         Relationships: [
                     {
@@ -1510,6 +1510,9 @@ isOneToOne: false
                            },
 "can_read_receipt":
 { Args: { "file_id": string }; Returns: boolean
+                           },
+"can_resend":
+{ Args: { "j": Omit<Database["public"]['Tables']["notification_jobs"]['Row'], Database["public"]['Tables']["notification_jobs"]['ComputedFields']> }; Returns: boolean
                            },
 "cancel_order":
 { Args: { "customer_message": string,"expected_version": number,"order_id": string,"reason": string }; Returns: Json

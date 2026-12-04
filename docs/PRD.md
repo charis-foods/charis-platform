@@ -435,10 +435,9 @@ Provide separate queues for:
 
 | Trigger | Recipient | Required content |
 |---|---|---|
-| Invoice ready, revised or new | Distributor | Link to the invoice and how to pay. Never account details. |
+| Revised invoice ready, or "you can pay" after a bank change | Distributor | Link to the invoice and how to pay. Never account details. |
 | Bank account changed | Distributors with invoices to pay | Do not pay until the new invoice arrives. |
 | Payment submitted | Admin | Dealer, invoice, reported amount, link to review. |
-| Payment submitted | Distributor | Submission received; confirmation pending. |
 | Correction requested | Distributor | Reason and next action. |
 | Payment corrected while waiting on the distributor | Distributor | What changed and Charis's message; check the portal. |
 | Payment confirmed | Distributor | Confirmation and scheduling status. |
@@ -448,7 +447,7 @@ Provide separate queues for:
 | Order cancelled, refunded or reopened; confirmation withdrawn; delivery corrected | Distributor | What changed. Never a request to pay for a closed order. |
 | Lead developer change or administrator removed | Project owner | Who, what and when. |
 
-Only the newest email for each order is sent: a newer email replaces one not yet sent. So later emails restate the current position, for example "Delivery date set" and "Delivered" also say the payment is confirmed. A payment correction on a confirmed order sends no email; the portal shows the new position. A failed email replaced by a newer one leaves the staff unsent list.
+Only the newest email for each order is sent: a newer email replaces one not yet sent. So later emails restate the current position, for example "Delivery date set" and "Delivered" also say the payment is confirmed. A payment correction on a confirmed order sends no email; the portal shows the new position. A failed email replaced by a newer one leaves the staff unsent list. A new order's first invoice, the receipt-received note and "new invoice, nothing more to pay" are not emailed: the distributor sees them on the site (Decision, 4 December 2026). A sent email is never resent.
 
 **Acceptance criteria**
 

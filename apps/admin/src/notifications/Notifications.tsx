@@ -37,13 +37,13 @@ export const Notifications = (): ReactElement => {
           )}
         </Load>
       </Work>
-      <Work title="Unsent emails"><Load query={unsent}>{(list) => <Emails jobs={list} />}</Load></Work>
+      <Work title="Unsent emails"><Load query={unsent}>{(list) => <Emails jobs={list} canResend />}</Load></Work>
       <Work title="All emails">
         <form className="search" role="search" onSubmit={(event: SubmitEvent) => { event.preventDefault(); setSearch(text.trim() === '' ? {} : { q: text.trim() }) }}>
           <TextInput label="Search recipient, order or distributor" type="search" value={text} change={setText} />
           <button type="submit" className="button button-secondary">Search</button>
         </form>
-        <p className="muted">“May have been sent” or “Accepted”: the first email may have arrived. You will be asked to confirm before sending again.</p>
+        <p className="muted">Unsent emails lists emails that failed or are stuck and still match the order; only these can be sent again. “May have been sent”: the first email may have arrived, so you will be asked to confirm. Everything else here is a record of emails that were sent.</p>
         <Load query={jobs}>{(list) => <Emails jobs={list} />}</Load>
       </Work>
     </Page>
