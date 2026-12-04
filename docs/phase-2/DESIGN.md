@@ -148,7 +148,7 @@ Buttons are at least 44px high. On mobile both buttons sit side by side at half 
 
 ### 2.8 Address and page title
 
-- `/where` → browse view. `/where?state=rivers&town=port-harcourt` → town results. `/where?state=rivers` → state results. `/where?name=kitchen+world` → shop-name search. `/where?area=trans-amadi` → neighbourhood results. Filters add `&type=supermarket` and `&product=<product id>`. Town, state and type slugs never change, so shared links keep working after a rename.
+- `/where` → browse view. `/where?state=rivers&town=port-harcourt` → town results. `/where?state=rivers` → state results. `/where?name=kitchen+world` → shop-name search. `/where?area=trans-amadi` → neighbourhood results. Filters add `&type=supermarket` and `&product=<product id>`. State and type slugs never change. A town's slug is fixed once a shop there has been on the website, so shared links keep working after a rename; before that, correcting a mistaken town also corrects its slug (PRD AC-28.1).
 - Page title updates: "Where to buy Charis in Port Harcourt | Charis Foods".
 
 ---
@@ -203,7 +203,7 @@ Footer bar (sticky at the bottom of the form): **Save draft** (outlined), **Save
 - Duplicate (AC-25.3): when the save is refused because another outlet in the same town has the same name and neither has a branch label, a yellow-tint panel above the footer says "There's already a 'Wide Choice Supermarket' in Port Harcourt. Add a branch label, or confirm this is a different business." with a link to the other outlet and a checkbox "This is a different business". Saving again with it ticked records the confirmation.
 - Publish blocked: list every problem the server returns at the top of the form, in the words in architecture §4.1, each linking to its field. The same list appears when **Save changes** on a published outlet is refused.
 - Save and publish is two steps: the details are saved first. If publishing is then refused, the form says "Saved as a draft. It can't go on the website yet:" above the list of problems.
-- A town's state cannot be changed once saved: the State field is shown read-only when editing a town.
+- A town's state can be corrected until a shop in the town has been on the website; after that the State field is shown read-only when editing a town (PRD AC-28.1).
 - Words for other answers: duplicate (the panel above); publish refused (§4.1 words); a town or type in use (§3.4, §3.5); `not_found` "This outlet was deleted by someone else." with a link back to the list; `wrong_status` "This outlet has changed. Reload to see it."; a field code `taken` "That name, or the web address of a town once called that, is already used in this state."; `invalid` the field's help text in `--error`.
 - An exact repeat of your own save shows "Saved". An out-of-date save with different details shows the stale dialog below, even when the last change was yours.
 - Stale edit (AC-25.6): dialog "Ada O. changed this outlet at 14:02. Reload to see their changes." with **Reload** (your typed changes are listed so they aren't lost silently).
@@ -273,3 +273,34 @@ Like Phase 1 (`docs/DESIGN.md` §9, DES-03), each style the website does not alr
 | P2-10 | Email and website rows on the outlet card | §2.5 |
 
 The canvas dates from 3 December 2026. None of these styles has a recorded approval yet; when the owner approves one, its row says so with the date.
+
+### 6.1 Built differently in step 2 (owner to accept or ask for the change)
+
+The admin screens (PR #24) differ from §3 in these places. Each still works at 375px with nothing hidden; the owner accepts each one or asks for it before launch.
+
+| # | Design says | Built | Where |
+|---|---|---|---|
+| S2-1 | On phone, the list filters fold behind a Filters button | State, Town and Type selects are always shown, stacked | §2.7, §3.1 |
+| S2-2 | On phone, a Preview button opens the card | The preview card sits below the form | §3.2 |
+| S2-3 | Towns grouped by state; other names added as chips with Enter | One list sorted by state then name; other names typed with commas | §3.4 |
+| S2-4 | Close account stays disabled until a shops choice is made | Pressing it without a choice shows the error beside the choice, as every other admin form does | §3.4a |
+| S2-5 | Hidden badge brown on cream with an eye-off icon | Hidden uses the existing closed-state badge until P2-8 is approved | §3.1 |
+| S2-6 | Hide from website stays disabled until a reason is chosen | Pressing it without a reason shows "Choose a reason." beside the choices | §3.2 |
+| S2-7 | "This outlet was deleted by someone else." with a link back; "This outlet has changed. Reload to see it." | The same answers are shared with Phase 1 screens, so they read "This no longer exists. Someone may have deleted it. Nothing was saved." and "This has changed since you opened it. Reload to see it. Nothing was changed."; a deleted outlet page links back to the list | §3.2 |
+| S2-8 | Products listed with photo thumbnails | Products listed by name | §3.2 |
+| S2-9 | Side navigation with sub-items All outlets, Towns, Outlet types | An Outlets link in the staff bar, with Towns and Outlet types buttons on the list | §3.1 |
+| S2-10 | History uses the shared Timeline component | History is a plain dated list in the same style as other admin histories | §3.3 |
+| S2-11 | Town is a searchable select | Town is a plain select, filtered to the chosen state | §3.2 |
+| S2-12 | "+ Add town" opens a side panel | Adding or editing a town opens a panel above the list on the same page | §3.4 |
+| S2-13 | Delete draft is a footer text button with Cancel / Delete draft | Delete draft is its own section with a red button and Go back / Yes, delete draft, like other admin deletes | §3.2 |
+| S2-14 | Hide from website and the stale-save notice are dialogs | Hide is a section with the reasons and a confirm step; the stale notice is a panel at the top of the form | §3.2 |
+| S2-15 | The reopen dialog lists the shops hidden at close | The list sits on the distributor page above Reopen, each with Publish on website | §3.4a |
+| S2-16 | Lock icon on Internal note; retired types greyed | The label says "staff only, never shown on the website"; retired types say "Retired" in text | §3.2, §3.5 |
+| S2-17 | Answer wording is for outlets only | The not_found and wrong_status words are shared, so Phase 1 screens (catalogue, orders, payments, delivery) also show "This no longer exists. Someone may have deleted it." instead of "We couldn't reach Charis" when a record has gone | §3.2 |
+| S2-18 | Other hide reasons carry the word Other | A shop hidden with Other shows "Hidden: Other: <the typed words>" in the list and on the outlet, so staff can tell a typed reason from a listed one. The outlet page also shows the hide reason next to the Hidden badge | §3.1, §3.2 |
+| S2-19 | Desktop outlet list is a table with columns (Name / branch, Type, Town, Status, Last change) | Stacked cards at every width, showing the same fields | §3.1 |
+| S2-20 | Status filter is a select ("Status ▾") | Status is a row of buttons: All, Published, Draft, Hidden; the counts above it follow the search and the other filters | §3.1 |
+| S2-21 | Town other names shown as small chips | Shown as text ("Also: PH, PHC"), with a count of shops not published next to the published count | §3.4 |
+| S2-22 | "Missing:" flags on drafts | Shown on every outlet that is not published, so a hidden outlet also shows what would stop it going back on the website | §3.1 |
+| S2-23 | (no words given for success) | After Publish: "Published." After Hide: "Hidden from the website." The status badge changes too. Words about Where To Buy timing are left out until the website (step 3) is released | §3.2 |
+| S2-24 | Retire only | A retired type shows **Bring back**, which offers it for new outlets again (a type retired by mistake can be undone without a database edit) | §3.5 |

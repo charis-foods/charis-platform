@@ -3,10 +3,11 @@ import { Confirm } from '@charis/shared/components/Confirm'
 import { lagosTime } from '@charis/shared/lib/dates'
 import { money } from '@charis/shared/lib/money'
 import { statusBadge } from '@charis/shared/lib/status'
-import { useState, type ReactElement, type SubmitEvent } from 'react'
+import { useEffect, useState, type ReactElement, type SubmitEvent } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { accountBadge, DistributorFacts, Matches } from '../applications/Applications'
 import { acts, useDistributor, useDistributors, useJobs, useNames, useOrders, useReviews, type Distributor, type ListedOrder } from '../data'
+import { outletActs, problemWords, useLinks, type Links } from '../outlets/data'
 import { needed, say } from '../ui/check'
 import { Emails } from '../ui/Emails'
 import { AreaInput, TextInput } from '../ui/Inputs'
@@ -35,18 +36,41 @@ export const Distributors = (): ReactElement => {
   )
 }
 
+const HiddenShops = ({ links }: Readonly<{ links: Links }>): ReactElement | null => {
+  const action = useAction()
+  if (links.hidden_on_close.length === 0) return null
+  return (
+    <div className="stack">
+      {action.notice}
+      <p>Shops hidden when this account closed:</p>
+      <ul className="plain-list">{links.hidden_on_close.map((o) => (
+        <li key={o.id} className="queue-row">
+          <span className="email-words"><Link to={`/outlets/${o.id}`}>{o.name ?? 'No name'}{o.branch_label === null ? '' : `, ${o.branch_label}`}</Link><span className="muted">{[o.area, o.town].filter((part) => part !== null).join(', ')}</span>
+            {o.problems.map((p) => <span key={p} className="field-error">{problemWords[p]} Open the outlet to fix it.</span>)}</span>
+          <button type="button" className="button button-secondary" disabled={action.busy} onClick={() => { action.run(outletActs.publish(o.id, o.version)) }}>Publish {o.name} on website</button>
+        </li>
+      ))}</ul>
+    </div>
+  )
+}
+
 const Account = ({ distributor: d, open }: Readonly<{ distributor: Distributor; open: readonly ListedOrder[] | null }>): ReactElement | null => {
   const [message, setMessage] = useState('')
   const [note, setNote] = useState('')
   const [asking, setAsking] = useState(false)
-  const action = useAction(() => { setMessage(''); setNote('') })
+  const [shops, setShops] = useState<'hide' | 'leave' | ''>('')
+  const links = useLinks(d.id)
+  const action = useAction(() => { setMessage(''); setNote(''); setShops('') })
+  const changed = action.result?.result === 'outlets_changed'
+  useEffect(() => { if (changed) setShops('') }, [changed])
   if (d.approval_status === 'pending') return <Work title="Account">{action.notice}<Link className="button button-start" to={`/applications?show=pending&id=${d.id}`}>Open application</Link></Work>
   if (d.approval_status === 'declined') return <Work title="Account">{action.notice}<Link className="button button-start" to={`/applications?show=declined&id=${d.id}`}>Open application</Link></Work>
   const closing = d.approval_status === 'approved'
+  const linked = links.data?.published ?? []
   const check = (): boolean => {
-    const missing = closing ? needed({ customer_message: message, internal_note: note }) : {}
+    const missing = { ...(closing ? needed({ customer_message: message, internal_note: note }) : {}), ...(closing && linked.length > 0 && shops === '' ? { shops: 'required' } : {}) }
     action.setErrors(missing)
-    return Object.keys(missing).length === 0
+    return Object.keys(missing).length === 0 && (!closing || links.isSuccess)
   }
   return (
     <Work title={closing ? 'Close account' : 'Reopen account'}>
@@ -54,10 +78,21 @@ const Account = ({ distributor: d, open }: Readonly<{ distributor: Distributor; 
       <p className="muted">{closing ? 'Closing stops sign-in at once. Orders and history are kept.' : 'They cannot sign in, see prices or open invoices. Reopening clears every old way in; they use “Forgot password”.'}</p>
       <AreaInput label="Message to distributor (they will see this)" value={message} change={setMessage} disabled={action.busy || asking} error={say(action.errors, 'customer_message', 'Write a message for the distributor')} />
       <AreaInput label="Reason (admin only)" value={note} change={setNote} disabled={action.busy || asking} error={say(action.errors, 'internal_note', 'Write the reason')} />
+      {closing && linked.length > 0 && (
+        <fieldset className="field">
+          <legend>Shops on Where To Buy linked to this account: {linked.map((o) => [o.name, o.area].filter((part) => part !== null).join(' (') + (o.area === null ? '' : ')')).join(', ')}</legend>
+          <label className="check"><input type="radio" name="linked-shops" checked={shops === 'hide'} disabled={action.busy || asking} onChange={() => { setShops('hide') }} /><span>Hide these shops from the website</span></label>
+          <label className="check"><input type="radio" name="linked-shops" checked={shops === 'leave'} disabled={action.busy || asking} onChange={() => { setShops('leave') }} /><span>Leave them on the website</span></label>
+          {say(action.errors, 'shops', 'x') !== undefined && <span className="field-error">Choose what happens to these shops</span>}
+        </fieldset>
+      )}
+      {closing && links.isPending && <p className="muted">Checking for shops on Where To Buy linked to this account…</p>}
+      {closing && links.isError && <p className="panel panel-error" role="alert">The shops linked to this account could not be loaded, so the account cannot be closed yet. <button type="button" className="button button-secondary" onClick={() => { void links.refetch() }}>Try again</button></p>}
+      {!closing && links.data !== undefined && <HiddenShops links={links.data} />}
       <Confirm action={closing ? 'Close account' : 'Reopen account'} confirm={closing ? 'Yes, close account' : 'Yes, reopen account'} destructive={closing} busy={action.busy} check={check} onOpen={setAsking}
-        run={() => { action.run(acts.decide(closing ? 'close_distributor' : 'reopen_distributor', d.id, d.version, message, note)) }}>
+        run={() => { action.run(closing ? acts.close(d.id, d.version, message, note, shops === 'hide', linked.map((o) => o.id)) : acts.decide('reopen_distributor', d.id, d.version, message, note)) }}>
         {closing
-          ? <><p>Close <strong>{d.business_name}</strong>, {d.dealer_ref}. They are signed out at once and emailed: “{message}”</p>{open === null
+          ? <><p>Close <strong>{d.business_name}</strong>, {d.dealer_ref}. They are signed out at once and emailed: “{message}”</p>{linked.length > 0 && <p>Their {linked.length === 1 ? 'shop' : `${String(linked.length)} shops`} on Where To Buy will be {shops === 'hide' ? 'hidden from the website' : 'left on the website'}.</p>}{open === null
             ? <p>The orders have not loaded, so open orders are not listed here. Check the Orders list before you close the account.</p>
             : open.length > 0 && <p>{open.length === 1 ? 'This open order stays' : 'These open orders stay'} in your queues: {open.map((o) => o.order_number).join(', ')}. If they paid but sent no receipt, reopen the account briefly so they can send it.</p>}</>
           : <p>Reopen <strong>{d.business_name}</strong>, {d.dealer_ref}. They are emailed{message.trim() === '' ? '' : `: “${message}”`}.</p>}

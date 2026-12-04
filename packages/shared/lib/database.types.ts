@@ -733,6 +733,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"outlet_town_live": {
+                  Row: {
+                    "at": string,"town_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "at": string,"town_id": string
+                  }
+                  Update: {
+                    "at"?: string,"town_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "outlet_town_live_town_id_fkey"
+      columns: ["town_id"]
+isOneToOne: true
+      referencedRelation: "admin_outlet_towns"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "outlet_town_live_town_id_fkey"
+      columns: ["town_id"]
+isOneToOne: true
+      referencedRelation: "outlet_towns"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"outlet_towns": {
                   Row: {
                     "active": boolean,"aliases": (string)[],"created_at": string,"id": string,"name": string,"slug": string,"state": string,"updated_at": string,"version": number
@@ -1394,14 +1420,14 @@ isOneToOne: false
                   ]
                 },"admin_outlet_towns": {
                   Row: {
-                    "active": boolean,"aliases": (string)[],"id": string,"name": string,"not_published": number | null,"published": number | null,"slug": string,"state": string,"version": number
+                    "active": boolean,"aliases": (string)[],"id": string,"name": string,"not_published": number | null,"published": number | null,"slug": string,"state": string,"version": number,"went_live": boolean | null
                   }
                   ComputedFields: never
                   Insert: {
-                           "active"?: boolean | null,"aliases"?: (string)[] | null,"id"?: string | null,"name"?: string | null,"not_published"?: never,"published"?: never,"slug"?: string | null,"state"?: string | null,"version"?: number | null
+                           "active"?: boolean | null,"aliases"?: (string)[] | null,"id"?: string | null,"name"?: string | null,"not_published"?: never,"published"?: never,"slug"?: string | null,"state"?: string | null,"version"?: number | null,"went_live"?: never
                          }
                         Update: {
-                           "active"?: boolean | null,"aliases"?: (string)[] | null,"id"?: string | null,"name"?: string | null,"not_published"?: never,"published"?: never,"slug"?: string | null,"state"?: string | null,"version"?: number | null
+                           "active"?: boolean | null,"aliases"?: (string)[] | null,"id"?: string | null,"name"?: string | null,"not_published"?: never,"published"?: never,"slug"?: string | null,"state"?: string | null,"version"?: number | null,"went_live"?: never
                          }
                         Relationships: [
                     
@@ -1801,6 +1827,9 @@ isOneToOne: false
                            },
 "mark_notification_read":
 { Args: { "id": number }; Returns: boolean
+                           },
+"move_outlet_type":
+{ Args: { "expected_version": number,"id": string,"other_id": string,"other_version": number }; Returns: Json
                            },
 "my_account_status":
 { Args: Record<PropertyKey, never>; Returns: Json

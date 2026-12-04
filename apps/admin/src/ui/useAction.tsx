@@ -1,5 +1,5 @@
 import { noConnection, tooMany } from '@charis/shared/auth/messages'
-import { NotAllowed, Refused, type Act, type Acted } from '@charis/shared/lib/call'
+import { Answered, NotAllowed, Refused, type Act, type Acted } from '@charis/shared/lib/call'
 import { lagosTime } from '@charis/shared/lib/dates'
 import { orderStatusSchema, savedLook, statusBadge, type PanelLook } from '@charis/shared/lib/status'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -18,11 +18,19 @@ const eventWords: Readonly<Record<string, string>> = {
 
 export const staleWords = (stale: Stale): string => {
   if (stale.last !== undefined && stale.last !== null) return `${eventWords[stale.last.type] ?? 'Changed'}${stale.last.by === null ? '' : ` by ${stale.last.by}`} at ${lagosTime(stale.last.at)}. Nothing was changed.`
+  if (typeof stale.by === 'string' && typeof stale.at === 'string' && (stale.status === undefined || ['draft', 'published', 'hidden'].includes(stale.status))) return `Changed by ${stale.by} at ${lagosTime(stale.at)}. Nothing was changed. Reload to see their changes.`
   if (typeof stale.by === 'string' && typeof stale.at === 'string') return `Already ${stale.status ?? 'changed'} by ${stale.by} at ${lagosTime(stale.at)}. Nothing was changed.`
   return 'This changed since you opened it. Nothing was changed. Check the details and try again.'
 }
 
+const outletDone: Readonly<Record<string, string>> = {
+  published: 'Published.',
+  hidden: 'Hidden from the website.',
+}
+
 const doneWords = (status: string | undefined): string => {
+  const outlet = status === undefined ? undefined : outletDone[status]
+  if (outlet !== undefined) return outlet
   const order = orderStatusSchema.safeParse(status)
   return order.success ? `Saved. ${statusBadge(order.data).words}.` : 'Saved.'
 }
@@ -32,9 +40,18 @@ const doneLook = (status: string | undefined, category: string | null | undefine
   return order.success ? savedLook(order.data, category ?? null) : 'success'
 }
 
+const answeredWords: Readonly<Record<Answered['code'], string>> = {
+  duplicate: 'Another outlet in this town has the same name. Add a branch label, or confirm it is a different business. Nothing was saved.',
+  publish_blocked: 'It can\'t go on the website yet. See what is needed.',
+  in_use: 'Published outlets still use this. Move or hide them first. Nothing was changed.',
+  wrong_status: 'This has changed since you opened it. Reload to see it. Nothing was changed.',
+  not_found: 'This no longer exists. Someone may have deleted it. Nothing was saved.',
+}
+
 export type Action = Readonly<{
   run: (act: Act) => void
   busy: boolean
+  failure: Answered | null
   errors: Readonly<Record<string, string>>
   result: Acted | null
   setErrors: (errors: Readonly<Record<string, string>>) => void
@@ -56,12 +73,12 @@ export const useAction = (onDone?: (acted: Extract<Acted, { result: 'done' }>) =
     onSuccess: async (acted) => {
       if (acted.result === 'done') show({ look: doneLook(acted.status, acted.category), words: doneWords(acted.status) })
       if (acted.result === 'stale') show({ look: 'waiting', words: staleWords(acted) })
-      if (acted.result === 'done' || acted.result === 'stale') await client.invalidateQueries()
+      if (acted.result === 'done' || acted.result === 'stale' || acted.result === 'outlets_changed') await client.invalidateQueries()
       if (acted.result === 'done') onDone?.(acted)
     },
     onError: (error) => {
       if (error instanceof Refused) setErrors(error.fields)
-      if (error instanceof NotAllowed) void client.invalidateQueries()
+      if (error instanceof NotAllowed || error instanceof Answered) void client.invalidateQueries()
     },
   })
   const acted = action.data ?? null
@@ -71,6 +88,7 @@ export const useAction = (onDone?: (acted: Extract<Acted, { result: 'done' }>) =
   const words = (): ReactElement | null => {
     if (error instanceof Refused) return <div className="panel panel-error" role="alert">Check the marked fields. Nothing was saved.</div>
     if (error instanceof NotAllowed) return <div className="panel panel-error" role="alert">You are not signed in as staff any more. Nothing was saved.</div>
+    if (error instanceof Answered) return <div className="panel panel-error" role="alert">{answeredWords[error.code]}</div>
     if (error !== null) return <div className="panel panel-error" role="alert">{error instanceof Error && error.message.includes('rate') ? tooMany : `${noConnection} Nothing is shown as saved until it is.`}</div>
     if (acted === null) return null
     switch (acted.result) {
@@ -79,6 +97,7 @@ export const useAction = (onDone?: (acted: Extract<Acted, { result: 'done' }>) =
       case 'bank_not_ready': return <div className="panel panel-error" role="alert">The bank account is not ready, so no invoice can be issued. Nothing was saved.</div>
       case 'no_match': return <div className="panel panel-error" role="alert">This does not match the account approved by the lead developer. Nothing was changed.</div>
       case 'last_admin': return <div className="panel panel-error" role="alert">This is the last admin, so their access cannot be removed. Nothing was changed.</div>
+      case 'outlets_changed': return <div className="panel panel-error" role="alert">The shops linked to this account changed while you were deciding. Check the new list and choose again. Nothing was changed.</div>
       case 'decide':
       case 'reference_used':
       case 'over_credit':
@@ -88,5 +107,5 @@ export const useAction = (onDone?: (acted: Extract<Acted, { result: 'done' }>) =
     }
   }
   const shown = words()
-  return { run: (act) => { action.mutate(act) }, busy: action.isPending, errors, result: acted, setErrors, notice: shown === null ? null : <div ref={box}>{shown}</div>, reset: () => { action.reset(); setErrors({}) } }
+  return { run: (act) => { action.mutate(act) }, busy: action.isPending, failure: error instanceof Answered ? error : null, errors, result: acted, setErrors, notice: shown === null ? null : <div ref={box}>{shown}</div>, reset: () => { action.reset(); setErrors({}) } }
 }

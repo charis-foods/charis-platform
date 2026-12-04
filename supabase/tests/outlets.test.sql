@@ -54,7 +54,8 @@ cross join unnest(array[
   'select public.delete_draft_outlet(gen_random_uuid(), 1)::text',
   'select public.save_outlet_town(gen_random_uuid(), ''Lagos'', ''X'', ''{}'', true, null)::text',
   'select public.save_outlet_type(gen_random_uuid(), ''X'', 1, false, null)::text',
-  'select public.admin_outlets_linked_to(gen_random_uuid())::text']) q;
+  'select public.admin_outlets_linked_to(gen_random_uuid())::text',
+  'select public.move_outlet_type(gen_random_uuid(), 1, gen_random_uuid(), 1)::text']) q;
 
 select is(pg_temp.town('00000000-0000-4000-8000-0000000f0001', 'Lagos', 'Ikeja', '{Ikj}') ->> 'result', 'done', 'add the town Ikeja');
 select is(pg_temp.town('00000000-0000-4000-8000-0000000f0001', 'Lagos', 'Ikeja', '{Ikj}'), '{"id": "00000000-0000-4000-8000-0000000f0001", "result": "done", "version": 1}', 'repeating the town create gives the same town');
@@ -64,16 +65,44 @@ select is(pg_temp.town('00000000-0000-4000-8000-0000000f0004', 'Lagos', ' ikeja 
 select is(pg_temp.town('00000000-0000-4000-8000-0000000f0004', 'Lagoss', 'Yaba') ->> 'error', 'ERR invalid_fields {"state": "invalid"}', 'the state must be a real state');
 select is((select string_agg(state || ':' || slug, ',' order by state) from public.outlet_towns where name = 'Surulere'), 'Lagos:surulere,Oyo:surulere', 'same-named towns keep the same slug in different states');
 select is(pg_temp.town('00000000-0000-4000-8000-0000000f0002', 'Lagos', 'Surulere Central', '{}', true, 1) ->> 'result', 'done', 'rename a town');
-select is((select slug from public.outlet_towns where id = '00000000-0000-4000-8000-0000000f0002'), 'surulere', 'a rename keeps the web address');
+select is((select slug from public.outlet_towns where id = '00000000-0000-4000-8000-0000000f0002'), 'surulere-central', 'before any shop has gone live, a rename also changes the web address');
 select is(pg_temp.town('00000000-0000-4000-8000-0000000f0002', 'Lagos', 'Surulere', '{}', true, 1) ->> 'result', 'stale', 'a stale town save changes nothing');
 select is(pg_temp.town('00000000-0000-4000-8000-0000000f0002', 'Lagos', 'Surulere', '{}', true, 1) ->> 'by', 'Person staff', 'and says who changed it');
 select is(pg_temp.town('00000000-0000-4000-8000-0000000f0002', 'Lagos', 'Surulere', '{}', true, 2) ->> 'result', 'done', 'rename it back');
 select is(pg_temp.town('00000000-0000-4000-8000-0000000f0002', 'Lagos', n, '{}', true, 3) ->> 'error', 'ERR invalid_fields {"name": "taken"}', 'a rename cannot copy another town''s name: ' || n) from unnest(array['IKEJA', 'Ikeja.', 'ikeja-']) n;
 select ok((select count(*) from public.settings_history where table_name = 'outlet_towns' and actor = pg_temp.person('staff')::text) >= 4, 'town changes are recorded with who made them');
+select is(pg_temp.town('00000000-0000-4000-8000-0000000f0009', 'Lagos', 'Wrongplace') ->> 'result', 'done', 'add a town in the wrong state by mistake');
+select is(pg_temp.town('00000000-0000-4000-8000-0000000f0009', 'Oyo', 'Rightplace', '{}', true, 1) ->> 'result', 'done', 'before any shop has gone live, its state can be corrected');
+select is((select state || ':' || slug || ':' || exists (select 1 from public.outlet_town_live where town_id = '00000000-0000-4000-8000-0000000f0009') from public.outlet_towns where id = '00000000-0000-4000-8000-0000000f0009'), 'Oyo:rightplace:false', 'and its web address follows the new name');
+create temp table town_history_before as select count(*) as n from public.settings_history where table_name = 'outlet_towns' and row_id = '00000000-0000-4000-8000-0000000f0009'::text;
+insert into public.outlets (id, name, type_id, town_id, address, status, ever_published, created_at, updated_at)
+values ('00000000-0000-4000-8000-00000000d0c2', 'Live Test Shop', pg_temp.kind('other'), '00000000-0000-4000-8000-0000000f0009', '1 Test Road', 'published', true, now(), now());
+select is(exists (select 1 from public.outlet_town_live where town_id = '00000000-0000-4000-8000-0000000f0009'), true, 'a published shop marks its town as live');
+select is((select count(*) from public.settings_history where table_name = 'outlet_towns' and row_id = '00000000-0000-4000-8000-0000000f0009'::text), (select n from town_history_before), 'without writing a town change into the change history');
+update public.outlets set status = 'hidden', hidden_reason = 'Shop has closed' where id = '00000000-0000-4000-8000-00000000d0c2';
+select is(exists (select 1 from public.outlet_town_live where town_id = '00000000-0000-4000-8000-0000000f0009'), true, 'and hiding the shop does not undo that');
+select is(pg_temp.town('00000000-0000-4000-8000-0000000f0009', 'Oyo', 'Rightplace Central', '{}', true, 2) ->> 'result', 'done', 'a live town can still be renamed');
+select is((select slug from public.outlet_towns where id = '00000000-0000-4000-8000-0000000f0009'), 'rightplace', 'but a rename keeps the web address once a shop has gone live');
+select is(pg_temp.town('00000000-0000-4000-8000-0000000f0009', 'Lagos', 'Rightplace Central', '{}', true, 3) ->> 'error', 'ERR invalid_fields {"state": "fixed"}', 'and its state is fixed');
+delete from public.outlets where id = '00000000-0000-4000-8000-00000000d0c2';
+select is(pg_temp.town('00000000-0000-4000-8000-0000000f000a', 'Lagos', 'Movedtown') ->> 'result', 'done', 'add a town that will only ever hold a hidden shop');
+insert into public.outlets (id, name, type_id, town_id, address, status, hidden_reason, ever_published, created_at, updated_at)
+values ('00000000-0000-4000-8000-00000000d0c3', 'Once Live Shop', pg_temp.kind('other'), '00000000-0000-4000-8000-0000000f000a', '1 Test Road', 'hidden', 'Shop has closed', true, now(), now());
+select is(pg_temp.town('00000000-0000-4000-8000-0000000f000a', 'Oyo', 'Movedtown Fixed', '{}', true, 1) ->> 'result', 'done', 'a hidden shop that was live elsewhere does not make its new town live');
+select is((select state || ':' || slug from public.outlet_towns where id = '00000000-0000-4000-8000-0000000f000a'), 'Oyo:movedtown-fixed', 'so its state and web address can still be corrected');
+select is(pg_temp.town('00000000-0000-4000-8000-0000000f000a', 'Oyo', 'Αθήνα', '{}', true, 2) ->> 'error', 'ERR invalid_fields {"name": "invalid"}', 'a rename to a name with no letters or digits is refused beside the name');
+delete from public.outlets where id = '00000000-0000-4000-8000-00000000d0c3';
 select is(pg_temp.staff('select public.save_outlet_type(''00000000-0000-4000-8000-0000000e0001'', ''Kiosk'', 70, false, null)::text') ->> 'result', 'done', 'add an outlet type');
 select is(pg_temp.staff('select public.save_outlet_type(''00000000-0000-4000-8000-0000000e0001'', ''Kiosk'', 70, false, null)::text') ->> 'version', '1', 'repeating the type create gives the same type');
 select is(pg_temp.staff('select public.save_outlet_type(''00000000-0000-4000-8000-0000000e0002'', ''kiosk'', 80, false, null)::text') ->> 'error', 'ERR invalid_fields {"name": "taken"}', 'type names are unique');
 select ok(exists (select 1 from public.settings_history where table_name = 'outlet_types' and actor = pg_temp.person('staff')::text), 'type changes are recorded');
+select is(pg_temp.staff('select public.save_outlet_type(''00000000-0000-4000-8000-0000000e0003'', ''Stall'', 75, false, null)::text') ->> 'result', 'done', 'add a type to move');
+select is(pg_temp.staff('select public.save_outlet_type(''00000000-0000-4000-8000-0000000e0004'', ''Booth'', 85, false, null)::text') ->> 'result', 'done', 'add a second type to move');
+select is(pg_temp.staff('select public.move_outlet_type(''00000000-0000-4000-8000-0000000e0004'', 1, ''00000000-0000-4000-8000-0000000e0003'', 1)::text') ->> 'result', 'done', 'two types swap places in one call');
+select is((select string_agg(name || '=' || sort_order || '/v' || version, ',' order by name) from public.outlet_types where id in ('00000000-0000-4000-8000-0000000e0004', '00000000-0000-4000-8000-0000000e0003')), 'Booth=75/v2,Stall=85/v2', 'both orders and versions changed together');
+select is(pg_temp.staff('select public.move_outlet_type(''00000000-0000-4000-8000-0000000e0004'', 2, ''00000000-0000-4000-8000-0000000e0003'', 1)::text') ->> 'result', 'stale', 'a stale second type refuses the whole move');
+select is((select string_agg(name || '=' || sort_order, ',' order by name) from public.outlet_types where id in ('00000000-0000-4000-8000-0000000e0004', '00000000-0000-4000-8000-0000000e0003')), 'Booth=75,Stall=85', 'a refused move changes neither type');
+select is(pg_temp.staff('select public.move_outlet_type(''00000000-0000-4000-8000-0000000e0004'', 2, ''00000000-0000-4000-8000-0000000e0004'', 2)::text') ->> 'error', 'ERR invalid_fields {"other_id": "invalid"}', 'a type cannot swap with itself');
 
 select is(pg_temp.save('00000000-0000-4000-8000-00000000d001', jsonb_build_object('name', 'Mama Put Store', 'type_id', pg_temp.kind('supermarket'),
   'town_id', '00000000-0000-4000-8000-0000000f0001', 'area', 'Allen', 'address', '5 Allen Avenue', 'phone', '0803 123 4567', 'whatsapp', '+234 803 123 4567',
@@ -104,6 +133,8 @@ select is(pg_temp.save('00000000-0000-4000-8000-00000000d002', jsonb_build_objec
 select is(pg_temp.save('00000000-0000-4000-8000-00000000d002', jsonb_build_object('name', 'Mama Put Store', 'town_id', '00000000-0000-4000-8000-0000000f0002')) ->> 'result', 'done', 'another town is fine');
 select is(pg_temp.save('00000000-0000-4000-8000-00000000d003', jsonb_build_object('name', 'Mama Put Store', 'town_id', '00000000-0000-4000-8000-0000000f0001'), '{}', true) ->> 'result', 'done', 'a confirmed different business is saved');
 select is((select confirmed_not_duplicate from public.outlet_events where outlet_id = '00000000-0000-4000-8000-00000000d003'), true, 'and the confirmation is recorded');
+select is(pg_temp.save('00000000-0000-4000-8000-00000000d0c1', jsonb_build_object('name', 'Unique Corner Shop', 'town_id', '00000000-0000-4000-8000-0000000f0001'), '{}', true) ->> 'result', 'done', 'a confirmation sent when there is no duplicate still saves');
+select is((select confirmed_not_duplicate from public.outlet_events where outlet_id = '00000000-0000-4000-8000-00000000d0c1' order by id desc limit 1), false, 'but is not recorded as a confirmed different business');
 select is(pg_temp.save('00000000-0000-4000-8000-00000000d004', jsonb_build_object('name', 'Mama Put Store', 'branch_label', 'Opebi', 'town_id', '00000000-0000-4000-8000-0000000f0001')) ->> 'result', 'done', 'a branch label is fine');
 
 select is(pg_temp.save(gen_random_uuid(), jsonb_build_object('distributor_id', (pg_temp.dist(who)).id)) ->> 'error', 'ERR invalid_fields {"distributor_id": "not_approved"}', 'cannot link a ' || who || ' account')
@@ -137,6 +168,12 @@ select is(pg_temp.staff('select public.save_outlet_type(''00000000-0000-4000-800
 select is(pg_temp.save(gen_random_uuid(), jsonb_build_object('type_id', '00000000-0000-4000-8000-0000000e0001')) ->> 'error', 'ERR invalid_fields {"type_id": "invalid"}', 'a retired type is not offered');
 select is(pg_temp.publish((select id from public.outlets where name = 'X' and type_id = '00000000-0000-4000-8000-0000000e0001')) ->> 'error',
   'ERR publish_blocked {"problems": ["town_missing", "address_missing", "type_retired"]}', 'an outlet of a retired type cannot be published');
+select is(pg_temp.staff('select public.save_outlet_type(''00000000-0000-4000-8000-0000000e0001'', ''Kiosk'', 70, false, 2)::text') ->> 'result', 'done', 'a retired type can be brought back');
+select is((select retired from public.outlet_types where id = '00000000-0000-4000-8000-0000000e0001'), false, 'and is offered again');
+select is(pg_temp.staff('select public.save_outlet_type(''00000000-0000-4000-8000-0000000e0001'', ''Kiosk'', 70, true, 3)::text') ->> 'result', 'done', 'and can be retired again');
+select is(pg_temp.staff('select public.save_outlet_type(''00000000-0000-4000-8000-0000000e0007'', ''Rename Me'', 90, false, null)::text') ->> 'result', 'done', 'add a type to rename');
+select is(pg_temp.staff('select public.save_outlet_type(''00000000-0000-4000-8000-0000000e0007'', ''Super Market'', 90, false, 1)::text') ->> 'result', 'done', 'rename it; its web address stays');
+select is(pg_temp.staff('select public.save_outlet_type(''00000000-0000-4000-8000-0000000e0008'', ''Super-Market'', 95, false, null)::text') ->> 'error', 'ERR invalid_fields {"name": "taken"}', 'a new type cannot look the same as a renamed one');
 
 select is(pg_temp.save('00000000-0000-4000-8000-00000000d001', jsonb_build_object('type_id', pg_temp.kind('supermarket'), 'town_id', '00000000-0000-4000-8000-0000000f0001', 'address', '5 Allen Avenue'),
   '{}', false, pg_temp.v('00000000-0000-4000-8000-00000000d001')) ->> 'error', 'ERR publish_blocked {"problems": ["name_missing"]}', 'a live shop cannot lose its name');
@@ -150,12 +187,14 @@ select is(pg_temp.hide('00000000-0000-4000-8000-00000000d011', 'Details being ch
 select is(pg_temp.town('00000000-0000-4000-8000-0000000f0005', 'Lagos', 'Yaba', '{}', false, 1) ->> 'result', 'done', 'a town with no published shops can be made inactive');
 select is(pg_temp.publish(o) ->> 'error', 'ERR publish_blocked {"problems": ["town_inactive"]}', 'a ' || s || ' shop cannot be published into an inactive town')
 from (values ('00000000-0000-4000-8000-00000000d010'::uuid, 'draft'), ('00000000-0000-4000-8000-00000000d011', 'hidden')) x(o, s);
-select is(pg_temp.hide('00000000-0000-4000-8000-00000000d003', 'x') ->> 'error', 'ERR wrong_status {"status": "draft"}', 'a draft cannot be hidden');
+select is(pg_temp.hide('00000000-0000-4000-8000-00000000d003', 'Shop has closed') ->> 'error', 'ERR wrong_status {"status": "draft"}', 'a draft cannot be hidden');
 select is(pg_temp.hide('00000000-0000-4000-8000-00000000d004', ' ') ->> 'error', 'ERR invalid_fields {"reason": "invalid"}', 'hiding needs a reason');
+select is(pg_temp.hide(r.o, r.reason) ->> 'error', 'ERR invalid_fields {"reason": "invalid"}', 'a hiding reason ' || r.said || ' is refused')
+from (values ('00000000-0000-4000-8000-00000000d004'::uuid, 'Anything', 'not on the list'), ('00000000-0000-4000-8000-00000000d004', 'Other', 'of Other with no words'), ('00000000-0000-4000-8000-00000000d004', 'Other:  ', 'of Other with only spaces'), ('00000000-0000-4000-8000-00000000d004', 'shop has closed', 'in different capitals')) r(o, reason, said);
 select is(pg_temp.hide('00000000-0000-4000-8000-00000000d004', 'Shop has closed') ->> 'result', 'done', 'hide with a reason');
-select is(pg_temp.hide('00000000-0000-4000-8000-00000000d004', 'Again') ->> 'error', 'ERR wrong_status {"status": "hidden"}', 'a hidden outlet cannot be hidden again');
+select is(pg_temp.hide('00000000-0000-4000-8000-00000000d004', 'Shop has closed') ->> 'error', 'ERR wrong_status {"status": "hidden"}', 'a hidden outlet cannot be hidden again');
 select is(pg_temp.publish('00000000-0000-4000-8000-00000000d004') ->> 'result', 'done', 'a hidden outlet can be published again');
-select is(pg_temp.hide('00000000-0000-4000-8000-00000000d004', 'Details being checked') ->> 'result', 'done', 'and hidden again');
+select is(pg_temp.hide('00000000-0000-4000-8000-00000000d004', 'Other: Moved to a new street') ->> 'result', 'done', 'and hidden again with Other and its words');
 select is(pg_temp.staff(format('select public.delete_draft_outlet(%L, %s)::text', o, pg_temp.v(o))) ->> 'error', 'ERR wrong_status {"status": "' || s || '"}', 'a ' || s || ' outlet cannot be deleted')
 from (values ('00000000-0000-4000-8000-00000000d001'::uuid, 'published'), ('00000000-0000-4000-8000-00000000d004', 'hidden')) x(o, s);
 select is(pg_temp.staff(format('select public.delete_draft_outlet(%L, %s)::text', '00000000-0000-4000-8000-00000000d003', pg_temp.v('00000000-0000-4000-8000-00000000d003'))) ->> 'result', 'done', 'a never-published draft can be deleted');
@@ -289,7 +328,7 @@ select is((select status from public.outlets where id = '00000000-0000-4000-8000
 select is(pg_temp.as_staff('select string_agg(type, '','' order by id) from public.admin_outlet_events where outlet_id = ''00000000-0000-4000-8000-00000000d005'''), 'created,linked,unlinked', 'staff read history through the view');
 select is(pg_temp.as_staff('select last_changed_by from public.admin_outlet_list where name = ''Kitchen World'''), 'Imported from the old page', 'the list says who changed each outlet last');
 select is(pg_temp.as_staff('select problems::text from public.admin_outlet_list where name = ''Maryland Supermarket'''), '{address_map_code}', 'the list shows what stops publishing');
-select is(pg_temp.as_staff('select published || '','' || not_published from public.admin_outlet_towns where name = ''Ikeja'''), '5,2', 'the towns list counts outlets');
+select is(pg_temp.as_staff('select published || '','' || not_published from public.admin_outlet_towns where name = ''Ikeja'''), '5,3', 'the towns list counts outlets');
 select is(pg_temp.as_staff('select published || '','' || used from public.admin_outlet_types where slug = ''supermarket'''), '2,10', 'the types list counts outlets');
 
 select is(pg_temp.town(i, st, n) ->> 'result', 'done', 'add ' || n) from (values ('00000000-0000-4000-8000-0000000f0010'::uuid, 'Kano', 'Kano Town'), ('00000000-0000-4000-8000-0000000f0011', 'Kaduna', 'Kaduna Town')) x(i, st, n);
@@ -302,6 +341,20 @@ select is(pg_temp.search('q => ''ka''') -> 'place' ->> 'same_name', 'false', 'an
 select is((select string_agg(e ->> 'kind' || ':' || (e ->> 'area'), ',') from jsonb_array_elements(pg_temp.search('q => ''gba''') -> 'place' -> 'options') e),
   'area:Gbagada,area:Gbaja', 'two neighbourhoods starting alike ask which');
 select is(pg_temp.search('q => ''gbag''') ->> 'kind', 'area', 'one match goes straight there');
+select is(pg_temp.save('00000000-0000-4000-8000-00000000d022', jsonb_build_object('name', 'North Three', 'type_id', pg_temp.kind('pharmacy'), 'town_id', '00000000-0000-4000-8000-0000000f0010', 'area', 'Ọọ', 'address', '3 North Road')) ->> 'result', 'done', 'a shop whose area has no Latin letters');
+select is(pg_temp.publish('00000000-0000-4000-8000-00000000d022') ->> 'result', 'done', 'publish it');
+select is(pg_temp.anon('select public.outlet_places(''ọọ'')::text') -> 'areas', '[]', 'an area search cannot find is never suggested');
+
+select is(pg_temp.town('00000000-0000-4000-8000-0000000f000b', 'Lagos', 'Repeattown') ->> 'result', 'done', 'add a town for the repeat checks');
+insert into public.outlets (id, name, type_id, town_id, address, status, created_at, updated_at)
+values ('00000000-0000-4000-8000-00000000d0c4', 'Repeat Shop', pg_temp.kind('other'), '00000000-0000-4000-8000-0000000f000b', '1 Test Road', 'draft', now(), now());
+select is(pg_temp.staff(format('select public.publish_outlet(%L, %s)::text', '00000000-0000-4000-8000-00000000d0c4', 1)) ->> 'result', 'done', 'publish once');
+select is(pg_temp.staff(format('select public.publish_outlet(%L, %s)::text', '00000000-0000-4000-8000-00000000d0c4', 1)) ->> 'result', 'done', 'pressing Publish again after a lost answer is done, not stale');
+select is(pg_temp.staff(format('select public.hide_outlet(%L, %s, %L)::text', '00000000-0000-4000-8000-00000000d0c4', 2, 'Shop has closed')) ->> 'result', 'done', 'hide once');
+select is(pg_temp.staff(format('select public.hide_outlet(%L, %s, %L)::text', '00000000-0000-4000-8000-00000000d0c4', 2, 'Shop has closed')) ->> 'result', 'done', 'pressing Hide again with the same reason is done, not stale');
+select is(pg_temp.staff(format('select public.hide_outlet(%L, %s, %L)::text', '00000000-0000-4000-8000-00000000d0c4', 2, 'Details being checked')) ->> 'result', 'stale', 'a different reason from an old screen is stale');
+select is(pg_temp.call('staff2', format('select public.publish_outlet(%L, %s)::text', '00000000-0000-4000-8000-00000000d0c4', 1)) ->> 'result', 'stale', 'someone else''s old screen is stale');
+select is((select string_agg(type, ',' order by id) from public.outlet_events where outlet_id = '00000000-0000-4000-8000-00000000d0c4'), 'published,hidden', 'and each change is recorded once');
 
 select * from finish();
 rollback;

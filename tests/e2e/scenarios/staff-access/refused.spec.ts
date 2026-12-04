@@ -14,7 +14,7 @@ test('anyone else is refused and signed out', async ({ admin }) => {
 
 test('every staff page sends a signed-out person to sign in, with no data', async ({ admin }) => {
   const id = randomUUID()
-  for (const path of ['/', '/applications', '/distributors', `/distributors/${id}`, '/orders', `/orders/${id}`, `/orders/${id}/review`, `/orders/${id}/reconcile`, `/orders/${id}/schedule`, `/orders/${id}/complete`, '/notifications', '/settings/bank']) {
+  for (const path of ['/', '/applications', '/distributors', `/distributors/${id}`, '/orders', `/orders/${id}`, `/orders/${id}/review`, `/orders/${id}/reconcile`, `/orders/${id}/schedule`, `/orders/${id}/complete`, '/notifications', '/settings/bank', '/outlets', '/outlets/new', '/outlets/towns', '/outlets/types', `/outlets/${id}`]) {
     await admin.goto(path)
     await admin.expectTitle('Staff sign in')
     await expect(admin.page.getByRole('navigation')).toHaveCount(0)

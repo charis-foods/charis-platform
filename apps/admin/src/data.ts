@@ -72,18 +72,18 @@ const totalsSchema = z.object({ placed_kobo: z.number(), cancelled_kobo: z.numbe
 const waitingPdfSchema = z.object({ id: z.uuid(), order_id: z.uuid(), issued_at: when })
 
 type Reply = Readonly<{ data: unknown }>
-const rows = <S extends z.ZodType>(schema: S, reply: Reply): readonly z.infer<S>[] => z.array(schema).parse(reply.data)
-const row = <S extends z.ZodType>(schema: S, reply: Reply): z.infer<S> => schema.parse(reply.data)
+export const rows = <S extends z.ZodType>(schema: S, reply: Reply): readonly z.infer<S>[] => z.array(schema).parse(reply.data)
+export const row = <S extends z.ZodType>(schema: S, reply: Reply): z.infer<S> => schema.parse(reply.data)
 
 const distributorColumns = 'id, dealer_ref, contact_name, business_name, email, phone, delivery_address, approval_status, status_message, version, created_at, updated_at, locations(state, city_lga)'
 const jobColumns = 'id, audience, recipient, template, status, created_at, claimed_at, last_error, replaced_by, order_id, distributor_id, payload'
 
-const useRead = <T>(key: readonly unknown[], read: () => Promise<T>, live = false): UseQueryResult<T> => {
+export const useRead = <T>(key: readonly unknown[], read: () => Promise<T>, live = false): UseQueryResult<T> => {
   const account = useAccount()
   return useQuery(queryOptions({ queryKey: ['admin', account.state === 'staff' ? account.userId : '', ...key], queryFn: read, ...(live ? { refetchInterval: 60_000, refetchOnWindowFocus: 'always' as const } : {}) }))
 }
 
-const pattern = (text: string): string => `%${text.trim().replace(/[\\%_]/g, (c) => `\\${c}`).replace(/[,()"]/g, ' ')}%`
+export const pattern = (text: string): string => `%${text.trim().replace(/[\\%_]/g, (c) => `\\${c}`).replace(/[,()"]/g, ' ')}%`
 
 export const useDistributors = (filter: Readonly<{ status?: AccountStatus; text?: string }>): UseQueryResult<readonly Distributor[]> =>
   useRead(['distributors', filter], async () => {
@@ -183,6 +183,8 @@ export const useWaitingPdfs = (): UseQueryResult<readonly z.infer<typeof waiting
 export const acts = {
   decide: (name: 'approve_distributor' | 'decline_distributor' | 'close_distributor' | 'reopen_distributor', id: string, version: number, message: string, note: string): Act => (client) =>
     call(client, actedSchema, name, { id, expected_version: version, customer_message: message, internal_note: note }),
+  close: (id: string, version: number, message: string, note: string, hide: boolean, shown: readonly string[]): Act => (client) =>
+    call(client, actedSchema, 'close_distributor', { id, expected_version: version, customer_message: message, internal_note: note, hide_linked_outlets: hide, shown_outlet_ids: [...shown] }),
   settings: (fields: Readonly<{ lead_time_days: number; contact_phone: string; contact_email: string; seller_legal_name: string; seller_rc_number: string; seller_address: string; notification_recipients: string[] }>, version: number): Act => (client) =>
     call(client, actedSchema, 'update_settings', { fields, expected_version: version }),
   removeAdmin: (target: string, reason: string): Act => (client) => call(client, actedSchema, 'remove_admin', { target, reason }),
