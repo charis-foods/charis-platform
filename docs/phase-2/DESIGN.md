@@ -290,3 +290,10 @@ The admin screens (PR #24) differ from §3 in these places. Each still works at 
 | S2-8 | Products listed with photo thumbnails | Products listed by name | §3.2 |
 | S2-9 | Side navigation with sub-items All outlets, Towns, Outlet types | An Outlets link in the staff bar, with Towns and Outlet types buttons on the list | §3.1 |
 | S2-10 | History uses the shared Timeline component | History is a plain dated list in the same style as other admin histories | §3.3 |
+| S2-11 | Town is a searchable select | Town is a plain select, filtered to the chosen state | §3.2 |
+| S2-12 | "+ Add town" opens a side panel | Adding or editing a town opens a panel above the list on the same page | §3.4 |
+| S2-13 | Delete draft is a footer text button with Cancel / Delete draft | Delete draft is its own section with a red button and Go back / Yes, delete draft, like other admin deletes | §3.2 |
+| S2-14 | Hide from website and the stale-save notice are dialogs | Hide is a section with the reasons and a confirm step; the stale notice is a panel at the top of the form | §3.2 |
+| S2-15 | The reopen dialog lists the shops hidden at close | The list sits on the distributor page above Reopen, each with Publish on website | §3.4a |
+| S2-16 | Lock icon on Internal note; retired types greyed | The label says "staff only, never shown on the website"; retired types say "Retired" in text | §3.2, §3.5 |
+| S2-17 | Answer wording is for outlets only | The not_found and wrong_status words are shared, so Phase 1 screens (catalogue, orders, payments, delivery) also show "This no longer exists. Someone may have deleted it." instead of "We couldn't reach Charis" when a record has gone | §3.2 |
