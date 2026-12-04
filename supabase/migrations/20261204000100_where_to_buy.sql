@@ -547,7 +547,11 @@ language plpgsql stable security definer set search_path = ''
 as $$
 begin
   if not public.is_admin() then raise exception 'not_allowed' using errcode = '42501'; end if;
-  return private.linked_outlets(distributor_id);
+  return jsonb_build_object('published', private.linked_outlets(distributor_id),
+    'hidden_on_close', coalesce((select jsonb_agg(jsonb_build_object('id', o.id, 'name', o.name, 'branch_label', o.branch_label, 'area', o.area,
+      'town', t.name, 'version', o.version, 'problems', public.outlet_problems(o)) order by lower(o.name), o.id)
+      from public.outlets o left join public.outlet_towns t on t.id = o.town_id
+      where o.distributor_id = admin_outlets_linked_to.distributor_id and o.status = 'hidden' and o.hidden_reason = 'Distributor account closed'), '[]'));
 end
 $$;
 
@@ -609,7 +613,7 @@ begin
   perform set_config('response.headers', '[{"Cache-Control": "public, max-age=300"}]', true);
   if length(coalesce(q, '')) > 60 then perform private.refuse('q', 'invalid'); end if;
   if q is not null and length(nq) < 2 then
-    return jsonb_build_object('towns', '[]'::jsonb, 'states', '[]'::jsonb, 'shops', '[]'::jsonb);
+    return jsonb_build_object('towns', '[]'::jsonb, 'states', '[]'::jsonb, 'areas', '[]'::jsonb, 'shops', '[]'::jsonb);
   end if;
   return jsonb_build_object(
     'towns', coalesce((
@@ -628,6 +632,13 @@ begin
         from public.outlet_towns t join public.outlets o on o.town_id = t.id and o.status = 'published'
         where t.active and (q is null or private.norm(t.state) like private.like_text(nq) || '%' or private.norm(t.state || ' state') like private.like_text(nq) || '%')
         group by t.state) x), '[]'),
+    'areas', case when q is null then '[]'::jsonb else coalesce((
+      select jsonb_agg(jsonb_build_object('area', x.area, 'area_slug', x.slug, 'count', x.n) order by lower(x.area))
+      from (
+        select min(o.area) as area, private.slug(o.area) as slug, count(*) as n
+        from public.outlets o join public.outlet_towns t on t.id = o.town_id
+        where o.status = 'published' and t.active and o.area is not null and private.norm(o.area) like private.like_text(nq) || '%'
+        group by private.slug(o.area) order by min(lower(o.area)) limit 3) x), '[]') end,
     'shops', case when q is null then '[]'::jsonb else coalesce((
       select jsonb_agg(jsonb_build_object('name', x.name, 'branch_label', x.branch_label, 'area', x.area, 'town', x.town,
         'state', x.state, 'state_slug', private.slug(x.state)) order by lower(x.name), x.id)
@@ -639,8 +650,15 @@ begin
 end
 $$;
 
+create function private.area_outlets(area_slug text) returns uuid[]
+language sql stable security definer set search_path = ''
+as $$
+  select coalesce(array_agg(o.id), '{}') from public.outlets o join public.outlet_towns x on x.id = o.town_id
+  where x.active and o.status = 'published' and o.area is not null and private.slug(o.area) = area_slug
+$$;
+
 create function public.search_outlets(q text default null, state text default null, town text default null, name text default null,
-  type text default null, product uuid default null) returns jsonb
+  area text default null, type text default null, product uuid default null) returns jsonb
 language plpgsql stable security definer set search_path = ''
 as $$
 declare
@@ -651,6 +669,7 @@ declare
   t public.outlet_towns;
   towns uuid[];
   found_state text;
+  area_slug text;
   scope uuid[] := '{}';
   total int;
 begin
@@ -663,6 +682,8 @@ begin
   elsif state is not null then
     select l.state into found_state from public.locations l where private.slug(l.state) = search_outlets.state limit 1;
     if found_state is not null then kind := 'state'; end if;
+  elsif search_outlets.area is not null then
+    if cardinality(private.area_outlets(search_outlets.area)) > 0 then area_slug := search_outlets.area; kind := 'area'; end if;
   elsif name is not null then
     nq := private.norm(name);
     if length(nq) >= 2 then kind := 'name'; end if;
@@ -679,29 +700,38 @@ begin
       else
         select l.state into found_state from (select distinct x.state from public.locations x) l
         where private.norm(l.state) = nq or private.norm(l.state || ' state') = nq limit 1;
-        if found_state is null then
-          select array_agg(x.id order by x.state) into towns from public.outlet_towns x
-          where x.active and exists (select 1 from public.outlets o where o.town_id = x.id and o.status = 'published')
-            and (private.norm(x.name) like private.like_text(nq) || '%' or private.norm(x.name) like '% ' || private.like_text(nq) || '%'
-              or exists (select 1 from unnest(x.aliases) al where private.norm(al) like private.like_text(nq) || '%'));
-          if cardinality(towns) = 1 then
-            select * into t from public.outlet_towns x where x.id = towns[1];
-            kind := 'town';
-          elsif cardinality(towns) > 1 then
-            kind := 'choose';
-          elsif (select count(distinct x.state) from public.outlet_towns x join public.outlets o on o.town_id = x.id and o.status = 'published'
-              where x.active and (private.norm(x.state) like private.like_text(nq) || '%' or private.norm(x.state || ' state') like private.like_text(nq) || '%')) = 1 then
-            select x.state into found_state from public.outlet_towns x join public.outlets o on o.town_id = x.id and o.status = 'published'
-            where x.active and (private.norm(x.state) like private.like_text(nq) || '%' or private.norm(x.state || ' state') like private.like_text(nq) || '%') limit 1;
-          end if;
-        end if;
-        if kind in ('town', 'choose') then
-          null;
-        elsif found_state is not null then
+        if found_state is not null then
           kind := 'state';
-        elsif exists (select 1 from public.outlets o join public.outlet_towns x on x.id = o.town_id
-          where o.status = 'published' and x.active and private.norm(o.name) like '%' || private.like_text(nq) || '%') then
-          kind := 'name';
+        else
+          select private.slug(o.area) into area_slug from public.outlets o join public.outlet_towns x on x.id = o.town_id
+          where x.active and o.status = 'published' and private.norm(o.area) = nq limit 1;
+          if area_slug is not null then
+            kind := 'area';
+          else
+            select array_agg(x.id order by x.state) into towns from public.outlet_towns x
+            where x.active and exists (select 1 from public.outlets o where o.town_id = x.id and o.status = 'published')
+              and (private.norm(x.name) like private.like_text(nq) || '%' or private.norm(x.name) like '% ' || private.like_text(nq) || '%'
+                or exists (select 1 from unnest(x.aliases) al where private.norm(al) like private.like_text(nq) || '%'));
+            if cardinality(towns) = 1 then
+              select * into t from public.outlet_towns x where x.id = towns[1];
+              kind := 'town';
+            elsif cardinality(towns) > 1 then
+              kind := 'choose';
+            elsif (select count(distinct x.state) from public.outlet_towns x join public.outlets o on o.town_id = x.id and o.status = 'published'
+                where x.active and (private.norm(x.state) like private.like_text(nq) || '%' or private.norm(x.state || ' state') like private.like_text(nq) || '%')) = 1 then
+              select x.state into found_state from public.outlet_towns x join public.outlets o on o.town_id = x.id and o.status = 'published'
+              where x.active and (private.norm(x.state) like private.like_text(nq) || '%' or private.norm(x.state || ' state') like private.like_text(nq) || '%') limit 1;
+              kind := 'state';
+            elsif (select count(distinct private.slug(o.area)) from public.outlets o join public.outlet_towns x on x.id = o.town_id
+                where x.active and o.status = 'published' and private.norm(o.area) like private.like_text(nq) || '%') = 1 then
+              select private.slug(o.area) into area_slug from public.outlets o join public.outlet_towns x on x.id = o.town_id
+              where x.active and o.status = 'published' and private.norm(o.area) like private.like_text(nq) || '%' limit 1;
+              kind := 'area';
+            elsif exists (select 1 from public.outlets o join public.outlet_towns x on x.id = o.town_id
+              where o.status = 'published' and x.active and private.norm(o.name) like '%' || private.like_text(nq) || '%') then
+              kind := 'name';
+            end if;
+          end if;
         end if;
       end if;
     end if;
@@ -726,6 +756,10 @@ begin
     place := jsonb_build_object('state', found_state, 'state_slug', private.slug(found_state));
     scope := coalesce((select array_agg(o.id) from public.outlets o join public.outlet_towns x on x.id = o.town_id
       where x.state = found_state and x.active and o.status = 'published'), '{}');
+  elsif kind = 'area' then
+    scope := private.area_outlets(area_slug);
+    place := jsonb_build_object('area', (select min(o.area) from public.outlets o where o.id = any (scope)), 'area_slug', area_slug,
+      'towns', (select jsonb_agg(distinct x.name) from public.outlets o join public.outlet_towns x on x.id = o.town_id where o.id = any (scope)));
   elsif kind = 'name' then
     place := jsonb_build_object('name', btrim(coalesce(search_outlets.name, q)));
     scope := coalesce((select array_agg(o.id) from public.outlets o join public.outlet_towns x on x.id = o.town_id
@@ -820,4 +854,4 @@ grant execute on function
   public.admin_outlets_linked_to(uuid),
   public.close_distributor(uuid, int, text, text, boolean, uuid[])
 to authenticated;
-grant execute on function public.search_outlets(text, text, text, text, text, uuid), public.outlet_places(text) to anon, authenticated;
+grant execute on function public.search_outlets(text, text, text, text, text, text, uuid), public.outlet_places(text) to anon, authenticated;

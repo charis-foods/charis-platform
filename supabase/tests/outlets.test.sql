@@ -186,6 +186,10 @@ select is(r ->> 'kind', 'town', 'the town is found from: ' || q) from unnest(arr
 select is(r ->> 'kind' || ' ' || (r -> 'place' ->> 'town'), 'town Ikeja', 'the start of a town with shops finds it, as the suggestions do: ' || q) from unnest(array['ik', 'IKE']) q cross join lateral (select pg_temp.search(format('q => %L', q)) r) x;
 select is(r ->> 'kind' || ' ' || (r -> 'place' ->> 'town'), 'town Port Harcourt', 'full stops are ignored: ' || q) from unnest(array['P.H.', 'p.h', 'Port-Harcourt']) q cross join lateral (select pg_temp.search(format('q => %L', q)) r) x;
 select is(pg_temp.search('q => ''lag''') ->> 'kind', 'state', 'the start of a state with shops finds it');
+select is(r ->> 'kind' || ' ' || (r ->> 'total') || ' ' || (r -> 'place' ->> 'area'), 'area 1 Allen', 'a neighbourhood finds its shops: ' || q) from unnest(array['allen', 'ALLEN.', 'all']) q cross join lateral (select pg_temp.search(format('q => %L', q)) r) x;
+select is(pg_temp.search('area => ''agidingbi''') -> 'outlets' -> 0 ->> 'name', 'Zulu & Sons', 'a shared neighbourhood address works');
+select is(pg_temp.search('area => ''nowhere''') ->> 'kind', 'none', 'an unknown neighbourhood is not recognised');
+select is(pg_temp.anon('select public.outlet_places(''agi'')::text') -> 'areas', '[{"area": "Agidingbi", "count": 1, "area_slug": "agidingbi"}]', 'neighbourhoods are suggested');
 select is(pg_temp.as_staff('select state_slug || ''/'' || town_slug from public.admin_outlet_list where id = ''00000000-0000-4000-8000-00000000d001'''), 'lagos/ikeja', 'the list has what View on website needs');
 select is((select jsonb_agg(o ->> 'name') from jsonb_array_elements(pg_temp.search('q => ''ikeja''') -> 'outlets') o), '["Zulu & Sons", "Mama Put Store", "Alpha Shop"]', 'sorted by area, then name, with no area last');
 select is(pg_temp.search('q => ''ikeja''') -> 'outlets' -> 1, '{"area": "Allen", "name": "Mama Put Store", "type": "Supermarket", "email": "shop@example.test", "phone": "+2348031234567", "state": "Lagos", "town": "Ikeja", "address": "5 Allen Avenue", "web_url": "https://mamaput.example.test/menu", "products": ["Syrup"], "whatsapp": "+2348031234567", "town_slug": "ikeja", "type_slug": "supermarket", "state_slug": "lagos", "description": "Groceries"}',
@@ -214,15 +218,15 @@ select is(pg_temp.search('q => ''port harcourt''') ->> 'total', '0', 'drafts nev
 select is(r ->> 'kind' || ' ' || (r ->> 'total'), 'name 1', 'a shop name is found, published only: ' || q)
 from unnest(array['q => ''mama put''', 'name => ''Mama Put''']) q cross join lateral (select pg_temp.search(q) r) x;
 select is(pg_temp.search(format('q => %L', q)) ->> 'kind', 'none', 'typed wildcards match nothing: ' || q) from unnest(array['%%', '__', '%a%']) q;
-select is(pg_temp.anon(format('select public.outlet_places(%L)::text', q)), '{"shops": [], "towns": [], "states": []}', 'and suggest nothing: ' || q) from unnest(array['%%', '__']) q;
+select is(pg_temp.anon(format('select public.outlet_places(%L)::text', q)), '{"areas": [], "shops": [], "towns": [], "states": []}', 'and suggest nothing: ' || q) from unnest(array['%%', '__']) q;
 select is(pg_temp.search(format('q => %L', repeat('x', 60))) ->> 'kind', 'none', 'a 60-character search is fine');
 select is(pg_temp.search(format('q => %L', repeat('x', 61))) ->> 'error', 'ERR invalid_fields {"q": "invalid"}', 'a 61-character search is refused');
 select is(pg_temp.search(format('name => %L', repeat('x', 61))) ->> 'error', 'ERR invalid_fields {"name": "invalid"}', 'and so is a 61-character name');
 
-select is(pg_temp.anon('select public.outlet_places()::text'), '{"shops": [], "towns": [{"town": "Ikeja", "count": 3, "state": "Lagos", "town_slug": "ikeja", "state_slug": "lagos"}], "states": [{"count": 3, "state": "Lagos", "state_slug": "lagos"}]}',
+select is(pg_temp.anon('select public.outlet_places()::text'), '{"areas": [], "shops": [], "towns": [{"town": "Ikeja", "count": 3, "state": "Lagos", "town_slug": "ikeja", "state_slug": "lagos"}], "states": [{"count": 3, "state": "Lagos", "state_slug": "lagos"}]}',
   'browse lists only places with published outlets');
 select is(pg_temp.anon('select public.outlet_places(''ik'')::text') -> 'towns' -> 0 ->> 'town', 'Ikeja', 'suggestions after 2 characters');
-select is(pg_temp.anon('select public.outlet_places(''i'')::text'), '{"shops": [], "towns": [], "states": []}', 'nothing for 1 character');
+select is(pg_temp.anon('select public.outlet_places(''i'')::text'), '{"areas": [], "shops": [], "towns": [], "states": []}', 'nothing for 1 character');
 select is(pg_temp.anon('select public.outlet_places(''mama'')::text') -> 'shops', '[{"area": "Allen", "name": "Mama Put Store", "town": "Ikeja", "state": "Lagos", "state_slug": "lagos", "branch_label": null}]',
   'suggestions include matching shops');
 select is(pg_temp.anon('select public.outlet_places(''sur'')::text') -> 'towns', '[]', 'towns with no published outlets are not suggested');
@@ -247,7 +251,7 @@ select is(pg_temp.publish('00000000-0000-4000-8000-00000000d008') ->> 'result', 
 select is(pg_temp.save('00000000-0000-4000-8000-00000000d009', jsonb_build_object('name', 'Other Linked', 'type_id', pg_temp.kind('charis-distributor'), 'town_id', '00000000-0000-4000-8000-0000000f0001',
   'address', '4 Link Road', 'distributor_id', (pg_temp.dist('other')).id)) ->> 'result', 'done', 'a shop linked to another distributor');
 select is(pg_temp.publish('00000000-0000-4000-8000-00000000d009') ->> 'result', 'done', 'published');
-select is(pg_temp.staff(format('select public.admin_outlets_linked_to(%L)::text', (pg_temp.dist('approved')).id)) -> 0 ->> 'name', 'Linked Shop', 'the close dialog can list linked shops');
+select is(pg_temp.staff(format('select public.admin_outlets_linked_to(%L)::text', (pg_temp.dist('approved')).id)) -> 'published' -> 0 ->> 'name', 'Linked Shop', 'the close dialog can list linked shops');
 select is(pg_temp.call('approved', format('select public.admin_outlets_linked_to(%L)::text', (pg_temp.dist('approved')).id)) ->> 'error', 'ERR not_allowed', 'only staff can');
 
 select is(pg_temp.staff(format('select public.close_distributor(%L, %s, %L, null)::text', (pg_temp.dist('other')).id, (pg_temp.dist('other')).version, 'Closed')) ->> 'result', 'done',
@@ -273,7 +277,9 @@ select is(pg_temp.staff(format('select public.close_distributor(%L, %s, %L, null
 
 select is((select status || ': ' || hidden_reason from public.outlets where id = '00000000-0000-4000-8000-00000000d008'), 'hidden: Distributor account closed', 'the linked shop is hidden');
 select is((select reason from public.outlet_events where outlet_id = '00000000-0000-4000-8000-00000000d008' order by id desc limit 1), 'Distributor account closed', 'with an event');
+select is(pg_temp.staff(format('select public.admin_outlets_linked_to(%L)::text', (pg_temp.dist('approved')).id)) -> 'hidden_on_close' -> 0 ->> 'name', 'Linked Shop', 'the reopen screen can list shops hidden by the close');
 select is(pg_temp.publish('00000000-0000-4000-8000-00000000d008') ->> 'result', 'done', 'staff may still publish it while the account is closed');
+select is(pg_temp.staff(format('select public.admin_outlets_linked_to(%L)::text', (pg_temp.dist('approved')).id)) -> 'hidden_on_close', '[]', 'and then it is no longer listed as hidden');
 select is(pg_temp.staff(format('select public.reopen_distributor(%L, %s, null, null)::text', (pg_temp.dist('approved')).id, (pg_temp.dist('approved')).version)) ->> 'result', 'done', 'reopen the account');
 select is((select status from public.outlets where id = '00000000-0000-4000-8000-00000000d008'), 'published', 'reopening changes nothing on the shops');
 select is(pg_temp.close(false, '''{00000000-0000-4000-8000-00000000d008}''') ->> 'result', 'done', 'close and leave the shops up');
