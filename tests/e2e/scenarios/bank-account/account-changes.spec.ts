@@ -45,5 +45,5 @@ test('the lock is set back by mistake: staff tell distributors they can pay', as
   const order = staff.order(id)
   await order.open()
   await order.confirm('Tell distributor they can pay', 'Yes, send the email')
-  await expect.poll(() => db.emailsOfTemplate(id, 'invoice_ready')).toBe('2')
+  await expect.poll(() => db.emailsOfTemplate(id, 'invoice_ready')).toBe('1')
 })

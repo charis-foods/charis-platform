@@ -20,7 +20,7 @@ const matchSchema = z.object({ other_id: z.uuid(), dealer_ref: z.string(), busin
 
 const jobSchema = z.object({
   id: z.uuid(), audience: z.enum(['distributor', 'admin', 'owner']), recipient: z.string(), template: z.string(), status: z.enum(['pending', 'sending', 'sent', 'failed', 'unknown', 'skipped']), created_at: when, claimed_at: when.nullable(),
-  last_error: z.string().nullable(), replaced_by: z.uuid().nullable(), order_id: z.uuid().nullable(), distributor_id: z.uuid().nullable(), payload: z.object({ subject: z.string() }), can_resend: z.boolean(),
+  last_error: z.string().nullable(), replaced_by: z.uuid().nullable(), order_id: z.uuid().nullable(), distributor_id: z.uuid().nullable(), payload: z.object({ subject: z.string() }),
 })
 export type Job = z.infer<typeof jobSchema>
 const alertSchema = z.object({ id: z.number(), type: z.string(), title: z.string(), created_at: when, read_at: when.nullable(), order_id: z.uuid().nullable(), distributor_id: z.uuid().nullable() })
@@ -76,7 +76,7 @@ const rows = <S extends z.ZodType>(schema: S, reply: Reply): readonly z.infer<S>
 const row = <S extends z.ZodType>(schema: S, reply: Reply): z.infer<S> => schema.parse(reply.data)
 
 const distributorColumns = 'id, dealer_ref, contact_name, business_name, email, phone, delivery_address, approval_status, status_message, version, created_at, updated_at, locations(state, city_lga)'
-const jobColumns = 'id, audience, recipient, template, status, created_at, claimed_at, last_error, replaced_by, order_id, distributor_id, payload, can_resend'
+const jobColumns = 'id, audience, recipient, template, status, created_at, claimed_at, last_error, replaced_by, order_id, distributor_id, payload'
 
 const useRead = <T>(key: readonly unknown[], read: () => Promise<T>, live = false): UseQueryResult<T> => {
   const account = useAccount()
@@ -104,7 +104,7 @@ export const useMatches = (id: string): UseQueryResult<readonly z.infer<typeof m
 
 export const useJobs = (filter: Readonly<{ text?: string; orderId?: string; distributorId?: string }>): UseQueryResult<readonly Job[]> =>
   useRead(['jobs', filter], async () => {
-    let q = db.from('notification_jobs').select(jobColumns).or('status.eq.sent,can_resend.is.true').order('created_at', { ascending: false }).limit(100)
+    let q = db.from('notification_jobs').select(jobColumns).eq('status', 'sent').order('created_at', { ascending: false }).limit(100)
     if (filter.orderId !== undefined) q = q.eq('order_id', filter.orderId)
     if (filter.distributorId !== undefined) q = q.eq('distributor_id', filter.distributorId)
     if (filter.text !== undefined && filter.text.trim() !== '') {

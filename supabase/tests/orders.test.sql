@@ -166,7 +166,7 @@ select is(pg_temp.run_as('service_role', null, format('select public.invoice_for
   'adjustment_reason', null, 'received_kobo', 0, 'bank', (pg_temp.inv()).bank_snapshot, 'pdf_status', 'pending'), 'the PDF is made from the copy');
 select is(pg_temp.run_as('service_role', null, format('select public.finish_invoice_pdf(%L, %L)', (pg_temp.inv()).id, repeat('a', 64))), 'true', 'the PDF is ready');
 select is(pg_temp.run_as('service_role', null, format('select public.finish_invoice_pdf(%L, %L)', (pg_temp.inv()).id, repeat('b', 64))), 'false', 'only once');
-select is((select string_agg(template || ' ' || recipient || ' ' || (payload ->> 'path'), ',') from public.notification_jobs where order_id = (pg_temp.o()).id), format('invoice_ready approved@pgtap.test /orders/%s/invoice', (pg_temp.o()).id), 'one email');
+select is((select string_agg(template || ' ' || recipient || ' ' || (payload ->> 'path'), ',') from public.notification_jobs where order_id = (pg_temp.o()).id), null, 'a first invoice sends no email: the distributor sees it on the site');
 select is((select count(*)::int from public.notification_jobs where payload::text ~ '0123456789|Test Bank|Charis Test Account|595,001|59500150'), 0, 'with no account and no amount');
 select is(pg_temp.pay(), '{"code": "awaiting_payment", "amount_kobo": 59500150, "received_kobo": 0, "account": {"bank_name": "Test Bank", "account_name": "Charis Test Account", "account_number": "0123456789"}}', 'now the account is shown');
 select is(pg_temp.as_person(who, format('select public.can_read_invoice(%L)::text || public.can_make_invoice_pdf(%L)::text', (pg_temp.inv()).id, (pg_temp.inv()).id)), want, who || ' read/make when ready') from (values ('approved', 'truefalse'), ('other', 'falsefalse'), ('gone', 'falsefalse'), ('staff', 'truefalse')) v(who, want);
@@ -181,7 +181,7 @@ select is(pg_temp.try(format('select private.mark_pdf_missing(%L, ''lost'')', (p
 select is(pg_temp.pay() ->> 'code', 'preparing', 'and hidden until made again');
 select is(pg_temp.try(format('select private.mark_pdf_missing(%L, ''lost'')', (pg_temp.inv()).id)), 'P0001 not_ready', 'only if it was ready');
 select is(pg_temp.run_as('service_role', null, format('select public.finish_invoice_pdf(%L, %L)', (pg_temp.inv()).id, repeat('c', 64))), 'true', 'made again');
-select is((select count(*)::int from public.notification_jobs where template = 'invoice_ready' and order_id = (pg_temp.o()).id), 1, 'without a second email');
+select is((select count(*)::int from public.notification_jobs where template = 'invoice_ready' and order_id = (pg_temp.o()).id), 0, 'and no email when it is made again');
 select is((select row(count(*), max(recipient))::text from public.notification_jobs where template = 'owner_notice' and payload ->> 'subject' like '%PDF%'), '(1,owner@example.test)', 'and the owner is told');
 select * from finish();
 rollback;
