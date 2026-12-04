@@ -385,6 +385,32 @@ test('two staff editing one town: the second save is refused, again after a retr
   await staff.button('Save town').click()
   await expect(staff.text(/Nothing was changed/)).toBeVisible()
   expect(outletsDb.townAliasList(townId)).toBe('{PHC}')
+  await step('Reload loads their change, and a save on top of it goes through', async () => {
+    await staff.button('Reload').click()
+    await expect(staff.field('Other names (optional)')).toHaveValue('PHC')
+    await staff.field('Other names (optional)').fill('PHC, Port H')
+    await staff.button('Save town').click()
+    await expect(staff.text('Also: PHC, Port H')).toBeVisible()
+  })
+})
+
+test('two staff editing one outlet type: the rename is refused with the typing kept, and Reload loads their change', async ({ admin }) => {
+  const [kind, theirs, mine] = [unique('Staletype'), unique('Theirs'), unique('Mine')]
+  outletsDb.forgetType(kind)
+  outletsDb.forgetType(theirs)
+  outletsDb.forgetType(mine)
+  sql(`insert into public.outlet_types (id, name, slug, sort_order, retired) values (gen_random_uuid(), '${kind}', '${kind.toLowerCase().replace(/[^a-z0-9]+/g, '-')}', 999, false)`)
+  await admin.as()
+  await admin.goto('/outlets/types')
+  const field = admin.field(`Name of type ${kind}`)
+  await field.fill(mine)
+  sql(`update public.outlet_types set name = '${theirs}', version = version + 1 where name = '${kind}'`)
+  await admin.page.getByRole('listitem').filter({ has: field }).getByRole('button', { name: 'Rename' }).click()
+  await expect(admin.text(/Nothing was changed/)).toBeVisible()
+  await expect(field).toHaveValue(mine)
+  expect(outletsDb.typeOrder()).toContain(theirs)
+  await admin.button('Reload').click()
+  await expect(admin.field(`Name of type ${theirs}`)).toHaveValue(theirs)
 })
 
 test('a double press of Save draft on a new outlet makes one draft', async ({ admin }) => {
