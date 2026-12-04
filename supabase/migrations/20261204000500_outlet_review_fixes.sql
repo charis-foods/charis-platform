@@ -97,7 +97,8 @@ begin
     end if;
     return private.setting_stale('outlet_towns', t.id, t.version);
   end if;
-  live_before := exists (select 1 from public.outlet_town_live l where l.town_id = t.id) or exists (select 1 from public.outlets o where o.town_id = t.id and o.ever_published);
+  live_before := exists (select 1 from public.outlet_town_live l where l.town_id = t.id);
+  if not live_before and private.slug(checked_name) = '' then perform private.refuse('name', 'invalid'); end if;
   if t.state <> save_outlet_town.state and live_before then perform private.refuse('state', 'fixed'); end if;
   if exists (select 1 from public.outlet_towns x where x.id <> t.id and x.state = save_outlet_town.state
     and (lower(x.name) = lower(checked_name) or x.slug = private.slug(checked_name) or private.slug(x.name) = private.slug(checked_name))) then
