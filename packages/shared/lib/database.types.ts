@@ -1881,7 +1881,7 @@ isOneToOne: false
 { Args: { "customer_note": string,"date": string,"expected_version": number,"order_id": string }; Returns: Json
                            },
 "search_outlets":
-{ Args: { "name"?: string,"product"?: string,"q"?: string,"state"?: string,"town"?: string,"type"?: string }; Returns: Json
+{ Args: { "area"?: string,"name"?: string,"product"?: string,"q"?: string,"state"?: string,"town"?: string,"type"?: string }; Returns: Json
                            },
 "send_test_notification":
 { Args: Record<PropertyKey, never>; Returns: string

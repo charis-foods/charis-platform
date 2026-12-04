@@ -80,6 +80,7 @@ Below the search card: "Places with Charis stockists" and a wrap of chips, one p
 ### 2.4 Results header and filters
 
 - Heading (h2, Nunito 700 30px; 24px on mobile): "9 shops in Port Harcourt, Rivers". Cards are ordered by area, then name. For a state: "9 shops in Rivers State", then results grouped under town sub-headings (h3) in alphabetical order.
+- Neighbourhood search: "3 shops in Trans Amadi", grouped under town sub-headings when the area is in more than one town. Suggestions list matching areas as "Trans Amadi · 3 shops".
 - Shop-name search: "1 shop named 'Kitchen World'" (or "3 shops named 'Wide Choice'"), grouped under town sub-headings when they are in more than one town.
 - "Change place" link scrolls back to the search field and focuses it.
 - **Type chips:** same chip style; the selected chip is brown with white text and a tick icon (so selection isn't shown by colour alone). Counts in each chip. "All" first.
@@ -146,7 +147,7 @@ Buttons are at least 44px high. On mobile both buttons sit side by side at half 
 
 ### 2.8 Address and page title
 
-- `/where` → browse view. `/where?state=rivers&town=port-harcourt` → town results. `/where?state=rivers` → state results. `/where?name=kitchen+world` → shop-name search. Filters add `&type=supermarket` and `&product=<product id>`. Town, state and type slugs never change, so shared links keep working after a rename.
+- `/where` → browse view. `/where?state=rivers&town=port-harcourt` → town results. `/where?state=rivers` → state results. `/where?name=kitchen+world` → shop-name search. `/where?area=trans-amadi` → neighbourhood results. Filters add `&type=supermarket` and `&product=<product id>`. Town, state and type slugs never change, so shared links keep working after a rename.
 - Page title updates: "Where to buy Charis in Port Harcourt | Charis Foods".
 
 ---
@@ -221,6 +222,8 @@ A **History** tab beside **Details**, using the shared `Timeline` component from
 ### 3.4a Closing a distributor (Phase 1 screen, `/distributors/:id`)
 
 When the account has published shops linked to it, the existing Close dialog adds a section: "Shops on Where To Buy linked to this account: Kitchen World (Abuloma), …" and two radio choices, **Hide these shops from the website** and **Leave them on the website**. Neither is chosen at first, and **Close account** stays disabled until one is. If the linked shops change while the dialog is open, closing is refused and the dialog shows the new list to choose again. Accounts with no linked published shops see the dialog as today.
+
+When staff **reopen** an account, the Reopen dialog lists the shops that were hidden when it closed ("Shops hidden when this account closed: …"), each with a **Publish on website** button that runs the usual publish checks. If none were hidden, the dialog is as today.
 
 ### 3.5 Outlet types (`/outlets/types`, any admin)
 
