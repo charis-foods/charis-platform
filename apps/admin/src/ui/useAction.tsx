@@ -35,10 +35,10 @@ const doneLook = (status: string | undefined, category: string | null | undefine
 
 const answeredWords: Readonly<Record<Answered['code'], string>> = {
   duplicate: 'Another outlet in this town has the same name. Add a branch label, or confirm it is a different business. Nothing was saved.',
-  publish_blocked: 'It can\'t go on the website yet. Fix the items listed.',
+  publish_blocked: 'It can\'t go on the website yet. See what is needed.',
   in_use: 'Published outlets still use this. Move or hide them first. Nothing was changed.',
-  wrong_status: 'This outlet has changed. Reload to see it. Nothing was changed.',
-  not_found: 'This outlet was deleted by someone else. Nothing was saved.',
+  wrong_status: 'This has changed since you opened it. Reload to see it. Nothing was changed.',
+  not_found: 'This no longer exists. Someone may have deleted it. Nothing was saved.',
 }
 
 export type Action = Readonly<{
@@ -66,7 +66,7 @@ export const useAction = (onDone?: (acted: Extract<Acted, { result: 'done' }>) =
     onSuccess: async (acted) => {
       if (acted.result === 'done') show({ look: doneLook(acted.status, acted.category), words: doneWords(acted.status) })
       if (acted.result === 'stale') show({ look: 'waiting', words: staleWords(acted) })
-      if (acted.result === 'done' || acted.result === 'stale') await client.invalidateQueries()
+      if (acted.result === 'done' || acted.result === 'stale' || acted.result === 'outlets_changed') await client.invalidateQueries()
       if (acted.result === 'done') onDone?.(acted)
     },
     onError: (error) => {

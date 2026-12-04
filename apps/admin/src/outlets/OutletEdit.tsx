@@ -11,11 +11,27 @@ import { AreaInput, SelectInput, Tick, TextInput } from '../ui/Inputs'
 import { Load } from '../ui/Load'
 import { Page, Work } from '../ui/Page'
 import { useAction } from '../ui/useAction'
-import { outletActs, parseProblems, phoneShown, problemWords, statusWords, useOutlet, useOutletEvents, useOutletTypes, useTowns, type Outlet, type OutletEvent, type OutletFields } from './data'
+import { outletActs, parseProblems, phoneShown, problemField, problemWords, statusWords, useOutlet, useOutletEvents, useOutletTypes, useTowns, type Outlet, type OutletEvent, type OutletFields } from './data'
 
 const hideReasons = ['No longer stocks Charis', 'Shop has closed', 'Details being checked', 'Other'] as const
 
 const fieldKeys: readonly (keyof OutletFields)[] = ['name', 'branch_label', 'type_id', 'description', 'town_id', 'area', 'address', 'phone', 'whatsapp', 'email', 'web_url', 'distributor_id', 'internal_note']
+
+const fieldLabels: Readonly<Record<keyof OutletFields, string>> = {
+  name: 'Business name', branch_label: 'Branch label', type_id: 'Outlet type', description: 'Short description', town_id: 'Town', area: 'Area or neighbourhood', address: 'Street address',
+  phone: 'Shop phone', whatsapp: 'WhatsApp', email: 'Email', web_url: 'Website or social page', distributor_id: 'Linked distributor account', internal_note: 'Internal note',
+}
+
+const fieldInputs: Readonly<Record<string, string>> = { name: 'Business name', type_id: 'Outlet type', town_id: 'Town', address: 'Street address' }
+
+const focusField = (key: string): void => {
+  const label = fieldInputs[key]
+  if (label === undefined) return
+  const found = [...document.querySelectorAll('label')].find((l) => l.textContent.trim() === label)
+  const target = found?.htmlFor === undefined || found.htmlFor === '' ? null : document.getElementById(found.htmlFor)
+  target?.scrollIntoView({ block: 'center' })
+  target?.focus()
+}
 
 const blank: OutletFields = { name: '', branch_label: '', type_id: '', description: '', town_id: '', area: '', address: '', phone: '', whatsapp: '', email: '', web_url: '', distributor_id: '', internal_note: '' }
 
@@ -24,10 +40,17 @@ const fieldsOf = (o: Outlet): OutletFields => ({
   phone: phoneShown(o.phone_e164) ?? '', whatsapp: phoneShown(o.whatsapp_e164) ?? '', email: o.email ?? '', web_url: o.web_url ?? '', distributor_id: o.distributor_id ?? '', internal_note: o.internal_note ?? '',
 })
 
-const saveThenPublish = (id: string, fields: OutletFields, products: readonly string[], confirm: boolean, version: number | null): Act => async (client) => {
-  const saved = await outletActs.save(id, fields, products, confirm, version)(client)
-  if (saved.result !== 'done' || saved.version === undefined) return saved
-  return outletActs.publish(id, saved.version)(client)
+const saveThenPublish = (id: string, fields: OutletFields, products: readonly string[], confirm: boolean, version: number | null, saved: (version: number) => void): Act => async (client) => {
+  const first = await outletActs.save(id, fields, products, confirm, version)(client)
+  if (first.result !== 'done' || first.version === undefined) return first
+  saved(first.version)
+  return outletActs.publish(id, first.version)(client)
+}
+
+const keepVersion = (act: Act, saved: (version: number) => void): Act => async (client) => {
+  const acted = await act(client)
+  if (acted.result === 'done' && acted.version !== undefined) saved(acted.version)
+  return acted
 }
 
 const Preview = ({ fields, typeName, townLine, products }: Readonly<{ fields: OutletFields; typeName: string; townLine: string; products: readonly string[] }>): ReactElement => (
@@ -47,8 +70,13 @@ const Preview = ({ fields, typeName, townLine, products }: Readonly<{ fields: Ou
 const pairSchema = z.object({ old: z.unknown(), new: z.unknown() })
 const shown = (v: unknown): string => (v === null || v === undefined ? '(empty)' : Array.isArray(v) ? v.map(shown).join(', ') : typeof v === 'string' ? v : JSON.stringify(v))
 
+const phoneFields = new Set(['phone_e164', 'whatsapp_e164'])
+const shownPhone = (v: unknown): unknown => (typeof v === 'string' ? phoneShown(v) ?? v : v)
+
 const changeWords = (changes: Readonly<Record<string, unknown>>): string =>
-  Object.entries(changes).map(([field, value]) => {
+  Object.entries(changes).map(([field, raw]) => {
+    const parsed = pairSchema.safeParse(raw)
+    const value = phoneFields.has(field) && parsed.success ? { old: shownPhone(parsed.data.old), new: shownPhone(parsed.data.new) } : raw
     const pair = pairSchema.safeParse(value)
     const label = (field[0]?.toUpperCase() ?? '') + field.slice(1).replace('_', ' ')
     return pair.success ? `${label}: ${shown(pair.data.old)} → ${shown(pair.data.new)}` : `${label}: ${shown(value)}`
@@ -102,7 +130,10 @@ const Linker = ({ value, name, change, disabled }: Readonly<{ value: string; nam
 const Form = ({ outlet }: Readonly<{ outlet: Outlet | null }>): ReactElement => {
   const navigate = useNavigate()
   const [id] = useState(() => outlet?.id ?? crypto.randomUUID())
-  const [fields, setFields] = useState<OutletFields>(outlet === null ? blank : fieldsOf(outlet))
+  const [opened] = useState<OutletFields>(outlet === null ? blank : fieldsOf(outlet))
+  const [openedProducts] = useState<readonly string[]>(outlet?.product_ids ?? [])
+  const [fields, setFields] = useState<OutletFields>(opened)
+  const [version, setVersion] = useState<number | null>(outlet?.version ?? null)
   const [products, setProducts] = useState<readonly string[]>(outlet?.product_ids ?? [])
   const [linkedName, setLinkedName] = useState(outlet?.distributor_name ?? null)
   const [state, setState] = useState(outlet?.state ?? '')
@@ -120,7 +151,6 @@ const Form = ({ outlet }: Readonly<{ outlet: Outlet | null }>): ReactElement => 
   const townAction = useAction()
   const busy = action.busy || townAction.busy
   const set = (key: keyof OutletFields) => (value: string): void => { setFields((was) => ({ ...was, [key]: value })) }
-  const version = outlet?.version ?? null
   const problems = action.failure?.code === 'publish_blocked' ? parseProblems(action.failure.detail.problems) : action.failure === null && action.result === null ? carried : []
   const created = outlet === null && (action.result?.result === 'done' || action.failure?.code === 'publish_blocked')
   const carry = action.failure?.code === 'publish_blocked' ? { problems: action.failure.detail.problems } : null
@@ -135,6 +165,13 @@ const Form = ({ outlet }: Readonly<{ outlet: Outlet | null }>): ReactElement => 
   const fieldError = (key: string, words: string): string | undefined => say(action.errors, key, words)
   const status = outlet?.status ?? 'draft'
   const hideWords = reason === 'Other' ? otherReason.trim() : reason
+  const typedWords = (key: keyof OutletFields): string => {
+    if (fields[key] === '') return '(empty)'
+    if (key === 'type_id') return typeName
+    if (key === 'town_id') return town === undefined ? fields[key] : `${town.name}, ${town.state}`
+    if (key === 'distributor_id') return linkedName ?? 'a distributor'
+    return fields[key]
+  }
   return (
     <div className="columns">
       <div className="stack">
@@ -143,14 +180,18 @@ const Form = ({ outlet }: Readonly<{ outlet: Outlet | null }>): ReactElement => 
         {action.result?.result === 'stale' && outlet !== null && (
           <div className="panel panel-waiting">
             <p>Your typed changes, not saved:</p>
-            <ul>{fieldKeys.filter((key) => fields[key] !== fieldsOf(outlet)[key]).map((key) => <li key={key}>{key.replace('_', ' ')}: {fields[key] === '' ? '(empty)' : fields[key]}</li>)}</ul>
+            <ul>
+              {fieldKeys.filter((key) => fields[key] !== opened[key]).map((key) => <li key={key}>{fieldLabels[key]}: {typedWords(key)}</li>)}
+              {[...products].sort().join() !== [...openedProducts].sort().join() && <li>Products: {productNames.length === 0 ? '(none)' : productNames.join(', ')}</li>}
+            </ul>
+            <p>Your next save will be refused until you reload, so nothing of theirs is overwritten.</p>
             <button type="button" className="button button-secondary" onClick={() => { window.location.reload() }}>Reload</button>
           </div>
         )}
         {problems.length > 0 && (
           <div className="panel panel-error" role="alert">
-            <p>{status === 'published' ? 'Nothing was saved. A live shop must meet these:' : 'Saved. It can\'t go on the website yet:'}</p>
-            <ul>{problems.map((p) => <li key={p}>{problemWords[p]}</li>)}</ul>
+            <p>{status === 'published' ? 'Nothing was saved. A live shop must meet these:' : 'Saved as a draft. It can\'t go on the website yet:'}</p>
+            <ul>{problems.map((p) => <li key={p}><button type="button" className="link-button" onClick={() => { focusField(problemField[p]) }}>{problemWords[p]}</button></li>)}</ul>
           </div>
         )}
         <Work title="Business">
@@ -208,11 +249,11 @@ const Form = ({ outlet }: Readonly<{ outlet: Outlet | null }>): ReactElement => 
           </div>
         )}
         <div className="actions outlet-footer">
-          {status === 'draft' && <button type="button" className="button button-secondary" disabled={busy} onClick={() => { action.run(outletActs.save(id, fields, products, confirm, version)) }}>Save draft</button>}
-          {status === 'draft' && <button type="button" className="button" disabled={busy} onClick={() => { action.run(saveThenPublish(id, fields, products, confirm, version)) }}>Save and publish</button>}
-          {status === 'hidden' && <button type="button" className="button button-secondary" disabled={busy} onClick={() => { action.run(outletActs.save(id, fields, products, confirm, version)) }}>Save changes</button>}
-          {status === 'hidden' && outlet !== null && <button type="button" className="button" disabled={busy} onClick={() => { action.run(saveThenPublish(id, fields, products, confirm, outlet.version)) }}>Publish on website</button>}
-          {status === 'published' && <button type="button" className="button" disabled={busy} onClick={() => { action.run(outletActs.save(id, fields, products, confirm, version)) }}>Save changes</button>}
+          {status === 'draft' && <button type="button" className="button button-secondary" disabled={busy} onClick={() => { action.run(keepVersion(outletActs.save(id, fields, products, confirm, version), setVersion)) }}>Save draft</button>}
+          {status === 'draft' && <button type="button" className="button" disabled={busy} onClick={() => { action.run(saveThenPublish(id, fields, products, confirm, version, setVersion)) }}>Save and publish</button>}
+          {status === 'hidden' && <button type="button" className="button button-secondary" disabled={busy} onClick={() => { action.run(keepVersion(outletActs.save(id, fields, products, confirm, version), setVersion)) }}>Save changes</button>}
+          {status === 'hidden' && outlet !== null && <button type="button" className="button" disabled={busy} onClick={() => { action.run(saveThenPublish(id, fields, products, confirm, version, setVersion)) }}>Publish on website</button>}
+          {status === 'published' && <button type="button" className="button" disabled={busy} onClick={() => { action.run(keepVersion(outletActs.save(id, fields, products, confirm, version), setVersion)) }}>Save changes</button>}
         </div>
         {status === 'published' && outlet !== null && (
           <Work title="Hide from website">
@@ -220,10 +261,11 @@ const Form = ({ outlet }: Readonly<{ outlet: Outlet | null }>): ReactElement => 
             <fieldset className="field">
               <legend>Reason</legend>
               {hideReasons.map((r) => <label key={r} className="check"><input type="radio" name="hide-reason" checked={reason === r} disabled={busy} onChange={() => { setReason(r) }} /><span>{r}</span></label>)}
+              {reason === '' && say(action.errors, 'reason', 'x') !== undefined && <p className="field-error" role="alert">Choose a reason.</p>}
             </fieldset>
             {reason === 'Other' && <AreaInput label="Explain why" value={otherReason} change={setOtherReason} disabled={busy} error={say(action.errors, 'reason', 'Write the reason')} />}
             <Confirm action="Hide from website" confirm="Yes, hide outlet" destructive busy={busy} check={() => { const ok = hideWords !== ''; action.setErrors(ok ? {} : { reason: 'required' }); return ok }}
-              run={() => { action.run(outletActs.hide(id, outlet.version, hideWords)) }}>
+              run={() => { if (version !== null) action.run(keepVersion(outletActs.hide(id, version, hideWords), setVersion)) }}>
               <p>Hide <strong>{outlet.name}</strong> from the website. Reason: {hideWords}</p>
             </Confirm>
           </Work>
@@ -232,7 +274,7 @@ const Form = ({ outlet }: Readonly<{ outlet: Outlet | null }>): ReactElement => 
           <Work title="Delete draft">
             <Confirm action="Delete draft" confirm="Yes, delete draft" destructive busy={busy} check={() => true} run={() => {
               action.run(async (client) => {
-                const r = await outletActs.remove(id, outlet.version)(client)
+                const r = await outletActs.remove(id, version ?? outlet.version)(client)
                 if (r.result === 'done') void navigate('/outlets', { replace: true })
                 return r
               })
@@ -259,9 +301,10 @@ const Existing = ({ id }: Readonly<{ id: string }>): ReactElement => {
         <button type="button" className="chip" aria-pressed={tab === 'details'} onClick={() => { setTab('details') }}>Details</button>
         <button type="button" className="chip" aria-pressed={tab === 'history'} onClick={() => { setTab('history') }}>History</button>
       </div>
-      {tab === 'history' ? <History id={id} /> : (
-        <Load query={outlet}>{(o) => o === null ? <Work><p>This outlet was deleted, or there is no such outlet.</p></Work> : <Form key={o.id} outlet={o} />}</Load>
-      )}
+      {tab === 'history' && <History id={id} />}
+      <div hidden={tab === 'history'}>
+        <Load query={outlet}>{(o) => o === null ? <Work><p>This outlet was deleted, or there is no such outlet. <Link to="/outlets">Back to all outlets</Link></p></Work> : <Form key={o.id} outlet={o} />}</Load>
+      </div>
     </Page>
   )
 }

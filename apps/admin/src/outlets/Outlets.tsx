@@ -27,7 +27,7 @@ export const OutletRow = ({ outlet: o }: Readonly<{ outlet: Outlet }>): ReactEle
       <span className="muted">Last change {o.last_changed_at === null ? '' : lagosTime(o.last_changed_at)}{o.last_changed_by === null ? '' : ` · ${o.last_changed_by}`}</span>
     </Link>
     {o.status === 'published' && o.state_slug !== null && o.town_slug !== null
-      && <a className="outlet-view" href={`${websiteWhere}?state=${o.state_slug}&town=${o.town_slug}`} target="_blank" rel="noreferrer">View on website ↗<span className="visually-hidden"> (opens in new tab)</span></a>}
+      && <a className="outlet-view" href={`${websiteWhere}?state=${o.state_slug}&town=${o.town_slug}`} target="_blank" rel="noreferrer">View on website ↗<span className="visually-hidden">: {o.name ?? 'outlet'} (opens in new tab)</span></a>}
   </li>
 )
 
@@ -37,15 +37,17 @@ export const Outlets = (): ReactElement => {
   const parsed = outletStatus.safeParse(search.get('status'))
   const status = parsed.success ? parsed.data : undefined
   const filter = { text: search.get('q') ?? '', state: search.get('state') ?? '', town: search.get('town') ?? '', type: search.get('type') ?? '' }
-  const all = useOutlets({})
+  const all = useOutlets(filter)
   const list = useOutlets({ ...filter, ...(status === undefined ? {} : { status }) })
   const towns = useTowns()
   const types = useOutletTypes()
   const set = (key: string, value: string): void => {
-    const next = new URLSearchParams(search)
-    if (value === '') next.delete(key)
-    else next.set(key, value)
-    setSearch(next)
+    setSearch((was) => {
+      const next = new URLSearchParams(was)
+      if (value === '') next.delete(key)
+      else next.set(key, value)
+      return next
+    })
   }
   const states = [...new Set((towns.data ?? []).map((t) => t.state))]
   return (
@@ -71,7 +73,7 @@ export const Outlets = (): ReactElement => {
           <SelectInput label="Type" value={filter.type} change={(v) => { set('type', v) }} options={[['', 'All types'], ...(types.data ?? []).map((t) => [t.id, t.name] as const)]} />
         </div>
         <Load query={list}>
-          {(found) => found.length === 0 ? <p className="muted">Nothing here yet.</p> : <ul className="plain-list">{found.map((o) => <OutletRow key={o.id} outlet={o} />)}</ul>}
+          {(found) => found.length === 0 ? <p className="muted">{filter.text !== '' || filter.state !== '' || filter.town !== '' || filter.type !== '' || status !== undefined ? 'No outlet matches. Clear the search or filters to see all.' : 'Nothing here yet.'}</p> : <ul className="plain-list">{found.map((o) => <OutletRow key={o.id} outlet={o} />)}</ul>}
         </Load>
       </Work>
     </Page>

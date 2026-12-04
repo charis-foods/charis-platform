@@ -9,8 +9,8 @@ const items = [
   { to: '/', label: 'Queues', className: 'bar-link' },
   { to: '/applications', label: 'Applications', className: 'bar-link' },
   { to: '/distributors', label: 'Distributors', className: 'bar-link' },
-  { to: '/orders', label: 'Orders', className: 'bar-link' },
   { to: '/outlets', label: 'Outlets', className: 'bar-link' },
+  { to: '/orders', label: 'Orders', className: 'bar-link' },
   { to: '/notifications', label: 'Notifications', className: 'bar-link' },
   { to: '/settings', label: 'Settings', className: 'bar-link' },
 ] as const

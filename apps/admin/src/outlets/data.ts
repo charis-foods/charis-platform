@@ -47,7 +47,9 @@ export const useOutlets = (filter: OutletFilter): UseQueryResult<readonly Outlet
     if (filter.type !== undefined && filter.type !== '') q = q.eq('type_id', filter.type)
     if (filter.text !== undefined && filter.text.trim() !== '') {
       const like = pattern(filter.text)
-      q = q.or(['name', 'branch_label', 'address', 'area', 'phone_e164'].map((column) => `${column}.ilike."${like}"`).join(','))
+      const digits = filter.text.replace(/[\s().-]/g, '')
+      const phone = /^\+?[0-9]{4,14}$/.test(digits) ? (digits.startsWith('0') ? `+234${digits.slice(1)}` : digits.startsWith('234') ? `+${digits}` : digits) : null
+      q = q.or([...['name', 'branch_label', 'address', 'area'].map((column) => `${column}.ilike."${like}"`), `phone_e164.ilike."${pattern(phone ?? filter.text)}"`, `whatsapp_e164.ilike."${pattern(phone ?? filter.text)}"`].join(','))
     }
     return rows(outletSchema, await q.throwOnError())
   })
@@ -74,6 +76,8 @@ export const outletActs = {
   remove: (id: string, version: number): Act => (client) => call(client, actedSchema, 'delete_draft_outlet', { id, expected_version: version }),
   town: (id: string, state: string, name: string, aliases: readonly string[], active: boolean, version: number | null): Act => (client) =>
     call(client, actedSchema, 'save_outlet_town', { id, state, name, aliases: [...aliases], active, expected_version: version }),
+  move: (id: string, version: number, otherId: string, otherVersion: number): Act => (client) =>
+    call(client, actedSchema, 'move_outlet_type', { id, expected_version: version, other_id: otherId, other_version: otherVersion }),
   type: (id: string, name: string, order: number, retired: boolean, version: number | null): Act => (client) =>
     call(client, actedSchema, 'save_outlet_type', { id, name, sort_order: order, retired, expected_version: version }),
 }

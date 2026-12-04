@@ -39,7 +39,8 @@ const TownEdit = ({ town, states, onClose }: Readonly<{ town: Town | null; state
 export const Towns = (): ReactElement => {
   const towns = useTowns()
   const places = usePlaces()
-  const [editing, setEditing] = useState<Town | 'new' | null>(null)
+  const [editingId, setEditing] = useState<string | null>(null)
+  const editing = editingId === 'new' ? 'new' : (towns.data ?? []).find((t) => t.id === editingId) ?? null
   const states = [...new Set((places.data ?? []).map((p) => p.state))]
   return (
     <Page title="Towns">
@@ -54,7 +55,7 @@ export const Towns = (): ReactElement => {
               <li key={t.id} className="queue-row">
                 <span className="email-words"><strong>{t.name}, {t.state}</strong><span className="muted">{t.aliases.length === 0 ? 'No other names' : `Also: ${t.aliases.join(', ')}`}</span>
                   <span>{String(t.published)} published · {String(t.not_published)} not published · {t.active ? 'Active' : 'Inactive'}</span></span>
-                <button type="button" className="button button-secondary" onClick={() => { setEditing(t) }}>Edit {t.name}</button>
+                <button type="button" className="button button-secondary" onClick={() => { setEditing(t.id) }}>Edit {t.name}</button>
               </li>
             ))}</ul>
           )}
@@ -69,13 +70,7 @@ const TypeRow = ({ type, above, below }: Readonly<{ type: OutletType; above: Out
   const action = useAction()
   const inUse = action.failure?.code === 'in_use' ? action.failure.detail.published ?? 0 : null
   const save = (order: number, retired: boolean): void => { action.run(outletActs.type(type.id, name, order, retired, type.version)) }
-  const swap = (other: OutletType): void => {
-    action.run(async (client) => {
-      const first = await outletActs.type(type.id, type.name, other.sort_order, type.retired, type.version)(client)
-      if (first.result !== 'done') return first
-      return outletActs.type(other.id, other.name, type.sort_order, other.retired, other.version)(client)
-    })
-  }
+  const swap = (other: OutletType): void => { action.run(outletActs.move(type.id, type.version, other.id, other.version)) }
   return (
     <li className="stack type-row">
       {action.notice}

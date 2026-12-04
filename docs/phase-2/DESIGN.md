@@ -273,3 +273,15 @@ Like Phase 1 (`docs/DESIGN.md` §9, DES-03), each style the website does not alr
 | P2-10 | Email and website rows on the outlet card | §2.5 |
 
 The canvas dates from 3 December 2026. None of these styles has a recorded approval yet; when the owner approves one, its row says so with the date.
+
+### 6.1 Built differently in step 2 (owner to accept or ask for the change)
+
+The admin screens (PR #24) differ from §3 in these places. Each still works at 375px with nothing hidden; the owner accepts each one or asks for it before launch.
+
+| # | Design says | Built | Where |
+|---|---|---|---|
+| S2-1 | On phone, the list filters fold behind a Filters button | State, Town and Type selects are always shown, stacked | §2.7, §3.1 |
+| S2-2 | On phone, a Preview button opens the card | The preview card sits below the form | §3.2 |
+| S2-3 | Towns grouped by state; other names added as chips with Enter | One list sorted by state then name; other names typed with commas | §3.4 |
+| S2-4 | Close account stays disabled until a shops choice is made | Pressing it without a choice shows the error beside the choice, as every other admin form does | §3.4a |
+| S2-5 | Hidden badge brown on cream with an eye-off icon | Hidden uses the existing closed-state badge until P2-8 is approved | §3.1 |

@@ -65,4 +65,5 @@
 .inline-add { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
 .outlet-footer { position: sticky; bottom: 0; padding: 12px 0; background: var(--surface-alt); }
 .type-row { padding: 12px 0; border-bottom: 1px solid var(--border); }
-@media (max-width: 649px) { .outlet-side { position: static; } .outlet-footer .button { flex: 1 1 100%; } }
+@media (max-width: 649px) { .outlet-side { position: static; } .outlet-footer { flex-direction: column-reverse; } .outlet-footer .button { flex: 1 1 100%; } }
+.link-button { min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; text-decoration: underline; cursor: pointer; }

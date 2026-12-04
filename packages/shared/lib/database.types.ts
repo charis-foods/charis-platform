@@ -1802,6 +1802,9 @@ isOneToOne: false
 "mark_notification_read":
 { Args: { "id": number }; Returns: boolean
                            },
+"move_outlet_type":
+{ Args: { "expected_version": number,"id": string,"other_id": string,"other_version": number }; Returns: Json
+                           },
 "my_account_status":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
