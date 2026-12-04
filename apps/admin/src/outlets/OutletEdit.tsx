@@ -132,6 +132,7 @@ const Form = ({ outlet }: Readonly<{ outlet: Outlet | null }>): ReactElement => 
   const navigate = useNavigate()
   const [id] = useState(() => outlet?.id ?? crypto.randomUUID())
   const [opened, setOpened] = useState<OutletFields>(outlet === null ? blank : fieldsOf(outlet))
+  const [sent, setSent] = useState<OutletFields>(opened)
   const [openedProducts, setOpenedProducts] = useState<readonly string[]>(outlet?.product_ids ?? [])
   const [fields, setFields] = useState<OutletFields>(opened)
   const [version, setVersion] = useState<number | null>(outlet?.version ?? null)
@@ -162,6 +163,9 @@ const Form = ({ outlet }: Readonly<{ outlet: Outlet | null }>): ReactElement => 
   const stateTowns = (towns.data ?? []).filter((t) => t.state === state)
   const typeName = (types.data ?? []).find((t) => t.id === fields.type_id)?.name ?? ''
   const town = (towns.data ?? []).find((t) => t.id === fields.town_id)
+  const sentTown = (towns.data ?? []).find((t) => t.id === sent.town_id)
+  const sentType = (types.data ?? []).find((t) => t.id === sent.type_id)
+  const send = (act: Act): void => { setSent(fields); action.run(act) }
   const productNames = (catalogue.data ?? []).filter((p) => p.active && products.includes(p.id)).map((p) => p.name)
   const states = [...new Set((places.data ?? []).map((p) => p.state))]
   const pairKey = [fields.name.trim().toLowerCase(), fields.town_id, fields.branch_label.trim(), duplicate?.other_id ?? ''].join('|')
@@ -171,8 +175,8 @@ const Form = ({ outlet }: Readonly<{ outlet: Outlet | null }>): ReactElement => 
   const status = outlet?.status ?? 'draft'
   const hideWords = reason === 'Other' ? (otherReason.trim() === '' ? '' : `Other: ${otherReason.trim()}`) : reason
   const problemSaid = (p: Problem): string => {
-    if (p === 'town_inactive' && outlet?.town_name != null) return `${outlet.town_name} is inactive. Choose an active town.`
-    if (p === 'type_retired' && outlet?.type_name != null) return `${outlet.type_name} is retired. Choose another type.`
+    if (p === 'town_inactive' && sentTown !== undefined) return `${sentTown.name} is inactive. Choose an active town.`
+    if (p === 'type_retired' && sentType !== undefined) return `${sentType.name} is retired. Choose another type.`
     return problemWords[p]
   }
   const fieldError = (key: string, words: string): string | undefined => {
@@ -265,11 +269,11 @@ const Form = ({ outlet }: Readonly<{ outlet: Outlet | null }>): ReactElement => 
           </div>
         )}
         <div className="actions outlet-footer">
-          {status === 'draft' && <button type="button" className="button button-secondary" disabled={busy} onClick={() => { action.run(keepVersion(outletActs.save(id, fields, products, confirm, version), savedAt(fields, products))) }}>Save draft</button>}
-          {status === 'draft' && <button type="button" className="button" disabled={busy} onClick={() => { action.run(saveThenPublish(id, fields, products, confirm, version, savedAt(fields, products))) }}>Save and publish</button>}
-          {status === 'hidden' && <button type="button" className="button button-secondary" disabled={busy} onClick={() => { action.run(keepVersion(outletActs.save(id, fields, products, confirm, version), savedAt(fields, products))) }}>Save changes</button>}
-          {status === 'hidden' && outlet !== null && <button type="button" className="button" disabled={busy} onClick={() => { action.run(saveThenPublish(id, fields, products, confirm, version, savedAt(fields, products))) }}>Publish on website</button>}
-          {status === 'published' && <button type="button" className="button" disabled={busy} onClick={() => { action.run(keepVersion(outletActs.save(id, fields, products, confirm, version), savedAt(fields, products))) }}>Save changes</button>}
+          {status === 'draft' && <button type="button" className="button button-secondary" disabled={busy} onClick={() => { send(keepVersion(outletActs.save(id, fields, products, confirm, version), savedAt(fields, products))) }}>Save draft</button>}
+          {status === 'draft' && <button type="button" className="button" disabled={busy} onClick={() => { send(saveThenPublish(id, fields, products, confirm, version, savedAt(fields, products))) }}>Save and publish</button>}
+          {status === 'hidden' && <button type="button" className="button button-secondary" disabled={busy} onClick={() => { send(keepVersion(outletActs.save(id, fields, products, confirm, version), savedAt(fields, products))) }}>Save changes</button>}
+          {status === 'hidden' && outlet !== null && <button type="button" className="button" disabled={busy} onClick={() => { send(saveThenPublish(id, fields, products, confirm, version, savedAt(fields, products))) }}>Publish on website</button>}
+          {status === 'published' && <button type="button" className="button" disabled={busy} onClick={() => { send(keepVersion(outletActs.save(id, fields, products, confirm, version), savedAt(fields, products))) }}>Save changes</button>}
         </div>
         {status === 'published' && outlet !== null && (
           <Work title="Hide from website">
