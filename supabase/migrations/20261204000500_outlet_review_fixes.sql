@@ -1,12 +1,19 @@
-alter table public.outlet_towns add column went_live boolean not null default false;
-update public.outlet_towns t set went_live = true where exists (select 1 from public.outlets o where o.town_id = t.id and o.ever_published);
+create table public.outlet_town_live (
+  town_id uuid primary key references public.outlet_towns (id) on delete cascade,
+  at timestamptz not null
+);
+alter table public.outlet_town_live enable row level security;
+create policy admin_read on public.outlet_town_live for select to authenticated using ((select public.is_admin()));
+grant select on public.outlet_town_live to authenticated;
+insert into public.outlet_town_live (town_id, at)
+select distinct o.town_id, now() from public.outlets o where o.town_id is not null and o.ever_published;
 
 create function private.mark_town_live() returns trigger
 language plpgsql security definer set search_path = ''
 as $$
 begin
   if new.status = 'published' and new.town_id is not null then
-    update public.outlet_towns t set went_live = true where t.id = new.town_id and not t.went_live;
+    insert into public.outlet_town_live (town_id, at) values (new.town_id, private.clock_now()) on conflict (town_id) do nothing;
   end if;
   return null;
 end
@@ -18,7 +25,7 @@ create or replace view public.admin_outlet_towns with (security_invoker = true) 
   select t.id, t.state, t.name, t.slug, t.aliases, t.active, t.version,
     (select count(*) from public.outlets o where o.town_id = t.id and o.status = 'published')::int as published,
     (select count(*) from public.outlets o where o.town_id = t.id and o.status <> 'published')::int as not_published,
-    t.went_live
+    exists (select 1 from public.outlet_town_live l where l.town_id = t.id) as went_live
   from public.outlet_towns t
   where (select public.is_admin());
 
@@ -90,7 +97,7 @@ begin
     end if;
     return private.setting_stale('outlet_towns', t.id, t.version);
   end if;
-  live_before := t.went_live or exists (select 1 from public.outlets o where o.town_id = t.id and o.ever_published);
+  live_before := exists (select 1 from public.outlet_town_live l where l.town_id = t.id) or exists (select 1 from public.outlets o where o.town_id = t.id and o.ever_published);
   if t.state <> save_outlet_town.state and live_before then perform private.refuse('state', 'fixed'); end if;
   if exists (select 1 from public.outlet_towns x where x.id <> t.id and x.state = save_outlet_town.state
     and (lower(x.name) = lower(checked_name) or x.slug = private.slug(checked_name) or private.slug(x.name) = private.slug(checked_name))) then

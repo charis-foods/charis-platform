@@ -26,7 +26,7 @@ const TownEdit = ({ town, states, onClose }: Readonly<{ town: Town | null; state
       {town === null || !town.went_live
         ? <SelectInput label="State" value={state} change={setState} disabled={action.busy} error={say(action.errors, 'state', town === null ? 'Choose a state' : 'The state can no longer be changed: a shop here has been on the website')} options={[['', 'Choose…'], ...states.map((s) => [s, s] as const)]} />
         : <p>State: <strong>{town.state}</strong> (fixed: a shop here has been on the website)</p>}
-      {town !== null && <p className="muted">{town.went_live ? 'Renaming keeps the web address, so shared links still work.' : 'No shop here has been on the website yet, so the web address follows the name.'}</p>}
+      {town !== null && <p className="muted">{town.went_live ? 'Renaming keeps the web address, so shared links still work.' : `No shop here has been on the website yet, so the web address follows the name.${town.not_published > 0 ? ` If you change the state, the ${String(town.not_published)} ${town.not_published === 1 ? 'shop' : 'shops'} here move with it.` : ''}`}</p>}
       <TextInput label="Town name" value={name} change={setName} disabled={action.busy} error={say(action.errors, 'name', 'That name, or the web address of a town once called that, is already used in this state. Or the name is not valid.')} />
       <TextInput label="Other names (optional)" help="Short forms and spellings shoppers might type, separated by commas, e.g. PH, PHC" value={aliases} change={setAliases} disabled={action.busy} error={say(action.errors, 'aliases', 'Up to 20 names of up to 40 characters')} />
       <Tick checked={active} change={setActive} disabled={action.busy}>Active (shoppers can search it)</Tick>

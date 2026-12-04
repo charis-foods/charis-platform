@@ -192,6 +192,7 @@ test('a type in use cannot be retired; an unused one can', async ({ admin }) => 
   expect(outletsDb.typeOrder().split(',').slice(-2)).toEqual([kind, names[names.length - 2]])
   await row.getByRole('button', { name: 'Retire' }).click()
   await expect(row.getByText('Retired')).toBeVisible()
+  await expectNoSideScroll(admin.page)
 })
 
 test('closing a distributor asks about their shops, and reopening lists the hidden ones', async ({ admin }) => {
@@ -303,6 +304,7 @@ test('towns: rename keeps the web address, other names save, and a town with liv
   await admin.button('Save town').click()
   await expect(admin.text(/has 1 published outlet\. Move or hide them first\./)).toBeVisible()
   expect(outletsDb.townActive(townId)).toBe('t')
+  await expectNoSideScroll(admin.page)
   await admin.button('Cancel').click()
   await step('The same name cannot be added twice in one state', async () => {
     await admin.button('+ Add town').click()

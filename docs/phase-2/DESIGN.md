@@ -148,7 +148,7 @@ Buttons are at least 44px high. On mobile both buttons sit side by side at half 
 
 ### 2.8 Address and page title
 
-- `/where` → browse view. `/where?state=rivers&town=port-harcourt` → town results. `/where?state=rivers` → state results. `/where?name=kitchen+world` → shop-name search. `/where?area=trans-amadi` → neighbourhood results. Filters add `&type=supermarket` and `&product=<product id>`. Town, state and type slugs never change, so shared links keep working after a rename.
+- `/where` → browse view. `/where?state=rivers&town=port-harcourt` → town results. `/where?state=rivers` → state results. `/where?name=kitchen+world` → shop-name search. `/where?area=trans-amadi` → neighbourhood results. Filters add `&type=supermarket` and `&product=<product id>`. State and type slugs never change. A town's slug is fixed once a shop there has been on the website, so shared links keep working after a rename; before that, correcting a mistaken town also corrects its slug (PRD AC-28.1).
 - Page title updates: "Where to buy Charis in Port Harcourt | Charis Foods".
 
 ---
@@ -203,7 +203,7 @@ Footer bar (sticky at the bottom of the form): **Save draft** (outlined), **Save
 - Duplicate (AC-25.3): when the save is refused because another outlet in the same town has the same name and neither has a branch label, a yellow-tint panel above the footer says "There's already a 'Wide Choice Supermarket' in Port Harcourt. Add a branch label, or confirm this is a different business." with a link to the other outlet and a checkbox "This is a different business". Saving again with it ticked records the confirmation.
 - Publish blocked: list every problem the server returns at the top of the form, in the words in architecture §4.1, each linking to its field. The same list appears when **Save changes** on a published outlet is refused.
 - Save and publish is two steps: the details are saved first. If publishing is then refused, the form says "Saved as a draft. It can't go on the website yet:" above the list of problems.
-- A town's state cannot be changed once saved: the State field is shown read-only when editing a town.
+- A town's state can be corrected until a shop in the town has been on the website; after that the State field is shown read-only when editing a town (PRD AC-28.1).
 - Words for other answers: duplicate (the panel above); publish refused (§4.1 words); a town or type in use (§3.4, §3.5); `not_found` "This outlet was deleted by someone else." with a link back to the list; `wrong_status` "This outlet has changed. Reload to see it."; a field code `taken` "That name, or the web address of a town once called that, is already used in this state."; `invalid` the field's help text in `--error`.
 - An exact repeat of your own save shows "Saved". An out-of-date save with different details shows the stale dialog below, even when the last change was yours.
 - Stale edit (AC-25.6): dialog "Ada O. changed this outlet at 14:02. Reload to see their changes." with **Reload** (your typed changes are listed so they aren't lost silently).
