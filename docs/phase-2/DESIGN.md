@@ -59,6 +59,7 @@ Change:
 ```
 
 - Content width: the site's `10%` side padding, max 1200px.
+- The search field takes at most 60 characters. Pressing Search with it empty keeps the shopper there and says under the field "Type a town, state or shop name." A refused search (`invalid_fields` on `q`) shows that field message, never the can't-load panel.
 - Search card: white, `--radius-xl`, `--shadow-card`, 32px padding, max width 760px, centred, overlapping the bottom of the hero by about 60px.
 - Field: label above ("Town, city or state", Nunito 600 16px); input with `1px solid --charis-gold-line` (the site's outlined search style), `--radius-md`, 16px padding, location icon on the left, 18px text.
 - Search button: the site's **pill CTA** (brown pill, 48px yellow circle with a search icon, white Nunito 700 text). On mobile, it drops below the field at full width.
@@ -66,7 +67,7 @@ Change:
 
 ### 2.2 Type-ahead suggestions
 
-- Opens under the field after 2 characters, filled from `outlet_places(q)`, so other names ("PH") and spellings match exactly as Search does. A reply for older text is ignored, so fast typing or Back never shows stale suggestions or results. White panel, `--radius-md`, `--shadow-menu`, max 6 rows.
+- Opens under the field after 2 characters, filled from `outlet_places(q)`. Suggestions match the start of a town, other name or state, and Search falls back to the same rule, so whatever is suggested is also found by pressing Search. A reply for older text is ignored, so fast typing or Back never shows stale suggestions or results. White panel, `--radius-md`, `--shadow-menu`, max 6 rows.
 - Combobox pattern: the field has `role="combobox"`, `aria-expanded` and `aria-activedescendant`; each row is a `role="option"` with no button inside it.
 - Each row: place name in Nunito 600, state in `--text-body`, outlet count right-aligned ("Port Harcourt · Rivers · 9 shops"). States show as "Rivers State · 9 shops". Up to 3 matching shops follow the places, as "Kitchen World · Abuloma, Port Harcourt"; choosing one opens the name search.
 - Matched letters in bold. Arrow keys move, Enter chooses, Escape closes. The highlighted row has a `--charis-cream` background.
@@ -199,6 +200,9 @@ Footer bar (sticky at the bottom of the form): **Save draft** (outlined), **Save
 
 - Duplicate (AC-25.3): when the save is refused because another outlet in the same town has the same name and neither has a branch label, a yellow-tint panel above the footer says "There's already a 'Wide Choice Supermarket' in Port Harcourt. Add a branch label, or confirm this is a different business." with a link to the other outlet and a checkbox "This is a different business". Saving again with it ticked records the confirmation.
 - Publish blocked: list every problem the server returns at the top of the form, in the words in architecture §4.1, each linking to its field. The same list appears when **Save changes** on a published outlet is refused.
+- Save and publish is two steps: the details are saved first. If publishing is then refused, the form says "Saved as a draft. It can't go on the website yet:" above the list of problems.
+- A town's state cannot be changed once saved: the State field is shown read-only when editing a town.
+- Words for other answers: duplicate (the panel above); publish refused (§4.1 words); a town or type in use (§3.4, §3.5); `not_found` "This outlet was deleted by someone else." with a link back to the list; `wrong_status` "This outlet has changed. Reload to see it."; a field code `taken` "That name is already used in this state."; `invalid` the field's help text in `--error`.
 - An exact repeat of your own save shows "Saved". An out-of-date save with different details shows the stale dialog below, even when the last change was yours.
 - Stale edit (AC-25.6): dialog "Ada O. changed this outlet at 14:02. Reload to see their changes." with **Reload** (your typed changes are listed so they aren't lost silently).
 - Errors under each field in `--error`, labels above every field, visible focus (DESIGN.md §4 Form fields).

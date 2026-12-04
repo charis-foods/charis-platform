@@ -66,7 +66,9 @@ select is((select string_agg(state || ':' || slug, ',' order by state) from publ
 select is(pg_temp.town('00000000-0000-4000-8000-0000000f0002', 'Lagos', 'Surulere Central', '{}', true, 1) ->> 'result', 'done', 'rename a town');
 select is((select slug from public.outlet_towns where id = '00000000-0000-4000-8000-0000000f0002'), 'surulere', 'a rename keeps the web address');
 select is(pg_temp.town('00000000-0000-4000-8000-0000000f0002', 'Lagos', 'Surulere', '{}', true, 1) ->> 'result', 'stale', 'a stale town save changes nothing');
+select is(pg_temp.town('00000000-0000-4000-8000-0000000f0002', 'Lagos', 'Surulere', '{}', true, 1) ->> 'by', 'Person staff', 'and says who changed it');
 select is(pg_temp.town('00000000-0000-4000-8000-0000000f0002', 'Lagos', 'Surulere', '{}', true, 2) ->> 'result', 'done', 'rename it back');
+select is(pg_temp.town('00000000-0000-4000-8000-0000000f0002', 'Lagos', n, '{}', true, 3) ->> 'error', 'ERR invalid_fields {"name": "taken"}', 'a rename cannot copy another town''s name: ' || n) from unnest(array['IKEJA', 'Ikeja.', 'ikeja-']) n;
 select ok((select count(*) from public.settings_history where table_name = 'outlet_towns' and actor = pg_temp.person('staff')::text) >= 4, 'town changes are recorded with who made them');
 select is(pg_temp.staff('select public.save_outlet_type(''00000000-0000-4000-8000-0000000e0001'', ''Kiosk'', 70, false, null)::text') ->> 'result', 'done', 'add an outlet type');
 select is(pg_temp.staff('select public.save_outlet_type(''00000000-0000-4000-8000-0000000e0001'', ''Kiosk'', 70, false, null)::text') ->> 'version', '1', 'repeating the type create gives the same type');
@@ -94,6 +96,7 @@ from (values ('phone', '12345', 'phone', 'invalid'), ('whatsapp', '0803', 'whats
   ('town_id', '00000000-0000-4000-8000-000000000000', 'town_id', 'invalid')) x(k, v, f, c);
 select is(pg_temp.save(gen_random_uuid(), jsonb_build_object('description', repeat('x', 120))) ->> 'result', 'done', 'a 120-character description is fine');
 select is(pg_temp.save(gen_random_uuid(), '{}', '{00000000-0000-4000-8000-000000000000}') ->> 'error', 'ERR invalid_fields {"product_ids": "invalid"}', 'unknown products are refused');
+select is(pg_temp.save(gen_random_uuid(), '{}', null) ->> 'error', 'ERR invalid_fields {"product_ids": "required"}', 'a missing product list is refused, not taken as none');
 select is(pg_temp.save(gen_random_uuid(), jsonb_build_object('name', 'X', 'type_id', '00000000-0000-4000-8000-0000000e0001')) ->> 'result', 'done', 'any type can be chosen while it is not retired');
 
 select is(pg_temp.save('00000000-0000-4000-8000-00000000d002', jsonb_build_object('name', ' mama put store', 'town_id', '00000000-0000-4000-8000-0000000f0001')) ->> 'error',
@@ -157,6 +160,7 @@ select is(pg_temp.staff(format('select public.delete_draft_outlet(%L, %s)::text'
 from (values ('00000000-0000-4000-8000-00000000d001'::uuid, 'published'), ('00000000-0000-4000-8000-00000000d004', 'hidden')) x(o, s);
 select is(pg_temp.staff(format('select public.delete_draft_outlet(%L, %s)::text', '00000000-0000-4000-8000-00000000d003', pg_temp.v('00000000-0000-4000-8000-00000000d003'))) ->> 'result', 'done', 'a never-published draft can be deleted');
 select is((select string_agg(type, ',' order by id) from public.outlet_events where outlet_id = '00000000-0000-4000-8000-00000000d003'), 'created,deleted', 'its history is kept');
+select is(pg_temp.save('00000000-0000-4000-8000-00000000d003', jsonb_build_object('name', 'Mama Put Store', 'town_id', '00000000-0000-4000-8000-0000000f0001'), '{}', true) ->> 'error', 'ERR not_found', 'a deleted draft cannot be created again by a repeat');
 select is((select changes ->> 'name' from public.outlet_events where outlet_id = '00000000-0000-4000-8000-00000000d003' and type = 'deleted'), 'Mama Put Store', 'with its last values');
 select is((select string_agg(type, ',' order by id) from public.outlet_events where outlet_id = '00000000-0000-4000-8000-00000000d004'),
   'created,edited,edited,published,hidden,published,hidden', 'every change is in the history');
@@ -179,6 +183,10 @@ select is(pg_temp.save('00000000-0000-4000-8000-00000000d007', jsonb_build_objec
 select is(pg_temp.publish(o) ->> 'result', 'done', 'publish') from unnest(array['00000000-0000-4000-8000-00000000d006'::uuid, '00000000-0000-4000-8000-00000000d007']) o;
 
 select is(r ->> 'kind', 'town', 'the town is found from: ' || q) from unnest(array['ikeja', 'IKEJA.', '  Ikeja ', 'ikj']) q cross join lateral (select pg_temp.search(format('q => %L', q)) r) x;
+select is(r ->> 'kind' || ' ' || (r -> 'place' ->> 'town'), 'town Ikeja', 'the start of a town with shops finds it, as the suggestions do: ' || q) from unnest(array['ik', 'IKE']) q cross join lateral (select pg_temp.search(format('q => %L', q)) r) x;
+select is(r ->> 'kind' || ' ' || (r -> 'place' ->> 'town'), 'town Port Harcourt', 'full stops are ignored: ' || q) from unnest(array['P.H.', 'p.h', 'Port-Harcourt']) q cross join lateral (select pg_temp.search(format('q => %L', q)) r) x;
+select is(pg_temp.search('q => ''lag''') ->> 'kind', 'state', 'the start of a state with shops finds it');
+select is(pg_temp.as_staff('select state_slug || ''/'' || town_slug from public.admin_outlet_list where id = ''00000000-0000-4000-8000-00000000d001'''), 'lagos/ikeja', 'the list has what View on website needs');
 select is((select jsonb_agg(o ->> 'name') from jsonb_array_elements(pg_temp.search('q => ''ikeja''') -> 'outlets') o), '["Zulu & Sons", "Mama Put Store", "Alpha Shop"]', 'sorted by area, then name, with no area last');
 select is(pg_temp.search('q => ''ikeja''') -> 'outlets' -> 1, '{"area": "Allen", "name": "Mama Put Store", "type": "Supermarket", "email": "shop@example.test", "phone": "+2348031234567", "state": "Lagos", "town": "Ikeja", "address": "5 Allen Avenue", "web_url": "https://mamaput.example.test/menu", "products": ["Syrup"], "whatsapp": "+2348031234567", "town_slug": "ikeja", "type_slug": "supermarket", "state_slug": "lagos", "description": "Groceries"}',
   'a card has public fields only, and switched-off products are left out');
