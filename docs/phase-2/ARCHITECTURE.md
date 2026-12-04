@@ -365,4 +365,4 @@ Decided by the project owner, 3 and 4 December 2026:
 | **4 Dec 2026:** search also matches neighbourhoods | §5 |
 | **4 Dec 2026:** the reopen dialog lists shops hidden by the close, with Publish on website | §5; DESIGN §3.4a |
 | **4 Dec 2026:** a town name in two states asks "Which Surulere?" | §5; DESIGN §2.6 |
-| **4 Dec 2026** (delegated by the owner to the lead, option b): a town's slug and state can be corrected until a shop there has been on the website, then both are fixed | §3, §5; PRD AC-28.1 |
+| **4 Dec 2026** (owner's reply: "decide for number 2"; read as delegated to the lead, who chose option b): a town's slug and state can be corrected until a shop there has been on the website, then both are fixed | §3, §5; PRD AC-28.1 |

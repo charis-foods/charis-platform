@@ -288,7 +288,7 @@ None required. **Decision:** admin and staff are responsible for checking that l
 | Searching a neighbourhood | **Decided 4 Dec 2026:** matches areas too and shows that area's shops |
 | Reopening a closed distributor | **Decided 4 Dec 2026:** the reopen screen lists the shops hidden by the close, with Publish on website for each |
 | Same town name in two states | **Decided 4 Dec 2026:** the page asks "Which Surulere?" |
-| Correcting a town added by mistake | **Decided 4 Dec 2026** (the owner asked the lead to decide; option b): until a shop in the town has been on the website, renaming changes its web address and its state can be corrected; after that both are fixed. Towns are never deleted |
+| Correcting a town added by mistake | **Decided 4 Dec 2026** (asked to choose a, b or c, the owner replied "decide for number 2"; read as asking the lead to decide, and the lead chose b. Either reading gives b): until a shop in the town has been on the website, renaming changes its web address and its state can be corrected; after that both are fixed. Towns are never deleted |
 
 ## 12. Definition of done
 

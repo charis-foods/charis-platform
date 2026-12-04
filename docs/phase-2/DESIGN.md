@@ -300,3 +300,6 @@ The admin screens (PR #24) differ from §3 in these places. Each still works at 
 | S2-18 | Other hide reasons carry the word Other | A shop hidden with Other shows "Hidden: Other: <the typed words>" in the list and on the outlet, so staff can tell a typed reason from a listed one. The outlet page also shows the hide reason next to the Hidden badge | §3.1, §3.2 |
 | S2-19 | Desktop outlet list is a table with columns (Name / branch, Type, Town, Status, Last change) | Stacked cards at every width, showing the same fields | §3.1 |
 | S2-20 | Status filter is a select ("Status ▾") | Status is a row of buttons: All, Published, Draft, Hidden; the counts above it follow the search and the other filters | §3.1 |
+| S2-21 | Town other names shown as small chips | Shown as text ("Also: PH, PHC"), with a count of shops not published next to the published count | §3.4 |
+| S2-22 | "Missing:" flags on drafts | Shown on every outlet that is not published, so a hidden outlet also shows what would stop it going back on the website | §3.1 |
+| S2-23 | (no words given for success) | After Publish: "Published. It shows on Where To Buy within 5 minutes." After Hide: "Hidden. It leaves Where To Buy within 5 minutes." | §3.2 |
