@@ -69,7 +69,7 @@ const TypeRow = ({ type, above, below }: Readonly<{ type: OutletType; above: Out
   const [name, setName] = useState(type.name)
   const action = useAction()
   const inUse = action.failure?.code === 'in_use' ? action.failure.detail.published ?? 0 : null
-  const save = (order: number, retired: boolean): void => { action.run(outletActs.type(type.id, name, order, retired, type.version)) }
+  const save = (newName: string, retired: boolean): void => { action.run(outletActs.type(type.id, newName, type.sort_order, retired, type.version)) }
   const swap = (other: OutletType): void => { action.run(outletActs.move(type.id, type.version, other.id, other.version)) }
   return (
     <li className="stack type-row">
@@ -78,10 +78,10 @@ const TypeRow = ({ type, above, below }: Readonly<{ type: OutletType; above: Out
       <TextInput label={`Name of type ${type.name}`} value={name} change={setName} disabled={action.busy} error={say(action.errors, 'name', 'That name is already used, or is not valid')} />
       <span className="muted">{type.retired ? 'Retired' : `Used by ${String(type.used)}`}</span>
       <div className="actions">
-        <button type="button" className="button button-secondary" disabled={action.busy || name === type.name} onClick={() => { save(type.sort_order, type.retired) }}>Rename</button>
+        <button type="button" className="button button-secondary" disabled={action.busy || name === type.name} onClick={() => { save(name, type.retired) }}>Rename</button>
         {above !== undefined && <button type="button" className="button button-secondary" disabled={action.busy} onClick={() => { swap(above) }}>Move up</button>}
         {below !== undefined && <button type="button" className="button button-secondary" disabled={action.busy} onClick={() => { swap(below) }}>Move down</button>}
-        <button type="button" className="button button-secondary" disabled={action.busy} onClick={() => { save(type.sort_order, !type.retired) }}>{type.retired ? 'Bring back' : 'Retire'}</button>
+        <button type="button" className="button button-secondary" disabled={action.busy} onClick={() => { save(type.name, !type.retired) }}>{type.retired ? 'Bring back' : 'Retire'}</button>
       </div>
     </li>
   )

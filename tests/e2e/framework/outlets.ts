@@ -31,6 +31,8 @@ export const outletsDb = {
   },
   status: (name: string): string => sql(`select status || coalesce(': ' || hidden_reason, '') from public.outlets where name = ${quoted(name)} order by created_at desc limit 1`),
   count: (name: string): string => sql(`select count(*) from public.outlets where name = ${quoted(name)}`),
+  phone: (name: string): string => sql(`select coalesce(phone_e164, '') from public.outlets where name = ${quoted(name)} order by created_at desc limit 1`),
+  address: (name: string): string => sql(`select coalesce(address, '') from public.outlets where name = ${quoted(name)} order by created_at desc limit 1`),
   area: (name: string): string => sql(`select coalesce(area, '') from public.outlets where name = ${quoted(name)} order by created_at desc limit 1`),
   set: (id: string, column: 'phone_e164' | 'area' | 'address' | 'status', value: string | null): void => {
     sql(`update public.outlets set ${column} = ${value === null ? 'null' : quoted(value)}${column === 'status' && value !== 'draft' ? ', ever_published = true' : ''}${column === 'status' && value === 'hidden' ? `, hidden_reason = 'Details being checked'` : ''} where id = '${id}'`)
@@ -41,7 +43,7 @@ export const outletsDb = {
   events: (name: string): string => sql(`select string_agg(e.type, ',' order by e.id) from public.outlet_events e join public.outlets o on o.id = e.outlet_id where o.name = ${quoted(name)}`),
 }
 
-const searchSchema = z.object({ kind: z.string(), total: z.number(), outlets: z.array(z.object({ name: z.string(), products: z.array(z.string()).optional(), phone: z.string().optional() })) })
+const searchSchema = z.object({ kind: z.string(), total: z.number(), outlets: z.array(z.object({ name: z.string(), address: z.string().optional(), products: z.array(z.string()).optional(), phone: z.string().optional() })) })
 
 export const publicSearch = async (q: string): Promise<z.infer<typeof searchSchema>> => {
   const reply = await fetch(`${local.apiUrl}/rest/v1/rpc/search_outlets?q=${encodeURIComponent(q)}`, { headers: { apikey: local.publishableKey, 'cache-control': 'no-cache' } })

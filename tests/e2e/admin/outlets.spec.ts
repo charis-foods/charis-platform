@@ -91,8 +91,19 @@ test('hide with a reason, see it in the list, and publish it again', async ({ ad
   await admin.goto(`/outlets?q=${encodeURIComponent(shop)}`)
   await expect(admin.text('Hidden: Moved to a new street')).toBeVisible()
   await admin.link(shop).click()
+  await admin.field('Shop phone').fill('0806 917 5834')
   await admin.button('Publish on website').click()
   await expect.poll(() => outletsDb.status(shop)).toBe('published')
+  await step('On the same screen, without reloading, it can be hidden again', async () => {
+    await admin.page.getByLabel('Shop has closed').check()
+    await admin.button('Hide from website').click()
+    await admin.button('Yes, hide outlet').click()
+    await expect.poll(() => outletsDb.status(shop)).toBe('hidden: Shop has closed')
+  })
+  await step('History shows the phone the way staff type it', async () => {
+    await admin.button('History').click()
+    await expect(admin.text(/Phone: \(empty\) → 0806 917 5834/)).toBeVisible()
+  })
 })
 
 test('a never-published draft can be deleted and its history stays', async ({ admin }) => {
@@ -104,6 +115,10 @@ test('a never-published draft can be deleted and its history stays', async ({ ad
   await admin.button('Yes, delete draft').click()
   await expect(admin.page).toHaveURL(/\/outlets$/)
   expect(outletsDb.count(shop)).toBe('0')
+  await admin.goto(`/outlets/${id}`)
+  await expect(admin.text('This outlet was deleted, or there is no such outlet.')).toBeVisible()
+  await admin.button('History').click()
+  await expect(admin.main.locator('.event').getByText('Deleted', { exact: true })).toBeVisible()
 })
 
 test('two staff editing one outlet: the second is told who changed it and keeps their typing', async ({ staff, otherStaff }) => {
@@ -257,10 +272,12 @@ test('after a stale save, saving again is still refused and nothing of theirs is
   await otherStaff.field('Shop phone').fill('0803 999 0000')
   await otherStaff.button('Save draft').click()
   await expect(otherStaff.text(/Changed by .* Reload to see their changes\./)).toBeVisible()
-  await otherStaff.page.bringToFront()
+  const second = otherStaff.page.waitForResponse((r) => r.url().includes('/rpc/save_outlet') && r.request().method() === 'POST')
   await otherStaff.button('Save draft').click()
+  expect(await (await second).json()).toMatchObject({ result: 'stale' })
   await expect(otherStaff.text(/Changed by .* Reload to see their changes\./)).toBeVisible()
   expect(outletsDb.area(shop)).toBe('First Area')
+  expect(outletsDb.phone(shop)).toBe('')
 })
 
 test('when the linked shops change while closing, the dialog shows the new list and asks again', async ({ admin }) => {
@@ -293,4 +310,22 @@ test('a signed-out visitor is sent to sign in from every outlet page', async ({ 
     await page.goto(path)
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Staff sign in')
   }
+})
+
+test('editing a live shop: a change that breaks the rules is refused and the live shop is unchanged; a good change shows on the website', async ({ admin }) => {
+  const [town, shop] = [unique('Livetown'), unique('Live Edit Shop')]
+  const id = outletsDb.outlet(outletsDb.town('Rivers', town), shop, 'published')
+  await admin.as()
+  await admin.goto(`/outlets/${id}`)
+  await admin.field('Street address').fill('RXF5+FVR, Allen')
+  await admin.button('Save changes').click()
+  await expect(admin.text('Nothing was saved. A live shop must meet these:')).toBeVisible()
+  await expect(admin.text('The address has a map code in it.')).toBeVisible()
+  expect(outletsDb.status(shop)).toBe('published')
+  expect(outletsDb.address(shop)).toBe('1 Test Road')
+  await admin.field('Street address').fill('9 New Street')
+  await admin.button('Save changes').click()
+  await expect.poll(() => outletsDb.address(shop)).toBe('9 New Street')
+  const found = await publicSearch(town)
+  expect(found.outlets.map((o) => o.address)).toEqual(['9 New Street'])
 })
