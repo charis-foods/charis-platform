@@ -1,6 +1,6 @@
 # Charis Platform — Architecture
 
-**Status:** Draft v17, 3 December 2026 (v17: Phase 2, Where To Buy, §15; v8 to v16: the project owner's decisions of 30 November, §14; v5 to v16: fixes from architecture reviews; v2: admin split into its own app; v3: Cloudflare for DNS and hosting; v4: build and test everything locally first, and cut features the first release doesn't need — see §1.1)
+**Status:** Draft v16, 30 November 2026 (v8 to v16: the project owner's decisions of 30 November, §14; v5 to v16: fixes from architecture reviews; v2: admin split into its own app; v3: Cloudflare for DNS and hosting; v4: build and test everything locally first, and cut features the first release doesn't need — see §1.1)
 **Repo:** `charis-foods/charis-platform`
 **Read with:** `docs/PRD.md` (what), `docs/DESIGN.md` (how it looks), `CLAUDE.md` (rules for building), `docs/mockups/` (agreed screens)
 
@@ -12,8 +12,6 @@ The Charis platform is two web apps on one database:
 | **Staff admin** (`apps/admin`) | `admin.foodsfromcharis.com` | Charis staff (admins) | `docs/mockups/admin/` |
 
 Both are built from this repo, share the Charis styles and the Supabase database, and deploy separately.
-
-**Phase 2** adds the public website's **Where To Buy** page (`foodsfromcharis.com/where`, in `charis-website`), which searches the shops admins publish from the staff admin. It reads the same database through two public functions. See §15.
 
 This document describes how the platform is put together: the parts, where each business rule is enforced, the database, and how it is deployed. Where it adds to the PRD it is marked **Decision** (§14). Facts only Charis can supply are settings, never hard-coded.
 
@@ -58,9 +56,8 @@ What stays, because the PRD depends on it: database-enforced permissions, every 
 
 ```mermaid
 flowchart LR
-  subgraph Public["Public website (separate release)"]
+  subgraph Public["Public website (separate release, unchanged by the portal)"]
     WEB["foodsfromcharis.com<br/>React (CRA) · charis-website repo"]
-    WHERE["/where · Where To Buy<br/>(Phase 2, §15)"]
   end
 
   subgraph Platform["charis-platform repo"]
@@ -72,7 +69,7 @@ flowchart LR
 
   subgraph SB["Supabase (one project per environment)"]
     AUTH["Auth<br/>email+password · Google"]
-    DB["Postgres<br/>tables · RLS · RPC functions<br/>incl. outlets (§15)"]
+    DB["Postgres<br/>tables · RLS · RPC functions"]
     ST["Storage<br/>receipts and invoices (private) · product images (public)"]
     EF["Edge Functions<br/>send-notifications · invoice-pdf · get-receipt"]
     HOOK["Database webhook<br/>on new email job or invoice"]
@@ -83,9 +80,7 @@ flowchart LR
 
   DIST(["Distributor<br/>phone / desktop"]) --> PORTAL
   STAFF(["Charis staff"]) --> ACCESS --> ADMIN
-  SHOPPER(["Shopper"]) --> WHERE
   WEB -- "Become a distributor / Sign in links" --> PORTAL
-  WHERE -- "search_outlets · outlet_places<br/>publishable key, no sign-in" --> DB
   PORTAL -- "supabase-js (anon key + distributor JWT)" --> AUTH & DB & ST
   ADMIN -- "supabase-js (anon key + staff JWT)" --> AUTH & DB & ST
   AUTH <--> GOOGLE
@@ -98,7 +93,7 @@ flowchart LR
 ```
 
 **How the sites connect.**
-- The **public website** stays as it is apart from two links (and, in Phase 2, its Where To Buy page, §15), in both its desktop and mobile navigation: "Become a distributor" to `https://distributors.foodsfromcharis.com/register` and "Distributor sign in" to `https://distributors.foodsfromcharis.com/sign-in`. It never links to the admin site. Its real pages are `/`, `/about`, `/where`, `/contact` and `/product/{syrup,grain,meal,oats,date}`; the portal links only to these and to the blog and social addresses the site itself uses.
+- The **public website** stays as it is apart from two links, in both its desktop and mobile navigation: "Become a distributor" to `https://distributors.foodsfromcharis.com/register` and "Distributor sign in" to `https://distributors.foodsfromcharis.com/sign-in`. It never links to the admin site. Its real pages are `/`, `/about`, `/where`, `/contact` and `/product/{syrup,grain,meal,oats,date}`; the portal links only to these and to the blog and social addresses the site itself uses.
 - The **portal** reproduces the website's header and footer (DESIGN.md §4) and links back to public pages.
 - The **admin site** is not linked from anywhere public. Staff bookmark it. Emails to staff (for example "Payment submitted") link to `https://admin.foodsfromcharis.com/orders/:id`; emails to distributors link to the portal.
 - The portal and admin share code through `packages/shared` and share one Supabase project per environment. Neither shares code with the public website; they share brand assets only.
@@ -122,7 +117,6 @@ charis-platform/
 ├── CLAUDE.md
 ├── docs/
 │   ├── PRD.md · DESIGN.md · ARCHITECTURE.md
-│   ├── phase-2/                      # Where To Buy: PRD.md, DESIGN.md (§15)
 │   └── mockups/                      # design snapshot, not app code
 ├── packages/
 │   └── shared/                       # used by both apps; never imports from apps/
@@ -162,7 +156,6 @@ charis-platform/
 │           ├── delivery/             # schedule, reschedule, complete
 │           ├── notifications/        # dashboard alerts, failed emails, resend
 │           ├── settings/             # products, prices, zones, bank, lead time, admins
-│           ├── outlets/              # Phase 2: outlets, towns, outlet types (§15.6)
 │           └── routes.tsx
 ├── supabase/                         # ONE database for both apps
 │   ├── config.toml
@@ -267,7 +260,6 @@ Look: yellow "CHARIS STAFF AREA" strip, brown bar with white links and a "Staff 
 | `/distributors`, `/distributors/:id` | Profile, orders, emails with Resend; close or reopen the account, listing its open orders | §8 |
 | `/notifications` | Dashboard alerts; unsent emails; all emails, searchable by recipient, with Resend | NOT-03/04 |
 | `/settings/*` | Products, prices, units, minimums, zones, locations, bank account, lead time, notification recipients, admins (list and Remove access), product description and image, delivery restrictions, change history | §10 |
-| `/outlets`, `/outlets/new`, `/outlets/:id`, `/outlets/towns`, `/outlets/types` | Phase 2: shops shown on the website's Where To Buy page (§15.6) | Phase 2 FR-24–28 |
 
 Screen behaviour that matters for correctness:
 - **Recording a payment** (§7.4) needs one or more bank credits (reference, date, amount) and the "I checked the bank" tick (AC-06.2/06.3). **All start empty and unticked and are never filled from the receipt or invoice.** If the amount is not the invoice total, the screen asks the one question in §7.4. If a reference is already on another invoice, or an unreferenced credit has the same date and amount, the screen shows it and needs a tick and a reason. The queue says "Reported amount matches invoice". The order list can be filtered by who owes money: customer, Charis, nobody (`admin_order_list.owes`, by the Balance rule in §4.1).
@@ -386,7 +378,6 @@ RLS decides **rows**. It cannot hide or protect **columns**, so admin-only data 
 | `invoices` | — | — (`my_invoices`, no account details) | read |
 | `payment_confirmations`, `payment_credits`, `refunds`, `payment_reviews`, `staff_notes`, `order_events`, `delivery_schedules`, `delivery_completions` | — | — (views below) | read |
 | `order_closures`, `terms_versions`, `notification_jobs`, `admin_notifications`, `settings`, `settings_history`, `admins` | — | — | read |
-| `outlets`, `outlet_towns`, `outlet_types`, `outlet_products`, `outlet_events` (Phase 2) | — (signed out and signed in: only `search_outlets` and `outlet_places`, §15.4) | same | read (`admin_outlet_list`); write through §15.5 |
 | `admin_*` views | no rows | no rows | read |
 | Storage `receipts` | — | insert into own folder; no read, update or delete | no direct access |
 | Storage `invoices` | — | — | no direct access |
@@ -398,7 +389,7 @@ RLS decides **rows**. It cannot hide or protect **columns**, so admin-only data 
 - **Customer views** run with their owner's rights, are `security_barrier`, list their columns explicitly and filter by `approved_distributor_id()` in the view (`my_profile` by `current_distributor_id()`): `my_order_events` (only `visibility = 'customer'`; actor shown as "You" or "Charis"), `my_invoices`, `my_payment_confirmations` (time, earliest date), `my_balances` (invoice total, received, refunded, balance), `my_closures` (kind, amount refunded, date, customer message, whether a payment confirmation still stands), `my_deliveries` (dates, customer notes, actual date). None returns `reason` or `internal_note`.
 - **Admin views** use `security_invoker = true` and also `where is_admin()` (aggregates `having is_admin()`).
 - `public_settings` exposes only `lead_time_days` and Charis's public contact details, to signed-in distributors.
-- **Grants fail closed.** The first migration revokes default privileges on tables, sequences and functions in `public` from `anon`, `authenticated` and `service_role`, and function `execute` from `PUBLIC` for the migration role everywhere. Each migration then grants exactly what is listed: `anon` only `locations` and, in Phase 2, execute on `search_outlets` and `outlet_places` (§15.4) (and it has no session to check); `authenticated` its RPCs, views and helpers; `service_role` only what the three Edge Functions need (`claim_notification_job`, `finish_notification_job`, `finish_invoice_pdf` and their reads, executable by it alone). Trigger functions and every owner-only function live in a `private` schema that the API does not expose and `service_role` cannot use. pgTAP compares actual grants with the list, and checks that every table in §6.1 is in the table above.
+- **Grants fail closed.** The first migration revokes default privileges on tables, sequences and functions in `public` from `anon`, `authenticated` and `service_role`, and function `execute` from `PUBLIC` for the migration role everywhere. Each migration then grants exactly what is listed: `anon` only `locations` (and it has no session to check); `authenticated` its RPCs, views and helpers; `service_role` only what the three Edge Functions need (`claim_notification_job`, `finish_notification_job`, `finish_invoice_pdf` and their reads, executable by it alone). Trigger functions and every owner-only function live in a `private` schema that the API does not expose and `service_role` cannot use. pgTAP compares actual grants with the list, and checks that every table in §6.1 is in the table above.
 - RPCs return only fields their caller may read.
 
 ### 5.4 Admin sign-in and the lead developer's checklists
@@ -472,8 +463,6 @@ erDiagram
   ORDERS ||--o{ ORDER_EVENTS : "timeline"
   ORDERS ||--o{ NOTIFICATION_JOBS : triggers
 ```
-
-Phase 2's outlet tables are in §15.3.
 
 ### 6.1 Tables
 
@@ -596,7 +585,6 @@ Every function runs in one transaction, in this order: lock the rows it needs �
 | `set_bank_account(bank, name, number, expected_version)` | admin | §5.5 | §10 |
 | `create_*` / `update_*` for product, variant, price, zone, location; `set_variant_restriction`; `update_settings` (everything except the bank account and terms) | admin | against the version shown; history by trigger. A variant cannot be made available without unit, units in it, price, minimum and increment. Seller details and recipients cannot be emptied | §10 |
 | `remove_admin(user_id, reason)` | admin | §5.4 | §3 |
-| Phase 2: `search_outlets`, `outlet_places` (anyone); `save_outlet`, `publish_outlet`, `hide_outlet`, `delete_draft_outlet`, `save_outlet_town`, `save_outlet_type` (admin) | | §15.5 | Phase 2 |
 | `mark_notification_read(id)`, `resend_notification(job_id, confirm_possible_duplicate)`, `send_test_notification()` | admin | §9 | NOT-03/04 |
 
 Owner-only functions, in `private`: `open_admin_enrolment`, `activate_admin`, `set_bank_account_lock`, `set_owner_contact`, `mark_pdf_missing` (so Retry can make a lost PDF again). Each writes history and sends an owner notice. **The only changes ever made to production by hand** are these, and: creating an Auth user for a new admin (§5.4), setting or rotating the two kinds of Vault value (function addresses and the webhook secret, with `vault.create_secret` / `vault.update_secret`, written in the runbook, followed by a test notification and a dated note), the Auth settings in §11.1, changing a lost login email (§5.1), the personal data checklist below, and §8's restore. The Access list and Cloudflare settings are outside the database and are changed only as §5.4 and §11.1 say. CLAUDE.md points here.
@@ -763,7 +751,7 @@ Then, in this order:
 4. Create the Cloudflare Access application for `admin.foodsfromcharis.com`, then the admin Worker with its `workers.dev` and preview addresses off. Attach `admin.` and confirm that an unlisted person is refused.
 5. Add the first admin with the checklist in §5.4. The lead developer sets the bank account lock; an admin enters the same account and the approved settings.
 6. Create the portal Worker and attach `distributors.`.
-7. **Production smoke check**, creating no distributor or order: `/version.json` on both sites shows the released commit; deep links refresh; sign-in pages work; an anonymous call to each table, view and function is refused, except reading `locations` (and, once Phase 2 is released, calling `search_outlets` and `outlet_places`); admin sign-in requires the code; an admin password reset works through the code; an account different from the lock is refused; `send_test_notification` arrives and shows as accepted; a verification email arrives for a Charis address that does not then register; the unsent list is empty; `npm run check:auth` passes.
+7. **Production smoke check**, creating no distributor or order: `/version.json` on both sites shows the released commit; deep links refresh; sign-in pages work; an anonymous call to each table, view and function is refused, except reading `locations`; admin sign-in requires the code; an admin password reset works through the code; an account different from the lock is refused; `send_test_notification` arrives and shows as accepted; a verification email arrives for a Charis address that does not then register; the unsent list is empty; `npm run check:auth` passes.
 8. Check in the Supabase dashboard that the first daily backup exists. Restore it once into a separate project, check it opens, and delete that project.
 9. Release the two distributor links on the public website, which is on Vercel at this point, as its own small change (both navigations), checked on a Vercel preview first. Signed out, at desktop and 375 px, check that each opens the right portal page, that the portal's links back reach real pages, and that Where To Buy still works; compare the screens named in DES-05 with the live website at the same sizes. The lead developer watches the first authorised real order through every step, including its PDF and each email. No test orders are created in production.
 
@@ -968,7 +956,6 @@ Each stage delivers the portal and admin screens that go with it, so the stage c
 | 5. Delivery | schedules, completions and their functions; the delivery parts of void and refund closing; overdue | Delivery date on dashboard and order | Schedule, reschedule, complete, reopen, delivery queues | FR-08, FR-09, §8 |
 | 6. Hardening (local) | all §12 checks recorded | mobile and accessibility pass; production build checked with `wrangler dev` | phone pass for queues and review | §11, §13 |
 | 7. Launch | §11.1 | deploy | deploy, Cloudflare Access | §11.1 |
-| 8. Phase 2: Where To Buy | outlet tables, public search functions, admin functions (§15) | — | Outlets, towns, outlet types | Phase 2 PRD; §15.8 |
 
 Within stage 1, staff sign-in was built in two parts, basic first; the second factor and the lead developer's functions followed, before the hosted proof below (§5.4).
 
@@ -1054,151 +1041,4 @@ The trigger and functions that write to the `auth` schema are proved first, in s
 | A failed or unknown email replaced by a newer one leaves the staff unsent list and count, and stays in the history (Drop it) | §9 |
 | A payment correction on a confirmed order sends no distributor email; the portal shows the new position (Portal only) | §9 |
 
-**Decided by the project owner, 3 December 2026 (Phase 2, Where To Buy):**
-
-| Decision | Where |
-|---|---|
-| Every staff account (admin) can add, edit, publish and hide outlets, towns and outlet types; no separate role | §15.4 |
-| Shops can be listed without asking them first | §15.3 |
-| Each outlet shows the Charis products it usually stocks, with a filter | §15.3, §15.5 |
-| Results are sorted by area, then name | §15.5 |
-| No map positions; directions use the written address | §15.3 |
-| Admins check listings are still correct; no automatic reminders | Phase 2 PRD §9 |
-
 **Facts only Charis can supply before launch** (no figure is assumed anywhere): the actual prices, minimums and steps; the delivery charges and which places are covered; the legal name, RC number, address, phone and email; the bank account; the refund policy and how long personal data is kept (`docs/TERMS.md`); the names in the §11.1 gates; and Charis's approval of the terms text.
-
----
-
-## 15. Phase 2: Where To Buy
-
-**Status:** designed 3 December 2026, not built. Requirements: `docs/phase-2/PRD.md`. Screens: `docs/phase-2/DESIGN.md` and the canvas it links to.
-
-The public website's **Where To Buy** page (`foodsfromcharis.com/where`) stops listing 11 shops typed into its code. Instead it searches the shops ("outlets") that admins publish in the staff admin. Publishing, editing or hiding a shop shows on the website within 5 minutes, with no code change or redeploy.
-
-### 15.1 How the parts connect
-
-```mermaid
-flowchart LR
-  SHOPPER(["Shopper<br/>phone / desktop"]) --> WHERE["foodsfromcharis.com/where<br/>charis-website (CRA)"]
-  STAFF(["Charis admin"]) --> ACCESS["Cloudflare Access"] --> OUT["Staff admin · Outlets<br/>/outlets · /outlets/towns · /outlets/types"]
-
-  subgraph SB["Supabase (same project as the portal)"]
-    PUB["search_outlets()<br/>outlet_places()<br/>security definer · anon may execute"]
-    ADM["save_outlet · publish_outlet · hide_outlet<br/>delete_draft_outlet · save_outlet_town · save_outlet_type<br/>is_admin() · expected_version"]
-    T[("outlets · outlet_towns · outlet_types<br/>outlet_products · outlet_events")]
-    PROD[("products<br/>(Phase 1)")]
-  end
-
-  WHERE -- "GET /rest/v1/rpc/… with the publishable key<br/>no sign-in · cached 5 min" --> PUB
-  OUT -- "supabase-js, admin session (aal2)" --> ADM
-  PUB -- "published rows, public columns only" --> T
-  ADM --> T
-  T -. "products usually stocked" .-> PROD
-```
-
-Publishing and searching, end to end:
-
-```mermaid
-sequenceDiagram
-  participant A as Admin (staff admin)
-  participant DB as Postgres
-  participant W as Website /where
-  participant S as Shopper
-  A->>DB: save_outlet(id, fields, expected_version)
-  DB->>DB: lock row · is_admin() · version check · write outlet + outlet_events
-  A->>DB: publish_outlet(id, expected_version)
-  DB->>DB: check §15.4 rules · status = published · event
-  S->>W: types "PH"
-  W->>DB: GET rpc/outlet_places (suggestions)
-  W->>DB: GET rpc/search_outlets?town_slug=port-harcourt
-  DB-->>W: published outlets, public fields, sorted by area then name
-  W-->>S: cards: call · get directions · usually stocks
-```
-
-### 15.2 What changes where
-
-| Part | Change |
-|---|---|
-| `charis-website` | `/where` keeps its route, header and hero. The hard-coded `Distributor` cards are replaced by a search box, place chips, filters and cards read from the two public functions with plain `fetch` (no new library). Two build variables: `REACT_APP_SUPABASE_URL` and `REACT_APP_SUPABASE_ANON_KEY` (the publishable key, public by design). The old list is removed in the same release |
-| `apps/admin` | New `src/outlets/` with the routes in §15.6 and an **Outlets** group in the side nav |
-| `supabase/migrations` | One migration for the tables, grants, views and functions below, with its pgTAP tests. A second, data-only migration loads today's 11 shops as drafts |
-| `apps/portal` | No change |
-| `packages/shared` | No change. The website shares no code with the platform (§2); it copies the card styles from DESIGN.md |
-
-### 15.3 Data
-
-| Table | Columns |
-|---|---|
-| `outlet_towns` | `id`, `state` (must be a state in `locations`), `name`, `slug` (unique per state), `aliases text[]` (e.g. `PH`, `PHC`), `active`, `version`, timestamps |
-| `outlet_types` | `id`, `name` (unique), `sort_order`, `retired`, `version` |
-| `outlets` | `id`, `name`, `branch_label`, `type_id`, `description` (≤ 120), `town_id`, `area`, `address`, `phone_e164`, `whatsapp_e164`, `email`, `web_url`, `status` (`draft` / `published` / `hidden`), `hidden_reason`, `distributor_id` (nullable, `on delete set null`), `internal_note`, `published_at`, `version`, timestamps |
-| `outlet_products` | `outlet_id`, `product_id` (Phase 1 `products`), primary key on both |
-| `outlet_events` | append-only: `outlet_id`, `type`, `actor_id`, `at`, `changes jsonb` (field: old, new), `reason` |
-
-- **Why towns are not `locations`.** Shoppers search by town, and a town does not match one LGA: shops people call "Port Harcourt" sit in both Port Harcourt and Obio/Akpor LGAs. `outlet_towns` is the list shoppers search; its state is checked against `locations` so spellings stay the same as the portal's.
-- **No map positions (Decision).** Directions open a map search for the shop's name and written address, so `publish_outlet` refuses map codes such as `RXF5+FVR`.
-- **Phones** are stored as `+234…` and checked by the functions; the website shows them as `0806 917 5834`.
-- A linked distributor's portal profile is never copied or exposed. The link exists so admins can see which shops are Charis distributors.
-
-```mermaid
-erDiagram
-  OUTLET_TOWNS ||--o{ OUTLETS : "located in"
-  OUTLET_TYPES ||--o{ OUTLETS : "kind of"
-  OUTLETS ||--o{ OUTLET_PRODUCTS : "usually stocks"
-  PRODUCTS ||--o{ OUTLET_PRODUCTS : "listed as"
-  OUTLETS ||--o{ OUTLET_EVENTS : "history"
-  DISTRIBUTORS |o--o{ OUTLETS : "may be linked"
-```
-
-### 15.4 Access
-
-- **Signed out (the website) reads nothing directly.** `anon` gets no table or view grant for any outlet table; it may only execute `search_outlets` and `outlet_places`. These are `security definer`, read only, and return only: name, branch label, type, description, area, address, town, state, phone, WhatsApp, email, web address and product names, for outlets that are **published**, in an **active** town, with a name, type, town and address. Drafts, hidden outlets, `internal_note`, `hidden_reason`, `distributor_id`, versions and events never leave the database.
-- Both public functions set `Cache-Control: public, max-age=300` through PostgREST's `response.headers`, which is the "within 5 minutes" in PRD §5.6. They limit `q` to 60 characters and return at most 200 outlets.
-- **Admins** (the one staff role, §5.2) read the tables through `admin_outlet_list` (`security_invoker`, `where is_admin()`) and change them only through the functions in §15.5. There is no outlet-specific role (**Decision**: every staff account can manage the list).
-- Distributors get nothing from these tables.
-- The §5.3 grants list gains the two `anon` functions and the admin functions, and the pgTAP grant check covers them. The §11.1 smoke check's "except reading `locations`" becomes "except reading `locations` and calling the two outlet search functions".
-
-### 15.5 Functions
-
-Same rules as §7: one transaction, lock first, check the caller after the locks, check `expected_version`, write `outlet_events`, return only what the caller may read.
-
-| Function | Caller | Does | PRD (phase 2) |
-|---|---|---|---|
-| `search_outlets(q, state, town_slug, type_id, product_id)` | anyone | Normalises `q` (case, spaces, `.` and `-`), matches town names, aliases, states and outlet names. Returns the matched place, the outlets sorted by area then name (no area last), type and product counts for the filters, and, when a town has none but its state does, the state's outlets with `fallback = true` | FR-20–23 |
-| `outlet_places()` | anyone | Towns and states with at least one published outlet, with counts, for suggestions, the state list and the browse chips | AC-20.4, AC-22.6 |
-| `save_outlet(id, fields, product_ids, expected_version)` | admin | Creates (`id` null, status draft) or updates. Checks phone format, description length and a duplicate name in the same town without a branch label (returns a warning the screen must confirm). Records each changed field, old and new, in one event | FR-25 |
-| `publish_outlet(id, expected_version)` | admin | Draft or hidden → published. Refuses, listing what is missing: name, type, town, address, an address that is only a map code, an inactive town | FR-26 |
-| `hide_outlet(id, expected_version, reason)` | admin | Published → hidden; reason required | FR-26 |
-| `delete_draft_outlet(id, expected_version)` | admin | Only if it was never published; its events go with it | AC-26.5 |
-| `save_outlet_town(id, state, name, aliases, active, expected_version)` | admin | Name unique in its state; refuses to deactivate a town with published outlets | FR-28 |
-| `save_outlet_type(id, name, sort_order, retired, expected_version)` | admin | Add, rename, reorder, retire; a type in use cannot be deleted | FR-28 |
-
-### 15.6 Admin screens
-
-| Route | Screen (canvas) |
-|---|---|
-| `/outlets` | List with status tabs and counts, search, state, town and type filters, "Missing: …" on drafts, last changed, "View on website" (AdminOutlets, AdminPhone) |
-| `/outlets/new`, `/outlets/:id` | Form with a live preview of the public card; Save draft, Save and publish, Hide from website with a reason; History tab (AdminForm, AdminHistory) |
-| `/outlets/towns`, `/outlets/types` | Towns with other names; outlet types (AdminTowns) |
-
-A stale save is shown as "Changed by … at …, reload", with the typed changes listed so they aren't lost (§7.2's pattern).
-
-### 15.7 Tests
-
-- **pgTAP:** `anon` and a distributor can call the two public functions and nothing else on these tables; drafts, hidden outlets, inactive towns and every admin-only column never appear in either function's result; every admin function refused without `aal2`; publish refuses each missing item and a map-code address; stale versions refused; aliases, case and punctuation match; the state fallback; sort order; product filter; the 200 limit.
-- **Playwright, website** (against the local stack, 375 px and desktop): browse chips, type-ahead with the keyboard, shared result address and Back, type and product filters, town fallback, nothing found, the database stopped (friendly error, rest of page works).
-- **Playwright, admin:** add town, add outlet, duplicate warning, publish blocked then passed, appears on the website, hide with reason, history, stale save.
-- **Data migration:** loads 11 drafts in Port Harcourt; 9 can be published as they are and the 2 map-code addresses are refused.
-
-### 15.8 Build and release order
-
-| Step | What |
-|---|---|
-| 1 | Migration, grants, functions and pgTAP tests (local) |
-| 2 | Admin Outlets screens and their Playwright tests (local) |
-| 3 | Website `/where` against the local stack: `npm start` in `charis-website` with `.env.local` pointing at `127.0.0.1:54321` |
-| 4 | After Phase 1's production project exists (§11.1): `supabase db push`; admins clean up and publish the 11 shops in production, ticking products |
-| 5 | Release the website change (on Vercel or Cloudflare, whichever hosts it then) with the two build variables; check `/where` at 375 px and desktop |
-| 6 | Add the two functions to the uptime check |
-
-Phase 2 needs the production database, so it cannot go live before Phase 1's launch. It can be built at any time before then.

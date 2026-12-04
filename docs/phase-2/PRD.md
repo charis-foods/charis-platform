@@ -1,7 +1,7 @@
 # Charis Where To Buy (Outlet Finder): Phase 2
 
-**Product Requirements Document** | Discussion draft v2 | 3 December 2026 (v3: all business decisions settled; v4: roles and architecture aligned with `docs/ARCHITECTURE.md` v17)
-**Read with:** `docs/PRD.md` (Phase 1), `docs/ARCHITECTURE.md` §15 (how Phase 2 is built), `docs/DESIGN.md` (styles), `docs/phase-2/DESIGN.md` (screens for this phase)
+**Product Requirements Document** | Discussion draft v2 | 3 December 2026 (v3: all business decisions settled; v4: roles aligned with `docs/ARCHITECTURE.md`; architecture in `docs/phase-2/ARCHITECTURE.md`)
+**Read with:** `docs/PRD.md` (Phase 1), `docs/phase-2/ARCHITECTURE.md` (how Phase 2 is built), `docs/DESIGN.md` (styles), `docs/phase-2/DESIGN.md` (screens for this phase)
 
 Rules labelled **Proposed** are recommendations for discussion, not settled business decisions. **Decision** marks something already agreed.
 
@@ -271,7 +271,7 @@ The 11 existing Port Harcourt outlets are cleaned up and published, and the old 
 
 ## 13. Architecture
 
-How Phase 2 is built (tables, access rules, functions, tests and release order) is in `docs/ARCHITECTURE.md` §15, so there is one source for it.
+How Phase 2 is built (tables, access rules, functions, tests and release order) is in `docs/phase-2/ARCHITECTURE.md`, so there is one source for it.
 
 ## 14. Design
 
