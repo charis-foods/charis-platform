@@ -285,3 +285,8 @@ The admin screens (PR #24) differ from §3 in these places. Each still works at 
 | S2-3 | Towns grouped by state; other names added as chips with Enter | One list sorted by state then name; other names typed with commas | §3.4 |
 | S2-4 | Close account stays disabled until a shops choice is made | Pressing it without a choice shows the error beside the choice, as every other admin form does | §3.4a |
 | S2-5 | Hidden badge brown on cream with an eye-off icon | Hidden uses the existing closed-state badge until P2-8 is approved | §3.1 |
+| S2-6 | Hide from website stays disabled until a reason is chosen | Pressing it without a reason shows "Choose a reason." beside the choices | §3.2 |
+| S2-7 | "This outlet was deleted by someone else." with a link back; "This outlet has changed. Reload to see it." | The same answers are shared with Phase 1 screens, so they read "This no longer exists. Someone may have deleted it. Nothing was saved." and "This has changed since you opened it. Reload to see it. Nothing was changed."; a deleted outlet page links back to the list | §3.2 |
+| S2-8 | Products listed with photo thumbnails | Products listed by name | §3.2 |
+| S2-9 | Side navigation with sub-items All outlets, Towns, Outlet types | An Outlets link in the staff bar, with Towns and Outlet types buttons on the list | §3.1 |
+| S2-10 | History uses the shared Timeline component | History is a plain dated list in the same style as other admin histories | §3.3 |

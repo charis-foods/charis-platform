@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'
 import { afterEach, expect, test, vi } from 'vitest'
 import { z } from 'zod'
-import { actedSchema, call, NotAllowed, Refused } from '../../packages/shared/lib/call'
+import { actedSchema, Answered, answerCodes, call, NotAllowed, Refused } from '../../packages/shared/lib/call'
 import type { Database } from '../../packages/shared/lib/database.types'
 import { readEnv } from '../../packages/shared/lib/env'
 import { makePdf, openFile, saveBlob } from '../../packages/shared/lib/files'
@@ -38,6 +38,27 @@ test('refused fields are named', async () => {
 test('not allowed is told apart from other failures', async () => {
   await expect(call(server(403, failure('not_allowed', null, '42501')).db, z.boolean(), 'can_read_invoice', { id: 'x' })).rejects.toBeInstanceOf(NotAllowed)
   await expect(call(server(400, failure('boom', null)).db, z.boolean(), 'can_read_invoice', { id: 'x' })).rejects.toMatchObject({ message: 'boom' })
+})
+const answered = async (details: string | null): Promise<unknown> =>
+  call(server(400, { message: 'duplicate', details, code: 'P0001', hint: null }).db, z.boolean(), 'can_read_invoice', { id: 'x' }).catch((e: unknown) => e)
+test.each(answerCodes)('the answer %s is told apart, with its details', async (code) => {
+  const id = randomUUID()
+  const found: unknown = await call(server(400, failure(code, { other_id: id, other_name: 'Ada', problems: ['address_missing'], published: 2, status: 'draft' })).db, z.boolean(), 'can_read_invoice', { id: 'x' }).catch((e: unknown) => e)
+  expect(found).toBeInstanceOf(Answered)
+  expect(found).toMatchObject({ code, message: code, detail: { other_id: id, other_name: 'Ada', problems: ['address_missing'], published: 2, status: 'draft' } })
+})
+test.each([null, '', 'not json', '{"published": "two"}'])('an answer with missing or strange details (%o) still arrives, with no details', async (details) => {
+  const found = await answered(details)
+  expect(found).toBeInstanceOf(Answered)
+  expect(found).toMatchObject({ code: 'duplicate', detail: {} })
+})
+test('an answer with no details field still arrives', async () => {
+  const found: unknown = await call(server(400, { message: 'in_use', code: 'P0001', hint: null }).db, z.boolean(), 'can_read_invoice', { id: 'x' }).catch((e: unknown) => e)
+  expect(found).toMatchObject({ code: 'in_use', detail: {} })
+})
+test('the shops-changed answer to closing an account is understood', () => {
+  const answer = { result: 'outlets_changed', outlets: [{ id: randomUUID(), name: 'Ada Store', branch_label: null, area: 'Allen', town: 'Ikeja' }] }
+  expect(actedSchema.parse(answer)).toEqual(answer)
 })
 test.each([{ result: 'done' }, { result: 'stale', version: null }, { result: 'decide', net_kobo: 1, total_kobo: 2 }, { result: 'similar', credit: 0, orders: [] }, { result: 'reference_twice', credit: 0 }, { result: 'over_credit', credit: 0, left_kobo: 0, orders: [{ order_id: randomUUID(), invoice_number: 'a', used_kobo: 1, whole_kobo: 2 }] }, { result: 'bank_not_ready' }])('a staff answer is understood: %o', (answer) => { expect(actedSchema.parse(answer)).toEqual(answer) })
 test.each([{}, { result: 'ok' }, { result: 'decide' }, { result: 'over_credit', credit: 0, left_kobo: 0, orders: [{ order_id: 'x', invoice_number: 'a', used_kobo: 1, whole_kobo: 2 }] }])('a strange staff answer is refused: %o', (answer) => { expect(actedSchema.safeParse(answer).success).toBe(false) })

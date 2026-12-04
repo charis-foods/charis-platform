@@ -40,18 +40,19 @@ const fieldsOf = (o: Outlet): OutletFields => ({
   phone: phoneShown(o.phone_e164) ?? '', whatsapp: phoneShown(o.whatsapp_e164) ?? '', email: o.email ?? '', web_url: o.web_url ?? '', distributor_id: o.distributor_id ?? '', internal_note: o.internal_note ?? '',
 })
 
-const saveThenPublish = (id: string, fields: OutletFields, products: readonly string[], confirm: boolean, version: number | null, saved: (version: number) => void): Act => async (client) => {
-  const first = await outletActs.save(id, fields, products, confirm, version)(client)
-  if (first.result !== 'done' || first.version === undefined) return first
-  saved(first.version)
-  return outletActs.publish(id, first.version)(client)
-}
-
 const keepVersion = (act: Act, saved: (version: number) => void): Act => async (client) => {
   const acted = await act(client)
   if (acted.result === 'done' && acted.version !== undefined) saved(acted.version)
   return acted
 }
+
+const saveThenPublish = (id: string, fields: OutletFields, products: readonly string[], confirm: boolean, version: number | null, saved: (version: number) => void): Act => async (client) => {
+  const first = await outletActs.save(id, fields, products, confirm, version)(client)
+  if (first.result !== 'done' || first.version === undefined) return first
+  saved(first.version)
+  return keepVersion(outletActs.publish(id, first.version), saved)(client)
+}
+
 
 const Preview = ({ fields, typeName, townLine, products }: Readonly<{ fields: OutletFields; typeName: string; townLine: string; products: readonly string[] }>): ReactElement => (
   <section className="outlet-card" aria-label="How it will look on the website">
@@ -70,7 +71,7 @@ const Preview = ({ fields, typeName, townLine, products }: Readonly<{ fields: Ou
 const pairSchema = z.object({ old: z.unknown(), new: z.unknown() })
 const shown = (v: unknown): string => (v === null || v === undefined ? '(empty)' : Array.isArray(v) ? v.map(shown).join(', ') : typeof v === 'string' ? v : JSON.stringify(v))
 
-const phoneFields = new Set(['phone_e164', 'whatsapp_e164'])
+const phoneFields = new Set(['phone', 'whatsapp'])
 const shownPhone = (v: unknown): unknown => (typeof v === 'string' ? phoneShown(v) ?? v : v)
 
 const changeWords = (changes: Readonly<Record<string, unknown>>): string =>
@@ -130,10 +131,11 @@ const Linker = ({ value, name, change, disabled }: Readonly<{ value: string; nam
 const Form = ({ outlet }: Readonly<{ outlet: Outlet | null }>): ReactElement => {
   const navigate = useNavigate()
   const [id] = useState(() => outlet?.id ?? crypto.randomUUID())
-  const [opened] = useState<OutletFields>(outlet === null ? blank : fieldsOf(outlet))
-  const [openedProducts] = useState<readonly string[]>(outlet?.product_ids ?? [])
+  const [opened, setOpened] = useState<OutletFields>(outlet === null ? blank : fieldsOf(outlet))
+  const [openedProducts, setOpenedProducts] = useState<readonly string[]>(outlet?.product_ids ?? [])
   const [fields, setFields] = useState<OutletFields>(opened)
   const [version, setVersion] = useState<number | null>(outlet?.version ?? null)
+  const savedAt = (sent: OutletFields, sentProducts: readonly string[]) => (next: number): void => { setVersion(next); setOpened(sent); setOpenedProducts(sentProducts) }
   const [products, setProducts] = useState<readonly string[]>(outlet?.product_ids ?? [])
   const [linkedName, setLinkedName] = useState(outlet?.distributor_name ?? null)
   const [state, setState] = useState(outlet?.state ?? '')
@@ -176,7 +178,7 @@ const Form = ({ outlet }: Readonly<{ outlet: Outlet | null }>): ReactElement => 
     <div className="columns">
       <div className="stack">
         {outlet !== null && <p className="badges"><Badge {...statusWords[status]} />{outlet.linked_account_closed === true && <span className="badge">Linked account closed</span>}</p>}
-        {action.notice}
+        {duplicate === null && action.notice}
         {action.result?.result === 'stale' && outlet !== null && (
           <div className="panel panel-waiting">
             <p>Your typed changes, not saved:</p>
@@ -249,11 +251,11 @@ const Form = ({ outlet }: Readonly<{ outlet: Outlet | null }>): ReactElement => 
           </div>
         )}
         <div className="actions outlet-footer">
-          {status === 'draft' && <button type="button" className="button button-secondary" disabled={busy} onClick={() => { action.run(keepVersion(outletActs.save(id, fields, products, confirm, version), setVersion)) }}>Save draft</button>}
-          {status === 'draft' && <button type="button" className="button" disabled={busy} onClick={() => { action.run(saveThenPublish(id, fields, products, confirm, version, setVersion)) }}>Save and publish</button>}
-          {status === 'hidden' && <button type="button" className="button button-secondary" disabled={busy} onClick={() => { action.run(keepVersion(outletActs.save(id, fields, products, confirm, version), setVersion)) }}>Save changes</button>}
-          {status === 'hidden' && outlet !== null && <button type="button" className="button" disabled={busy} onClick={() => { action.run(saveThenPublish(id, fields, products, confirm, version, setVersion)) }}>Publish on website</button>}
-          {status === 'published' && <button type="button" className="button" disabled={busy} onClick={() => { action.run(keepVersion(outletActs.save(id, fields, products, confirm, version), setVersion)) }}>Save changes</button>}
+          {status === 'draft' && <button type="button" className="button button-secondary" disabled={busy} onClick={() => { action.run(keepVersion(outletActs.save(id, fields, products, confirm, version), savedAt(fields, products))) }}>Save draft</button>}
+          {status === 'draft' && <button type="button" className="button" disabled={busy} onClick={() => { action.run(saveThenPublish(id, fields, products, confirm, version, savedAt(fields, products))) }}>Save and publish</button>}
+          {status === 'hidden' && <button type="button" className="button button-secondary" disabled={busy} onClick={() => { action.run(keepVersion(outletActs.save(id, fields, products, confirm, version), savedAt(fields, products))) }}>Save changes</button>}
+          {status === 'hidden' && outlet !== null && <button type="button" className="button" disabled={busy} onClick={() => { action.run(saveThenPublish(id, fields, products, confirm, version, savedAt(fields, products))) }}>Publish on website</button>}
+          {status === 'published' && <button type="button" className="button" disabled={busy} onClick={() => { action.run(keepVersion(outletActs.save(id, fields, products, confirm, version), savedAt(fields, products))) }}>Save changes</button>}
         </div>
         {status === 'published' && outlet !== null && (
           <Work title="Hide from website">
@@ -265,7 +267,7 @@ const Form = ({ outlet }: Readonly<{ outlet: Outlet | null }>): ReactElement => 
             </fieldset>
             {reason === 'Other' && <AreaInput label="Explain why" value={otherReason} change={setOtherReason} disabled={busy} error={say(action.errors, 'reason', 'Write the reason')} />}
             <Confirm action="Hide from website" confirm="Yes, hide outlet" destructive busy={busy} check={() => { const ok = hideWords !== ''; action.setErrors(ok ? {} : { reason: 'required' }); return ok }}
-              run={() => { if (version !== null) action.run(keepVersion(outletActs.hide(id, version, hideWords), setVersion)) }}>
+              run={() => { if (version !== null) action.run(keepVersion(outletActs.hide(id, version, hideWords), savedAt(fields, products))) }}>
               <p>Hide <strong>{outlet.name}</strong> from the website. Reason: {hideWords}</p>
             </Confirm>
           </Work>
