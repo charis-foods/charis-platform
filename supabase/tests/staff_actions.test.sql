@@ -161,8 +161,8 @@ delete from public.notification_jobs where true;
 select is(pg_temp.resend(pg_temp.job(s, age::interval), sure) ->> 'result', want, s || ' ' || age || ' ' || sure) from (values
   ('failed', '0', false, 'done'), ('skipped', '0', true, 'skipped'), ('pending', '4 minutes 59 seconds', true, 'in_progress'), ('pending', '5 minutes', false, 'done'),
   ('sending', '9 minutes 59 seconds', true, 'in_progress'), ('sending', '10 minutes', false, 'confirm'), ('sending', '10 minutes', true, 'done'),
-  ('unknown', '0', false, 'confirm'), ('unknown', '0', true, 'done'), ('sent', '0', false, 'confirm'), ('sent', '0', true, 'done')) v(s, age, sure, want);
-select is((select count(*)::int from public.notification_jobs where replaced_by is not null), 5, 'each resend is linked to the email it replaces');
+  ('unknown', '0', false, 'confirm'), ('unknown', '0', true, 'done'), ('sent', '0', false, 'sent'), ('sent', '0', true, 'sent')) v(s, age, sure, want);
+select is((select count(*)::int from public.notification_jobs where replaced_by is not null), 4, 'each resend is linked to the email it replaces');
 select is((select status || last_error from public.notification_jobs where replaced_by is not null and last_error like 'It%'), 'failedIt was never picked up', 'a stale waiting email is marked failed first');
 delete from public.notification_jobs where replaced_by is not null;
 delete from public.notification_jobs where true;

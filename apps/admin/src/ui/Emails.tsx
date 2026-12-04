@@ -26,15 +26,13 @@ const state = (job: Job): Words => {
   }
 }
 
-const plain = (job: Job): string => (job.status === 'pending' ? 'Waiting' : job.status === 'sending' ? 'Sending' : state(job).words)
-
 const answer: Readonly<Record<Exclude<Resent['result'], 'confirm'>, string>> = {
-  done: 'Queued to send again. The list shows when the email provider accepts it.', replaced: 'A newer email has replaced this one.', skipped: 'This email is no longer true, so it was not sent.',
+  done: 'Queued to send again. The list shows when the email provider accepts it.', replaced: 'A newer email has replaced this one.', skipped: 'This email is no longer true, so it was not sent.', sent: 'This email was sent. Sent emails are kept as a record and are not sent again.',
   out_of_date: 'A newer email or a later change has replaced this one. The portal shows the current position.',
   in_progress: 'This email is still being sent. Wait a few minutes.', no_recipient: 'There is nobody to send it to. Set the notification recipients first.',
 }
 
-const Row = ({ job }: Readonly<{ job: Job }>): ReactElement => {
+const Row = ({ job, canResend }: Readonly<{ job: Job; canResend: boolean }>): ReactElement => {
   const client = useQueryClient()
   const [ask, setAsk] = useState(false)
   const again = useMutation({
@@ -50,11 +48,10 @@ const Row = ({ job }: Readonly<{ job: Job }>): ReactElement => {
       <div className="email-words">
         <strong>{name}</strong>
         <span className="muted">{job.recipient === '' ? 'No recipient' : job.recipient} · {lagosTime(job.created_at)}</span>
-        {job.replaced_by === null ? <Badge {...state(job)} /> : <span>{job.status === 'skipped' ? null : `${plain(job)}. `}<a href={`#email-${job.replaced_by}`}>{job.status === 'skipped' ? 'Replaced by a newer email' : 'See the newer email'}</a></span>}
-        {job.last_error !== null && job.status !== 'skipped' && <span className="muted">{job.last_error}</span>}
+        <Badge {...state(job)} />
+        {job.last_error !== null && job.status !== 'sent' && <span className="muted">{job.last_error}</span>}
       </div>
-      <span id={`email-${job.id}`} />
-      {job.replaced_by === null && job.status !== 'skipped' && !ask && <button type="button" className="button button-secondary" aria-label={`Resend ${name} to ${job.recipient}`} disabled={again.isPending} onClick={() => { again.mutate(false) }}>Resend</button>}
+      {canResend && !ask && <button type="button" className="button button-secondary" aria-label={`Resend ${name} to ${job.recipient}`} disabled={again.isPending} onClick={() => { again.mutate(false) }}>Resend</button>}
       {ask && (
         <div className="confirm">
           <p>The first email may have arrived. Send it again?</p>
@@ -70,4 +67,4 @@ const Row = ({ job }: Readonly<{ job: Job }>): ReactElement => {
   )
 }
 
-export const Emails = ({ jobs }: Readonly<{ jobs: readonly Job[] }>): ReactElement => (jobs.length === 0 ? <p className="muted">Nothing here yet.</p> : <ul className="plain-list">{jobs.map((job) => <Row key={job.id} job={job} />)}</ul>)
+export const Emails = ({ jobs, canResend = false }: Readonly<{ jobs: readonly Job[]; canResend?: boolean }>): ReactElement => (jobs.length === 0 ? <p className="muted">Nothing here yet.</p> : <ul className="plain-list">{jobs.map((job) => <Row key={job.id} job={job} canResend={canResend} />)}</ul>)

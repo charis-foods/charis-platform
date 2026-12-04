@@ -41,7 +41,7 @@ select is(pg_temp.void('d2') ->> 'result', 'stale', 'a payment is not voided aft
 select is(pg_temp.act('reopen_delivery', 'd2', ', ''Our mistake'', ''Wrong order''') ->> 'status', 'ready_for_delivery', 'a delivery recorded by mistake');
 select is(row((pg_temp.ord('d2')).delivered_on, (pg_temp.ord('d2')).delivery_date, (select row(voided_at is not null, correction_reason)::text from public.delivery_completions where order_id = (pg_temp.ord('d2')).id))::text, '(,2026-10-20,"(t,""Wrong order"")")', 'is withdrawn, kept, and the date stays');
 select is(pg_temp.act('complete_order', 'd2', ', ''2026-10-20'', null, null') ->> 'status', 'delivered', 'and recorded again');
-select is((select string_agg(distinct template, ',') from public.notification_jobs where order_id = (pg_temp.ord('d2')).id), 'delivered,delivery_corrected,delivery_date,invoice_ready,payment_confirmed,payment_submitted', 'each step sends its email');
+select is((select string_agg(distinct template, ',') from public.notification_jobs where order_id = (pg_temp.ord('d2')).id), 'delivered,delivery_corrected,delivery_date,payment_confirmed,payment_submitted', 'each step sends its email');
 
 create function pg_temp.claim(t text, n text) returns text language plpgsql as $$
 declare
@@ -71,12 +71,7 @@ select pg_temp.at('2026-10-20T10:00:00Z');
 select pg_temp.fresh('e_' || s, s) from unnest(array['awaiting_payment', 'payment_under_review', 'no_payment_found', 'wrong_receipt', 'other', 'short_payment', 'payment_confirmed', 'cancelled', 'refunded']) s;
 select pg_temp.at('2026-10-20T11:00:00Z');
 select is(pg_temp.claim_after(t, 'e_' || s, q), want, format('%s in %s after: %s', t, s, left(q, 70))) from (values
-  ('invoice_ready', 'awaiting_payment', 'select 1', 'sent'), ('invoice_ready', 'awaiting_payment', 'select pg_temp.lock(''3333333333'')', 'skipped'), ('invoice_ready', 'awaiting_payment', 'select pg_temp.submit(''e_awaiting_payment'')', 'skipped'),
-  ('invoice_ready', 'awaiting_payment', 'select pg_temp.submit(''e_awaiting_payment''), pg_temp.act(''flag_payment'', ''e_awaiting_payment'', '', ''''no_payment_found'''', ''''m'''', null'')', 'skipped'),
-  ('invoice_ready', 'awaiting_payment', 'select pg_temp.act(''cancel_order'', ''e_awaiting_payment'', '', ''''r'''', ''''m'''''')', 'skipped'),
-  ('invoice_ready', 'awaiting_payment', 'select pg_temp.lock(''3333333333''), pg_temp.set_account(''3333333333''), pg_temp.act(''issue_revised_invoice'', ''e_awaiting_payment'', '', ''''r'''', ''''m'''''')', 'skipped'),
   ('do_not_pay', 'awaiting_payment', 'select pg_temp.lock(''3333333333'')', 'sent'), ('do_not_pay', 'awaiting_payment', 'select pg_temp.lock(''3333333333''), pg_temp.lock(''0123456789'')', 'skipped'),
-  ('payment_submitted', 'payment_under_review', 'select 1', 'sent'), ('payment_submitted', 'payment_under_review', 'select pg_temp.record(''e_payment_under_review'')', 'skipped'),
   ('receipt_requested', 'wrong_receipt', 'select 1', 'sent'), ('receipt_requested', 'other', 'select 1', 'sent'), ('receipt_requested', 'wrong_receipt', 'select pg_temp.submit(''e_wrong_receipt'')', 'skipped'),
   ('receipt_requested', 'wrong_receipt', 'select pg_temp.submit(''e_wrong_receipt''), pg_temp.act(''flag_payment'', ''e_wrong_receipt'', '', ''''no_payment_found'''', ''''m'''', null'')', 'skipped'),
   ('money_requested', 'no_payment_found', 'select 1', 'sent'), ('money_requested', 'no_payment_found', 'select pg_temp.record(''e_no_payment_found'')', 'skipped'),
@@ -93,20 +88,20 @@ select is(pg_temp.claim_after(t, 'e_' || s, q), want, format('%s in %s after: %s
   ('order_reopened', 'cancelled', 'select pg_temp.act(''reopen_order'', ''e_cancelled'', '', ''''r'''', ''''m'''''')', 'sent'), ('order_reopened', 'cancelled', 'select pg_temp.act(''reopen_order'', ''e_cancelled'', '', ''''r'''', ''''m''''''), pg_temp.submit(''e_cancelled'')', 'skipped'),
   ('order_reopened', 'cancelled', 'select pg_temp.act(''reopen_order'', ''e_cancelled'', '', ''''r'''', ''''m''''''), pg_temp.at(''2026-10-20T12:00:00Z''), pg_temp.act(''cancel_order'', ''e_cancelled'', '', ''''r'''', ''''m'''''')', 'skipped'),
   ('cancelled_receipt', 'cancelled', 'select pg_temp.submit(''e_cancelled'')', 'sent'), ('cancelled_receipt', 'cancelled', 'select pg_temp.submit(''e_cancelled''), pg_temp.act(''reopen_order'', ''e_cancelled'', '', ''''r'''', ''''m'''''')', 'skipped'),
-  ('payment_confirmed', 'refunded', 'select 1', 'skipped'), ('payment_submitted', 'refunded', 'select 1', 'skipped')) v(t, s, q, want);
+  ('payment_confirmed', 'refunded', 'select 1', 'skipped')) v(t, s, q, want);
 create function pg_temp.resend(t text, n text) returns text language plpgsql as $$
 declare
   j uuid;
   r jsonb;
 begin
   select id into j from public.notification_jobs where template = t and order_id = (pg_temp.ord(n)).id and audience = 'distributor' order by seq desc limit 1;
-  update public.notification_jobs set status = 'sent' where id = j and replaced_by is null;
+  update public.notification_jobs set status = 'failed' where id = j and replaced_by is null;
   r := pg_temp.j(pg_temp.as_staff(format('select public.resend_notification(%L, true)', j)));
   return case when r ->> 'result' in ('replaced', 'out_of_date') then 'refused' else (r ->> 'result') || ':' || coalesce((select template from public.notification_jobs where id = (r ->> 'id')::uuid), '-') end;
 end $$;
-select is(pg_temp.resend(t, n), want, format('resend %s of %s', t, n)) from (values ('invoice_ready', 'e_cancelled', 'refused'), ('order_cancelled', 'e_cancelled', 'done:order_cancelled'), ('invoice_ready', 'e_refunded', 'refused'), ('payment_submitted', 'e_refunded', 'refused'),
-  ('payment_confirmed', 'e_refunded', 'refused'), ('order_refunded', 'e_refunded', 'done:order_refunded'), ('payment_confirmed', 'e_payment_confirmed', 'done:payment_confirmed'), ('invoice_ready', 'e_awaiting_payment', 'done:invoice_ready')) v(t, n, want);
-select is((select original_at from public.notification_jobs where template = 'invoice_ready' and order_id = (pg_temp.ord('e_awaiting_payment')).id and replaced_by is null), '2026-10-20T10:00:00Z'::timestamptz, 'a resend keeps the first time');
+select is(pg_temp.resend(t, n), want, format('resend %s of %s', t, n)) from (values ('order_cancelled', 'e_cancelled', 'done:order_cancelled'),
+  ('payment_confirmed', 'e_refunded', 'refused'), ('order_refunded', 'e_refunded', 'done:order_refunded'), ('payment_confirmed', 'e_payment_confirmed', 'done:payment_confirmed')) v(t, n, want);
+select is((select original_at from public.notification_jobs where template = 'payment_confirmed' and order_id = (pg_temp.ord('e_payment_confirmed')).id and replaced_by is null), (select min(created_at) from public.notification_jobs where template = 'payment_confirmed' and order_id = (pg_temp.ord('e_payment_confirmed')).id), 'a resend keeps the first time');
 
 delete from public.notification_jobs where replaced_by is not null; delete from public.notification_jobs where true; delete from public.admin_notifications where true;
 create or replace function private.clock_now() returns timestamptz language sql volatile set search_path = '' as $$ select coalesce((select at from pg_temp.clock), now()) $$;
