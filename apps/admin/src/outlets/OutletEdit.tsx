@@ -143,6 +143,7 @@ const Form = ({ outlet }: Readonly<{ outlet: Outlet | null }>): ReactElement => 
   const [reason, setReason] = useState('')
   const [otherReason, setOtherReason] = useState('')
   const [newTown, setNewTown] = useState('')
+  const [newTownId, setNewTownId] = useState(() => crypto.randomUUID())
   const towns = useTowns()
   const types = useOutletTypes()
   const catalogue = useProducts()
@@ -168,8 +169,8 @@ const Form = ({ outlet }: Readonly<{ outlet: Outlet | null }>): ReactElement => 
   const status = outlet?.status ?? 'draft'
   const hideWords = reason === 'Other' ? otherReason.trim() : reason
   const problemSaid = (p: Problem): string => {
-    if (p === 'town_inactive' && town !== undefined) return `${town.name} is inactive. Choose an active town.`
-    if (p === 'type_retired' && typeName !== '') return `${typeName} is retired. Choose another type.`
+    if (p === 'town_inactive' && outlet?.town_name != null) return `${outlet.town_name} is inactive. Choose an active town.`
+    if (p === 'type_retired' && outlet?.type_name != null) return `${outlet.type_name} is retired. Choose another type.`
     return problemWords[p]
   }
   const typedWords = (key: keyof OutletFields): string => {
@@ -215,12 +216,12 @@ const Form = ({ outlet }: Readonly<{ outlet: Outlet | null }>): ReactElement => 
           {state !== '' && (
             <div className="inline-add">
               {townAction.notice}
-              <TextInput label={`+ Add a new town in ${state}`} value={newTown} change={setNewTown} disabled={busy} error={say(townAction.errors, 'name', 'That town is already listed in this state, or the name is not valid')} />
+              <TextInput label={`+ Add a new town in ${state}`} value={newTown} change={(v) => { setNewTown(v); setNewTownId(crypto.randomUUID()) }} disabled={busy} error={say(townAction.errors, 'name', 'That town is already listed in this state, or the name is not valid')} />
               <button type="button" className="button button-secondary" disabled={busy || newTown.trim() === ''} onClick={() => {
-                const townId = crypto.randomUUID()
+                const townId = newTownId
                 townAction.run(async (client) => {
                   const r = await outletActs.town(townId, state, newTown, [], true, null)(client)
-                  if (r.result === 'done') { set('town_id')(townId); setNewTown('') }
+                  if (r.result === 'done') { set('town_id')(townId); setNewTown(''); setNewTownId(crypto.randomUUID()) }
                   return r
                 })
               }}>Add town</button>
@@ -251,7 +252,7 @@ const Form = ({ outlet }: Readonly<{ outlet: Outlet | null }>): ReactElement => 
         {duplicate !== null && (
           <div className="panel panel-yellow" role="alert">
             <p>There's already a “{duplicate.other_name ?? fields.name}” in {town?.name ?? 'this town'}. Add a branch label, or confirm this is a different business.</p>
-            {duplicate.other_id !== undefined && <p><Link to={`/outlets/${duplicate.other_id}`}>Open the other outlet</Link></p>}
+            {duplicate.other_id !== undefined && <p><a href={`/outlets/${duplicate.other_id}`} target="_blank" rel="noreferrer">Open the other outlet<span className="visually-hidden"> (opens in new tab)</span> ↗</a></p>}
             <Tick checked={differentBusiness} change={setDifferentBusiness} disabled={busy}>This is a different business</Tick>
           </div>
         )}

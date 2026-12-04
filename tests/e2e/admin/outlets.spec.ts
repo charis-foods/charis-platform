@@ -236,6 +236,7 @@ test('towns: rename keeps the web address, other names save, and a town with liv
   const town = unique('Renametown')
   const alias = unique('RT')
   const townId = outletsDb.town('Rivers', town)
+  outletsDb.forgetTown(`${town} Central`)
   outletsDb.outlet(townId, unique('Town Shop'), 'published')
   const slug = outletsDb.townSlug(townId)
   await admin.as()
