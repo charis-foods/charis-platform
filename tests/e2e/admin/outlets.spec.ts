@@ -150,7 +150,7 @@ test('hide with a reason, see it in the list, and publish it again', async ({ ad
   await admin.field('Explain why').fill('Moved to a new street')
   await admin.button('Hide from website').click()
   await admin.button('Yes, hide outlet').click()
-  await expect(admin.text('Hidden. It leaves Where To Buy within 5 minutes.')).toBeVisible()
+  await expect(admin.text('Hidden from the website.', true)).toBeVisible()
   await expect.poll(() => outletsDb.status(shop)).toBe('hidden: Other: Moved to a new street')
   await admin.goto(`/outlets?q=${encodeURIComponent(shop)}`)
   await expect(admin.text('Hidden: Other: Moved to a new street').first()).toBeVisible()
@@ -165,7 +165,7 @@ test('hide with a reason, see it in the list, and publish it again', async ({ ad
   })
   await admin.field('Shop phone').fill('0806 917 5834')
   await admin.button('Publish on website').click()
-  await expect(admin.text('Published. It shows on Where To Buy within 5 minutes.')).toBeVisible()
+  await expect(admin.text('Published.', true)).toBeVisible()
   await expect.poll(() => outletsDb.status(shop)).toBe('published')
   await step('On the same screen, without reloading, it can be hidden again', async () => {
     await admin.page.getByLabel('Shop has closed').check()
@@ -423,7 +423,59 @@ test('a double press of Save draft on a new outlet makes one draft', async ({ ad
   await admin.field('Town', true).selectOption({ label: town })
   await admin.button('Save draft').dblclick()
   await expect(admin.page).toHaveURL(/\/outlets\/[0-9a-f-]{36}$/)
+  await expect(admin.text('Saved.', true)).toBeVisible()
   expect(outletsDb.count(shop)).toBe('1')
+})
+
+const dropFirstAnswer = async (page: import('@playwright/test').Page, fn: string): Promise<void> => {
+  let dropped = false
+  await page.route(`**/rest/v1/rpc/${fn}`, async (route) => {
+    if (dropped) { await route.continue(); return }
+    dropped = true
+    await route.fetch()
+    await route.abort('connectionreset')
+  })
+}
+
+test('a new outlet saved once with the answer lost: a changed save goes to the draft with the typing kept', async ({ admin }) => {
+  const [town, shop] = [unique('Newlosttown'), unique('New Lost Shop')]
+  outletsDb.town('Rivers', town)
+  await admin.as()
+  await admin.goto('/outlets/new')
+  await admin.field('Business name').fill(shop)
+  await admin.field('State').selectOption('Rivers')
+  await admin.field('Town', true).selectOption({ label: town })
+  await dropFirstAnswer(admin.page, 'save_outlet')
+  await admin.button('Save draft').click()
+  await expect(admin.text(/couldn.t reach Charis/)).toBeVisible()
+  await admin.field('Area or neighbourhood (optional)').fill('GRA')
+  await admin.button('Save draft').click()
+  await expect(admin.page).toHaveURL(/\/outlets\/[0-9a-f-]{36}$/)
+  await expect(admin.text('Your first save went through, but the answer was lost.')).toBeVisible()
+  await expect(admin.text('Area or neighbourhood: GRA')).toBeVisible()
+  await expect(admin.field('Area or neighbourhood (optional)')).toHaveValue('GRA')
+  expect(outletsDb.area(shop)).toBe('')
+  await admin.button('Save draft').click()
+  await expect(admin.text('Saved.', true)).toBeVisible()
+  await expect.poll(() => outletsDb.area(shop)).toBe('GRA')
+  expect(outletsDb.count(shop)).toBe('1')
+})
+
+test('pressing Hide again after a lost answer says it is hidden, not that someone else changed it', async ({ admin }) => {
+  const [town, shop] = [unique('Hidelosttown'), unique('Hide Lost Shop')]
+  const id = outletsDb.outlet(outletsDb.town('Rivers', town), shop, 'published')
+  await admin.as()
+  await admin.goto(`/outlets/${id}`)
+  await admin.page.getByLabel('Shop has closed').check()
+  await dropFirstAnswer(admin.page, 'hide_outlet')
+  await admin.button('Hide from website').click()
+  await admin.button('Yes, hide outlet').click()
+  await expect(admin.text(/couldn.t reach Charis/)).toBeVisible()
+  await expect.poll(() => outletsDb.status(shop)).toBe('hidden: Shop has closed')
+  await admin.button('Hide from website').click()
+  await admin.button('Yes, hide outlet').click()
+  await expect(admin.text('Hidden from the website.', true)).toBeVisible()
+  await expect(admin.text(/Changed by/)).toHaveCount(0)
 })
 
 test('a save repeated after a lost connection shows Saved and is recorded once', async ({ admin }) => {

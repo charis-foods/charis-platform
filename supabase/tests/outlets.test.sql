@@ -345,5 +345,16 @@ select is(pg_temp.save('00000000-0000-4000-8000-00000000d022', jsonb_build_objec
 select is(pg_temp.publish('00000000-0000-4000-8000-00000000d022') ->> 'result', 'done', 'publish it');
 select is(pg_temp.anon('select public.outlet_places(''ọọ'')::text') -> 'areas', '[]', 'an area search cannot find is never suggested');
 
+select is(pg_temp.town('00000000-0000-4000-8000-0000000f000b', 'Lagos', 'Repeattown') ->> 'result', 'done', 'add a town for the repeat checks');
+insert into public.outlets (id, name, type_id, town_id, address, status, created_at, updated_at)
+values ('00000000-0000-4000-8000-00000000d0c4', 'Repeat Shop', pg_temp.kind('other'), '00000000-0000-4000-8000-0000000f000b', '1 Test Road', 'draft', now(), now());
+select is(pg_temp.staff(format('select public.publish_outlet(%L, %s)::text', '00000000-0000-4000-8000-00000000d0c4', 1)) ->> 'result', 'done', 'publish once');
+select is(pg_temp.staff(format('select public.publish_outlet(%L, %s)::text', '00000000-0000-4000-8000-00000000d0c4', 1)) ->> 'result', 'done', 'pressing Publish again after a lost answer is done, not stale');
+select is(pg_temp.staff(format('select public.hide_outlet(%L, %s, %L)::text', '00000000-0000-4000-8000-00000000d0c4', 2, 'Shop has closed')) ->> 'result', 'done', 'hide once');
+select is(pg_temp.staff(format('select public.hide_outlet(%L, %s, %L)::text', '00000000-0000-4000-8000-00000000d0c4', 2, 'Shop has closed')) ->> 'result', 'done', 'pressing Hide again with the same reason is done, not stale');
+select is(pg_temp.staff(format('select public.hide_outlet(%L, %s, %L)::text', '00000000-0000-4000-8000-00000000d0c4', 2, 'Details being checked')) ->> 'result', 'stale', 'a different reason from an old screen is stale');
+select is(pg_temp.call('staff2', format('select public.publish_outlet(%L, %s)::text', '00000000-0000-4000-8000-00000000d0c4', 1)) ->> 'result', 'stale', 'someone else''s old screen is stale');
+select is((select string_agg(type, ',' order by id) from public.outlet_events where outlet_id = '00000000-0000-4000-8000-00000000d0c4'), 'published,hidden', 'and each change is recorded once');
+
 select * from finish();
 rollback;

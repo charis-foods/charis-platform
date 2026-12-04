@@ -24,8 +24,8 @@ export const staleWords = (stale: Stale): string => {
 }
 
 const outletDone: Readonly<Record<string, string>> = {
-  published: 'Published. It shows on Where To Buy within 5 minutes.',
-  hidden: 'Hidden. It leaves Where To Buy within 5 minutes.',
+  published: 'Published.',
+  hidden: 'Hidden from the website.',
 }
 
 const doneWords = (status: string | undefined): string => {
