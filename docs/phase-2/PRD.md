@@ -3,7 +3,7 @@
 **Product Requirements Document** | Draft v5 | 4 December 2026 (v4: roles aligned with `docs/ARCHITECTURE.md`; architecture in `docs/phase-2/ARCHITECTURE.md`. v5: the five-reviewer review of PR #21 and the owner's decisions of 4 December 2026, §11; no rule is left Proposed)
 **Read with:** `docs/PRD.md` (Phase 1), `docs/phase-2/ARCHITECTURE.md` (how Phase 2 is built), `docs/DESIGN.md` (styles), `docs/phase-2/DESIGN.md` (screens for this phase)
 
-Rules labelled **Proposed** are recommendations for discussion, not settled business decisions. **Decision** marks something already agreed.
+**Decision** marks something the owner has agreed; every business rule here is now decided (§11).
 
 ---
 
@@ -89,7 +89,8 @@ Two branches of the same business are two outlets. Each must have its own addres
 - **Decision:** staff may list a shop without asking it first. No permission record is needed to publish.
 - Public contact details are the shop's business details only: shop phone, WhatsApp number, email, website or social page. Never a person's private number.
 - An outlet linked to a Phase 1 distributor account never copies the distributor's portal profile. Linking fills in only the business name, if the name is empty. The account's contact name, phone, email and delivery address are never copied: staff type the shop's public contact details themselves. Changing the distributor's portal profile does not change the public listing.
-- **Decision (4 Dec 2026):** closing a linked distributor's account hides its published outlets, with the reason "Distributor account closed". Reopening the account does not republish them; staff do that by hand.
+- **Decision (4 Dec 2026):** staff can link a shop to a distributor at any time, as long as the account is not closed, and remove the link at any time.
+- **Decision (4 Dec 2026):** when staff close a distributor's account, the close screen lists that distributor's published shops and staff choose: hide them (reason "Distributor account closed") or leave them on the website. Nothing happens on its own, and reopening the account changes nothing on the shops.
 - Website links must start with `https://`.
 
 ### 5.6 Changes show within 5 minutes
@@ -128,17 +129,17 @@ Each card shows:
 - Outlet name, and branch label if any.
 - Outlet type (Supermarket, Grocery store, Distributor, ...).
 - Area and street address, town, state.
-- Phone (tap to call), WhatsApp (tap to open chat) where provided.
+- Phone (tap to call), WhatsApp (tap to open chat), email (tap to write) and website or social page (opens in a new tab), each only where provided (**Decision**, 4 Dec 2026).
 - "Get directions" link.
 - "Usually stocks" products, as small product names (FR-23).
 
 **Acceptance criteria**
 
 - **AC-21.1:** Only published outlets that meet §5.1 are shown.
-- **AC-21.2:** The result header states the place and count, e.g. "11 shops in Port Harcourt, Rivers".
+- **AC-21.2:** The result header states the place and count, e.g. "9 shops in Port Harcourt, Rivers", or for a shop-name search "1 shop named 'Kitchen World'" (grouped by town when there are several).
 - **AC-21.3:** **Decision:** results are sorted by area, then by name (A–Z). Outlets with no area come last in their town.
-- **AC-21.4:** Filter chips for outlet type and product narrow the list without a new search. Chips show only types present in the results.
-- **AC-21.5:** A missing phone or WhatsApp is left out of the card, never shown as "-" or blank.
+- **AC-21.4:** Filter chips for outlet type and product narrow the list without a new search. Chips show only types present in the results. If the chosen filters match no shop, the page says "No shops match these filters." with a **Clear filters** button.
+- **AC-21.5:** A missing phone, WhatsApp, email or website is left out of the card, never shown as "-" or blank.
 - **AC-21.6:** Phone numbers are shown in a readable Nigerian format and dial correctly from a phone (`tel:` link with the +234 form).
 - **AC-21.7:** "Get directions" opens maps in a new tab, searched by the shop's name and written address (§5.3).
 - **AC-21.8:** At a 375-pixel-wide screen, cards are readable, tap targets are at least 44 pixels high, and nothing scrolls sideways: the page does not, and filter chips wrap onto more lines rather than scrolling in a strip.
@@ -149,16 +150,16 @@ Each card shows:
 
 - **AC-22.1:** If the town has no outlets but its state does, the page says so and shows the state's outlets: "No shops in Ikeja yet. Here are 4 in Lagos State."
 - **AC-22.2:** If neither has any, the page says so plainly and offers: "Contact us" (to the Contact page) and "Become a distributor" (to the distributor portal).
-- **AC-22.3:** If typed text matches no known town, state or shop name, the page says "We couldn't find '…'. Check the spelling, or choose a state." and shows the browse chips. While typing, suggestions never say a real place is misspelled; with no match they say "No shops listed for '…' yet. Press Search to see what's nearby."
+- **AC-22.3:** If typed text matches no town, state or shop we list, the page says "We don't have shops for 'Ikeja' yet." with "Choose a state, browse the places below, or contact us.", the browse chips, and the Contact us and Become a distributor links. The page never tells a shopper they misspelled a place, because the place may be real and simply not listed yet. While typing, a suggestion list with no match shows one row: "No town, state or shop matches 'Ikeja'."
 - **AC-22.4:** While loading, the page shows placeholder cards rather than a blank space.
 - **AC-22.5:** If the database can't be reached, the page shows a friendly message with a "Try again" button and the Contact link. It never shows a technical error.
-- **AC-22.6:** Before any search, the page shows the places that have outlets as tappable chips (e.g. "Port Harcourt (11)"), so a visitor can browse without typing.
+- **AC-22.6:** Before any search, the page shows the places that have outlets as tappable chips (e.g. "Port Harcourt (9)"), so a visitor can browse without typing.
 
 ### FR-23: Products stocked (Decision: included)
 
 Staff may tick which Charis products an outlet usually stocks. Visitors can filter results by product ("Show shops with Date Fruit Syrup").
 
-- **AC-23.1:** Products come from the Phase 1 product list. **Decision (4 Dec 2026):** staff decide by hand which products each shop usually sells; any product on the list can be ticked, and there is no separate "sold to the public" setting.
+- **AC-23.1:** Products come from the Phase 1 product list. **Decision (4 Dec 2026):** staff decide by hand which products each shop usually sells; any product on the list can be ticked, and there is no separate "sold to the public" setting. A product switched off in the catalogue is not shown on shops while it is off; the tick is kept and shows again when it is switched back on (**Decision**, 4 Dec 2026).
 - **AC-23.2:** The label reads "Usually stocks", never "In stock", because Charis does not track shop stock.
 - **AC-23.3:** An outlet with no products ticked shows no product line and still appears when no product filter is applied.
 
@@ -200,7 +201,7 @@ Fields:
 | WhatsApp | No | Same check |
 | Email, website or social link | No | Email checked as an address; links must start with `https://` |
 | Products usually stocked | No | FR-23 |
-| Linked distributor account | No | Search approved Phase 1 distributors by name or dealer reference; fills in only the business name, if empty (§5.5) |
+| Linked distributor account | No | Search Phase 1 distributors that are not closed, by name or dealer reference; fills in only the business name, if empty. Can be removed at any time (§5.5) |
 | Internal note | No | Never shown publicly |
 
 **Acceptance criteria**
@@ -208,7 +209,7 @@ Fields:
 - **AC-25.1:** Missing required fields show a clear message beside the field, without clearing other entries.
 - **AC-25.2:** Saving as draft is allowed with missing fields; publishing is not.
 - **AC-25.3:** If another outlet has the same name in the same town, and neither has a branch label, the save is refused until staff add a branch label or confirm it is a different business. The confirmation is recorded in the history.
-- **AC-25.8:** Pressing Save twice, or a save repeated after a lost connection, creates one outlet, not two; a repeat of your own save shows "Saved", not "Changed by you".
+- **AC-25.8:** Pressing Save twice, or a save repeated after a lost connection, creates one outlet, not two. An exact repeat of your own save shows "Saved". A save from an out-of-date screen with different details is never shown as saved: it shows the stale message with your typed changes listed, even if the last change was yours.
 - **AC-25.4:** A form preview shows how the card will look on the website.
 - **AC-25.5:** Saving records who made the change, when, and the previous values.
 - **AC-25.6:** If two staff edit the same outlet at once, the second save is refused with "Changed by … at …, reload to see their changes" rather than silently overwriting.
@@ -221,14 +222,15 @@ Fields:
 - **AC-26.1:** Publishing checks every rule in §5.1 and §5.3 on the server and refuses with a clear reason for each one that fails.
 - **AC-26.2:** Hiding requires a reason: "No longer stocks Charis", "Shop has closed", "Details being checked", or "Other" with a typed explanation.
 - **AC-26.3:** A published outlet appears on the website, and a hidden one disappears, on the next page load (within the cache time in §5.6).
-- **AC-26.4:** Editing a published outlet keeps it published; the new details show on the website after saving. A save that would break §5.1 or §5.3 is refused with the reasons (§5.2).
-- **AC-26.5:** **Decision (4 Dec 2026):** a never-published draft may be deleted; a published or hidden outlet cannot be deleted, only hidden. Deleting keeps the history (AC-27.3).
+- **AC-26.4:** Editing a published outlet keeps it published; the new details show on the website after saving (within the cache time in §5.6). A save that would break §5.1 or §5.3 is refused with the reasons (§5.2).
+- **AC-26.6:** A hidden outlet has a **Publish on website** button, with the same checks as publishing a draft.
+- **AC-26.5:** **Decision (4 Dec 2026):** a never-published draft may be deleted; a published or hidden outlet cannot be deleted, only hidden. A never-published draft has a **Delete draft** button that asks to confirm. Deleting keeps the history (AC-27.3).
 
 ### FR-27: Change history
 
 - **AC-27.1:** Each outlet has a timeline: created, edited (which fields, old and new values), published, hidden (with reason), deleted.
 - **AC-27.2:** Every entry shows the staff member and time.
-- **AC-27.3:** History cannot be edited or deleted by anyone, and it outlives a deleted draft.
+- **AC-27.3:** History cannot be edited or deleted by anyone, and it outlives a deleted draft. The one exception is the lead developer's personal-data removal step, done on a person's request (ARCHITECTURE §7).
 - **AC-27.4:** Changes to towns and outlet types (add, rename, other names, inactive, retire) are recorded with who and when.
 
 ### FR-28: Manage towns and outlet types
@@ -237,7 +239,7 @@ Fields:
 - **AC-28.2:** A town with published outlets cannot be made inactive until those outlets are moved or hidden.
 - **AC-28.3:** Towns with no published outlets never appear in public suggestions.
 - **AC-28.4:** Admins manage outlet types. Starting list (**Decision, 4 Dec 2026**): Supermarket, Grocery store, Charis distributor, Pharmacy, Open market, Other.
-- **AC-28.5:** Outlet types are never deleted, only retired; retired types aren't offered for new outlets, and an outlet of a retired type cannot be published until its type is changed.
+- **AC-28.5:** Outlet types are never deleted, only retired. A type cannot be retired while a published outlet uses it (as for towns, AC-28.2). Retired types aren't offered for new outlets, and an outlet of a retired type cannot be published until its type is changed.
 
 ## 8. Moving the current list across
 
@@ -276,7 +278,10 @@ None required. **Decision:** admin and staff are responsible for checking that l
 | Search by shop name | **Decided 4 Dec 2026:** yes |
 | Starting outlet types | **Decided 4 Dec 2026:** Supermarket, Grocery store, Charis distributor, Pharmacy, Open market, Other |
 | Launch with all 11 shops? | **Decided 4 Dec 2026:** no; go live with the nine that pass, the two plus-code shops stay drafts |
-| Distributor account closed | **Decided 4 Dec 2026:** its linked shops are hidden; reopening does not republish them |
+| Distributor account closed | **Decided 4 Dec 2026:** staff choose whether its linked shops are hidden or left up; nothing automatic; reopening changes nothing |
+| Linking a distributor | **Decided 4 Dec 2026:** at any time, to an account that is not closed; unlinking at any time |
+| Switched-off products | **Decided 4 Dec 2026:** not shown on shops while off; the tick is kept |
+| Shop email and website | **Decided 4 Dec 2026:** shown on the public card |
 
 ## 12. Definition of done
 

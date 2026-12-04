@@ -30,7 +30,12 @@ The mockups were drawn before the review of 4 December 2026. Where they differ f
 | `PhoneResults` | Product chips in one row, cut off (`overflow-x: hidden`), only one product shown | Type and product chips wrap onto more lines; every product chip visible (DESIGN §2.7, AC-21.8) |
 | `PhoneResults` | Phone link and Change place under 44px tall; Get directions opens in the same tab | 44px or taller; directions open in a new tab (AC-21.7, AC-21.8) |
 | `Main` | Suggestions are buttons inside `role="option"`, no arrow, Enter or Escape keys; Search with no match does nothing | The combobox in DESIGN §2.2 and §4; Search with no match shows "We couldn't find …" (DESIGN §2.6) |
-| `Main` | Empty suggestion row says "Check the spelling" | "No shops listed for '…' yet. Press Search to see what's nearby." (DESIGN §2.2) |
+| `Main` | Empty suggestion row says "Check the spelling"; no shop names among suggestions | "No town, state or shop matches '…'."; up to 3 matching shops listed (DESIGN §2.2) |
+| `States` | "We couldn't find 'Ikejja'. Check the spelling…" | "We don't have shops for '…' yet." with chips, Contact us and Become a distributor (DESIGN §2.6) |
+| `Main`, `PhoneResults` | No email or website on cards | Email and website rows when entered (DESIGN §2.5) |
+| `Main` | Nextime's address "GRA Phase 3" | "GRA Phase 111", as on today's page (ARCHITECTURE §3.2) |
+| `AdminForm`, `AdminHistory` | No Delete draft, no Publish on website for a hidden outlet, no Remove link | All three, as in DESIGN §3.2 |
+| — | Phase 1 Close dialog has no shop choice | DESIGN §3.4a |
 | `Main`, `PhoneResults` | "Usually stocks:" line always shown; no WhatsApp button | Line left out when no products are ticked; WhatsApp button when a number exists (DESIGN §2.5) |
 | `Main` | `/where?town=…` addresses | `/where?state=…&town=…` (DESIGN §2.8) |
 | `AdminForm` | Map-code check only at the start of the address, only on publish; distributor link "fills in empty fields from their profile" | Any map code anywhere is refused, on publish and on saving a published outlet; linking fills the business name only (ARCHITECTURE §3, §4.1) |
