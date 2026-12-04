@@ -9,6 +9,7 @@ import { useDistributors, usePlaces, useProducts } from '../data'
 import { say } from '../ui/check'
 import { AreaInput, SelectInput, Tick, TextInput } from '../ui/Inputs'
 import { Load } from '../ui/Load'
+import { useNotice } from '../ui/notice'
 import { Page, Work } from '../ui/Page'
 import { useAction } from '../ui/useAction'
 import { outletActs, parseProblems, phoneShown, problemField, problemWords, statusWords, useOutlet, type Problem, useOutletEvents, useOutletTypes, useTowns, type Outlet, type OutletEvent, type OutletFields } from './data'
@@ -128,16 +129,22 @@ const Linker = ({ value, name, change, disabled }: Readonly<{ value: string; nam
   )
 }
 
+const arrivedSchema = z.object({ problems: z.array(z.string()).optional(), typed: z.object({ fields: z.record(z.string(), z.string()), products: z.array(z.string()) }).optional(), said: z.string().optional() })
+
 const Form = ({ outlet }: Readonly<{ outlet: Outlet | null }>): ReactElement => {
   const navigate = useNavigate()
   const [id] = useState(() => outlet?.id ?? crypto.randomUUID())
   const [opened, setOpened] = useState<OutletFields>(outlet === null ? blank : fieldsOf(outlet))
   const [sent, setSent] = useState<OutletFields>(opened)
   const [openedProducts, setOpenedProducts] = useState<readonly string[]>(outlet?.product_ids ?? [])
-  const [fields, setFields] = useState<OutletFields>(opened)
+  const location = useLocation()
+  const arrived = arrivedSchema.safeParse(location.state).data
+  const [first] = useState(arrived)
+  const typedArrived = first?.typed !== undefined
+  const [fields, setFields] = useState<OutletFields>(() => arrived?.typed === undefined ? opened : { ...opened, ...Object.fromEntries(fieldKeys.flatMap((key) => { const v = arrived.typed?.fields[key]; return v === undefined ? [] : [[key, v]] })) })
   const [version, setVersion] = useState<number | null>(outlet?.version ?? null)
   const savedAt = (sent: OutletFields, sentProducts: readonly string[]) => (next: number): void => { setVersion(next); setOpened(sent); setOpenedProducts(sentProducts) }
-  const [products, setProducts] = useState<readonly string[]>(outlet?.product_ids ?? [])
+  const [products, setProducts] = useState<readonly string[]>(arrived?.typed?.products ?? outlet?.product_ids ?? [])
   const [linkedName, setLinkedName] = useState(outlet?.distributor_name ?? null)
   const [state, setState] = useState(outlet?.state ?? '')
   const [confirmedFor, setConfirmedFor] = useState<string | null>(null)
@@ -148,16 +155,23 @@ const Form = ({ outlet }: Readonly<{ outlet: Outlet | null }>): ReactElement => 
   const towns = useTowns()
   const types = useOutletTypes()
   const catalogue = useProducts()
-  const location = useLocation()
-  const carried = parseProblems(z.object({ problems: z.array(z.string()) }).safeParse(location.state).data?.problems)
+  const carried = parseProblems(arrived?.problems)
+  const { show } = useNotice()
+  const { pathname } = location
+  useEffect(() => {
+    if (first?.said !== undefined) show({ look: 'success', words: first.said })
+    if (first?.said !== undefined || first?.typed !== undefined) void navigate(pathname, { replace: true, state: first.problems === undefined ? null : { problems: first.problems } })
+  }, [first, show, navigate, pathname])
   const places = usePlaces()
   const action = useAction()
   const townAction = useAction()
   const busy = action.busy || townAction.busy
   const set = (key: keyof OutletFields) => (value: string): void => { setFields((was) => ({ ...was, [key]: value })) }
   const problems = action.failure?.code === 'publish_blocked' ? parseProblems(action.failure.detail.problems) : action.failure === null && action.result === null && outlet !== null ? carried.filter((p) => outlet.problems.includes(p)) : []
-  const created = outlet === null && (action.result?.result === 'done' || action.failure?.code === 'publish_blocked')
-  const carry = action.failure?.code === 'publish_blocked' ? { problems: action.failure.detail.problems } : null
+  const created = outlet === null && (action.result?.result === 'done' || action.result?.result === 'stale' || action.failure?.code === 'publish_blocked')
+  const carry = action.failure?.code === 'publish_blocked' ? { problems: action.failure.detail.problems }
+    : action.result?.result === 'stale' ? { typed: { fields, products } }
+    : action.result?.result === 'done' ? { said: action.result.status === 'published' ? 'Published.' : 'Saved.' } : null
   useEffect(() => { if (created) void navigate(`/outlets/${id}`, { replace: true, state: carry }) }, [created, carry, id, navigate])
   const duplicate = action.failure?.code === 'duplicate' ? action.failure.detail : null
   const stateTowns = (towns.data ?? []).filter((t) => t.state === state)
@@ -197,6 +211,16 @@ const Form = ({ outlet }: Readonly<{ outlet: Outlet | null }>): ReactElement => 
       <div className="stack">
         {outlet !== null && <p className="badges"><Badge {...statusWords[status]} />{outlet.linked_account_closed === true && <span className="badge">Linked account closed</span>}{status === 'hidden' && outlet.hidden_reason !== null && <span>Hidden: {outlet.hidden_reason}</span>}</p>}
         {duplicate === null && action.failure?.code !== 'publish_blocked' && action.notice}
+        {typedArrived && action.result === null && (typedChanges.length > 0 || productsChanged) && (
+          <div className="panel panel-waiting" role="status">
+            <p>Your first save went through, but the answer was lost. These later changes are not saved yet:</p>
+            <ul>
+              {typedChanges.map((key) => <li key={key}>{fieldLabels[key]}: {typedWords(key)}</li>)}
+              {productsChanged && <li>Products: {productNames.length === 0 ? '(none)' : productNames.join(', ')}</li>}
+            </ul>
+            <p>Check them and save again to keep them.</p>
+          </div>
+        )}
         {action.result?.result === 'stale' && outlet !== null && (typedChanges.length > 0 || productsChanged) && (
           <div className="panel panel-waiting">
             <p>Your typed changes, not saved:</p>
@@ -216,7 +240,7 @@ const Form = ({ outlet }: Readonly<{ outlet: Outlet | null }>): ReactElement => 
         )}
         <Work title="Business">
           <TextInput label="Business name" value={fields.name} change={set('name')} disabled={busy} error={fieldError('name', 'Write the business name, up to 160 characters')} />
-          <TextInput label="Branch label (optional)" value={fields.branch_label} change={set('branch_label')} disabled={busy} error={fieldError('branch_label', 'Up to 80 characters')} />
+          <TextInput label="Branch label (optional)" value={fields.branch_label} change={set('branch_label')} disabled={busy} error={fieldError('branch_label', 'Use letters or numbers, up to 80 characters')} />
           <Load query={types}>{(list) => <SelectInput label="Outlet type" value={fields.type_id} change={set('type_id')} disabled={busy} error={fieldError('type_id', 'Choose an outlet type that is not retired')}
             options={[['', 'Choose…'], ...list.filter((t) => !t.retired || t.id === fields.type_id).map((t) => [t.id, t.name] as const)]} />}</Load>
           <AreaInput label="Short description (optional)" help={`${String(fields.description.length)} of 120 characters`} value={fields.description} change={set('description')} disabled={busy} error={fieldError('description', 'Up to 120 characters')} />
@@ -239,7 +263,7 @@ const Form = ({ outlet }: Readonly<{ outlet: Outlet | null }>): ReactElement => 
               }}>Add town</button>
             </div>
           )}
-          <TextInput label="Area or neighbourhood (optional)" value={fields.area} change={set('area')} disabled={busy} error={fieldError('area', 'Up to 80 characters')} />
+          <TextInput label="Area or neighbourhood (optional)" value={fields.area} change={set('area')} disabled={busy} error={fieldError('area', 'Use letters or numbers, up to 80 characters')} />
           <AreaInput label="Street address" help="Full address as you'd give it to a driver. Directions use this, so it can't contain a map code like RXF5+FVR." value={fields.address} change={set('address')} disabled={busy} error={fieldError('address', 'Write the street address, up to 300 characters')} />
         </Work>
         <Work title="Contact (all optional)">

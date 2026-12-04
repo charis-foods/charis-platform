@@ -46,6 +46,10 @@ begin
   perform private.lock_outlet_links(peek, peek);
   select * into c from public.outlets x where x.id = hide_outlet.id for update;
   if c.id is null then raise exception 'not_found' using errcode = 'P0001'; end if;
+  if c.status = 'hidden' and c.version is distinct from expected_version
+    and (select e.actor_id = a.user_id and e.type = 'hidden' and e.reason = checked_reason from public.outlet_events e where e.outlet_id = c.id order by e.id desc limit 1) then
+    return jsonb_build_object('result', 'done', 'id', c.id, 'version', c.version);
+  end if;
   if c.version is distinct from expected_version or c.version is distinct from peek.version then return private.outlet_stale(c); end if;
   if c.status <> 'published' then raise exception 'wrong_status' using errcode = 'P0001', detail = jsonb_build_object('status', c.status)::text; end if;
   now_at := private.clock_now();
@@ -184,6 +188,7 @@ declare
   new_view jsonb;
   diff jsonb;
   problems text[];
+  lock_name text;
   creating boolean;
   now_at timestamptz;
 begin
@@ -196,8 +201,9 @@ begin
     perform private.refuse('product_ids', 'invalid');
   end if;
   select * into peek from public.outlets x where x.id = save_outlet.id;
-  if n.name is not null and n.town_id is not null then
-    perform pg_advisory_xact_lock(hashtextextended('outlet_name:' || n.town_id::text || ':' || lower(n.name), 0));
+  lock_name := coalesce(n.name, (select left(btrim(x.business_name), 160) from public.distributors x where x.id = n.distributor_id));
+  if lock_name is not null and n.town_id is not null then
+    perform pg_advisory_xact_lock(hashtextextended('outlet_name:' || n.town_id::text || ':' || lower(lock_name), 0));
   end if;
   perform private.lock_outlet_links(peek, n);
   select * into c from public.outlets x where x.id = save_outlet.id for update;
@@ -293,6 +299,39 @@ begin
       values (c.id, 'linked', a.user_id, now_at, jsonb_build_object('distributor', (select x.business_name || ' (' || x.dealer_ref || ')' from public.distributors x where x.id = c.distributor_id)));
     end if;
   end if;
+  return jsonb_build_object('result', 'done', 'id', c.id, 'version', c.version);
+end
+$$;
+
+create or replace function public.publish_outlet(id uuid, expected_version int) returns jsonb
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  a public.admins := private.require_admin();
+  peek public.outlets;
+  c public.outlets;
+  problems text[];
+  now_at timestamptz;
+begin
+  select * into peek from public.outlets x where x.id = publish_outlet.id;
+  perform private.lock_outlet_links(peek, peek);
+  select * into c from public.outlets x where x.id = publish_outlet.id for update;
+  if c.id is null then raise exception 'not_found' using errcode = 'P0001'; end if;
+  if c.status = 'published' and c.version is distinct from expected_version
+    and (select e.actor_id = a.user_id and e.type = 'published' from public.outlet_events e where e.outlet_id = c.id order by e.id desc limit 1) then
+    return jsonb_build_object('result', 'done', 'id', c.id, 'version', c.version);
+  end if;
+  if c.version is distinct from expected_version or c.version is distinct from peek.version then return private.outlet_stale(c); end if;
+  if c.status = 'published' then return jsonb_build_object('result', 'done', 'id', c.id, 'version', c.version); end if;
+  problems := public.outlet_problems(c);
+  if cardinality(problems) > 0 then
+    raise exception 'publish_blocked' using errcode = 'P0001', detail = jsonb_build_object('problems', to_jsonb(problems))::text;
+  end if;
+  now_at := private.clock_now();
+  update public.outlets x set status = 'published', hidden_reason = null, published_at = now_at, ever_published = true,
+    version = x.version + 1, updated_at = now_at
+  where x.id = c.id returning * into c;
+  insert into public.outlet_events (outlet_id, type, actor_id, at) values (c.id, 'published', a.user_id, now_at);
   return jsonb_build_object('result', 'done', 'id', c.id, 'version', c.version);
 end
 $$;
