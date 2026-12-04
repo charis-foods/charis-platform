@@ -304,10 +304,10 @@ const Admins = (): ReactElement => {
   )
 }
 
-const tableWords: Readonly<Record<string, string>> = { settings: 'Settings', admins: 'Admin', products: 'Product', product_variants: 'Variant', variant_prices: 'Price', delivery_zones: 'Delivery zone', variant_restrictions: 'Delivery restriction', locations: 'Place', bank_account_refused: 'Bank account refused' }
+const tableWords: Readonly<Record<string, string>> = { settings: 'Settings', admins: 'Admin', products: 'Product', product_variants: 'Variant', variant_prices: 'Price', delivery_zones: 'Delivery zone', variant_restrictions: 'Delivery restriction', locations: 'Place', bank_account_refused: 'Bank account refused', outlet_towns: 'Town', outlet_types: 'Outlet type' }
 
 const changes = (before: Readonly<Record<string, unknown>> | null, after: Readonly<Record<string, unknown>> | null): readonly string[] =>
-  [...new Set([...Object.keys(before ?? {}), ...Object.keys(after ?? {})])].filter((key) => key !== 'version' && key !== 'id' && JSON.stringify(before?.[key]) !== JSON.stringify(after?.[key]))
+  [...new Set([...Object.keys(before ?? {}), ...Object.keys(after ?? {})])].filter((key) => !['version', 'id', 'created_at', 'updated_at'].includes(key) && JSON.stringify(before?.[key]) !== JSON.stringify(after?.[key]))
 const show = (value: unknown): string => (value === undefined || value === null ? '–' : typeof value === 'string' ? value : JSON.stringify(value))
 
 const History = (): ReactElement => {

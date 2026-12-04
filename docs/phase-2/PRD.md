@@ -113,9 +113,9 @@ The visitor can also pick a state from a list instead of typing.
 - **AC-20.2:** A town's other names match ("PH" finds Port Harcourt).
 - **AC-20.3:** Typing a state name ("Rivers", "Lagos", "FCT") shows all published outlets in that state, grouped by town.
 - **AC-20.4:** Suggestions appear after 2 characters and list only towns and states with at least one published outlet, each with its outlet count, then up to 3 neighbourhoods with shops and up to 3 published shops whose names match (AC-20.8, AC-20.10). Pressing Search still recognises any active town or state, including one with no shops yet (FR-22).
-- **AC-20.5:** The search result has its own web address (e.g. `/where?state=rivers&town=port-harcourt` or `/where?state=rivers`, with filters added as `&type=supermarket` or `&product=…`), so it can be shared or bookmarked and the browser Back button works. Renaming a town does not change its address.
+- **AC-20.5:** The search result has its own web address (e.g. `/where?state=rivers&town=port-harcourt` or `/where?state=rivers`, with filters added as `&type=supermarket` or `&product=…`), so it can be shared or bookmarked and the browser Back button works. Renaming a town that has had a shop on the website does not change its address (AC-28.1).
 - **AC-20.6:** Opening a shared result address shows that result straight away.
-- **AC-20.9:** If the typed name is a town in more than one state (PRD §5.3: Surulere is in Lagos and in Oyo), the page asks which one, listing each with its state and shop count.
+- **AC-20.9:** If the typed name is a town in more than one state (PRD §5.3: Surulere is in Lagos and in Oyo), the page asks which one, listing each with its state and shop count. If the start of what was typed matches several places with shops, the page lists them to choose from ("Did you mean…?"; a design detail from DESIGN §2.6, merged with the database on 4 December 2026, not a new business rule).
 - **AC-20.10:** **Decision (4 Dec 2026):** a neighbourhood also finds shops: typing an area such as "Trans Amadi" shows the published shops in that area (`/where?area=trans-amadi`), and areas appear in the suggestions.
 - **AC-20.7:** The search works with the keyboard alone and is announced properly by screen readers (labelled field, suggestions as a list).
 - **AC-20.8:** Searching a shop's name (e.g. "Kitchen World") also finds it. **Decision (4 Dec 2026).** A shared name search uses `/where?name=…`.
@@ -237,7 +237,7 @@ Fields:
 
 ### FR-28: Manage towns and outlet types
 
-- **AC-28.1:** Staff can add a town to a state, rename it, add other names, and mark it inactive. A town is unique within its state. Renaming keeps its web address.
+- **AC-28.1:** Staff can add a town to a state, rename it, add other names, and mark it inactive. A town is unique within its state. Once a shop in the town has been on the website, renaming keeps its web address and the state is fixed. Before that, a town added by mistake can be corrected: renaming also changes its web address, and its state can be changed (decided 4 Dec 2026, §11).
 - **AC-28.2:** A town with published outlets cannot be made inactive until those outlets are moved or hidden.
 - **AC-28.3:** Towns with no published outlets never appear in public suggestions.
 - **AC-28.4:** Admins manage outlet types. Starting list (**Decision, 4 Dec 2026**): Supermarket, Grocery store, Charis distributor, Pharmacy, Open market, Other.
@@ -288,6 +288,7 @@ None required. **Decision:** admin and staff are responsible for checking that l
 | Searching a neighbourhood | **Decided 4 Dec 2026:** matches areas too and shows that area's shops |
 | Reopening a closed distributor | **Decided 4 Dec 2026:** the reopen screen lists the shops hidden by the close, with Publish on website for each |
 | Same town name in two states | **Decided 4 Dec 2026:** the page asks "Which Surulere?" |
+| Correcting a town added by mistake | **Decided 4 Dec 2026** (asked to choose a, b or c, the owner replied "decide for number 2"; read as asking the lead to decide, and the lead chose b; the owner then confirmed b ("yup", 4 Dec 2026)): until a shop in the town has been on the website, renaming changes its web address and its state can be corrected; after that both are fixed. Towns are never deleted |
 
 ## 12. Definition of done
 
