@@ -86,7 +86,9 @@ test('an empty search asks for a place; an unknown place offers contact and beco
   await expect(page.getByRole('combobox', { name: 'Town, city or state' })).toHaveAttribute('aria-invalid', 'true')
   const nowhere = unique('Nowhere')
   await page.getByRole('combobox', { name: 'Town, city or state' }).fill(nowhere)
-  await page.getByRole('button', { name: 'Search', exact: true }).click()
+  const none = page.getByRole('listbox', { name: 'Suggestions' }).getByRole('option')
+  await expect(none).toHaveText([`No suggestions for “${nowhere}”. Press Search to see where Charis is sold.`])
+  await none.click()
   await expect(page.getByText(`We don't have shops for “${nowhere}” yet.`)).toBeVisible()
   await expect(page.getByRole('link', { name: 'Become a distributor' }).first()).toHaveAttribute('href', 'https://distributors.foodsfromcharis.com/register')
   await expect(page.getByRole('link', { name: 'Contact us' }).first()).toHaveAttribute('href', '/contact')
@@ -106,6 +108,12 @@ test('type and product filters narrow the shops and can be cleared', async ({ pa
   await page.goto(`/where?state=rivers&town=${slug(town)}`)
   await expect(page.getByRole('heading', { level: 2, name: `2 shops in ${town}, Rivers` })).toBeVisible()
   const types = page.getByRole('group', { name: 'Type' })
+  await expect(types.getByRole('button')).toHaveCount(3)
+  if (isPhone(page)) {
+    expect(await page.locator('.whereTo__filters button:visible').evaluateAll((items) => items.filter((e) => e.getBoundingClientRect().height < 44).map((e) => e.textContent))).toEqual([])
+    expect(await page.locator('.whereTo__chips').evaluateAll((rows) => rows.map((e) => getComputedStyle(e).flexWrap))).not.toContain('nowrap')
+    await expectNoSideScroll(page)
+  }
   await types.getByRole('button', { name: 'Pharmacy 1' }).click()
   await expect(page).toHaveURL(/type=pharmacy/)
   await expect(types.getByRole('button', { name: /Pharmacy 1/ })).toHaveAttribute('aria-pressed', 'true')
@@ -121,8 +129,9 @@ test('a town with no shops shows the state\'s shops instead', async ({ page }) =
   const [empty, busy] = [unique('Emptytown'), unique('Busytown')]
   outletsDb.town('Rivers', empty)
   outletsDb.outlet(outletsDb.town('Rivers', busy), unique('Busy Shop'), 'published')
+  const shops = outletsDb.stateShops('Rivers')
   await page.goto(`/where?state=rivers&town=${slug(empty)}`)
-  await expect(page.getByText(new RegExp(`^No shops in ${empty} yet\\. Here are \\d+ in Rivers State\\.$`))).toBeVisible()
+  await expect(page.getByText(`No shops in ${empty} yet. Here are ${shops} in Rivers State.`, { exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { level: 3, name: busy })).toBeVisible()
 })
 
@@ -174,7 +183,7 @@ test('a state search groups shops by town, sorts by area then name, and leaves o
   await page.getByRole('combobox', { name: 'Town, city or state' }).fill('Ekiti')
   await page.getByRole('button', { name: 'Search', exact: true }).click()
   await expect(page).toHaveURL(/\/where\?state=ekiti$/)
-  await expect(page.getByRole('heading', { level: 2, name: '3 shops in Ekiti State' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 2, name: `${outletsDb.stateShops('Ekiti')} shops in Ekiti State` })).toBeVisible()
   const group = page.locator('section').filter({ has: page.getByRole('heading', { level: 3, name: town, exact: true }) })
   await expect(group.getByRole('listitem').getByRole('heading', { level: 3 })).toHaveText([late, early, bare])
   const card = group.getByRole('listitem').filter({ has: page.getByRole('heading', { level: 3, name: bare }) })
@@ -231,14 +240,15 @@ test('filters with no match say so and can be cleared', async ({ page }) => {
 
 test('a switched-off product is not shown on the page', async ({ page }) => {
   const town = unique('Offtown')
-  const shop = unique('Off Shop')
-  const id = outletsDb.outlet(outletsDb.town('Rivers', town), shop, 'published')
-  outletsDb.stocks(id, 'Oats Cereal Mix')
-  outletsDb.stocks(id, 'Premium Date Fruit Syrup')
-  outletsDb.productOff('Oats Cereal Mix')
+  const [kept, off] = [unique('Kept Syrup'), unique('Off Syrup')]
+  const id = outletsDb.outlet(outletsDb.town('Rivers', town), unique('Off Shop'), 'published')
+  outletsDb.product(kept)
+  outletsDb.productOff(outletsDb.product(off))
+  outletsDb.stocks(id, kept)
+  outletsDb.stocks(id, off)
   await page.goto(`/where?state=rivers&town=${slug(town)}`)
-  await expect(page.getByText('Usually stocks: Premium Date Fruit Syrup', { exact: true })).toBeVisible()
-  await expect(page.getByRole('group', { name: 'Stocks' }).getByRole('button', { name: 'Oats Cereal Mix' })).toHaveCount(0)
+  await expect(page.getByText(`Usually stocks: ${kept}`, { exact: true })).toBeVisible()
+  await expect(page.getByRole('group', { name: 'Stocks' }).getByRole('button', { name: off })).toHaveCount(0)
 })
 
 test('a town and state with no shops at all offers contact', async ({ page }) => {
@@ -247,6 +257,36 @@ test('a town and state with no shops at all offers contact', async ({ page }) =>
   await page.goto(`/where?state=kebbi&town=${slug(town)}`)
   await expect(page.getByText(`We don't have shops for “${town}” yet.`)).toBeVisible()
   await expect(page.getByRole('link', { name: 'Contact us' }).first()).toHaveAttribute('href', '/contact')
+})
+
+test('a state with no shops says so and offers contact', async ({ page }) => {
+  await page.goto('/where')
+  await page.getByRole('combobox', { name: 'Town, city or state' }).fill('Zamfara')
+  await page.getByRole('combobox', { name: 'Town, city or state' }).press('Escape')
+  await page.getByRole('button', { name: 'Search', exact: true }).click()
+  await expect(page).toHaveURL(/\/where\?state=zamfara$/)
+  await expect(page.getByText('We don\'t have shops for “Zamfara State” yet.')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Become a distributor' }).first()).toHaveAttribute('href', 'https://distributors.foodsfromcharis.com/register')
+  await expect(page.getByRole('heading', { level: 2, name: /0 shops/ })).toHaveCount(0)
+})
+
+test('choosing another place clears the old shops while the new ones load', async ({ page }) => {
+  const [here, there] = [unique('Heretown'), unique('Theretown')]
+  const old = unique('Old Shop')
+  outletsDb.outlet(outletsDb.town('Rivers', here), old, 'published')
+  outletsDb.outlet(outletsDb.town('Rivers', there), unique('New Shop'), 'published')
+  await page.goto(`/where?state=rivers&town=${slug(here)}`)
+  await expect(page.getByRole('heading', { level: 3, name: old })).toBeVisible()
+  let release = (): void => undefined
+  const held = new Promise<void>((resolve) => { release = resolve })
+  await page.route('**/rest/v1/rpc/search_outlets**', async (route) => { await held; await route.continue() })
+  await page.getByRole('button', { name: 'Change place' }).click()
+  await page.getByRole('combobox', { name: 'Town, city or state' }).fill(there)
+  await page.getByRole('option', { name: new RegExp(there) }).click()
+  await expect(page.getByRole('heading', { level: 3, name: old })).toHaveCount(0)
+  await expect(page.locator('.whereTo__skeletonCard')).toHaveCount(4)
+  release()
+  await expect(page.getByRole('heading', { level: 2, name: `1 shop in ${there}, Rivers` })).toBeVisible()
 })
 
 test('placeholder cards show while shops load', async ({ page }) => {
@@ -263,23 +303,35 @@ test('placeholder cards show while shops load', async ({ page }) => {
   await expect(page.locator('.whereTo__skeletonCard')).toHaveCount(0)
 })
 
-test('a published shop shows to a new visitor and a hidden one does not', async ({ browser, page }) => {
+test('a shop staff publish shows to a new visitor, and one they hide does not', async ({ admin, browser, page }) => {
   const town = unique('Showtown')
   const shop = unique('Show Shop')
   const townId = outletsDb.town('Rivers', town)
-  const id = outletsDb.outlet(townId, shop, 'published')
+  const id = outletsDb.outlet(townId, shop)
+  outletsDb.contact(id, '+2348031112233', '+2348069175834')
   outletsDb.outlet(townId, unique('Stay Shop'), 'published')
   const visit = async (): Promise<Page> => {
     const fresh = await (await browser.newContext({ baseURL: test.info().project.use.baseURL ?? 'http://localhost:4175', viewport: page.viewportSize() })).newPage()
     await fresh.goto(`/where?state=rivers&town=${slug(town)}`)
+    await expect(fresh.getByRole('heading', { level: 2 })).toHaveText(/shops? in /)
     return fresh
   }
-  const first = await visit()
-  await expect(first.getByRole('heading', { level: 3, name: shop })).toBeVisible()
-  await first.context().close()
-  outletsDb.set(id, 'status', 'hidden')
-  const second = await visit()
-  await expect(second.getByRole('heading', { level: 2, name: `1 shop in ${town}, Rivers` })).toBeVisible()
-  await expect(second.getByRole('heading', { level: 3, name: shop })).toHaveCount(0)
-  await second.context().close()
+  const before = await visit()
+  await expect(before.getByRole('heading', { level: 3, name: shop })).toHaveCount(0)
+  await before.context().close()
+  await admin.as()
+  await admin.goto(`/outlets/${id}`)
+  await admin.button('Save and publish').click()
+  await expect.poll(() => outletsDb.status(shop)).toBe('published')
+  const shown = await visit()
+  await expect(shown.getByRole('heading', { level: 3, name: shop })).toBeVisible()
+  await shown.context().close()
+  await admin.page.getByLabel('Shop has closed').check()
+  await admin.button('Hide from website').click()
+  await admin.button('Yes, hide outlet').click()
+  await expect.poll(() => outletsDb.status(shop)).toBe('hidden: Shop has closed')
+  const hidden = await visit()
+  await expect(hidden.getByRole('heading', { level: 2, name: `1 shop in ${town}, Rivers` })).toBeVisible()
+  await expect(hidden.getByRole('heading', { level: 3, name: shop })).toHaveCount(0)
+  await hidden.context().close()
 })
