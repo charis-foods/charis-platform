@@ -182,9 +182,9 @@ export const Cart = (): ReactElement => {
                 <h2>Order summary</h2>
                 {q.approved && !empty && (
                   <dl className="money-lines">
-                    <div><dt>Items ({unit === null ? String(units) : unitsOf(unit, units)})</dt><dd>{q.subtotal_kobo === null || q.subtotal_kobo === undefined ? 'To be confirmed' : money(q.subtotal_kobo)}</dd></div>
-                    <div><dt>Delivery{q.deliver_to === undefined ? '' : `, ${q.deliver_to.state}`}</dt><dd>{q.delivery_charge_kobo === null || q.delivery_charge_kobo === undefined ? 'To be confirmed' : money(q.delivery_charge_kobo)}</dd></div>
-                    <div className="money-total"><dt>Total to pay</dt><dd>{q.total_kobo === null || q.total_kobo === undefined ? 'To be confirmed' : money(q.total_kobo)}</dd></div>
+                    <div><dt>Items ({unit === null ? String(units) : unitsOf(unit, units)})</dt><dd>{q.subtotal_kobo === null || q.subtotal_kobo === undefined ? 'Not available' : money(q.subtotal_kobo)}</dd></div>
+                    <div><dt>Delivery{q.deliver_to === undefined ? '' : `, ${q.deliver_to.state}`}</dt><dd>{q.delivery_charge_kobo === null || q.delivery_charge_kobo === undefined ? 'Not available' : money(q.delivery_charge_kobo)}</dd></div>
+                    <div className="money-total"><dt>Total to pay</dt><dd>{q.total_kobo === null || q.total_kobo === undefined ? 'Not available' : money(q.total_kobo)}</dd></div>
                   </dl>
                 )}
                 {!empty && q.approved && <p className="muted">Prices, availability and delivery are re-checked by Charis when you place the order.</p>}
