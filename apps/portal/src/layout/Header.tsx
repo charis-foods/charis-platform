@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactElement } from 'react'
 import { Link } from 'react-router-dom'
 import { useAccount } from '../auth/account'
 import { useQuote } from '../data/data'
+import { useLinked } from '../supermarkets/data'
 
 const website = [
   { label: 'Home', href: 'https://foodsfromcharis.com/' },
@@ -47,7 +48,10 @@ const useWaited = (active: boolean, ms: number): boolean => {
 export const Header = (): ReactElement => {
   const account = useAccount()
   const slow = useWaited(account.state === 'loading', 1000)
-  const items = account.state === 'signed_out' ? signedOut : account.state === 'member' && (account.account.status === 'pending' || account.account.status === 'approved') ? [...(account.account.status === 'approved' ? approved : pending), { to: '/cart', label: 'Cart', className: 'button', extra: <CartCount /> }] : []
+  const isApproved = account.state === 'member' && account.account.status === 'approved'
+  const linked = useLinked(isApproved).data === true
+  const own = isApproved ? (linked ? [...approved.slice(0, 3), link('/supermarkets', 'My supermarkets'), link('/supermarkets/payouts', 'Payouts'), ...approved.slice(3)] : approved) : pending
+  const items = account.state === 'signed_out' ? signedOut : account.state === 'member' && (account.account.status === 'pending' || account.account.status === 'approved') ? [...own, { to: '/cart', label: 'Cart', className: 'button', extra: <CartCount /> }] : []
   const action = account.state === 'signed_out' || items.length > 0 || (account.state === 'loading' && !slow) ? undefined : { label: 'Sign out', run: () => { void account.signOut() } }
   return (
     <header className="header">
