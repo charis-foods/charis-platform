@@ -254,6 +254,9 @@ select is(pg_temp.search('state => ''lagos'', town => ''surulere''') ->> 'total'
 select is(pg_temp.search('state => ''oyo'', town => ''surulere''') ->> 'total', '0', 'nothing in the town or the state');
 select is(pg_temp.search('state => ''oyo'', town => ''surulere''') ->> 'kind', 'town', 'but the town is still recognised');
 select is(pg_temp.search('q => ''xyzville''') ->> 'kind', 'none', 'an unknown place is not recognised');
+select is(pg_temp.search('') ->> 'kind', 'all', 'a search with no place lists all shops');
+select is(pg_temp.search('') ->> 'total', (select count(*)::text from public.outlets o join public.outlet_towns x on x.id = o.town_id where o.status = 'published' and x.active), 'all shops means every published shop in an active town');
+select is(pg_temp.search('q => ''''') ->> 'kind', 'none', 'an empty typed search is still not a place');
 select is(pg_temp.search('q => ''port harcourt''') ->> 'total', '0', 'drafts never show, even in a known town');
 select is(r ->> 'kind' || ' ' || (r ->> 'total'), 'name 1', 'a shop name is found, published only: ' || q)
 from unnest(array['q => ''mama put''', 'name => ''Mama Put''']) q cross join lateral (select pg_temp.search(q) r) x;

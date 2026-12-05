@@ -39,15 +39,15 @@ Change:
 │     Find a supermarket, store or distributor near you                 │
 │                                                                       │
 │   ┌─────────────────────── search card (white) ───────────────────┐   │
-│   │ Town, city or state                                           │   │
-│   │ ┌───────────────────────────────────────────┐ ┌────────────┐  │   │
-│   │ │ 📍 e.g. Port Harcourt, Lagos, Abuja        │ │  Search  ● │  │   │
-│   │ └───────────────────────────────────────────┘ └────────────┘  │   │
-│   │ or choose a state  [ Select state ▾ ]                         │   │
+│   │ Town, city or state          or choose a town                 │   │
+│   │ ┌──────────────────────────┐ ┌───────────────┐ ┌──────────┐   │   │
+│   │ │ 📍 e.g. Port Harcourt or…  │ │ All towns   ▾ │ │ Search ● │   │   │
+│   │ └──────────────────────────┘ └───────────────┘ └──────────┘   │   │
 │   └───────────────────────────────────────────────────────────────┘   │
 │   (hero images sit behind/below the card edges on desktop only)       │
 ├───────────────────────────────────────────────────────────────────────┤
-│  9 shops in Port Harcourt, Rivers                   Change place      │
+│  9 shops that sell Charis  (or: 9 shops in Port Harcourt, Rivers      │
+│                              with "Show all shops")                   │
 │  [All 9] [Supermarket 6] [Grocery store 2] [Other 1]                   │
 │                                                                       │
 │  ┌──────────── card ───────────┐   ┌──────────── card ───────────┐    │
@@ -60,10 +60,12 @@ Change:
 
 - Content width: the site's `10%` side padding, max 1200px.
 - The search field takes at most 60 characters. Pressing Search with it empty keeps the shopper there and says under the field "Type a town, state or shop name." A refused search (`invalid_fields` on `q`) shows that field message, never the can't-load panel.
-- Search card: white, `--radius-xl`, `--shadow-card`, 32px padding, max width 760px, centred, overlapping the bottom of the hero by about 60px.
+- Hero (Decision, owner, 5 December 2026: "this page should have a better look"): compact, with the title and subtitle clear of the site header and the two product images beside it; no third image and no empty gap.
+- Search card: white, 28px radius, `--shadow-card`, 24px 28px padding, max width 960px, centred, overlapping the bottom of the hero by about 64px. On desktop the search field, the town list and Search sit in one row; below 1024px the field takes a row of its own; on phones they stack.
 - Field: label above ("Town, city or state", Nunito 600 16px); input with `1px solid --charis-gold-line` (the site's outlined search style), `--radius-md`, 16px padding, location icon on the left, 18px text.
 - Search button: the site's **pill CTA** (brown pill, 48px yellow circle with a search icon, white Nunito 700 text). On mobile, it drops below the field at full width.
-- "or choose a state": a native `<select>` styled as a field, listing only states that have outlets, with counts ("Rivers (9)").
+- "or choose a town" (Decision, owner, 5 December 2026: "why not a dropdown of towns"): a native `<select>` styled as a field. First "All towns", then one group per state with outlets ("Rivers State"), holding "All of Rivers (9)" and each town with outlets and its count ("Port Harcourt (9)"). It shows the place being viewed; choosing "All towns" shows every shop again.
+- Choosing a suggestion puts its name in the field ("Port Harcourt"), so the field never keeps half-typed letters; choosing from the town list clears the field.
 
 ### 2.2 Type-ahead suggestions
 
@@ -73,16 +75,18 @@ Change:
 - Matched letters in bold. Arrow keys move, Enter chooses, Escape closes. The highlighted row has a `--charis-cream` background.
 - If nothing matches: one row "No suggestions for 'Xyzville'. Press Search to see where Charis is sold." It is true for an unknown place and for a real town with no shops yet. The page never tells a shopper they misspelled a place. Pressing Search then shows the right state from §2.6.
 
-### 2.3 Before searching (browse chips)
+### 2.3 Before searching (all shops)
 
-Below the search card: "Places with Charis stockists" and a wrap of chips, one per town with outlets, e.g. `Port Harcourt (9)`. Chip: white, `1px solid --border`, `--radius-pill`, 10px 18px padding, Nunito 600 16px; hover and focus border `--charis-brown`. Tapping a chip runs that search.
+(Decision, owner, 5 December 2026, replacing the browse chips.) The page opens with every published shop, headed "9 shops that sell Charis", grouped under town sub-headings, with the type and product filters. The search field and the town list narrow it down, so nobody lands on an empty page. If no shop is published at all, it says "Shops appear here as Charis adds them." If the town list cannot load, a line under the search card says "We couldn't load the towns right now." with Try again and Contact us; the shops still show.
+
+Chip style (for the type and product filters, and the town chips in the not-found and "Did you mean" states): white, `1px solid --border`, `--radius-pill`, 10px 18px padding, Nunito 600 16px; hover and focus border `--charis-brown`.
 
 ### 2.4 Results header and filters
 
 - Heading (h2, Nunito 700 30px; 24px on mobile): "9 shops in Port Harcourt, Rivers". Cards are ordered by area, then name. For a state: "9 shops in Rivers State", then results grouped under town sub-headings (h3) in alphabetical order.
 - Neighbourhood search: "3 shops in Trans Amadi", grouped under town sub-headings when the area is in more than one town. Suggestions list matching areas as "Trans Amadi · 3 shops".
 - Shop-name search: "1 shop named 'Kitchen World'" (or "3 shops named 'Wide Choice'"), grouped under town sub-headings when they are in more than one town.
-- "Change place" link scrolls back to the search field and focuses it.
+- "Show all shops" (beside any place heading) goes back to every shop and clears the field.
 - **Type chips:** same chip style; the selected chip is brown with white text and a tick icon (so selection isn't shown by colour alone). Counts in each chip. "All" first.
 - **Product filter (FR-23):** a second row labelled "Stocks", one chip per product that is switched on and usually stocked by at least one shop in the results. Switched-off products never get a chip or a count.
 - Filter changes update the list in place and the count in the heading, and are announced to screen readers ("Showing 8 supermarkets").
@@ -107,9 +111,9 @@ Below the search card: "Places with Charis stockists" and a wrap of chips, one p
 
 | Part | Style |
 |---|---|
-| Card | White, `--radius-xl`, `--shadow-soft`, 28px padding (20px mobile). Hover as site cards (DESIGN.md §3) on desktop only |
-| Logo | Charis logo 72px wide, desktop only (hidden ≤649px as today). Later (not in Phase 2): the shop's own logo |
-| Name | Nunito 700 24px, `--text-strong` |
+| Card | White, 24px radius (20px mobile), a thin `#efe7cf` border and a light shadow, 22px 24px padding (20px mobile), tidier than before (Decision, owner, 5 December 2026: "a better look") |
+| Logo | Charis logo 48px wide, desktop only (hidden ≤649px as today). Later (not in Phase 2): the shop's own logo |
+| Name | Nunito 700 20px, `--text-strong` |
 | Branch label | Nunito 600 16px, `--text-strong` |
 | Type badge | Top right (below name on mobile): `--charis-cream` background, `--charis-brown` text, Nunito 600 14px, `--radius-pill`. "Charis distributor" uses `--charis-yellow` background with `--text-strong` text |
 | Description | 16px `--text-body` (not the site's `#9A9A9A`) |
@@ -141,14 +145,14 @@ Buttons are at least 44px high. On mobile both buttons sit side by side at half 
 - Search card: full width minus 16px each side, 20px padding, Search button full width below the field.
 - After a search, the page scrolls to the results heading.
 - Filter chips (type and product) **wrap onto more lines**; nothing scrolls sideways, not even inside a strip (AC-21.8). Every product chip is visible.
-- "Change place" and every chip are at least 44px tall.
+- "Show all shops" and every chip are at least 44px tall.
 - Cards one per row, logo hidden, type badge under the name.
 - Suggestions: the panel spans the search card's width; rows are at least 44px tall.
 - Empty, not found, loading and can't-load states: the same panels as desktop at full width, with their buttons full width and stacked.
 
 ### 2.8 Address and page title
 
-- `/where` → browse view. `/where?state=rivers&town=port-harcourt` → town results. `/where?state=rivers` → state results. `/where?name=kitchen+world` → shop-name search. `/where?area=trans-amadi` → neighbourhood results. Filters add `&type=supermarket` and `&product=<product id>`. State and type slugs never change. A town's slug is fixed once a shop there has been on the website, so shared links keep working after a rename; before that, correcting a mistaken town also corrects its slug (PRD AC-28.1).
+- `/where` → all shops. `/where?state=rivers&town=port-harcourt` → town results. `/where?state=rivers` → state results. `/where?name=kitchen+world` → shop-name search. `/where?area=trans-amadi` → neighbourhood results. Filters add `&type=supermarket` and `&product=<product id>`. State and type slugs never change. A town's slug is fixed once a shop there has been on the website, so shared links keep working after a rename; before that, correcting a mistaken town also corrects its slug (PRD AC-28.1).
 - Page title updates: "Where to buy Charis in Port Harcourt | Charis Foods".
 
 ---
