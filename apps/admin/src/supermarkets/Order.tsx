@@ -34,7 +34,7 @@ const DateAction = ({ o }: Readonly<{ o: SmOrder }>): ReactElement => {
       {run.panel}
       <Confirm action={correcting ? 'Correct date' : 'Set date'} confirm="Yes, save" busy={run.busy} check={() => date !== ''}
         run={() => { run.go(() => send('set_sm_delivery_date', { id: o.id, expected_version: o.version, date, reason: correcting ? reason : null })) }}>
-        <p>Deliver on {date === '' ? '—' : shortDate(date)}.</p>
+        <p>{date === '' ? 'Choose a delivery date first.' : `Deliver on ${shortDate(date)}.`}</p>
       </Confirm>
     </Panel>
   )
@@ -69,7 +69,7 @@ const Deliver = ({ o, d }: Readonly<{ o: SmOrder; d: SmOrderDetail }>): ReactEle
       {run.panel}
       <Confirm action="Mark delivered" confirm="Yes, delivered" busy={run.busy} check={() => live.every((l) => Number(qty[l.line_no]) <= l.qty_ordered)}
         run={() => { run.go(() => send('mark_sm_delivered', { id: o.id, expected_version: o.version, delivered_on: on, received_by: who, quantities: Object.fromEntries(live.map((l) => [String(l.line_no), /^\d+$/.test(qty[l.line_no] ?? '') ? Number(qty[l.line_no]) : -1])), reason: short ? reason : null, distributor_reason: short ? shown : null })) }}>
-        <p>Delivered on {shortDate(on)} to {who === '' ? '—' : who}.</p>
+        <p>{who === '' ? `Delivered on ${shortDate(on)}. Enter who received it.` : `Delivered on ${shortDate(on)} to ${who}.`}</p>
       </Confirm>
     </Panel>
   )
@@ -236,7 +236,7 @@ const ApplyCredit = ({ o }: Readonly<{ o: SmOrder }>): ReactElement => {
       {run.panel}
       <Confirm action="Apply credit" confirm="Yes, apply it" busy={run.busy} check={() => target !== undefined}
         run={() => { if (target !== undefined) run.go(() => send('move_sm_credit', { from_order: o.id, from_version: o.version, to_order: target.id, to_version: target.version, amount: kobo(amount) ?? 0, reason })) }}>
-        <p>{money(kobo(amount) ?? 0)} counts as received on {target?.invoice_number ?? '—'}.</p>
+        <p>{money(kobo(amount) ?? 0)} counts as received on {target?.invoice_number ?? 'the order you choose'}.</p>
       </Confirm>
     </Panel>
   )
@@ -440,7 +440,7 @@ const Body = ({ o, d }: Readonly<{ o: SmOrder; d: SmOrderDetail }>): ReactElemen
       <div className="columns">
         <InvoicePanel o={o} d={d} />
         <Work title="Delivery">
-          <Facts rows={[['Delivery date', o.delivery_date === null ? '—' : shortDate(o.delivery_date)], ['Delivered on', o.delivered_on === null ? '—' : shortDate(o.delivered_on)], ['Received by', o.received_by ?? '—'], ['Branch', `${o.branch_address ?? ''} · ${phoneShown(o.branch_phone)}`]]} />
+          <Facts rows={[['Delivery date', o.delivery_date === null ? 'Not set' : shortDate(o.delivery_date)], ['Delivered on', o.delivered_on === null ? (o.status === 'cancelled' ? 'None' : 'Not yet') : shortDate(o.delivered_on)], ['Received by', o.received_by ?? (o.status === 'cancelled' ? 'None' : 'Not yet')], ['Branch', `${o.branch_address ?? ''} · ${phoneShown(o.branch_phone)}`]]} />
         </Work>
       </div>
       <div className="columns">

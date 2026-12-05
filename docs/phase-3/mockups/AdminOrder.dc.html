@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Staff admin — Supermarket order</title>
+<title>Staff admin: Supermarket order</title>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -172,13 +172,13 @@ class Component extends DCLogic {
       sLabel: paid ? 'Due · pay in the next payout' : 'Pending · waiting for full payment', sBg: paid ? '#FFF1C2' : '#F8F8F8', sFg: paid ? '#4D4637' : '#696666',
       notDelivered: !s.delivered, delivered: s.delivered, canPay: s.delivered && !paid, saved: s.saved,
       lines: [
-        { name: 'Oats Cereal Mix', ordered: 10, deliv: s.delivered ? oats : '—', price: n(24000), total: n(24000 * oats) },
-        { name: 'Premium Date Fruit Syrup', ordered: 5, deliv: s.delivered ? 5 : '—', price: n(30000), total: n(150000) }
+        { name: 'Oats Cereal Mix', ordered: 10, deliv: s.delivered ? oats : 'Not yet', price: n(24000), total: n(24000 * oats) },
+        { name: 'Premium Date Fruit Syrup', ordered: 5, deliv: s.delivered ? 5 : 'Not yet', price: n(30000), total: n(150000) }
       ],
       version: s.delivered && oats < 10 ? 'v2' : 'v1', earlier: s.delivered && oats < 10 ? 1 : 0,
       invoice: n(invoice), received: n(received), balance: owed > 0 ? 'Wide Choice owes ' + n(owed) : owed < 0 ? 'Charis owes Wide Choice ' + n(-owed) : 'Nothing owed',
       payments: s.pays.map((p) => '4 Dec · bank transfer · FT26338WXC91 · ' + n(p) + ' · Ada O.'),
-      margin: n(margin), share: n(share), deliveredOn: s.delivered ? '2 Dec 2026' : '—', receivedBy: s.delivered ? 'Mr Eze (store manager)' : '—', history: hist,
+      margin: n(margin), share: n(share), deliveredOn: s.delivered ? '2 Dec 2026' : 'Not yet', receivedBy: s.delivered ? 'Mr Eze (store manager)' : 'Not yet', history: hist,
       showDeliver: s.dlg === 'deliver', showPay: s.dlg === 'pay', dq: s.dq, short: dqNow < 10, newInvoice: n(inv(dqNow)), newShare: n(mar(dqNow) - 5000),
       payAmt: s.amt, after: amt ? (after > 0 ? 'After this: ' + n(after) + ' still to pay' : after === 0 ? 'After this: Paid' : 'After this: Charis owes Wide Choice ' + n(-after)) : 'Enter the amount from the bank statement.',
       willBeDue: amt > 0 && after <= 0, checked: s.chk, payDisabled: !(amt > 0 && s.chk), payOpacity: amt > 0 && s.chk ? 1 : 0.5,

@@ -20,6 +20,8 @@ test('a place Charis does not deliver to, a restricted product and an unavailabl
   await cart.reload()
   await expect(cart.text("We can't deliver to your area yet.")).toBeVisible()
   await expect(cart.place).toBeDisabled()
+  await expect(cart.main.locator('.money-lines')).toContainText('Not available')
+  await expect(cart.main.locator('.money-lines')).not.toContainText('To be confirmed')
   catalogue.moveTo(who.distributorId, 'Lagos', 'Ikeja')
   catalogue.restrictInLagos(variants.syrup)
   await cart.reload()

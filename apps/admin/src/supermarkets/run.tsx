@@ -38,7 +38,7 @@ const fieldWords: Readonly<Record<string, string>> = {
 const invalidWords: Readonly<Record<string, string>> = {
   date: 'Pick today or a later date.', delivered_on: 'Not in the future, and not before the order was entered.', received_on: 'Not in the future.', refunded_on: 'Not in the future.',
   refund_on: 'Not in the future.', paid_on: 'Not in the future.', amount: 'Enter an amount above ₦0.', price_kobo: 'Enter a price above ₦0.', phone: 'Enter a Nigerian phone number, for example 0803 123 4567.',
-  number: 'Enter the 10-digit account number.', qty: 'A whole number, at least 1.', period: 'The "to" date cannot be in the future or before "from".',
+  received_by: 'Enter who received it.', number: 'Enter the 10-digit account number.', qty: 'A whole number, at least 1.', period: 'The "to" date cannot be in the future or before "from".',
 }
 
 export const fieldError = (errors: Readonly<Record<string, string>>, field: string): string | undefined => {

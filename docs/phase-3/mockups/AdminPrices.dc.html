@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Staff admin — Settings, prices</title>
+<title>Staff admin: Settings, prices</title>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -71,7 +71,7 @@ class Component extends DCLogic {
     const rows = items.map(([name, dp], i) => {
       const raw = s.sp[i], has = raw !== '' && Number(raw) > 0, m = has ? Number(raw) - dp : 0;
       const note = !has ? 'No supermarket price: can\'t go on supermarket orders' : m <= 0 ? 'Distributors earn nothing on this product' : '';
-      return { name, dp: n(dp), sp: raw, label: 'Supermarket price for ' + name, margin: has ? n(Math.max(0, m)) : '—', note, noteColor: !has ? '#696666' : '#C62828',
+      return { name, dp: n(dp), sp: raw, label: 'Supermarket price for ' + name, margin: has ? n(Math.max(0, m)) : 'None', note, noteColor: !has ? '#696666' : '#C62828',
         set: (e) => { const a = s.sp.slice(); a[i] = e.target.value; this.setState({ sp: a }); } };
     });
     return { rows };

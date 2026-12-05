@@ -21,7 +21,7 @@ for (const [path, title, heading] of pages) {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading)
     await page.waitForLoadState('networkidle')
     await expect(page).toHaveTitle(`${title} | Charis staff admin`)
-    await expect(page.getByText("CHARIS STAFF AREA — distributors can't see this")).toBeVisible()
+    await expect(page.getByText("CHARIS STAFF AREA: distributors can't see this")).toBeVisible()
     await expectNunito(page)
     await expectNoSideScroll(page)
     expect(await lowContrast(page)).toEqual([])

@@ -310,7 +310,7 @@ const tableWords: Readonly<Record<string, string>> = { settings: 'Settings', adm
 
 const changes = (before: Readonly<Record<string, unknown>> | null, after: Readonly<Record<string, unknown>> | null): readonly string[] =>
   [...new Set([...Object.keys(before ?? {}), ...Object.keys(after ?? {})])].filter((key) => !['version', 'id', 'created_at', 'updated_at'].includes(key) && JSON.stringify(before?.[key]) !== JSON.stringify(after?.[key]))
-const show = (value: unknown): string => (value === undefined || value === null ? '–' : typeof value === 'string' ? value : JSON.stringify(value))
+const show = (value: unknown): string => (value === undefined || value === null ? 'None' : typeof value === 'string' ? value : JSON.stringify(value))
 
 const History = (): ReactElement => {
   const history = useHistory()

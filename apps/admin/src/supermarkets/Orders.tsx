@@ -160,8 +160,8 @@ export const NewOrder = (): ReactElement => {
         </Work>
         <Work title="Summary">
           <div aria-live="polite">
-            <p>Invoice to {account_?.name ?? '—'}{account_?.billing_mode === 'head_office' ? ' (head office)' : ''}</p>
-            <p>Deliver to {chosen === undefined ? '—' : `${branchName(chosen.name, chosen.branch_label)}, ${chosen.town ?? ''}`}</p>
+            <p>Invoice to: {account_?.name ?? 'not chosen yet'}{account_?.billing_mode === 'head_office' ? ' (head office)' : ''}</p>
+            <p>Deliver to: {chosen === undefined ? 'not chosen yet' : `${branchName(chosen.name, chosen.branch_label)}, ${chosen.town ?? ''}`}</p>
             <dl className="facts">
               <dt>Invoice total</dt><dd>{money(totals.total)}</dd>
               {linked && <><dt>Distributor margin</dt><dd>{money(totals.margin)}</dd><dt>Their part of delivery</dt><dd>−{money(partKobo)}</dd><dt>Distributor share</dt><dd>{money(Math.max(0, totals.margin - partKobo))}</dd></>}
