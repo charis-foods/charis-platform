@@ -306,3 +306,5 @@ The admin screens (PR #24) differ from §3 in these places. Each still works at 
 | S2-24 | Retire only | A retired type shows **Bring back**, which offers it for new outlets again (a type retired by mistake can be undone without a database edit) | §3.5 |
 | S2-25 | The "No suggestions for '…'. Press Search to see where Charis is sold." row is a message only | Tapping or clicking the row runs the search, as Search would. At 375px the suggestion list covers the Search button, so the row is the way to search without closing the list first (website step 3) | §2.2 |
 | S2-26 | "max 6 rows"; up to 3 shops follow the places | When more than 6 rows match, the rows are shared out in turn between towns, states, neighbourhoods and shops, so a matching neighbourhood or shop is never pushed out by many towns (added to §2.2; website step 3) | §2.2 |
+
+S2-25 and S2-26 were accepted by the owner on 5 December 2026.
