@@ -112,6 +112,14 @@ export const removeEverythingFor = (email: string): void => {
     delete from public.cart_items where cart_id in (select c.id from public.carts c join public.distributors d on d.id = c.distributor_id where d.email = '${safe}');
     delete from public.carts where distributor_id in (select d.id from public.distributors d where d.email = '${safe}');
     delete from public.distributor_reviews where distributor_id in (select d.id from public.distributors d where d.email = '${safe}');
+    delete from public.payout_lines where payout_id in (select p.id from public.distributor_payouts p join public.distributors d on d.id = p.distributor_id where d.email = '${safe}');
+    delete from public.notification_jobs where payout_id in (select p.id from public.distributor_payouts p join public.distributors d on d.id = p.distributor_id where d.email = '${safe}');
+    delete from public.distributor_payouts where distributor_id in (select d.id from public.distributors d where d.email = '${safe}');
+    delete from public.payout_account_history where distributor_id in (select d.id from public.distributors d where d.email = '${safe}');
+    delete from public.payout_accounts where distributor_id in (select d.id from public.distributors d where d.email = '${safe}');
+    delete from public.sm_events where distributor_id in (select d.id from public.distributors d where d.email = '${safe}');
+    update public.sm_orders set distributor_id = null, distributor_part_kobo = 0 where distributor_id in (select d.id from public.distributors d where d.email = '${safe}');
+    update public.sm_branches set distributor_id = null where distributor_id in (select d.id from public.distributors d where d.email = '${safe}');
     set local session_replication_role = origin;
     delete from public.admins where email = '${safe}';
     delete from public.notification_jobs j using public.distributors d where d.id = j.distributor_id and d.email = '${safe}';

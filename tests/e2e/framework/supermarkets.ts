@@ -1,0 +1,51 @@
+import { randomUUID } from 'node:crypto'
+import { sql } from '../../auth/local'
+import { afterTest } from './cleanup'
+import { variants } from './catalogue'
+
+const quoted = (text: string): string => `'${text.replaceAll("'", "''")}'`
+
+const forget = (account: string): void => {
+  afterTest(() => {
+    sql(`begin;
+      set local session_replication_role = replica;
+      create temp table gone on commit drop as select o.id from public.sm_orders o join public.sm_accounts a on a.id = o.account_id where a.name = ${quoted(account)};
+      delete from public.payout_lines where order_id in (select id from gone);
+      delete from public.sm_events where order_id in (select id from gone) or account_id in (select id from public.sm_accounts where name = ${quoted(account)});
+      delete from public.sm_payments where order_id in (select id from gone);
+      delete from public.sm_refunds where order_id in (select id from gone);
+      delete from public.sm_returns where order_id in (select id from gone);
+      delete from public.sm_credit_moves where from_order_id in (select id from gone) or to_order_id in (select id from gone);
+      delete from public.sm_invoices where order_id in (select id from gone);
+      delete from public.sm_order_lines where order_id in (select id from gone);
+      delete from public.sm_orders where id in (select id from gone);
+      delete from public.sm_branches where account_id in (select id from public.sm_accounts where name = ${quoted(account)});
+      delete from public.sm_accounts where name = ${quoted(account)};
+      commit;`)
+  })
+}
+
+export const smDb = {
+  forget,
+  setPrices: (): void => {
+    const was = sql(`select coalesce((select price_kobo::text from public.variant_sm_prices where variant_id = '${variants.syrup}'), '')`)
+    const dist = sql(`select price_kobo from public.variant_prices where variant_id = '${variants.syrup}'`)
+    afterTest(() => {
+      if (was === '') sql(`delete from public.variant_sm_prices where variant_id = '${variants.syrup}'`)
+      else sql(`update public.variant_sm_prices set price_kobo = ${was} where variant_id = '${variants.syrup}'`)
+    })
+    sql(`insert into public.variant_sm_prices (variant_id, price_kobo) values ('${variants.syrup}', ${dist} + 400000) on conflict (variant_id) do update set price_kobo = excluded.price_kobo`)
+  },
+  shop: (town: string, name: string): string => {
+    const id = randomUUID()
+    sql(`insert into public.outlets (id, name, type_id, town_id, address, phone_e164, status, created_at, updated_at)
+      values ('${id}', ${quoted(name)}, (select id from public.outlet_types where slug = 'supermarket'), '${town}', '9 Market Road', '+23480${String(Math.floor(10000000 + Math.random() * 89999999))}', 'draft', now(), now())`)
+    return id
+  },
+  trust: (distributorId: string): void => { sql(`update public.distributors set trusted_phone = phone where id = '${distributorId}'`) },
+  order: (account: string): string => sql(`select o.id from public.sm_orders o join public.sm_accounts a on a.id = o.account_id where a.name = ${quoted(account)} order by o.created_at desc limit 1`),
+  figures: (orderId: string): string => sql(`select row(private.sm_total(o.id), private.sm_share(o), private.sm_payment_status(o), private.sm_share_status(o), private.sm_owed(o))::text from public.sm_orders o where o.id = '${orderId}'`),
+  payouts: (distributorId: string): string => sql(`select coalesce(string_agg(total_kobo::text, ',' order by recorded_at), '') from public.distributor_payouts where distributor_id = '${distributorId}' and voided_at is null`),
+  jobs: (distributorId: string, template: string): string => sql(`select count(*) from public.notification_jobs where distributor_id = '${distributorId}' and template = ${quoted(template)}`),
+  syrupDistKobo: (): number => Number(sql(`select price_kobo from public.variant_prices where variant_id = '${variants.syrup}'`)),
+}

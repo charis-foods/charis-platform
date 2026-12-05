@@ -4,6 +4,7 @@ import { money } from '@charis/shared/lib/money'
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type ReactElement } from 'react'
 import { z } from 'zod'
+import { useNotice } from '../ui/notice'
 import type { Outcome, Reply } from './data'
 
 const stopWords: Readonly<Record<string, string>> = {
@@ -70,6 +71,7 @@ export type Run = Readonly<{
 
 export const useRun = (doneWords = 'Saved.'): Run => {
   const client = useQueryClient()
+  const { show } = useNotice()
   const [busy, setBusy] = useState(false)
   const [outcome, setOutcome] = useState<Outcome | null>(null)
   const box = useRef<HTMLDivElement>(null)
@@ -78,8 +80,10 @@ export const useRun = (doneWords = 'Saved.'): Run => {
     if (busy) return
     setBusy(true)
     setOutcome(null)
+    show(null)
     void send().then(async (result) => {
       setOutcome(result)
+      if (result.kind === 'reply' && result.reply.result === 'done') show({ look: 'success', words: doneWords })
       if (result.kind === 'reply' && ['done', 'stale', 'forfeit_changed'].includes(result.reply.result)) await client.invalidateQueries()
       if (result.kind === 'stopped') await client.invalidateQueries()
       if (result.kind === 'reply' && result.reply.result === 'done') done?.(result.reply)
@@ -88,7 +92,7 @@ export const useRun = (doneWords = 'Saved.'): Run => {
   const words = (): ReactElement | null => {
     if (outcome === null) return null
     switch (outcome.kind) {
-      case 'reply': return outcome.reply.result === 'done' ? <div className="panel panel-success" role="status">{doneWords}</div> : replyWords(outcome.reply)
+      case 'reply': return replyWords(outcome.reply)
       case 'refused': return <div className="panel panel-error" role="alert">Check the marked fields. Nothing was saved.{Object.keys(outcome.fields).some((k) => fieldWords[outcome.fields[k] ?? ''] !== undefined) ? ` ${Object.values(outcome.fields).map((c) => fieldWords[c] ?? '').filter((w) => w !== '').join(' ')}` : ''}</div>
       case 'stopped': return <div className="panel panel-error" role="alert">{stopWords[outcome.code] ?? 'Not done. Reload and try again.'} Nothing was changed.</div>
       case 'not_allowed': return <div className="panel panel-error" role="alert">You are not signed in as staff any more. Nothing was saved.</div>
