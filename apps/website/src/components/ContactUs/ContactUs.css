@@ -300,3 +300,211 @@
 .contact__formStatusError {
   color: #c62828;
 }
+
+.contactUs__distributorLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  margin-top: 10px;
+  padding: 0 26px;
+  border-radius: 15px;
+  background-color: #4d4637;
+  color: #ffffff;
+  font-family: "Nunito";
+  font-weight: 600;
+  font-size: 20px;
+  text-decoration: none;
+}
+
+.contactUs__distributorLink:hover {
+  text-decoration: underline;
+}
+
+.contactUs__distributorLink:focus-visible,
+.stockist input:focus-visible,
+.stockist select:focus-visible,
+.stockist textarea:focus-visible,
+.stockist__button:focus-visible {
+  outline: 3px solid #4d4637;
+  outline-offset: 2px;
+}
+
+.stockist {
+  box-sizing: border-box;
+  width: 80vw;
+  margin: 0 40px 120px;
+  padding: 60px 40px;
+  border-radius: 40px;
+  background-color: #fff6d6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-family: "Nunito";
+  color: #2d2d2d;
+}
+
+.stockist__header {
+  font-family: "Nunito";
+  font-weight: 700;
+  font-size: 48px;
+  text-align: center;
+  color: #091a24;
+}
+
+.stockist__subHeader {
+  max-width: 640px;
+  margin-top: 12px;
+  font-size: 22px;
+  line-height: 1.5;
+  text-align: center;
+  color: #2d2d2d;
+}
+
+.stockist__form {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 760px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-top: 36px;
+}
+
+.stockist__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 20px;
+}
+
+.stockist__field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.stockist__field label {
+  font-weight: 700;
+  font-size: 20px;
+  color: #2d2d2d;
+}
+
+.stockist__optional {
+  font-weight: 400;
+  color: #4a4a4a;
+}
+
+.stockist input,
+.stockist select,
+.stockist textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 60px;
+  padding: 15px 18px;
+  border: 1px solid #696666;
+  border-radius: 15px;
+  background-color: #ffffff;
+  color: #2d2d2d;
+  font-family: "Nunito";
+  font-size: 20px;
+}
+
+.stockist textarea {
+  resize: vertical;
+}
+
+.stockist [aria-invalid="true"] {
+  border: 2px solid #c62828;
+}
+
+.stockist__error {
+  font-weight: 700;
+  font-size: 18px;
+  color: #c62828;
+}
+
+.stockist__button {
+  align-self: flex-start;
+  min-height: 60px;
+  padding: 0 40px;
+  border: none;
+  border-radius: 100px;
+  background-color: #4d4637;
+  color: #ffffff;
+  font-family: "Nunito";
+  font-weight: 700;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.stockist__button:disabled {
+  cursor: wait;
+  opacity: 0.8;
+}
+
+.stockist__status {
+  font-size: 19px;
+  line-height: 1.5;
+}
+
+.stockist__statusSuccess {
+  color: #2e7d32;
+}
+
+.stockist__statusError {
+  color: #c62828;
+}
+
+@media screen and (max-width: 649px) {
+  .stockist {
+    width: 100%;
+    margin: 0;
+    padding: 60px 16px;
+    border-radius: 0;
+  }
+
+  .stockist__header {
+    font-size: 28px;
+  }
+
+  .stockist__subHeader {
+    font-size: 16px;
+  }
+
+  .stockist__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .stockist__field label {
+    font-size: 16px;
+  }
+
+  .stockist input,
+  .stockist select,
+  .stockist textarea {
+    min-height: 48px;
+    padding: 12px 14px;
+    font-size: 16px;
+  }
+
+  .stockist__error {
+    font-size: 14px;
+  }
+
+  .stockist__status {
+    font-size: 15px;
+  }
+
+  .stockist__button {
+    align-self: stretch;
+    min-height: 48px;
+    font-size: 16px;
+  }
+
+  .contactUs__distributorLink {
+    min-height: 44px;
+    padding: 0 20px;
+    font-size: 16px;
+  }
+}
