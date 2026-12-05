@@ -400,7 +400,7 @@ The admin sets `--page-padding-x: 6%` in its own stylesheet, inside `@media (min
 ## 8. Staff admin and focus
 
 ### Staff admin (DES-09, `docs/mockups/admin/`)
-- **Yellow strip:** `--charis-yellow`, 14px 700 `--text-strong`, "CHARIS STAFF AREA — distributors can't see this", then who is signed in and Sign out. The menu also has Sign out on phones.
+- **Yellow strip:** `--charis-yellow`, 14px 700 `--text-strong`, "CHARIS STAFF AREA: distributors can't see this", then who is signed in and Sign out. The menu also has Sign out on phones.
 - **Brown bar:** `--charis-brown`, padding `14px 6%`, the logo (48px) on a white 15px tile, a yellow "Staff admin" badge, and white 600 links with a yellow underline: Queues, Applications, Distributors, Orders, Notifications, Settings.
 - **Page:** `--surface-alt`, with white panels: 1px `--border`, radius 40px, 24px padding, no shadow.
 - **Queue tiles:** white, radius 20px, label 14px 700, count 32px 900, age 13px 700. The chosen queue has a 2px brown border and cream background. Over 24 hours the age is `--error` and says "over 24 hours". Overdue counts from the delivery date. Upcoming and completed have no age (ARCHITECTURE 4.2).

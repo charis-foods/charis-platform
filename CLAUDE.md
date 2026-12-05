@@ -64,6 +64,7 @@ Ordering system for Charis Foods distributors in Nigeria, and the public website
 - Statuses use text plus colour, and "Payment under review" must look clearly different from "Payment confirmed".
 - Mobile first. Checkout and receipt upload must work at 375px wide, with no horizontal scrolling.
 - Money is always NGN and formatted with `Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN' })`. Dates use Nigerian time (`Africa/Lagos`).
+- **No long dashes.** No em dash (—) or en dash (–) anywhere in text a person sees or receives (screens, emails, PDFs, page titles), now or in any later change. Use a colon, comma, full stop, brackets or the word "to" instead, never a plain hyphen as a pause; for an empty value write a word such as "None" or "Not yet". `tests/shared/no_long_dashes.test.ts` fails on any long dash in `apps/*/src`, `apps/*/index.html`, `packages/shared` or `supabase/functions` (owner, 5 December 2026).
 
 ## Business decisions
 Every decision is in `docs/ARCHITECTURE.md` §14. Facts only Charis can supply (prices, minimums, charges, covered places, legal and bank details, final terms) are never invented: leave them as settings or a clearly marked TODO. Lead time is calendar days. There is no VAT, tax or discount in this release; don't add fields or lines for them, except the agreed adjustment on an invoice version (ARCHITECTURE §7.4).
