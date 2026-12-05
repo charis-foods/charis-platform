@@ -297,7 +297,7 @@ When Phase 2 is built, these go into `docs/ARCHITECTURE.md` (and the files named
 | §7 Removing personal data | Also check `outlets` (contact fields of a shop the person runs) and `outlet_events.changes` | step 1 |
 | §7.2 Concurrency and repeats | The lock order in §5 | step 1 |
 | §8 Backups | The post-restore re-check of outlets (§8.2) | step 1 |
-| §11.1 Launch | Step 3 uptime check gains the keyword check (§8.2); step 7's anonymous-call check also allows the two outlet search functions; the failure table gains the Where To Buy row and the abuse stop (§4); the config table gains §8.1, including the CI credential (open owner decision) | step 1 (grants, smoke check, failure row, concurrency); step 3 (uptime keyword, website job and token) (applied in `docs/ARCHITECTURE.md` v18 with the owner's approval of 5 December 2026) |
+| §11.1 Launch | Step 3 uptime check gains the keyword check (§8.2); step 7's anonymous-call check also allows the two outlet search functions; the failure table gains the Where To Buy row and the abuse stop (§4); the config table gains §8.1, (no CI credential is needed any more: the website moved into this repo, owner, 5 December 2026) | step 1 (grants, smoke check, failure row, concurrency); step 3 (uptime keyword, website tests) (applied in `docs/ARCHITECTURE.md` v18 with the owner's approval of 5 December 2026) |
 | §11.1 `check:auth` | Its recorded grants gain the two `anon` functions and the admin functions; its recorded settings include `anon`'s statement timeout | step 1 |
 | §12 Testing | The grant matrix and "every table in §6.1 appears in §5.3" check cover the outlet tables; the concurrency list gains §7's cases; `tests/README.md` gains the Phase 2 AC map; the `website-desktop` and `website-phone` browser jobs (§7.1) | step 1 (grant matrix, §6.1/§5.3 check, concurrency, AC map); step 2 (admin journeys); step 3 (browser job and website journeys) (applied in `docs/ARCHITECTURE.md` v18 with the owner's approval of 5 December 2026) |
 | §13 Build order | Stage 8, Phase 2 (§8 here) | step 1 |
@@ -308,12 +308,9 @@ System context with Phase 2:
 
 ```mermaid
 flowchart LR
-  subgraph Public["Public website (separate release)"]
-    WEB["foodsfromcharis.com<br/>apps/website (Vite + TS)"]
-    WHERE["/where · Where To Buy"]
-  end
-
   subgraph Platform["charis-platform repo"]
+    WEB["Public website<br/>foodsfromcharis.com<br/>apps/website (Vite + TS)"]
+    WHERE["/where · Where To Buy"]
     PORTAL["Distributor portal<br/>distributors.foodsfromcharis.com"]
     ADMIN["Staff admin<br/>admin.foodsfromcharis.com<br/>+ Outlets"]
   end

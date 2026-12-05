@@ -288,6 +288,14 @@ test('shared name and area addresses open straight away, and Back returns', asyn
   await expect(page.getByRole('heading', { level: 2, name: 'Places with Charis stockists' })).toBeVisible()
 })
 
+test('an old link with an empty search and a shop name shows the shop name', async ({ page }) => {
+  const shop = unique('Linked Shop')
+  outletsDb.outlet(outletsDb.town('Rivers', unique('Linktown')), shop, 'published')
+  await page.goto(`/where?q=&name=${encodeURIComponent(shop)}`)
+  await expect(page.getByRole('combobox', { name: 'Town, city or state' })).toHaveValue(shop)
+  await expect(page.getByRole('heading', { level: 2, name: `1 shop named “${shop}”` })).toBeVisible()
+})
+
 test('the start of several places asks "Did you mean"', async ({ page }) => {
   const start = `Pfx${randomUUID().slice(0, 6)}`
   const [north, south] = [`${start} North`, `${start} South`]

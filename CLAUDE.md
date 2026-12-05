@@ -3,7 +3,7 @@
 Ordering system for Charis Foods distributors in Nigeria, and the public website. One repo, three web apps, one Supabase database:
 - **Distributor portal** (`apps/portal`) at `distributors.foodsfromcharis.com`, linked from the public website.
 - **Staff admin** (`apps/admin`) at `admin.foodsfromcharis.com`, for Charis staff only and not linked from any public page.
-- **Public website** (`apps/website`) at `foodsfromcharis.com`: the home, about, contact and product pages and Where To Buy, with no sign-in. Ported on 5 December 2026 from `charis-foods/charis-website`, which stays live on Vercel and frozen until the switch in ARCHITECTURE §11.4.
+- **Public website** (`apps/website`) at `foodsfromcharis.com`: the home, about, contact and product pages and Where To Buy, with no sign-in. Ported on 5 December 2026 from `charis-foods/charis-website`, which stays live on Vercel and frozen until launch, when the domain moves to `apps/website` (ARCHITECTURE §11.4). The whole website builds and is tested locally and in CI from this repo.
 
 ## Read first
 - `docs/PRD.md`: the requirements. Work one requirement (FR-xx) at a time and check its acceptance criteria.

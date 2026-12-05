@@ -81,6 +81,14 @@ test('the contact form sends the message and clears the fields', async ({ page }
   expect(sent).toEqual([expect.objectContaining({ name: 'Ada Test', email: 'ada@example.test', subject: 'Stock', message: 'Where can I buy oats?' })])
 })
 
+test('a contact form whose reply does not confirm sending says so', async ({ page }) => {
+  await page.route('https://api.web3forms.com/submit', async (route) => { await route.fulfill({ status: 200, contentType: 'application/json', body: '{"success":false}' }) })
+  await fillContact(page)
+  await page.getByRole('button', { name: 'Submit' }).click()
+  await expect(page.getByText('Something went wrong.', { exact: false })).toBeVisible()
+  await expect(page.getByPlaceholder('Full Name')).toHaveValue('Ada Test')
+})
+
 test('a contact form that cannot be sent says so and keeps what was typed', async ({ page }) => {
   await page.route('https://api.web3forms.com/submit', async (route) => { await route.fulfill({ status: 500, contentType: 'application/json', body: '{"success":false}' }) })
   await fillContact(page)
