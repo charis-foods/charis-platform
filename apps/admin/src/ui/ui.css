@@ -67,3 +67,15 @@
 .type-row { padding: 12px 0; border-bottom: 1px solid var(--border); }
 @media (max-width: 649px) { .outlet-side { position: static; } .outlet-footer { flex-direction: column-reverse; } .outlet-footer .button { flex: 1 1 100%; } }
 .link-button { min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; text-decoration: underline; cursor: pointer; }
+.table-wrap { max-width: 100%; overflow-x: auto; }
+.sm-totals { display: flex; flex-wrap: wrap; gap: 24px; margin: 0; }
+.sm-totals dt { color: var(--text-body); font-size: 15px; }
+.sm-totals dd { margin: 0; font-size: 22px; font-weight: 700; overflow-wrap: anywhere; }
+@media (max-width: 649px) {
+  .sm-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .sm-table tr { display: block; padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .sm-table td { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border: 0; text-align: right; overflow-wrap: anywhere; }
+  .sm-table td::before { content: attr(data-label); font-weight: 700; text-align: left; }
+}
+.next-step { padding: 16px; border: 2px solid var(--charis-brown); border-radius: var(--radius-lg); background: var(--charis-cream); }
+.next-step h3 { margin: 0 0 8px; }

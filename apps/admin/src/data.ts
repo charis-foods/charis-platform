@@ -183,8 +183,8 @@ export const useWaitingPdfs = (): UseQueryResult<readonly z.infer<typeof waiting
 export const acts = {
   decide: (name: 'approve_distributor' | 'decline_distributor' | 'close_distributor' | 'reopen_distributor', id: string, version: number, message: string, note: string): Act => (client) =>
     call(client, actedSchema, name, { id, expected_version: version, customer_message: message, internal_note: note }),
-  close: (id: string, version: number, message: string, note: string, hide: boolean, shown: readonly string[]): Act => (client) =>
-    call(client, actedSchema, 'close_distributor', { id, expected_version: version, customer_message: message, internal_note: note, hide_linked_outlets: hide, shown_outlet_ids: [...shown] }),
+  close: (id: string, version: number, message: string, note: string, hide: boolean, shown: readonly string[], forfeit: number | null): Act => (client) =>
+    call(client, actedSchema, 'close_distributor', { id, expected_version: version, customer_message: message, internal_note: note, hide_linked_outlets: hide, shown_outlet_ids: [...shown], shown_forfeit_kobo: forfeit }),
   settings: (fields: Readonly<{ lead_time_days: number; contact_phone: string; contact_email: string; seller_legal_name: string; seller_rc_number: string; seller_address: string; notification_recipients: string[] }>, version: number): Act => (client) =>
     call(client, actedSchema, 'update_settings', { fields, expected_version: version }),
   removeAdmin: (target: string, reason: string): Act => (client) => call(client, actedSchema, 'remove_admin', { target, reason }),

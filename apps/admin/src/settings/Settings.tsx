@@ -13,6 +13,7 @@ import { acts, useAdmins, useBankReady, useHistory, useNames, usePlaces, useProd
 import { needed, say } from '../ui/check'
 import { AreaInput, Facts, MoneyInput, SelectInput, TextInput, Tick } from '../ui/Inputs'
 import { Load } from '../ui/Load'
+import { SupermarketPrice } from '../supermarkets/Prices'
 import { Page, Work } from '../ui/Page'
 import { useAction } from '../ui/useAction'
 
@@ -119,6 +120,7 @@ const VariantForm = ({ productId, variant, zones, done }: Readonly<{ productId: 
           {priceAction.notice}
           <MoneyInput label={`Price of ${variant.label} (₦)`} value={price} change={setPrice} error={say(priceAction.errors, 'price_kobo', 'Enter the price in naira')} help={variant.variant_prices === null ? 'No price yet' : `Now ${money(variant.variant_prices.price_kobo)}`} />
           <button type="button" className="button button-secondary button-start" disabled={priceAction.busy} onClick={savePrice}>Save price of {variant.label}</button>
+          <SupermarketPrice variantId={variant.id} label={variant.label} distKobo={variant.variant_prices?.price_kobo ?? null} />
           {zones.length > 0 && (
             <fieldset disabled={restrict.busy}>
               <legend>Cannot be delivered to</legend>
@@ -304,7 +306,7 @@ const Admins = (): ReactElement => {
   )
 }
 
-const tableWords: Readonly<Record<string, string>> = { settings: 'Settings', admins: 'Admin', products: 'Product', product_variants: 'Variant', variant_prices: 'Price', delivery_zones: 'Delivery zone', variant_restrictions: 'Delivery restriction', locations: 'Place', bank_account_refused: 'Bank account refused', outlet_towns: 'Town', outlet_types: 'Outlet type' }
+const tableWords: Readonly<Record<string, string>> = { settings: 'Settings', admins: 'Admin', products: 'Product', product_variants: 'Variant', variant_prices: 'Price', delivery_zones: 'Delivery zone', variant_restrictions: 'Delivery restriction', locations: 'Place', bank_account_refused: 'Bank account refused', outlet_towns: 'Town', outlet_types: 'Outlet type', variant_sm_prices: 'Supermarket price' }
 
 const changes = (before: Readonly<Record<string, unknown>> | null, after: Readonly<Record<string, unknown>> | null): readonly string[] =>
   [...new Set([...Object.keys(before ?? {}), ...Object.keys(after ?? {})])].filter((key) => !['version', 'id', 'created_at', 'updated_at'].includes(key) && JSON.stringify(before?.[key]) !== JSON.stringify(after?.[key]))

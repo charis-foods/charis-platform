@@ -4,13 +4,14 @@ import { useFocusError } from '@charis/shared/auth/useFocusError'
 import { Badge } from '@charis/shared/components/Badge'
 import { CopyButton } from '@charis/shared/components/CopyButton'
 import { Field } from '@charis/shared/components/Field'
-import { Refused, call } from '@charis/shared/lib/call'
+import { NotAllowed, Refused, call } from '@charis/shared/lib/call'
 import { lagosDay } from '@charis/shared/lib/dates'
 import { checkProfile } from '@charis/shared/lib/profile'
 import type { FieldErrors, Profile as Details } from '@charis/shared/lib/rpc'
 import { isAuthApiError } from '@supabase/supabase-js'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactElement, type SubmitEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { z } from 'zod'
 import { useAccount } from '../auth/account'
 import { ApplicationFields } from '../auth/Application'
@@ -18,6 +19,7 @@ import { db } from '../auth/client'
 import { useProfile, type Profile as Saved } from '../data/data'
 import { Load } from '../data/Load'
 import { Page } from '../layout/Page'
+import { PayoutAccountCard } from '../supermarkets/Pages'
 
 const DetailsForm = ({ saved }: Readonly<{ saved: Saved }>): ReactElement => {
   const client = useQueryClient()
@@ -25,10 +27,22 @@ const DetailsForm = ({ saved }: Readonly<{ saved: Saved }>): ReactElement => {
   const [entries, setEntries] = useState(start)
   const [errors, setErrors] = useState<FieldErrors>({})
   const [attempt, setAttempt] = useState(0)
+  const [password, setPassword] = useState('')
+  const [wrong, setWrong] = useState(false)
+  const [phoneChanged, setPhoneChanged] = useState(false)
   const form = useFocusError(attempt)
   const save = useMutation({
-    mutationFn: (fields: Details) => call(db, z.looseObject({}), 'update_profile', { fields }),
-    onSuccess: () => client.invalidateQueries(),
+    mutationFn: async (fields: Details) => {
+      if (password !== '' && fields.phone !== saved.phone) {
+        const signed = await db.auth.signInWithPassword({ email: saved.email, password })
+        const bad = signed.error !== null && isAuthApiError(signed.error) && signed.error.code === 'invalid_credentials'
+        setWrong(bad)
+        if (bad) throw new NotAllowed()
+        if (signed.error !== null) throw signed.error
+      }
+      return call(db, z.looseObject({}), 'update_profile', { fields })
+    },
+    onSuccess: (_reply, fields) => { setPassword(''); setWrong(false); setPhoneChanged(fields.phone !== saved.phone); return client.invalidateQueries() },
     onError: (error) => {
       if (error instanceof Refused) setErrors(z.partialRecord(z.enum(['contact_name', 'business_name', 'phone', 'location_id', 'delivery_address']), z.enum(['required', 'too_long', 'invalid'])).catch({}).parse(error.fields))
       setAttempt((count) => count + 1)
@@ -45,8 +59,9 @@ const DetailsForm = ({ saved }: Readonly<{ saved: Saved }>): ReactElement => {
     <form ref={form} className="form" noValidate onSubmit={submit}>
       <ApplicationFields entries={entries} errors={errors} disabled={save.isPending} change={(changes) => { save.reset(); setEntries((now) => ({ ...now, ...changes })) }} email={<Field label="Email" help="Change it below">{(props) => <input {...props} readOnly value={saved.email} />}</Field>} />
       <p className="muted">Changes apply to new orders only. Invoices you already have keep the details they were issued with.</p>
-      {save.isSuccess && <div className="panel panel-success" role="status">Saved. New orders will use these details.</div>}
-      {save.isError && !(save.error instanceof Refused) && <div className="panel panel-error" role="alert">{noConnection}</div>}
+      {save.isSuccess && <div className="panel panel-success" role="status">Saved. New orders will use these details.{phoneChanged ? ' Charis will keep calling your previous number until our team has checked this new one. We\'ll email you when it\'s confirmed.' : ''}</div>}
+      {save.isError && save.error instanceof NotAllowed && <div className="panel panel-waiting" role="status">{wrong ? 'That is not your password. ' : ''}To change your phone number, sign in again: enter your password and save. What you typed is kept. <Link to="/reset-password">Forgot it? Reset your password</Link><Field label="Your password">{(props) => <input {...props} type="password" autoComplete="current-password" value={password} onChange={(event) => { setPassword(event.target.value) }} />}</Field></div>}
+      {save.isError && !(save.error instanceof Refused) && !(save.error instanceof NotAllowed) && <div className="panel panel-error" role="alert">{tooManyTries(save.error) ? tooMany : isAuthApiError(save.error) ? 'We couldn\'t sign you in just now. Try again in a few minutes, or reset your password.' : noConnection}</div>}
       <div className="actions"><button type="submit" className="button" disabled={save.isPending}>Save changes</button><button type="button" className="button button-secondary" disabled={save.isPending} onClick={() => { setEntries(start); setErrors({}); save.reset() }}>Cancel</button></div>
     </form>
   )
@@ -134,6 +149,7 @@ export const Profile = (): ReactElement => {
             <div className="badges">{saved.approval_status === 'approved' ? <Badge words="Approved, you can order" look="confirmed" /> : <Badge words="Application under review" look="review" />}</div>
             <section className="card stack"><h2>Dealer reference</h2><strong className="reference">{saved.dealer_ref}</strong><p className="muted">Permanent. It doesn't change when you edit your profile.</p><CopyButton label="Copy reference" value={saved.dealer_ref} /></section>
             <section className="card stack"><h2>Business details</h2><DetailsForm key={saved.dealer_ref} saved={saved} /></section>
+            {saved.approval_status === 'approved' && <PayoutAccountCard email={saved.email} />}
             <section className="card stack"><h2>Password</h2><PasswordForm /></section>
             <section className="card stack"><h2>Email</h2><EmailForm now={saved.email} /></section>
           </>

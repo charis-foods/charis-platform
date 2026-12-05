@@ -33,6 +33,12 @@ isOneToOne: false
       foreignKeyName: "admin_notifications_distributor_id_fkey"
       columns: ["distributor_id"]
 isOneToOne: false
+      referencedRelation: "admin_sm_payouts"
+      referencedColumns: ["distributor_id"]
+    },{
+      foreignKeyName: "admin_notifications_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: false
       referencedRelation: "distributors"
       referencedColumns: ["id"]
     },{
@@ -137,6 +143,12 @@ isOneToOne: true
 isOneToOne: true
       referencedRelation: "admin_distributor_matches"
       referencedColumns: ["other_id"]
+    },{
+      foreignKeyName: "carts_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: true
+      referencedRelation: "admin_sm_payouts"
+      referencedColumns: ["distributor_id"]
     },{
       foreignKeyName: "carts_distributor_id_fkey"
       columns: ["distributor_id"]
@@ -293,6 +305,68 @@ isOneToOne: false
       foreignKeyName: "distributor_events_distributor_id_fkey"
       columns: ["distributor_id"]
 isOneToOne: false
+      referencedRelation: "admin_sm_payouts"
+      referencedColumns: ["distributor_id"]
+    },{
+      foreignKeyName: "distributor_events_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: false
+      referencedRelation: "distributors"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"distributor_payouts": {
+                  Row: {
+                    "account_changed_after_call": boolean,"account_snapshot": NonNullable<Json>,"correct_reason": string | null,"corrects": string | null,"distributor_id": string,"id": string,"idempotency_key": string,"method": string,"paid_on": string,"phone_confirmed": boolean,"phone_number_called": string | null,"recorded_at": string,"recorded_by": string,"reference": string | null,"request_hash": string,"total_kobo": number,"trusted_phone_at_record": string | null,"version": number,"void_reason": string | null,"voided_at": string | null,"voided_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "account_changed_after_call"?: boolean,"account_snapshot": NonNullable<Json>,"correct_reason"?: string | null,"corrects"?: string | null,"distributor_id": string,"id"?: string,"idempotency_key": string,"method": string,"paid_on": string,"phone_confirmed"?: boolean,"phone_number_called"?: string | null,"recorded_at": string,"recorded_by": string,"reference"?: string | null,"request_hash": string,"total_kobo": number,"trusted_phone_at_record"?: string | null,"version"?: number,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
+                  }
+                  Update: {
+                    "account_changed_after_call"?: boolean,"account_snapshot"?: NonNullable<Json>,"correct_reason"?: string | null,"corrects"?: string | null,"distributor_id"?: string,"id"?: string,"idempotency_key"?: string,"method"?: string,"paid_on"?: string,"phone_confirmed"?: boolean,"phone_number_called"?: string | null,"recorded_at"?: string,"recorded_by"?: string,"reference"?: string | null,"request_hash"?: string,"total_kobo"?: number,"trusted_phone_at_record"?: string | null,"version"?: number,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "distributor_payouts_corrects_fkey"
+      columns: ["corrects"]
+isOneToOne: false
+      referencedRelation: "admin_sm_payout_history"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "distributor_payouts_corrects_fkey"
+      columns: ["corrects"]
+isOneToOne: false
+      referencedRelation: "distributor_payouts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "distributor_payouts_corrects_fkey"
+      columns: ["corrects"]
+isOneToOne: false
+      referencedRelation: "my_payouts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "distributor_payouts_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: false
+      referencedRelation: "admin_distributor_matches"
+      referencedColumns: ["distributor_id"]
+    },{
+      foreignKeyName: "distributor_payouts_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: false
+      referencedRelation: "admin_distributor_matches"
+      referencedColumns: ["other_id"]
+    },{
+      foreignKeyName: "distributor_payouts_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: false
+      referencedRelation: "admin_sm_payouts"
+      referencedColumns: ["distributor_id"]
+    },{
+      foreignKeyName: "distributor_payouts_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: false
       referencedRelation: "distributors"
       referencedColumns: ["id"]
     }
@@ -325,20 +399,26 @@ isOneToOne: false
       foreignKeyName: "distributor_reviews_distributor_id_fkey"
       columns: ["distributor_id"]
 isOneToOne: false
+      referencedRelation: "admin_sm_payouts"
+      referencedColumns: ["distributor_id"]
+    },{
+      foreignKeyName: "distributor_reviews_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: false
       referencedRelation: "distributors"
       referencedColumns: ["id"]
     }
                   ]
                 },"distributors": {
                   Row: {
-                    "approval_status": string,"business_name": string,"contact_name": string,"created_at": string,"dealer_ref": string,"delivery_address": string,"email": string,"id": string,"location_id": number,"phone": string,"status_message": string | null,"terms_accepted_at": string,"terms_version": string,"updated_at": string,"user_id": string | null,"version": number
+                    "approval_status": string,"business_name": string,"contact_name": string,"created_at": string,"dealer_ref": string,"delivery_address": string,"email": string,"id": string,"location_id": number,"phone": string,"status_message": string | null,"terms_accepted_at": string,"terms_version": string,"trusted_phone": string | null,"trusted_phone_reason": string | null,"trusted_phone_set_at": string | null,"updated_at": string,"user_id": string | null,"version": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "approval_status"?: string,"business_name": string,"contact_name": string,"created_at": string,"dealer_ref"?: string,"delivery_address": string,"email": string,"id"?: string,"location_id": number,"phone": string,"status_message"?: string | null,"terms_accepted_at": string,"terms_version": string,"updated_at": string,"user_id"?: string | null,"version"?: number
+                    "approval_status"?: string,"business_name": string,"contact_name": string,"created_at": string,"dealer_ref"?: string,"delivery_address": string,"email": string,"id"?: string,"location_id": number,"phone": string,"status_message"?: string | null,"terms_accepted_at": string,"terms_version": string,"trusted_phone"?: string | null,"trusted_phone_reason"?: string | null,"trusted_phone_set_at"?: string | null,"updated_at": string,"user_id"?: string | null,"version"?: number
                   }
                   Update: {
-                    "approval_status"?: string,"business_name"?: string,"contact_name"?: string,"created_at"?: string,"dealer_ref"?: string,"delivery_address"?: string,"email"?: string,"id"?: string,"location_id"?: number,"phone"?: string,"status_message"?: string | null,"terms_accepted_at"?: string,"terms_version"?: string,"updated_at"?: string,"user_id"?: string | null,"version"?: number
+                    "approval_status"?: string,"business_name"?: string,"contact_name"?: string,"created_at"?: string,"dealer_ref"?: string,"delivery_address"?: string,"email"?: string,"id"?: string,"location_id"?: number,"phone"?: string,"status_message"?: string | null,"terms_accepted_at"?: string,"terms_version"?: string,"trusted_phone"?: string | null,"trusted_phone_reason"?: string | null,"trusted_phone_set_at"?: string | null,"updated_at"?: string,"user_id"?: string | null,"version"?: number
                   }
                   Relationships: [
                     {
@@ -421,14 +501,14 @@ isOneToOne: false
                   ]
                 },"notification_jobs": {
                   Row: {
-                    "audience": string,"claimed_at": string | null,"created_at": string,"distributor_id": string | null,"id": string,"last_error": string | null,"order_id": string | null,"order_version": number | null,"original_at": string | null,"payload": NonNullable<Json>,"recipient": string,"replaced_by": string | null,"sent_at": string | null,"seq": number,"source_id": string | null,"status": string,"template": string,"can_resend": boolean | null
+                    "about": string | null,"audience": string,"claimed_at": string | null,"created_at": string,"distributor_id": string | null,"id": string,"last_error": string | null,"order_id": string | null,"order_version": number | null,"original_at": string | null,"payload": NonNullable<Json>,"payout_id": string | null,"recipient": string,"replaced_by": string | null,"sent_at": string | null,"seq": number,"source_id": string | null,"status": string,"template": string,"can_resend": boolean | null
                   }
                   ComputedFields: "can_resend"
                   Insert: {
-                    "audience": string,"claimed_at"?: string | null,"created_at": string,"distributor_id"?: string | null,"id"?: string,"last_error"?: string | null,"order_id"?: string | null,"order_version"?: number | null,"original_at"?: string | null,"payload": NonNullable<Json>,"recipient": string,"replaced_by"?: string | null,"sent_at"?: string | null,"seq"?: never,"source_id"?: string | null,"status"?: string,"template": string
+                    "about"?: string | null,"audience": string,"claimed_at"?: string | null,"created_at": string,"distributor_id"?: string | null,"id"?: string,"last_error"?: string | null,"order_id"?: string | null,"order_version"?: number | null,"original_at"?: string | null,"payload": NonNullable<Json>,"payout_id"?: string | null,"recipient": string,"replaced_by"?: string | null,"sent_at"?: string | null,"seq"?: never,"source_id"?: string | null,"status"?: string,"template": string
                   }
                   Update: {
-                    "audience"?: string,"claimed_at"?: string | null,"created_at"?: string,"distributor_id"?: string | null,"id"?: string,"last_error"?: string | null,"order_id"?: string | null,"order_version"?: number | null,"original_at"?: string | null,"payload"?: NonNullable<Json>,"recipient"?: string,"replaced_by"?: string | null,"sent_at"?: string | null,"seq"?: never,"source_id"?: string | null,"status"?: string,"template"?: string
+                    "about"?: string | null,"audience"?: string,"claimed_at"?: string | null,"created_at"?: string,"distributor_id"?: string | null,"id"?: string,"last_error"?: string | null,"order_id"?: string | null,"order_version"?: number | null,"original_at"?: string | null,"payload"?: NonNullable<Json>,"payout_id"?: string | null,"recipient"?: string,"replaced_by"?: string | null,"sent_at"?: string | null,"seq"?: never,"source_id"?: string | null,"status"?: string,"template"?: string
                   }
                   Relationships: [
                     {
@@ -443,6 +523,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "admin_distributor_matches"
       referencedColumns: ["other_id"]
+    },{
+      foreignKeyName: "notification_jobs_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: false
+      referencedRelation: "admin_sm_payouts"
+      referencedColumns: ["distributor_id"]
     },{
       foreignKeyName: "notification_jobs_distributor_id_fkey"
       columns: ["distributor_id"]
@@ -484,6 +570,24 @@ isOneToOne: false
       columns: ["order_id"]
 isOneToOne: false
       referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notification_jobs_payout_id_fkey"
+      columns: ["payout_id"]
+isOneToOne: false
+      referencedRelation: "admin_sm_payout_history"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notification_jobs_payout_id_fkey"
+      columns: ["payout_id"]
+isOneToOne: false
+      referencedRelation: "distributor_payouts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notification_jobs_payout_id_fkey"
+      columns: ["payout_id"]
+isOneToOne: false
+      referencedRelation: "my_payouts"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "notification_jobs_replaced_by_fkey"
@@ -683,6 +787,12 @@ isOneToOne: false
       foreignKeyName: "orders_distributor_id_fkey"
       columns: ["distributor_id"]
 isOneToOne: false
+      referencedRelation: "admin_sm_payouts"
+      referencedColumns: ["distributor_id"]
+    },{
+      foreignKeyName: "orders_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: false
       referencedRelation: "distributors"
       referencedColumns: ["id"]
     }
@@ -811,6 +921,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "admin_distributor_matches"
       referencedColumns: ["other_id"]
+    },{
+      foreignKeyName: "outlets_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: false
+      referencedRelation: "admin_sm_payouts"
+      referencedColumns: ["distributor_id"]
     },{
       foreignKeyName: "outlets_distributor_id_fkey"
       columns: ["distributor_id"]
@@ -1073,6 +1189,146 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"payout_account_history": {
+                  Row: {
+                    "account_name": string,"account_number": string,"bank_name": string,"changed_at": string,"distributor_id": string,"id": number,"session_id": string | null,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "account_name": string,"account_number": string,"bank_name": string,"changed_at": string,"distributor_id": string,"id"?: never,"session_id"?: string | null,"version": number
+                  }
+                  Update: {
+                    "account_name"?: string,"account_number"?: string,"bank_name"?: string,"changed_at"?: string,"distributor_id"?: string,"id"?: never,"session_id"?: string | null,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "payout_account_history_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: false
+      referencedRelation: "admin_distributor_matches"
+      referencedColumns: ["distributor_id"]
+    },{
+      foreignKeyName: "payout_account_history_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: false
+      referencedRelation: "admin_distributor_matches"
+      referencedColumns: ["other_id"]
+    },{
+      foreignKeyName: "payout_account_history_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: false
+      referencedRelation: "admin_sm_payouts"
+      referencedColumns: ["distributor_id"]
+    },{
+      foreignKeyName: "payout_account_history_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: false
+      referencedRelation: "distributors"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"payout_accounts": {
+                  Row: {
+                    "account_name": string,"account_number": string,"bank_name": string,"changed_at": string,"distributor_id": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "account_name": string,"account_number": string,"bank_name": string,"changed_at": string,"distributor_id": string,"version"?: number
+                  }
+                  Update: {
+                    "account_name"?: string,"account_number"?: string,"bank_name"?: string,"changed_at"?: string,"distributor_id"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "payout_accounts_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: true
+      referencedRelation: "admin_distributor_matches"
+      referencedColumns: ["distributor_id"]
+    },{
+      foreignKeyName: "payout_accounts_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: true
+      referencedRelation: "admin_distributor_matches"
+      referencedColumns: ["other_id"]
+    },{
+      foreignKeyName: "payout_accounts_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: true
+      referencedRelation: "admin_sm_payouts"
+      referencedColumns: ["distributor_id"]
+    },{
+      foreignKeyName: "payout_accounts_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: true
+      referencedRelation: "distributors"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"payout_checks": {
+                  Row: {
+                    "done_at": string,"done_by": string,"id": number,"matched": number,"note": string | null,"period_from": string,"period_to": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "done_at": string,"done_by": string,"id"?: never,"matched": number,"note"?: string | null,"period_from": string,"period_to": string
+                  }
+                  Update: {
+                    "done_at"?: string,"done_by"?: string,"id"?: never,"matched"?: number,"note"?: string | null,"period_from"?: string,"period_to"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"payout_lines": {
+                  Row: {
+                    "amount_kobo": number,"order_id": string,"payout_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_kobo": number,"order_id": string,"payout_id": string
+                  }
+                  Update: {
+                    "amount_kobo"?: number,"order_id"?: string,"payout_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "payout_lines_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "admin_sm_orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payout_lines_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "my_sm_shares"
+      referencedColumns: ["order_id"]
+    },{
+      foreignKeyName: "payout_lines_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "sm_orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payout_lines_payout_id_fkey"
+      columns: ["payout_id"]
+isOneToOne: false
+      referencedRelation: "admin_sm_payout_history"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payout_lines_payout_id_fkey"
+      columns: ["payout_id"]
+isOneToOne: false
+      referencedRelation: "distributor_payouts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payout_lines_payout_id_fkey"
+      columns: ["payout_id"]
+isOneToOne: false
+      referencedRelation: "my_payouts"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"product_variants": {
                   Row: {
                     "available": boolean,"id": string,"label": string,"min_qty": number | null,"ordering_unit": string | null,"product_id": string,"qty_increment": number | null,"units_per_ordering_unit": number | null,"version": number
@@ -1184,6 +1440,452 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"sm_accounts": {
+                  Row: {
+                    "account_ref": string,"billing_address": string,"billing_mode": string,"contact_name": string,"created_at": string,"email": string | null,"id": string,"internal_note": string | null,"name": string,"phone_e164": string,"state": string,"status": string,"updated_at": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "account_ref"?: string,"billing_address": string,"billing_mode": string,"contact_name": string,"created_at": string,"email"?: string | null,"id"?: string,"internal_note"?: string | null,"name": string,"phone_e164": string,"state": string,"status"?: string,"updated_at": string,"version"?: number
+                  }
+                  Update: {
+                    "account_ref"?: string,"billing_address"?: string,"billing_mode"?: string,"contact_name"?: string,"created_at"?: string,"email"?: string | null,"id"?: string,"internal_note"?: string | null,"name"?: string,"phone_e164"?: string,"state"?: string,"status"?: string,"updated_at"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"sm_branches": {
+                  Row: {
+                    "account_id": string,"created_at": string,"distributor_id": string | null,"linked_since": string | null,"outlet_id": string,"updated_at": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "account_id": string,"created_at": string,"distributor_id"?: string | null,"linked_since"?: string | null,"outlet_id": string,"updated_at": string,"version"?: number
+                  }
+                  Update: {
+                    "account_id"?: string,"created_at"?: string,"distributor_id"?: string | null,"linked_since"?: string | null,"outlet_id"?: string,"updated_at"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sm_branches_account_id_fkey"
+      columns: ["account_id"]
+isOneToOne: false
+      referencedRelation: "admin_sm_accounts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sm_branches_account_id_fkey"
+      columns: ["account_id"]
+isOneToOne: false
+      referencedRelation: "admin_sm_owed"
+      referencedColumns: ["account_id"]
+    },{
+      foreignKeyName: "sm_branches_account_id_fkey"
+      columns: ["account_id"]
+isOneToOne: false
+      referencedRelation: "sm_accounts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sm_branches_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: false
+      referencedRelation: "admin_distributor_matches"
+      referencedColumns: ["distributor_id"]
+    },{
+      foreignKeyName: "sm_branches_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: false
+      referencedRelation: "admin_distributor_matches"
+      referencedColumns: ["other_id"]
+    },{
+      foreignKeyName: "sm_branches_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: false
+      referencedRelation: "admin_sm_payouts"
+      referencedColumns: ["distributor_id"]
+    },{
+      foreignKeyName: "sm_branches_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: false
+      referencedRelation: "distributors"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sm_branches_outlet_id_fkey"
+      columns: ["outlet_id"]
+isOneToOne: true
+      referencedRelation: "admin_outlet_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sm_branches_outlet_id_fkey"
+      columns: ["outlet_id"]
+isOneToOne: true
+      referencedRelation: "outlets"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"sm_credit_moves": {
+                  Row: {
+                    "amount_kobo": number,"at": string,"by": string,"from_order_id": string,"id": string,"reason": string,"to_order_id": string,"void_reason": string | null,"voided_at": string | null,"voided_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_kobo": number,"at": string,"by": string,"from_order_id": string,"id"?: string,"reason": string,"to_order_id": string,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
+                  }
+                  Update: {
+                    "amount_kobo"?: number,"at"?: string,"by"?: string,"from_order_id"?: string,"id"?: string,"reason"?: string,"to_order_id"?: string,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sm_credit_moves_from_order_id_fkey"
+      columns: ["from_order_id"]
+isOneToOne: false
+      referencedRelation: "admin_sm_orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sm_credit_moves_from_order_id_fkey"
+      columns: ["from_order_id"]
+isOneToOne: false
+      referencedRelation: "my_sm_shares"
+      referencedColumns: ["order_id"]
+    },{
+      foreignKeyName: "sm_credit_moves_from_order_id_fkey"
+      columns: ["from_order_id"]
+isOneToOne: false
+      referencedRelation: "sm_orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sm_credit_moves_to_order_id_fkey"
+      columns: ["to_order_id"]
+isOneToOne: false
+      referencedRelation: "admin_sm_orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sm_credit_moves_to_order_id_fkey"
+      columns: ["to_order_id"]
+isOneToOne: false
+      referencedRelation: "my_sm_shares"
+      referencedColumns: ["order_id"]
+    },{
+      foreignKeyName: "sm_credit_moves_to_order_id_fkey"
+      columns: ["to_order_id"]
+isOneToOne: false
+      referencedRelation: "sm_orders"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"sm_events": {
+                  Row: {
+                    "account_id": string | null,"actor_id": string | null,"at": string,"data": NonNullable<Json>,"distributor_id": string | null,"id": number,"order_id": string | null,"outlet_id": string | null,"payout_id": string | null,"type": string,"visibility": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "account_id"?: string | null,"actor_id"?: string | null,"at": string,"data"?: NonNullable<Json>,"distributor_id"?: string | null,"id"?: never,"order_id"?: string | null,"outlet_id"?: string | null,"payout_id"?: string | null,"type": string,"visibility"?: string
+                  }
+                  Update: {
+                    "account_id"?: string | null,"actor_id"?: string | null,"at"?: string,"data"?: NonNullable<Json>,"distributor_id"?: string | null,"id"?: never,"order_id"?: string | null,"outlet_id"?: string | null,"payout_id"?: string | null,"type"?: string,"visibility"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sm_events_account_id_fkey"
+      columns: ["account_id"]
+isOneToOne: false
+      referencedRelation: "admin_sm_accounts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sm_events_account_id_fkey"
+      columns: ["account_id"]
+isOneToOne: false
+      referencedRelation: "admin_sm_owed"
+      referencedColumns: ["account_id"]
+    },{
+      foreignKeyName: "sm_events_account_id_fkey"
+      columns: ["account_id"]
+isOneToOne: false
+      referencedRelation: "sm_accounts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sm_events_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: false
+      referencedRelation: "admin_distributor_matches"
+      referencedColumns: ["distributor_id"]
+    },{
+      foreignKeyName: "sm_events_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: false
+      referencedRelation: "admin_distributor_matches"
+      referencedColumns: ["other_id"]
+    },{
+      foreignKeyName: "sm_events_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: false
+      referencedRelation: "admin_sm_payouts"
+      referencedColumns: ["distributor_id"]
+    },{
+      foreignKeyName: "sm_events_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: false
+      referencedRelation: "distributors"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sm_events_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "admin_sm_orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sm_events_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "my_sm_shares"
+      referencedColumns: ["order_id"]
+    },{
+      foreignKeyName: "sm_events_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "sm_orders"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"sm_invoices": {
+                  Row: {
+                    "bank_snapshot": Json | null,"cancelled": boolean,"distributor_reason": string | null,"id": string,"issued_at": string,"issued_by": string | null,"lines": NonNullable<Json>,"margin_kobo": number,"order_id": string,"pdf_ready_at": string | null,"pdf_sha256": string | null,"pdf_status": string,"reason": string | null,"received_at_issue_kobo": number,"superseded_at": string | null,"total_kobo": number,"version_no": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "bank_snapshot"?: Json | null,"cancelled"?: boolean,"distributor_reason"?: string | null,"id"?: string,"issued_at": string,"issued_by"?: string | null,"lines": NonNullable<Json>,"margin_kobo": number,"order_id": string,"pdf_ready_at"?: string | null,"pdf_sha256"?: string | null,"pdf_status"?: string,"reason"?: string | null,"received_at_issue_kobo": number,"superseded_at"?: string | null,"total_kobo": number,"version_no": number
+                  }
+                  Update: {
+                    "bank_snapshot"?: Json | null,"cancelled"?: boolean,"distributor_reason"?: string | null,"id"?: string,"issued_at"?: string,"issued_by"?: string | null,"lines"?: NonNullable<Json>,"margin_kobo"?: number,"order_id"?: string,"pdf_ready_at"?: string | null,"pdf_sha256"?: string | null,"pdf_status"?: string,"reason"?: string | null,"received_at_issue_kobo"?: number,"superseded_at"?: string | null,"total_kobo"?: number,"version_no"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sm_invoices_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "admin_sm_orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sm_invoices_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "my_sm_shares"
+      referencedColumns: ["order_id"]
+    },{
+      foreignKeyName: "sm_invoices_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "sm_orders"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"sm_order_lines": {
+                  Row: {
+                    "dist_unit_price_kobo": number | null,"id": number,"line_no": number,"order_id": string,"ordering_unit": string,"product_name": string,"qty_delivered": number | null,"qty_ordered": number,"qty_returned": number,"removed": boolean,"sm_unit_price_kobo": number,"units_per_ordering_unit": number,"variant_id": string,"variant_label": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "dist_unit_price_kobo"?: number | null,"id"?: never,"line_no": number,"order_id": string,"ordering_unit": string,"product_name": string,"qty_delivered"?: number | null,"qty_ordered": number,"qty_returned"?: number,"removed"?: boolean,"sm_unit_price_kobo": number,"units_per_ordering_unit": number,"variant_id": string,"variant_label": string
+                  }
+                  Update: {
+                    "dist_unit_price_kobo"?: number | null,"id"?: never,"line_no"?: number,"order_id"?: string,"ordering_unit"?: string,"product_name"?: string,"qty_delivered"?: number | null,"qty_ordered"?: number,"qty_returned"?: number,"removed"?: boolean,"sm_unit_price_kobo"?: number,"units_per_ordering_unit"?: number,"variant_id"?: string,"variant_label"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sm_order_lines_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "admin_sm_orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sm_order_lines_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "my_sm_shares"
+      referencedColumns: ["order_id"]
+    },{
+      foreignKeyName: "sm_order_lines_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "sm_orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sm_order_lines_variant_id_fkey"
+      columns: ["variant_id"]
+isOneToOne: false
+      referencedRelation: "product_variants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"sm_orders": {
+                  Row: {
+                    "account_id": string,"account_snapshot": NonNullable<Json>,"branch_snapshot": NonNullable<Json>,"created_at": string,"delivered_on": string | null,"delivery_charge_kobo": number,"delivery_date": string | null,"distributor_id": string | null,"distributor_part_kobo": number,"entered_by": string,"forfeited_close_event": number | null,"forfeited_closed_at": string | null,"forfeited_unlink_event": number | null,"forfeited_unlinked_at": string | null,"id": string,"idempotency_key": string,"invoice_number": string,"order_number": string,"outlet_id": string,"received_by": string | null,"request_hash": string,"seller_snapshot": NonNullable<Json>,"status": string,"updated_at": string,"version": number,"write_off_reason": string | null,"written_off_at": string | null,"written_off_kobo": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "account_id": string,"account_snapshot": NonNullable<Json>,"branch_snapshot": NonNullable<Json>,"created_at": string,"delivered_on"?: string | null,"delivery_charge_kobo": number,"delivery_date"?: string | null,"distributor_id"?: string | null,"distributor_part_kobo": number,"entered_by": string,"forfeited_close_event"?: number | null,"forfeited_closed_at"?: string | null,"forfeited_unlink_event"?: number | null,"forfeited_unlinked_at"?: string | null,"id"?: string,"idempotency_key": string,"invoice_number"?: string,"order_number"?: string,"outlet_id": string,"received_by"?: string | null,"request_hash": string,"seller_snapshot": NonNullable<Json>,"status"?: string,"updated_at": string,"version"?: number,"write_off_reason"?: string | null,"written_off_at"?: string | null,"written_off_kobo"?: number | null
+                  }
+                  Update: {
+                    "account_id"?: string,"account_snapshot"?: NonNullable<Json>,"branch_snapshot"?: NonNullable<Json>,"created_at"?: string,"delivered_on"?: string | null,"delivery_charge_kobo"?: number,"delivery_date"?: string | null,"distributor_id"?: string | null,"distributor_part_kobo"?: number,"entered_by"?: string,"forfeited_close_event"?: number | null,"forfeited_closed_at"?: string | null,"forfeited_unlink_event"?: number | null,"forfeited_unlinked_at"?: string | null,"id"?: string,"idempotency_key"?: string,"invoice_number"?: string,"order_number"?: string,"outlet_id"?: string,"received_by"?: string | null,"request_hash"?: string,"seller_snapshot"?: NonNullable<Json>,"status"?: string,"updated_at"?: string,"version"?: number,"write_off_reason"?: string | null,"written_off_at"?: string | null,"written_off_kobo"?: number | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sm_orders_account_id_fkey"
+      columns: ["account_id"]
+isOneToOne: false
+      referencedRelation: "admin_sm_accounts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sm_orders_account_id_fkey"
+      columns: ["account_id"]
+isOneToOne: false
+      referencedRelation: "admin_sm_owed"
+      referencedColumns: ["account_id"]
+    },{
+      foreignKeyName: "sm_orders_account_id_fkey"
+      columns: ["account_id"]
+isOneToOne: false
+      referencedRelation: "sm_accounts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sm_orders_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: false
+      referencedRelation: "admin_distributor_matches"
+      referencedColumns: ["distributor_id"]
+    },{
+      foreignKeyName: "sm_orders_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: false
+      referencedRelation: "admin_distributor_matches"
+      referencedColumns: ["other_id"]
+    },{
+      foreignKeyName: "sm_orders_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: false
+      referencedRelation: "admin_sm_payouts"
+      referencedColumns: ["distributor_id"]
+    },{
+      foreignKeyName: "sm_orders_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: false
+      referencedRelation: "distributors"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sm_orders_outlet_id_fkey"
+      columns: ["outlet_id"]
+isOneToOne: false
+      referencedRelation: "admin_outlet_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sm_orders_outlet_id_fkey"
+      columns: ["outlet_id"]
+isOneToOne: false
+      referencedRelation: "outlets"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"sm_payments": {
+                  Row: {
+                    "amount_kobo": number,"at": string,"bank_amount_kobo": number | null,"bank_checked": boolean,"bank_txn_ref": string | null,"by": string,"cheque_bank": string | null,"cheque_number": string | null,"corrects": string | null,"id": string,"manual_payer": string | null,"manual_reason": string | null,"manual_statement_line": string | null,"method": string,"note": string | null,"order_id": string,"received_on": string,"ref_key": string | null,"shared_reason": string | null,"shared_with": (string)[],"similar_reason": string | null,"similar_to": (string)[],"void_reason": string | null,"voided_at": string | null,"voided_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_kobo": number,"at": string,"bank_amount_kobo"?: number | null,"bank_checked"?: boolean,"bank_txn_ref"?: string | null,"by": string,"cheque_bank"?: string | null,"cheque_number"?: string | null,"corrects"?: string | null,"id"?: string,"manual_payer"?: string | null,"manual_reason"?: string | null,"manual_statement_line"?: string | null,"method": string,"note"?: string | null,"order_id": string,"received_on": string,"ref_key"?: string | null,"shared_reason"?: string | null,"shared_with"?: (string)[],"similar_reason"?: string | null,"similar_to"?: (string)[],"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
+                  }
+                  Update: {
+                    "amount_kobo"?: number,"at"?: string,"bank_amount_kobo"?: number | null,"bank_checked"?: boolean,"bank_txn_ref"?: string | null,"by"?: string,"cheque_bank"?: string | null,"cheque_number"?: string | null,"corrects"?: string | null,"id"?: string,"manual_payer"?: string | null,"manual_reason"?: string | null,"manual_statement_line"?: string | null,"method"?: string,"note"?: string | null,"order_id"?: string,"received_on"?: string,"ref_key"?: string | null,"shared_reason"?: string | null,"shared_with"?: (string)[],"similar_reason"?: string | null,"similar_to"?: (string)[],"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sm_payments_corrects_fkey"
+      columns: ["corrects"]
+isOneToOne: false
+      referencedRelation: "sm_payments"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sm_payments_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "admin_sm_orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sm_payments_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "my_sm_shares"
+      referencedColumns: ["order_id"]
+    },{
+      foreignKeyName: "sm_payments_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "sm_orders"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"sm_refunds": {
+                  Row: {
+                    "amount_kobo": number,"at": string,"by": string,"id": string,"note": string | null,"order_id": string,"reason": string | null,"refunded_on": string,"void_reason": string | null,"voided_at": string | null,"voided_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_kobo": number,"at": string,"by": string,"id"?: string,"note"?: string | null,"order_id": string,"reason"?: string | null,"refunded_on": string,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
+                  }
+                  Update: {
+                    "amount_kobo"?: number,"at"?: string,"by"?: string,"id"?: string,"note"?: string | null,"order_id"?: string,"reason"?: string | null,"refunded_on"?: string,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sm_refunds_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "admin_sm_orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sm_refunds_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "my_sm_shares"
+      referencedColumns: ["order_id"]
+    },{
+      foreignKeyName: "sm_refunds_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "sm_orders"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"sm_returns": {
+                  Row: {
+                    "at": string,"by": string,"distributor_reason": string,"id": string,"line_no": number,"order_id": string,"qty": number,"reason": string,"void_reason": string | null,"voided_at": string | null,"voided_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "at": string,"by": string,"distributor_reason": string,"id"?: string,"line_no": number,"order_id": string,"qty": number,"reason": string,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
+                  }
+                  Update: {
+                    "at"?: string,"by"?: string,"distributor_reason"?: string,"id"?: string,"line_no"?: number,"order_id"?: string,"qty"?: number,"reason"?: string,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sm_returns_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "admin_sm_orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sm_returns_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "my_sm_shares"
+      referencedColumns: ["order_id"]
+    },{
+      foreignKeyName: "sm_returns_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "sm_orders"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"staff_notes": {
                   Row: {
@@ -1315,6 +2017,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"variant_sm_prices": {
+                  Row: {
+                    "id": string,"price_kobo": number,"variant_id": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: string,"price_kobo": number,"variant_id": string,"version"?: number
+                  }
+                  Update: {
+                    "id"?: string,"price_kobo"?: number,"variant_id"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "variant_sm_prices_variant_id_fkey"
+      columns: ["variant_id"]
+isOneToOne: true
+      referencedRelation: "product_variants"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {
@@ -1356,6 +2078,12 @@ isOneToOne: false
       foreignKeyName: "orders_distributor_id_fkey"
       columns: ["distributor_id"]
 isOneToOne: false
+      referencedRelation: "admin_sm_payouts"
+      referencedColumns: ["distributor_id"]
+    },{
+      foreignKeyName: "orders_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: false
       referencedRelation: "distributors"
       referencedColumns: ["id"]
     }
@@ -1386,6 +2114,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "admin_distributor_matches"
       referencedColumns: ["other_id"]
+    },{
+      foreignKeyName: "outlets_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: false
+      referencedRelation: "admin_sm_payouts"
+      referencedColumns: ["distributor_id"]
     },{
       foreignKeyName: "outlets_distributor_id_fkey"
       columns: ["distributor_id"]
@@ -1454,6 +2188,320 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"admin_sm_accounts": {
+                  Row: {
+                    "account_ref": string,"balance_kobo": number | null,"billing_address": string,"billing_mode": string,"branch_count": number | null,"contact_name": string,"created_at": string,"credit_kobo": number | null,"email": string | null,"id": string,"internal_note": string | null,"last_order_at": string | null,"name": string,"open_orders": number | null,"owed_kobo": number | null,"phone_e164": string,"state": string,"status": string,"updated_at": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "account_ref"?: string | null,"balance_kobo"?: never,"billing_address"?: string | null,"billing_mode"?: string | null,"branch_count"?: never,"contact_name"?: string | null,"created_at"?: string | null,"credit_kobo"?: never,"email"?: string | null,"id"?: string | null,"internal_note"?: string | null,"last_order_at"?: never,"name"?: string | null,"open_orders"?: never,"owed_kobo"?: never,"phone_e164"?: string | null,"state"?: string | null,"status"?: string | null,"updated_at"?: string | null,"version"?: number | null
+                         }
+                        Update: {
+                           "account_ref"?: string | null,"balance_kobo"?: never,"billing_address"?: string | null,"billing_mode"?: string | null,"branch_count"?: never,"contact_name"?: string | null,"created_at"?: string | null,"credit_kobo"?: never,"email"?: string | null,"id"?: string | null,"internal_note"?: string | null,"last_order_at"?: never,"name"?: string | null,"open_orders"?: never,"owed_kobo"?: never,"phone_e164"?: string | null,"state"?: string | null,"status"?: string | null,"updated_at"?: string | null,"version"?: number | null
+                         }
+                        Relationships: [
+                    
+                  ]
+                },"admin_sm_branches": {
+                  Row: {
+                    "account_id": string,"address": string | null,"branch_label": string | null,"distributor_id": string | null,"distributor_name": string | null,"distributor_status": string | null,"incomplete": boolean | null,"linked_since": string | null,"name": string | null,"open_orders": number | null,"order_count": number | null,"outlet_id": string,"outlet_status": string,"owed_kobo": number | null,"phone_e164": string | null,"state": string | null,"town": string | null,"unpaid_shares": number | null,"version": number
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "sm_branches_account_id_fkey"
+      columns: ["account_id"]
+isOneToOne: false
+      referencedRelation: "admin_sm_accounts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sm_branches_account_id_fkey"
+      columns: ["account_id"]
+isOneToOne: false
+      referencedRelation: "admin_sm_owed"
+      referencedColumns: ["account_id"]
+    },{
+      foreignKeyName: "sm_branches_account_id_fkey"
+      columns: ["account_id"]
+isOneToOne: false
+      referencedRelation: "sm_accounts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sm_branches_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: false
+      referencedRelation: "admin_distributor_matches"
+      referencedColumns: ["distributor_id"]
+    },{
+      foreignKeyName: "sm_branches_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: false
+      referencedRelation: "admin_distributor_matches"
+      referencedColumns: ["other_id"]
+    },{
+      foreignKeyName: "sm_branches_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: false
+      referencedRelation: "admin_sm_payouts"
+      referencedColumns: ["distributor_id"]
+    },{
+      foreignKeyName: "sm_branches_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: false
+      referencedRelation: "distributors"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sm_branches_outlet_id_fkey"
+      columns: ["outlet_id"]
+isOneToOne: true
+      referencedRelation: "admin_outlet_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sm_branches_outlet_id_fkey"
+      columns: ["outlet_id"]
+isOneToOne: true
+      referencedRelation: "outlets"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"admin_sm_closes": {
+                  Row: {
+                    "at": string,"distributor_id": string | null,"event_id": number,"forfeited_count": number | null,"forfeited_kobo": number | null,"orders_meanwhile": number | null,"reopened_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "at"?: string | null,"distributor_id"?: string | null,"event_id"?: number | null,"forfeited_count"?: never,"forfeited_kobo"?: never,"orders_meanwhile"?: never,"reopened_at"?: never
+                         }
+                        Update: {
+                           "at"?: string | null,"distributor_id"?: string | null,"event_id"?: number | null,"forfeited_count"?: never,"forfeited_kobo"?: never,"orders_meanwhile"?: never,"reopened_at"?: never
+                         }
+                        Relationships: [
+                    {
+      foreignKeyName: "sm_events_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: false
+      referencedRelation: "admin_distributor_matches"
+      referencedColumns: ["distributor_id"]
+    },{
+      foreignKeyName: "sm_events_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: false
+      referencedRelation: "admin_distributor_matches"
+      referencedColumns: ["other_id"]
+    },{
+      foreignKeyName: "sm_events_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: false
+      referencedRelation: "admin_sm_payouts"
+      referencedColumns: ["distributor_id"]
+    },{
+      foreignKeyName: "sm_events_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: false
+      referencedRelation: "distributors"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"admin_sm_orders": {
+                  Row: {
+                    "account_id": string,"account_name": string,"account_ref": string,"account_state": string,"balance_kobo": number | null,"bank_ok": boolean | null,"branch_address": string | null,"branch_label": string | null,"branch_name": string | null,"branch_phone": string | null,"branch_town": string | null,"complete": boolean | null,"created_at": string,"days_since_delivery": number | null,"dealer_ref": string | null,"delivered_on": string | null,"delivery_charge_kobo": number,"delivery_date": string | null,"distributor_id": string | null,"distributor_name": string | null,"distributor_part_kobo": number,"distributor_reason": string | null,"distributor_status": string | null,"entered_by": string,"entered_by_name": string | null,"forfeit_cause": string | null,"forfeited_closed_at": string | null,"forfeited_unlinked_at": string | null,"id": string,"invoice_number": string,"invoice_total_kobo": number | null,"late": boolean | null,"margin_kobo": number | null,"money_recorded": boolean | null,"needs_new_version": boolean | null,"order_number": string,"outlet_id": string,"paid_out_kobo": number | null,"payment_status": string | null,"pdf_pending": boolean | null,"received_by": string | null,"received_kobo": number | null,"share_kobo": number | null,"share_owed_kobo": number | null,"share_status": string | null,"status": string,"updated_at": string,"version": number,"write_off_reason": string | null,"written_off_at": string | null,"written_off_kobo": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "sm_orders_account_id_fkey"
+      columns: ["account_id"]
+isOneToOne: false
+      referencedRelation: "admin_sm_accounts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sm_orders_account_id_fkey"
+      columns: ["account_id"]
+isOneToOne: false
+      referencedRelation: "admin_sm_owed"
+      referencedColumns: ["account_id"]
+    },{
+      foreignKeyName: "sm_orders_account_id_fkey"
+      columns: ["account_id"]
+isOneToOne: false
+      referencedRelation: "sm_accounts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sm_orders_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: false
+      referencedRelation: "admin_distributor_matches"
+      referencedColumns: ["distributor_id"]
+    },{
+      foreignKeyName: "sm_orders_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: false
+      referencedRelation: "admin_distributor_matches"
+      referencedColumns: ["other_id"]
+    },{
+      foreignKeyName: "sm_orders_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: false
+      referencedRelation: "admin_sm_payouts"
+      referencedColumns: ["distributor_id"]
+    },{
+      foreignKeyName: "sm_orders_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: false
+      referencedRelation: "distributors"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sm_orders_outlet_id_fkey"
+      columns: ["outlet_id"]
+isOneToOne: false
+      referencedRelation: "admin_outlet_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sm_orders_outlet_id_fkey"
+      columns: ["outlet_id"]
+isOneToOne: false
+      referencedRelation: "outlets"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"admin_sm_owed": {
+                  Row: {
+                    "account_id": string,"account_ref": string,"days_since": number | null,"distributor_ids": (string)[] | null,"name": string,"oldest_delivered_on": string | null,"owed_kobo": number | null,"phone_e164": string,"state": string,"unpaid_count": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                },"admin_sm_payout_history": {
+                  Row: {
+                    "account_changed_after_call": boolean,"account_snapshot": NonNullable<Json>,"correct_reason": string | null,"corrects": string | null,"distributor_id": string,"id": string,"idempotency_key": string,"lines": Json | null,"method": string,"paid_on": string,"phone_confirmed": boolean,"phone_number_called": string | null,"recorded_at": string,"recorded_by": string,"reference": string | null,"request_hash": string,"total_kobo": number,"trusted_phone_at_record": string | null,"version": number,"void_reason": string | null,"voided_at": string | null,"voided_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "account_changed_after_call"?: boolean | null,"account_snapshot"?: Json | null,"correct_reason"?: string | null,"corrects"?: string | null,"distributor_id"?: string | null,"id"?: string | null,"idempotency_key"?: string | null,"lines"?: never,"method"?: string | null,"paid_on"?: string | null,"phone_confirmed"?: boolean | null,"phone_number_called"?: string | null,"recorded_at"?: string | null,"recorded_by"?: string | null,"reference"?: string | null,"request_hash"?: string | null,"total_kobo"?: number | null,"trusted_phone_at_record"?: string | null,"version"?: number | null,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
+                         }
+                        Update: {
+                           "account_changed_after_call"?: boolean | null,"account_snapshot"?: Json | null,"correct_reason"?: string | null,"corrects"?: string | null,"distributor_id"?: string | null,"id"?: string | null,"idempotency_key"?: string | null,"lines"?: never,"method"?: string | null,"paid_on"?: string | null,"phone_confirmed"?: boolean | null,"phone_number_called"?: string | null,"recorded_at"?: string | null,"recorded_by"?: string | null,"reference"?: string | null,"request_hash"?: string | null,"total_kobo"?: number | null,"trusted_phone_at_record"?: string | null,"version"?: number | null,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
+                         }
+                        Relationships: [
+                    {
+      foreignKeyName: "distributor_payouts_corrects_fkey"
+      columns: ["corrects"]
+isOneToOne: false
+      referencedRelation: "admin_sm_payout_history"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "distributor_payouts_corrects_fkey"
+      columns: ["corrects"]
+isOneToOne: false
+      referencedRelation: "distributor_payouts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "distributor_payouts_corrects_fkey"
+      columns: ["corrects"]
+isOneToOne: false
+      referencedRelation: "my_payouts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "distributor_payouts_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: false
+      referencedRelation: "admin_distributor_matches"
+      referencedColumns: ["distributor_id"]
+    },{
+      foreignKeyName: "distributor_payouts_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: false
+      referencedRelation: "admin_distributor_matches"
+      referencedColumns: ["other_id"]
+    },{
+      foreignKeyName: "distributor_payouts_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: false
+      referencedRelation: "admin_sm_payouts"
+      referencedColumns: ["distributor_id"]
+    },{
+      foreignKeyName: "distributor_payouts_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: false
+      referencedRelation: "distributors"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"admin_sm_payouts": {
+                  Row: {
+                    "account_changed_at": string | null,"adjustments_kobo": number | null,"approval_status": string,"business_name": string,"dealer_ref": string,"distributor_id": string,"distributor_version": number,"due_count": number | null,"due_kobo": number | null,"last_paid_on": string | null,"last_recorded_at": string | null,"last_total_kobo": number | null,"payable_kobo": number | null,"pending_kobo": number | null,"phone": string,"phone_changed_at": string | null,"trusted_phone": string | null,"trusted_phone_set_at": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                },"admin_sm_queue_counts": {
+                  Row: {
+                    "n": number | null,"oldest": string | null,"queue": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                },"admin_sm_totals": {
+                  Row: {
+                    "owed_by_supermarkets_kobo": number | null,"owed_to_distributors_kobo": number | null,"to_deliver_this_week": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                },"admin_sm_unlinks": {
+                  Row: {
+                    "account_id": string | null,"at": string,"distributor_id": string | null,"distributor_name": string,"event_id": number,"forfeited_count": number | null,"forfeited_kobo": number | null,"outlet_id": string | null,"reason": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "sm_events_account_id_fkey"
+      columns: ["account_id"]
+isOneToOne: false
+      referencedRelation: "admin_sm_accounts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sm_events_account_id_fkey"
+      columns: ["account_id"]
+isOneToOne: false
+      referencedRelation: "admin_sm_owed"
+      referencedColumns: ["account_id"]
+    },{
+      foreignKeyName: "sm_events_account_id_fkey"
+      columns: ["account_id"]
+isOneToOne: false
+      referencedRelation: "sm_accounts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sm_events_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: false
+      referencedRelation: "admin_distributor_matches"
+      referencedColumns: ["distributor_id"]
+    },{
+      foreignKeyName: "sm_events_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: false
+      referencedRelation: "admin_distributor_matches"
+      referencedColumns: ["other_id"]
+    },{
+      foreignKeyName: "sm_events_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: false
+      referencedRelation: "admin_sm_payouts"
+      referencedColumns: ["distributor_id"]
+    },{
+      foreignKeyName: "sm_events_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: false
+      referencedRelation: "distributors"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"admin_unsent_jobs": {
                   Row: {
                     "audience": string,"claimed_at": string | null,"created_at": string,"distributor_id": string | null,"id": string,"last_error": string | null,"order_id": string | null,"order_version": number | null,"original_at": string | null,"payload": NonNullable<Json>,"recipient": string,"replaced_by": string | null,"sent_at": string | null,"seq": number,"source_id": string | null,"status": string,"template": string
@@ -1478,6 +2526,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "admin_distributor_matches"
       referencedColumns: ["other_id"]
+    },{
+      foreignKeyName: "notification_jobs_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: false
+      referencedRelation: "admin_sm_payouts"
+      referencedColumns: ["distributor_id"]
     },{
       foreignKeyName: "notification_jobs_distributor_id_fkey"
       columns: ["distributor_id"]
@@ -1698,6 +2752,72 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"my_payout_account": {
+                  Row: {
+                    "account_name": string,"account_number": string,"bank_name": string,"changed_at": string,"phone_unconfirmed": boolean | null,"version": number
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                },"my_payout_lines": {
+                  Row: {
+                    "amount_kobo": number,"branch_name": string | null,"invoice_number": string,"order_id": string,"payout_id": string,"reason": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "payout_lines_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "admin_sm_orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payout_lines_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "my_sm_shares"
+      referencedColumns: ["order_id"]
+    },{
+      foreignKeyName: "payout_lines_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "sm_orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payout_lines_payout_id_fkey"
+      columns: ["payout_id"]
+isOneToOne: false
+      referencedRelation: "admin_sm_payout_history"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payout_lines_payout_id_fkey"
+      columns: ["payout_id"]
+isOneToOne: false
+      referencedRelation: "distributor_payouts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payout_lines_payout_id_fkey"
+      columns: ["payout_id"]
+isOneToOne: false
+      referencedRelation: "my_payouts"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"my_payouts": {
+                  Row: {
+                    "account_last4": string | null,"bank_name": string | null,"id": string,"paid_on": string,"recorded_at": string,"reference": string | null,"total_kobo": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "account_last4"?: never,"bank_name"?: never,"id"?: string | null,"paid_on"?: string | null,"recorded_at"?: string | null,"reference"?: string | null,"total_kobo"?: number | null
+                         }
+                        Update: {
+                           "account_last4"?: never,"bank_name"?: never,"id"?: string | null,"paid_on"?: string | null,"recorded_at"?: string | null,"reference"?: string | null,"total_kobo"?: number | null
+                         }
+                        Relationships: [
+                    
+                  ]
                 },"my_profile": {
                   Row: {
                     "approval_status": string,"business_name": string,"city_lga": string,"contact_name": string,"created_at": string,"dealer_ref": string,"delivery_address": string,"email": string,"location_id": number,"phone": string,"state": string
@@ -1709,6 +2829,46 @@ isOneToOne: false
       columns: ["location_id"]
 isOneToOne: false
       referencedRelation: "locations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"my_sm_branches": {
+                  Row: {
+                    "account_name": string,"branch_label": string | null,"branch_name": string | null,"order_count": number | null,"outlet_id": string,"state": string | null,"town": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "sm_branches_outlet_id_fkey"
+      columns: ["outlet_id"]
+isOneToOne: true
+      referencedRelation: "admin_outlet_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sm_branches_outlet_id_fkey"
+      columns: ["outlet_id"]
+isOneToOne: true
+      referencedRelation: "outlets"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"my_sm_shares": {
+                  Row: {
+                    "account_name": string,"branch_label": string | null,"branch_name": string | null,"delivered_on": string | null,"delivery_date": string | null,"delivery_part_kobo": number | null,"delivery_status": string,"distributor_reason": string | null,"forfeit_cause": string | null,"invoice_number": string,"invoice_total_kobo": number | null,"margin_kobo": number | null,"order_id": string,"outlet_id": string,"owed_kobo": number | null,"paid_on": string | null,"paid_out_kobo": number | null,"part_limited": boolean | null,"payment_status": string | null,"share_kobo": number | null,"share_status": string | null,"state": string | null,"town": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "sm_orders_outlet_id_fkey"
+      columns: ["outlet_id"]
+isOneToOne: false
+      referencedRelation: "admin_outlet_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sm_orders_outlet_id_fkey"
+      columns: ["outlet_id"]
+isOneToOne: false
+      referencedRelation: "outlets"
       referencedColumns: ["id"]
     }
                   ]
@@ -1729,7 +2889,10 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "add_staff_note":
+            "add_sm_branch":
+{ Args: { "account_id": string,"confirm_duplicate": boolean,"distributor_id": string,"expected_version": number,"outlet_id": string }; Returns: Json
+                           },
+"add_staff_note":
 { Args: { "note": string,"note_id": string,"order_id": string }; Returns: boolean
                            },
 "admin_account_allowed":
@@ -1737,6 +2900,12 @@ isOneToOne: false
                            },
 "admin_outlets_linked_to":
 { Args: { "distributor_id": string }; Returns: Json
+                           },
+"admin_sm_forfeit_preview":
+{ Args: { "distributor_id": string }; Returns: Json
+                           },
+"admin_sm_statement":
+{ Args: { "account": string,"date_from"?: string,"date_to"?: string }; Returns: Json
                            },
 "approve_distributor":
 { Args: { "customer_message": string,"expected_version": number,"id": string,"internal_note": string }; Returns: Json
@@ -1750,11 +2919,17 @@ isOneToOne: false
 "can_make_invoice_pdf":
 { Args: { "id": string }; Returns: boolean
                            },
+"can_make_sm_invoice_pdf":
+{ Args: { "id": string }; Returns: boolean
+                           },
 "can_read_invoice":
 { Args: { "id": string }; Returns: boolean
                            },
 "can_read_receipt":
 { Args: { "file_id": string }; Returns: boolean
+                           },
+"can_read_sm_invoice":
+{ Args: { "id": string }; Returns: boolean
                            },
 "can_resend":
 { Args: { "j": Omit<Database["public"]['Tables']["notification_jobs"]['Row'], Database["public"]['Tables']["notification_jobs"]['ComputedFields']> }; Returns: boolean
@@ -1762,17 +2937,26 @@ isOneToOne: false
 "cancel_order":
 { Args: { "customer_message": string,"expected_version": number,"order_id": string,"reason": string }; Returns: Json
                            },
+"cancel_sm_order":
+{ Args: { "expected_version": number,"id": string,"money_sent_back": boolean,"reason": string,"refund_note": string,"refund_on": string }; Returns: Json
+                           },
 "cart_is_mine":
 { Args: { "cart": string }; Returns: boolean
                            },
 "cart_item_allowed":
 { Args: { "cart": string,"variant": string }; Returns: boolean
                            },
+"change_sm_order":
+{ Args: { "expected_version": number,"id": string,"lines": Json,"reason": string }; Returns: Json
+                           },
 "claim_notification_job":
 { Args: { "job_id": string }; Returns: Json
                            },
 "close_distributor":
-{ Args: { "customer_message": string,"expected_version": number,"hide_linked_outlets"?: boolean,"id": string,"internal_note": string,"shown_outlet_ids"?: (string)[] }; Returns: Json
+{ Args: { "customer_message": string,"expected_version": number,"hide_linked_outlets"?: boolean,"id": string,"internal_note": string,"shown_forfeit_kobo"?: number,"shown_outlet_ids"?: (string)[] }; Returns: Json
+                           },
+"close_sm_account":
+{ Args: { "expected_version": number,"id": string,"reason": string }; Returns: Json
                            },
 "complete_order":
 { Args: { "delivered_on": string,"expected_version": number,"internal_note": string,"order_id": string,"received_by": string }; Returns: Json
@@ -1780,11 +2964,20 @@ isOneToOne: false
 "correct_payment":
 { Args: { "bank_checked": boolean,"credit_id": string,"customer_message": string,"details": Json,"expected_version": number,"manual_reason": string,"reason": string,"shared_reason": string,"shared_with": (string)[],"similar_reason": string,"similar_to": (string)[] }; Returns: Json
                            },
+"correct_payout":
+{ Args: { "expected_version": number,"id": string,"lines": Json,"method": string,"paid_on": string,"reason": string,"reference": string }; Returns: Json
+                           },
+"correct_sm_payment":
+{ Args: { "amount": number,"bank_amount": number,"bank_checked": boolean,"cheque_bank": string,"cheque_number": string,"expected_version": number,"manual_payer": string,"manual_reason": string,"manual_statement_line": string,"method": string,"payment_id": string,"reason": string,"received_on": string,"ref": string,"shared_reason": string,"shared_with": (string)[],"similar_reason": string,"similar_to": (string)[] }; Returns: Json
+                           },
 "create_location":
 { Args: { "city_lga": string,"state": string }; Returns: Json
                            },
 "create_product":
 { Args: { "fields": Json }; Returns: Json
+                           },
+"create_sm_order":
+{ Args: { "account_id": string,"delivery_charge": number,"distributor_part": number,"idem_key": string,"lines": Json,"outlet_id": string }; Returns: Json
                            },
 "create_variant":
 { Args: { "fields": Json,"product_id": string }; Returns: Json
@@ -1807,6 +3000,9 @@ isOneToOne: false
 "finish_notification_job":
 { Args: { "error": string,"job_id": string,"outcome": string }; Returns: boolean
                            },
+"finish_sm_invoice_pdf":
+{ Args: { "id": string,"sha256": string }; Returns: boolean
+                           },
 "flag_payment":
 { Args: { "customer_message": string,"expected_version": number,"internal_note": string,"order_id": string,"reason_category": string }; Returns: Json
                            },
@@ -1825,11 +3021,20 @@ isOneToOne: false
 "issue_revised_invoice":
 { Args: { "customer_message": string,"expected_version": number,"order_id": string,"reason": string }; Returns: Json
                            },
+"issue_sm_invoice_copy":
+{ Args: { "expected_version": number,"id": string,"reason": string }; Returns: Json
+                           },
 "mark_notification_read":
 { Args: { "id": number }; Returns: boolean
                            },
+"mark_sm_delivered":
+{ Args: { "delivered_on": string,"distributor_reason": string,"expected_version": number,"id": string,"quantities": Json,"reason": string,"received_by": string }; Returns: Json
+                           },
 "move_outlet_type":
 { Args: { "expected_version": number,"id": string,"other_id": string,"other_version": number }; Returns: Json
+                           },
+"move_sm_credit":
+{ Args: { "amount": number,"from_order": string,"from_version": number,"reason": string,"to_order": string,"to_version": number }; Returns: Json
                            },
 "my_account_status":
 { Args: Record<PropertyKey, never>; Returns: Json
@@ -1842,6 +3047,12 @@ isOneToOne: false
                            },
 "my_payment_instructions":
 { Args: { "order_id": string }; Returns: Json
+                           },
+"my_phone_unconfirmed":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"my_sm_share":
+{ Args: { "id": string }; Returns: Record<string, unknown>
                            },
 "notify_can_pay":
 { Args: { "expected_version": number,"order_id": string }; Returns: Json
@@ -1873,14 +3084,32 @@ isOneToOne: false
 "record_payment":
 { Args: { "adjustment_reason": string,"bank_checked": boolean,"credits": Json,"customer_message": string,"decision": string,"expected_version": number,"internal_note": string,"invoice_id": string,"manual_reason": string,"order_id": string,"shared_reason": string,"shared_with": (string)[],"similar_reason": string,"similar_to": (string)[] }; Returns: Json
                            },
+"record_payout":
+{ Args: { "account_typed": Json,"account_version_paid": number,"distributor_id": string,"idem_key": string,"lines": Json,"method": string,"paid_on": string,"phone_called": string,"phone_confirmed": boolean,"reference": string }; Returns: Json
+                           },
+"record_payout_check":
+{ Args: { "matched": number,"note": string,"period_from": string,"period_to": string }; Returns: Json
+                           },
 "record_refund":
 { Args: { "amount_kobo": number,"close": boolean,"customer_message": string,"expected_version": number,"note": string,"order_id": string,"reason": string,"refund_date": string }; Returns: Json
+                           },
+"record_sm_payment":
+{ Args: { "amount": number,"bank_amount": number,"bank_checked": boolean,"cheque_bank": string,"cheque_number": string,"expected_version": number,"id": string,"manual_payer": string,"manual_reason": string,"manual_statement_line": string,"method": string,"note": string,"received_on": string,"ref": string,"shared_reason": string,"shared_with": (string)[],"similar_reason": string,"similar_to": (string)[] }; Returns: Json
+                           },
+"record_sm_refund":
+{ Args: { "amount": number,"expected_version": number,"id": string,"money_sent_back": boolean,"note": string,"reason": string,"refunded_on": string }; Returns: Json
+                           },
+"record_sm_return":
+{ Args: { "distributor_reason": string,"expected_version": number,"id": string,"line_no": number,"qty": number,"reason": string }; Returns: Json
                            },
 "register_distributor":
 { Args: { "profile": Json,"terms_version": string }; Returns: Json
                            },
 "remove_admin":
 { Args: { "reason": string,"target": string }; Returns: Json
+                           },
+"remove_sm_branch":
+{ Args: { "expected_version": number,"outlet_id": string,"reason": string }; Returns: Json
                            },
 "reopen_delivery":
 { Args: { "customer_message": string,"expected_version": number,"order_id": string,"reason": string }; Returns: Json
@@ -1891,11 +3120,20 @@ isOneToOne: false
 "reopen_order":
 { Args: { "customer_message": string,"expected_version": number,"order_id": string,"reason": string }; Returns: Json
                            },
+"reopen_sm_account":
+{ Args: { "expected_version": number,"id": string,"reason": string }; Returns: Json
+                           },
 "reschedule_delivery":
 { Args: { "customer_note": string,"date": string,"expected_version": number,"order_id": string,"reason": string }; Returns: Json
                            },
 "resend_notification":
 { Args: { "confirm_possible_duplicate": boolean,"job_id": string }; Returns: Json
+                           },
+"restore_forfeited_shares":
+{ Args: { "close_event_id": number,"distributor_id": string,"parts": Json,"reason": string }; Returns: Json
+                           },
+"restore_unlinked_shares":
+{ Args: { "outlet_id": string,"reason": string,"unlink_event_id": number }; Returns: Json
                            },
 "save_outlet":
 { Args: { "confirm_not_duplicate": boolean,"expected_version": number,"fields": Json,"id": string,"product_ids": (string)[] }; Returns: Json
@@ -1905,6 +3143,9 @@ isOneToOne: false
                            },
 "save_outlet_type":
 { Args: { "expected_version": number,"id": string,"name": string,"retired": boolean,"sort_order": number }; Returns: Json
+                           },
+"save_sm_account":
+{ Args: { "confirm_duplicate": boolean,"expected_version": number,"fields": Json,"id": string }; Returns: Json
                            },
 "schedule_delivery":
 { Args: { "customer_note": string,"date": string,"expected_version": number,"order_id": string }; Returns: Json
@@ -1921,11 +3162,47 @@ isOneToOne: false
 "set_bank_account":
 { Args: { "bank": string,"expected_version": number,"name": string,"number": string }; Returns: Json
                            },
+"set_branch_distributor":
+{ Args: { "distributor_id": string,"expected_version": number,"outlet_id": string,"reason": string,"shown_forfeit_kobo"?: number }; Returns: Json
+                           },
+"set_payout_account":
+{ Args: { "bank": string,"expected_version": number,"name": string,"number": string }; Returns: Json
+                           },
+"set_sm_delivery_charge":
+{ Args: { "charge": number,"distributor_reason": string,"expected_version": number,"id": string,"part": number,"reason": string }; Returns: Json
+                           },
+"set_sm_delivery_date":
+{ Args: { "date": string,"expected_version": number,"id": string,"reason": string }; Returns: Json
+                           },
+"set_sm_price":
+{ Args: { "expected_version": number,"price_kobo": number,"variant_id": string }; Returns: Json
+                           },
 "set_variant_restriction":
 { Args: { "restricted": boolean,"variant_id": string,"zone_id": string }; Returns: Json
                            },
+"sm_clock":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
+"sm_invoice_for_pdf":
+{ Args: { "id": string }; Returns: Json
+                           },
+"sm_money":
+{ Args: { "id": string }; Returns: Record<string, unknown>
+                           },
+"sm_today":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
 "submit_payment":
 { Args: { "amount_kobo": number,"bank_ref": string,"file_paths": (string)[],"idem_key": string,"note": string,"order_id": string,"payer": string,"payment_date": string }; Returns: Json
+                           },
+"trust_distributor_phone":
+{ Args: { "check_method": string,"distributor_id": string,"expected_version": number,"phone": string,"reason": string }; Returns: Json
+                           },
+"undo_sm_delivery":
+{ Args: { "expected_version": number,"id": string,"reason": string }; Returns: Json
+                           },
+"undo_sm_write_off":
+{ Args: { "expected_version": number,"id": string,"reason": string }; Returns: Json
                            },
 "update_price":
 { Args: { "expected_version": number,"price_kobo": number,"variant_id": string }; Returns: Json
@@ -1947,6 +3224,24 @@ isOneToOne: false
                            },
 "void_payment":
 { Args: { "credit_id": string,"customer_message": string,"expected_version": number,"reason": string }; Returns: Json
+                           },
+"void_payout":
+{ Args: { "expected_version": number,"id": string,"money_not_sent": boolean,"reason": string }; Returns: Json
+                           },
+"void_sm_credit_move":
+{ Args: { "from_version": number,"move_id": string,"reason": string,"to_version": number }; Returns: Json
+                           },
+"void_sm_payment":
+{ Args: { "expected_version": number,"payment_id": string,"reason": string }; Returns: Json
+                           },
+"void_sm_refund":
+{ Args: { "expected_version": number,"reason": string,"refund_id": string }; Returns: Json
+                           },
+"void_sm_return":
+{ Args: { "expected_version": number,"reason": string,"return_id": string }; Returns: Json
+                           },
+"write_off_sm_order":
+{ Args: { "expected_version": number,"id": string,"reason": string }; Returns: Json
                            }
           }
           Enums: {

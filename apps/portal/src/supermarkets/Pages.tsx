@@ -1,0 +1,189 @@
+import { noConnection, tooMany, tooManyTries } from '@charis/shared/auth/messages'
+import { Field } from '@charis/shared/components/Field'
+import { call, NotAllowed, Refused } from '@charis/shared/lib/call'
+import { isAuthApiError } from '@supabase/supabase-js'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useState, type ReactElement, type SubmitEvent } from 'react'
+import { Link, Navigate } from 'react-router-dom'
+import { z } from 'zod'
+import { db } from '../auth/client'
+import { Load } from '../data/Load'
+import { Page } from '../layout/Page'
+import { naira, short, shareWords, shopName, useBranches, useLinked, usePayoutAccount, usePayoutLines, usePayouts, usePhoneUnconfirmed, useShares, type PayoutAccount } from './data'
+
+const PhoneWaiting = (): ReactElement | null => {
+  const unconfirmed = usePhoneUnconfirmed()
+  const shares = useShares()
+  const due = (shares.data ?? []).some((s) => s.share_status === 'due')
+  if (unconfirmed.data !== true || !due) return null
+  return <div className="panel panel-waiting" role="status">Charis will keep calling your previous number until our team has checked your new one. We'll email you when it's confirmed.</div>
+}
+
+const NoAccount = (): ReactElement | null => {
+  const account = usePayoutAccount()
+  const shares = useShares()
+  const due = (shares.data ?? []).some((s) => s.share_status === 'due')
+  if (account.data !== null || !due) return null
+  return <div className="panel panel-waiting" role="status">Add your payout account under <Link to="/profile">Profile</Link> so Charis can pay you.</div>
+}
+
+export const MySupermarkets = (): ReactElement => {
+  const linked = useLinked(true)
+  const shares = useShares()
+  const branches = useBranches()
+  const payouts = usePayouts()
+  const [shop, setShop] = useState('')
+  if (linked.data === false) return <Navigate to="/" replace />
+  return (
+    <Page title="My supermarkets">
+      <h1>My supermarkets</h1>
+      <p>Shops Charis supplies through you, and what you earn</p>
+      <NoAccount />
+      <PhoneWaiting />
+      <Load query={shares}>
+        {(list) => {
+          const waiting = list.filter((s) => s.share_status === 'pending')
+          const due = list.filter((s) => s.share_status === 'due')
+          const adjust = list.filter((s) => s.share_status === 'adjusted').reduce((sum, s) => sum + s.owed_kobo, 0)
+          const dueTotal = due.reduce((sum, s) => sum + s.owed_kobo, 0)
+          return (
+            <div className="cards">
+              <section className="card stack"><h2>Waiting for the supermarket</h2><strong>{naira(waiting.reduce((sum, s) => sum + s.share_kobo, 0))}</strong><span>{waiting.length} orders</span></section>
+              <section className="card stack"><h2>Due to you</h2><strong>{naira(dueTotal)}</strong><span>{due.length} orders</span>
+                {adjust < 0 && dueTotal > 0 && <span>You'll receive {naira(Math.max(dueTotal + adjust, 0))} next payout ({naira(dueTotal)} due, less {naira(-adjust)} adjustment)</span>}</section>
+              <section className="card stack"><h2>Paid to you</h2><strong>{naira((payouts.data ?? []).reduce((sum, p) => sum + p.total_kobo, 0))}</strong><span>{(payouts.data ?? []).length} payouts</span></section>
+            </div>
+          )
+        }}
+      </Load>
+      <p className="muted">Charis pays your share once the supermarket has paid its invoice in full.</p>
+      <h2>Your shops</h2>
+      <Load query={branches}>
+        {(list) => list.length === 0 ? <p className="muted">No shop is linked to you.</p> : (
+          <div className="tabs" role="group" aria-label="Filter by shop">
+            <button type="button" className="chip" aria-pressed={shop === ''} onClick={() => { setShop('') }}>All shops</button>
+            {list.map((b) => <button key={b.outlet_id} type="button" className="chip" aria-pressed={shop === b.outlet_id} onClick={() => { setShop(b.outlet_id) }}>{b.account_name} · {shopName(b.branch_name, b.branch_label)} · {[b.town, b.state].filter((x) => x !== null).join(', ')} · {b.order_count} orders</button>)}
+          </div>
+        )}
+      </Load>
+      <h2>Orders</h2>
+      <Load query={shares}>
+        {(list) => {
+          const shown = list.filter((s) => shop === '' || s.outlet_id === shop)
+          return shown.length === 0 ? <p className="muted">No orders yet. Charis will show orders here when it delivers to a shop linked to you.</p> : (
+            <ul className="plain-list">
+              {shown.map((s) => (
+                <li key={s.order_id} className="card stack">
+                  <strong>{s.invoice_number} · {s.account_name}, {shopName(s.branch_name, s.branch_label)}</strong>
+                  <span>{s.delivered_on === null ? (s.delivery_status === 'cancelled' ? 'Cancelled' : s.delivery_date === null ? 'Not delivered yet' : `Delivery ${short(s.delivery_date)}`) : `Delivered ${short(s.delivered_on)}`} · {({ unpaid: 'Unpaid', part_paid: 'Part paid', paid: 'Paid', written_off: 'Not paid', cancelled: 'Cancelled' } as const)[s.payment_status]} · invoice {naira(s.invoice_total_kobo)}</span>
+                  <span>Margin {naira(s.margin_kobo)} · your part of delivery −{naira(s.delivery_part_kobo)}{s.part_limited ? ' (limited to your margin)' : ''} · <strong>your share {naira(s.share_kobo)}</strong></span>
+                  <span><strong>{shareWords(s)}</strong>{s.distributor_reason !== null && (s.share_status === 'adjusted' || s.share_status === 'pending' || s.share_status === 'due') ? ` · ${s.distributor_reason}` : ''}</span>
+                </li>
+              ))}
+            </ul>
+          )
+        }}
+      </Load>
+    </Page>
+  )
+}
+
+export const MyPayouts = (): ReactElement => {
+  const linked = useLinked(true)
+  const payouts = usePayouts()
+  const lines = usePayoutLines()
+  if (linked.data === false) return <Navigate to="/" replace />
+  return (
+    <Page title="Payouts">
+      <h1>Payouts</h1>
+      <NoAccount />
+      <Load query={payouts}>
+        {(list) => list.length === 0 ? <p className="muted">No payouts yet.</p> : (
+          <ul className="plain-list">
+            {list.map((p) => (
+              <li key={p.id} className="card stack">
+                <strong>{naira(p.total_kobo)} · {short(p.paid_on)}</strong>
+                <span>{p.reference ?? 'No reference'} · {p.bank_name} ••••{p.account_last4}</span>
+                <details><summary>What this covered</summary>
+                  <ul>{(lines.data ?? []).filter((l) => l.payout_id === p.id).map((l) => <li key={l.order_id}>{l.invoice_number}{l.branch_name === null ? '' : ` (${l.branch_name})`}: {naira(l.amount_kobo)}{l.reason === null ? '' : ` · ${l.reason}`}</li>)}</ul>
+                </details>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Load>
+    </Page>
+  )
+}
+
+const banks = ['Access Bank', 'Citibank', 'Ecobank', 'Fidelity Bank', 'First Bank', 'FCMB', 'Globus Bank', 'GTBank', 'Jaiz Bank', 'Keystone Bank', 'Kuda', 'Moniepoint', 'OPay', 'PalmPay', 'Polaris Bank', 'Providus Bank', 'Stanbic IBTC', 'Standard Chartered', 'Sterling Bank', 'SunTrust Bank', 'Titan Trust Bank', 'Union Bank', 'UBA', 'Unity Bank', 'Wema Bank', 'Zenith Bank'] as const
+
+const resultSchema = z.object({ result: z.string(), version: z.number().nullable().optional() })
+
+export const PayoutAccountCard = ({ email }: Readonly<{ email: string }>): ReactElement => {
+  const client = useQueryClient()
+  const account = usePayoutAccount()
+  const [bank, setBank] = useState('')
+  const [otherBank, setOtherBank] = useState('')
+  const bankName = bank === 'other' ? otherBank.trim() : bank
+  const [name, setName] = useState('')
+  const [number, setNumber] = useState('')
+  const [password, setPassword] = useState('')
+  const [asking, setAsking] = useState(false)
+  const [errors, setErrors] = useState<Readonly<Record<string, string>>>({})
+  const saved: PayoutAccount | null = account.data ?? null
+  const save = useMutation({
+    mutationFn: async () => {
+      const signed = await db.auth.signInWithPassword({ email, password })
+      if (signed.error !== null) { if (isAuthApiError(signed.error) && signed.error.code === 'invalid_credentials') return 'wrong_password'; throw signed.error }
+      const reply = await call(db, resultSchema, 'set_payout_account', { bank: bankName, name, number, expected_version: saved?.version ?? null })
+      return reply.result
+    },
+    onSuccess: async (result) => {
+      if (result === 'wrong_password') { setErrors({ password: 'That is not your password.' }); return }
+      setPassword('')
+      setAsking(false)
+      if (result === 'done') { setBank(''); setOtherBank(''); setName(''); setNumber('') }
+      await client.invalidateQueries()
+    },
+    onError: (error) => { if (error instanceof Refused) setErrors(Object.fromEntries(Object.entries(error.fields).map(([field, code]) => [field === 'bank' && bank === 'other' ? 'other' : field, code === 'too_long' ? 'This is too long. Shorten it.' : code === 'required' ? 'Fill this in.' : code === 'invalid' ? 'Check this.' : code]))) },
+  })
+  const check = (): boolean => {
+    const bad = { ...(bank === '' ? { bank: 'Choose your bank.' } : bank === 'other' && otherBank.trim() === '' ? { other: 'Type your bank\'s name.' } : {}), ...(name.trim() === '' ? { name: 'Enter the account name.' } : {}), ...(/^\d{10}$/.test(number.replace(/\s/g, '')) ? {} : { number: 'Enter the 10-digit account number.' }) }
+    setErrors(bad)
+    return Object.keys(bad).length === 0
+  }
+  return (
+    <section className="card stack">
+      <h2>Payout account</h2>
+      <p className="muted">Charis pays your earnings into this account. Before paying, Charis phones you on the number you gave when you joined (or the one you've confirmed with Charis since) to check it.</p>
+      <Load query={account}>
+        {(a) => a === null ? <p>No payout account yet.</p> : <><p><strong>{a.bank_name}</strong> · {a.account_name} · ••••{a.account_number.slice(-4)}</p><p className="muted">Last changed {new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Lagos', day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(a.changed_at))}</p>
+          {a.phone_unconfirmed && <div className="panel panel-waiting" role="status">Charis will keep calling your previous number until our team has checked your new one. We'll email you when it's confirmed.</div>}</>}
+      </Load>
+      <form className="form" noValidate onSubmit={(event: SubmitEvent) => { event.preventDefault(); if (check()) setAsking(true) }}>
+        <Field label="Bank" error={errors['bank']}>{(props) => <select {...props} value={bank} onChange={(event) => { setBank(event.target.value) }}><option value="">Choose your bank</option>{banks.map((b) => <option key={b} value={b}>{b}</option>)}<option value="other">Another bank (type its name)</option></select>}</Field>
+        {bank === 'other' && <Field label="Bank name" error={errors['other']}>{(props) => <input {...props} autoComplete="off" value={otherBank} onChange={(event) => { setOtherBank(event.target.value) }} />}</Field>}
+        <Field label="Account name" error={errors['name']}>{(props) => <input {...props} autoComplete="off" value={name} onChange={(event) => { setName(event.target.value) }} />}</Field>
+        <Field label="Account number (10 digits)" error={errors['number']}>{(props) => <input {...props} inputMode="numeric" autoComplete="off" value={number} onChange={(event) => { setNumber(event.target.value) }} />}</Field>
+        <p className="muted">Charis will phone you to confirm this account before paying.</p>
+        {!asking && <button type="submit" className="button">{saved === null ? 'Save payout account' : 'Change payout account'}</button>}
+        {asking && (
+          <div className="confirm" role="group" aria-label="Confirm your payout account">
+            <p>Save {bankName}, {name}, account number ending {number.replace(/\s/g, '').slice(-4)}? To protect your money, sign in again first.</p>
+            <p><Link to="/reset-password">Forgot it? Reset your password</Link></p>
+            <Field label="Your password" error={errors['password']}>{(props) => <input {...props} type="password" autoComplete="current-password" value={password} onChange={(event) => { setPassword(event.target.value) }} />}</Field>
+            <div className="actions">
+              <button type="button" className="button" disabled={save.isPending || password === ''} onClick={() => { setErrors({}); save.mutate() }}>Yes, save</button>
+              <button type="button" className="button button-secondary" disabled={save.isPending} onClick={() => { setAsking(false) }}>Go back</button>
+            </div>
+          </div>
+        )}
+        {save.data === 'done' && <div className="panel panel-success" role="status">Payout account saved. We've emailed you to confirm the change.</div>}
+        {save.data === 'stale' && <div className="panel panel-waiting" role="status">Your payout account was already changed. Check the details above. Nothing was saved.</div>}
+        {save.isError && save.error instanceof NotAllowed && <div className="panel panel-error" role="alert">Sign in again to save this. What you typed is kept.</div>}
+        {save.isError && !(save.error instanceof NotAllowed) && !(save.error instanceof Refused) && <div className="panel panel-error" role="alert">{tooManyTries(save.error) ? tooMany : isAuthApiError(save.error) ? 'We couldn\'t sign you in just now. Try again in a few minutes, or reset your password.' : noConnection} What you typed is kept.</div>}
+      </form>
+    </section>
+  )
+}
