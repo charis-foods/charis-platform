@@ -126,7 +126,7 @@ const forfeitWords = (name: string, count: number, kobo: number): string => `${n
 
 const useForfeit = (b: SmBranch): Readonly<{ ready: boolean; count: number; kobo: number }> => {
   const orders = useSmDistributorOrders(b.distributor_id ?? '')
-  const unpaid = (orders.data ?? []).filter((o) => o.outlet_id === b.outlet_id && (o.share_status === 'pending' || o.share_status === 'due'))
+  const unpaid = (orders.data ?? []).filter((o) => o.outlet_id === b.outlet_id && o.share_kobo > o.paid_out_kobo && o.share_status !== 'forfeited' && o.written_off_at === null && o.status !== 'cancelled')
   return { ready: b.distributor_id === null || orders.isSuccess, count: unpaid.length, kobo: unpaid.reduce((sum, o) => sum + o.share_kobo - o.paid_out_kobo, 0) }
 }
 

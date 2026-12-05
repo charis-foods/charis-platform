@@ -2,7 +2,7 @@ import { Badge } from '@charis/shared/components/Badge'
 import { Confirm } from '@charis/shared/components/Confirm'
 import { lagosDay, lagosTime, shortDate, today } from '@charis/shared/lib/dates'
 import { money } from '@charis/shared/lib/money'
-import { useEffect, useState, type ReactElement, type ReactNode } from 'react'
+import { useId, useEffect, useState, type ReactElement, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { openFile, saveBlob } from '../files'
 import { kobo } from '../ui/check'
@@ -78,12 +78,13 @@ const Deliver = ({ o, d }: Readonly<{ o: SmOrder; d: SmOrderDetail }>): ReactEle
 type PaymentForm = Readonly<{ method: 'transfer' | 'cash' | 'cheque'; on: string; amount: string; ref: string; bank: string; chequeBank: string; chequeNumber: string; noRef: boolean; payer: string; line: string; manualReason: string; shared: readonly string[]; alsoReason: string; similar: readonly string[]; similarReason: string; checked: boolean; note: string }>
 const blankPayment: PaymentForm = { method: 'transfer', on: today(), amount: '', ref: '', bank: '', chequeBank: '', chequeNumber: '', noRef: false, payer: '', line: '', manualReason: '', shared: [], alsoReason: '', similar: [], similarReason: '', checked: false, note: '' }
 
-const PaymentFields = ({ f, set, errors }: Readonly<{ f: PaymentForm; set: (f: PaymentForm) => void; errors: Readonly<Record<string, string>> }>): ReactElement => (
-  <>
+const PaymentFields = ({ f, set, errors }: Readonly<{ f: PaymentForm; set: (f: PaymentForm) => void; errors: Readonly<Record<string, string>> }>): ReactElement => {
+  const group = useId()
+  return <>
     <p className="muted">Record a payment only once the money has arrived. A cheque once it has cleared.</p>
     <fieldset className="field">
       <legend>Method</legend>
-      {(['transfer', 'cash', 'cheque'] as const).map((m) => <label key={m} className="check"><input type="radio" name="method" checked={f.method === m} onChange={() => { set({ ...f, method: m }) }} /><span>{{ transfer: 'Bank transfer', cash: 'Cash', cheque: 'Cheque' }[m]}</span></label>)}
+      {(['transfer', 'cash', 'cheque'] as const).map((m) => <label key={m} className="check"><input type="radio" name={group} checked={f.method === m} onChange={() => { set({ ...f, method: m }) }} /><span>{{ transfer: 'Bank transfer', cash: 'Cash', cheque: 'Cheque' }[m]}</span></label>)}
     </fieldset>
     <DateInput label="Date received" max={today()} value={f.on} change={(v) => { set({ ...f, on: v }) }} error={fieldError(errors, 'received_on')} />
     <MoneyInput label="Amount" value={f.amount} change={(v) => { set({ ...f, amount: v }) }} error={fieldError(errors, 'amount')} />
@@ -105,10 +106,10 @@ const PaymentFields = ({ f, set, errors }: Readonly<{ f: PaymentForm; set: (f: P
     </>}
     <TextInput label="Note" value={f.note} change={(v) => { set({ ...f, note: v }) }} />
   </>
-)
+}
 
 const paymentArgs = (f: PaymentForm): Readonly<{ method: string; received_on: string; amount: number; ref: string | null; bank_amount: number | null; cheque_bank: string | null; cheque_number: string | null; manual_payer: string | null; manual_statement_line: string | null; manual_reason: string | null; shared_with: string[] | null; shared_reason: string | null; similar_to: string[] | null; similar_reason: string | null; bank_checked: boolean }> => ({
-  method: f.method, received_on: f.on, amount: kobo(f.amount) ?? 0, ref: f.method === 'transfer' && !f.noRef ? f.ref : null, bank_amount: f.method === 'transfer' && f.bank.trim() !== '' ? kobo(f.bank) : null,
+  method: f.method, received_on: f.on, amount: kobo(f.amount) ?? 0, ref: f.method === 'transfer' && !f.noRef ? f.ref : null, bank_amount: f.method === 'transfer' && f.bank.trim() !== '' ? kobo(f.bank) ?? -1 : null,
   cheque_bank: f.method === 'cheque' ? f.chequeBank : null, cheque_number: f.method === 'cheque' ? f.chequeNumber : null,
   manual_payer: f.noRef ? f.payer : null, manual_statement_line: f.noRef ? f.line : null, manual_reason: f.noRef ? f.manualReason : null,
   shared_with: f.shared.length === 0 ? null : [...f.shared], shared_reason: f.shared.length === 0 ? null : f.alsoReason, similar_to: f.similar.length === 0 ? null : [...f.similar], similar_reason: f.similar.length === 0 ? null : f.similarReason, bank_checked: f.checked,
@@ -206,12 +207,12 @@ const Return = ({ o, d }: Readonly<{ o: SmOrder; d: SmOrderDetail }>): ReactElem
   return (
     <Panel title="Record return">
       <SelectInput label="Product" value={line} change={setLine} options={lines.map((x) => [String(x.line_no), `${x.product_name}, ${x.variant_label} (up to ${String((x.qty_delivered ?? 0) - x.qty_returned)})`] as const)} error={fieldError(run.errors, 'line_no')} />
-      <TextInput label="Quantity" mode="numeric" value={qty} change={setQty} error={fieldError(run.errors, 'qty')} />
+      <TextInput label="Quantity" mode="numeric" value={qty} change={setQty} error={l !== undefined && Number(qty) > (l.qty_delivered ?? 0) - l.qty_returned ? `No more than the ${String((l.qty_delivered ?? 0) - l.qty_returned)} delivered and not yet returned.` : fieldError(run.errors, 'qty')} />
       <Reason value={reason} change={setReason} errors={run.errors} />
       <Reason label="Reason the distributor sees" field="distributor_reason" value={shown} change={setShown} errors={run.errors} />
       <p aria-live="polite">The invoice will become {money(o.invoice_total_kobo - less)}.{o.distributor_id !== null ? ` The distributor's share will change from ${money(o.share_kobo)} to ${money(newShare)}.` : ''}{o.paid_out_kobo > 0 ? ` A lower share comes off ${o.distributor_name ?? 'the distributor'}'s next payout.` : ''}</p>
       {run.panel}
-      <Confirm action="Record return" confirm="Yes, record it" busy={run.busy} check={() => line !== ''}
+      <Confirm action="Record return" confirm="Yes, record it" busy={run.busy} check={() => line !== '' && l !== undefined && Number(qty) <= (l.qty_delivered ?? 0) - l.qty_returned}
         run={() => { run.go(() => send('record_sm_return', { id: o.id, expected_version: o.version, line_no: Number(line), qty: /^\d+$/.test(qty) ? Number(qty) : -1, reason, distributor_reason: shown })) }}><p>A new invoice version is issued.</p></Confirm>
     </Panel>
   )

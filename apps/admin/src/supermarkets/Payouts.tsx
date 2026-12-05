@@ -8,7 +8,7 @@ import { kobo } from '../ui/check'
 import { DateInput, MoneyInput, SelectInput, TextInput, Tick } from '../ui/Inputs'
 import { Load } from '../ui/Load'
 import { Page, Work } from '../ui/Page'
-import { branchName, causeWords, forgetKey, keyFor, send, shareWords, useSmChecks, useSmCloses, useSmDistributorBranches, useSmDistributorOrders, useSmPayoutAccount, useSmPayoutRow, useSmPayoutRows, useSmPayouts, useSmUnassigned, type SmClose, type SmOrder, type SmPayout, type SmPayoutRow } from './data'
+import { branchName, causeWords, forgetKey, keyFor, send, shareWords, useSmChecks, useSmCloses, useSmDistributorBranches, useSmDistributorOrders, useSmPayoutAccount, useSmPayoutRow, useSmPayoutRows, useSmPayouts, useSmUnassigned, type SmClose, type SmOrder, type SmPayout, type SmPayoutRow , type SmPayoutAccount} from './data'
 import { fieldError, useRun } from './run'
 import { SmNav } from './SmNav'
 
@@ -117,10 +117,13 @@ export const RecordPayout = ({ distributor, row, orders, closed = false }: Reado
   const shares = chosen.reduce((sum, o) => sum + unpaid(o, closed), 0)
   const less = adjustments.reduce((sum, o) => sum + o.share_owed_kobo, 0)
   const total = shares + less
-  const tooBig = due.length > 0 && shares + allAdjustments.reduce((sum, o) => sum + o.share_owed_kobo, 0) <= 0
-  const saved = account.data ?? null
+  const tooBig = allAdjustments.length > 0 && shares + allAdjustments.reduce((sum, o) => sum + o.share_owed_kobo, 0) <= 0
+  const live = account.data ?? null
+  const [pinned, setPinned] = useState<SmPayoutAccount | null>(null)
+  const saved = pinned ?? live
   const [calledMissing, setCalledMissing] = useState(false)
   const [tickMissing, setTickMissing] = useState(false)
+  const [nothing, setNothing] = useState(false)
   return (
     <div className="stack">
       <Work title="Payout account">
@@ -143,10 +146,9 @@ export const RecordPayout = ({ distributor, row, orders, closed = false }: Reado
         ))}
         {allAdjustments.length > 0 && <>
           <h3>Adjustments (always come off the next payout)</h3>
-          {tooBig ? <>
-            <p className="panel panel-waiting" role="status">The adjustments are larger than the shares due, so nothing is paid until more shares are due. If money was already sent for these shares, untick the adjustments to record it: they then wait for a later share.</p>
-            {allAdjustments.map((o) => <Tick key={o.id} checked={held[o.id] !== true} change={(v) => { setHeld({ ...held, [o.id]: !v }) }}>{o.invoice_number}: {money(o.share_owed_kobo)}{o.distributor_reason === null ? '' : ` · ${o.distributor_reason}`}</Tick>)}
-          </> : <ul className="plain-list">{allAdjustments.map((o) => <li key={o.id}>{o.invoice_number}: {money(o.share_owed_kobo)}{o.distributor_reason === null ? '' : ` · ${o.distributor_reason}`}</li>)}</ul>}
+          {tooBig && <p className="panel panel-waiting" role="status">The adjustments are larger than the shares due, so nothing is paid until more shares are due.</p>}
+          <p className="muted">Untick an adjustment only if the money was already sent without it. It then waits for a later payout.</p>
+          {allAdjustments.map((o) => <Tick key={o.id} checked={held[o.id] !== true} change={(v) => { setHeld({ ...held, [o.id]: !v }) }}>Take off {o.invoice_number}: {money(o.share_owed_kobo)}{o.distributor_reason === null ? '' : ` · ${o.distributor_reason}`}</Tick>)}
         </>}
         <p aria-live="polite"><strong>Payout: {money(shares)}{less < 0 ? ` − ${money(-less)}` : ''} = {money(Math.max(total, 0))}</strong></p>
         {total > 0 && <CopyButton label={`Copy amount: ${money(total)}`} value={(total / 100).toFixed(2)} />}
@@ -162,18 +164,20 @@ export const RecordPayout = ({ distributor, row, orders, closed = false }: Reado
         <SelectInput label="Method" value={method} change={setMethod} options={[['transfer', 'Bank transfer'], ['cash', 'Cash'], ['cheque', 'Cheque']]} />
         <TextInput label="Bank reference" value={reference} change={setReference} />
         <TextInput label="Number you called" type="tel" value={called} change={setCalled} error={calledMissing ? 'Enter the number you called.' : undefined} />
-        <Tick checked={ticked} change={setTicked} error={tickMissing ? 'Phone them and tick this before recording.' : undefined}>I phoned {row?.business_name ?? 'the distributor'} on {called === '' ? '…' : called} and confirmed this account</Tick>
+        <Tick checked={ticked} change={(v) => { setTicked(v); setPinned(v ? live : null) }} error={tickMissing ? 'Phone them and tick this before recording.' : undefined}>I phoned {row?.business_name ?? 'the distributor'} on {called === '' ? '…' : called} and confirmed this account</Tick>
+        {pinned !== null && live !== null && live.version !== pinned.version && <p className="panel panel-waiting" role="status">The distributor changed their payout account after you phoned them. You are recording the payout to {pinned.bank_name} ••••{pinned.account_number.slice(-4)}, the one you phoned about.</p>}
         {fieldError(run.errors, 'lines') !== undefined && <p className="field-error">{fieldError(run.errors, 'lines')}</p>}
+        {nothing && total <= 0 && <p className="panel panel-error" role="alert">There is nothing to pay: tick at least one due share. Adjustments alone are never paid.</p>}
         {run.panel}
-        <Confirm action={`Record payout of ${money(Math.max(total, 0))}`} confirm="Yes, record it" busy={run.busy} check={() => { setCalledMissing(called.trim() === ''); setTickMissing(!ticked); return total > 0 && called.trim() !== '' && ticked }}
+        <Confirm action={`Record payout of ${money(Math.max(total, 0))}`} confirm="Yes, record it" busy={run.busy} check={() => { setCalledMissing(called.trim() === ''); setTickMissing(!ticked); setNothing(total <= 0); return total > 0 && called.trim() !== '' && ticked }}
           run={() => {
             const request = { distributor: distributor, lines: [...chosen.map((o) => o.id), ...adjustments.map((o) => o.id)], total, on, reference }
             run.go(() => send('record_payout', {
               idem_key: keyFor('sm-payout', request), distributor_id: distributor, lines: [...chosen.map((o) => ({ order_id: o.id, amount: unpaid(o, closed) })), ...adjustments.map((o) => ({ order_id: o.id, amount: o.share_owed_kobo }))],
               phone_called: called === '' ? null : called, phone_confirmed: ticked, account_version_paid: saved?.version ?? null, account_typed: saved === null ? typed : null, paid_on: on, method, reference: reference === '' ? null : reference,
-            }), () => { forgetKey('sm-payout'); setPicked({}); setHeld({}); setReference(''); setCalled(''); setTicked(false) })
+            }), () => { forgetKey('sm-payout'); setPicked({}); setHeld({}); setReference(''); setCalled(''); setTicked(false); setPinned(null) })
           }}>
-          <p>{money(total)} sent on {shortDate(on)}.</p>
+          <p>{money(total)} sent on {shortDate(on)}{saved === null ? '' : ` to ${saved.bank_name} ••••${saved.account_number.slice(-4)}`}.</p>
         </Confirm>
       </Work>
     </div>
@@ -249,13 +253,14 @@ const CloseRestore = ({ distributor, close }: Readonly<{ distributor: string; cl
   const [parts, setParts] = useState<Readonly<Record<string, string>>>({})
   const run = useRun('Shares restored.')
   const partOf = (o: SmOrder): string => parts[o.id] ?? String(Math.min(Math.floor(o.delivery_charge_kobo / 2), o.margin_kobo) / 100)
+  const partBad = (o: SmOrder): boolean => !/^[\s₦0.,]*$/.test(partOf(o)) && kobo(partOf(o)) === null
   return (
     <div className="credit">
       <p>Shares forfeited when this account closed on {lagosDay(close.at)}: {close.forfeited_count}, {money(close.forfeited_kobo)}; and {close.orders_meanwhile} orders entered while it was closed.</p>
-      {meanwhile.map((o) => <MoneyInput key={o.id} label={`Their part of delivery: ${o.invoice_number}`} value={partOf(o)} change={(v) => { setParts({ ...parts, [o.id]: v }) }} help={`Charge ${money(o.delivery_charge_kobo)}; margin ${money(o.margin_kobo)}.`} />)}
+      {meanwhile.map((o) => <MoneyInput key={o.id} label={`Their part of delivery: ${o.invoice_number}`} value={partOf(o)} change={(v) => { setParts({ ...parts, [o.id]: v }) }} help={`Charge ${money(o.delivery_charge_kobo)}; margin ${money(o.margin_kobo)}.`} error={partBad(o) ? 'Check this: enter an amount in naira, for example 5000.' : undefined} />)}
       <TextInput label="Reason" value={reason} change={setReason} error={fieldError(run.errors, 'reason')} />
       {run.panel}
-      <Confirm action="Restore shares" confirm="Yes, restore" busy={run.busy} check={() => unassigned.isSuccess}
+      <Confirm action="Restore shares" confirm="Yes, restore" busy={run.busy} check={() => unassigned.isSuccess && !meanwhile.some(partBad)}
         run={() => { run.go(() => send('restore_forfeited_shares', { distributor_id: distributor, close_event_id: close.event_id, parts: Object.fromEntries(meanwhile.map((o) => [o.id, /^[\s₦0.,]*$/.test(partOf(o)) ? 0 : kobo(partOf(o)) ?? 0])), reason })) }}>
         <p>The distributor will be paid these shares once each supermarket has paid.{meanwhile.length > 0 ? ` ${String(meanwhile.length)} orders are given to them with the parts above.` : ''}</p>
       </Confirm>

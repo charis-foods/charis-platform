@@ -116,7 +116,7 @@ select is(pg_temp.j(format('select public.change_sm_order(%L, %s, %L, %L)', (pg_
 select is(pg_temp.pay('k1', 100, 'ft 1001') ->> 'result', 'reference_used', 'a reference is used once across orders');
 select is((pg_temp.pay('k1', 100, 'FT1001') -> 'orders' -> 0 ->> 'kind'), 'supermarket', 'and names the other order');
 select is(pg_temp.pay('k1', 100, 'Q-1', 'cheque') ->> 'result', 'done', 'a cleared cheque');
-select is(pg_temp.pay('x3', 100, 'Q-1', 'cheque') ->> 'result', 'reference_used', 'the same cheque from the same bank is refused');
+select is(pg_temp.pay('x3', 100, 'Q-1', 'cheque') ->> 'result', 'cheque_used', 'the same cheque from the same bank is refused');
 select is(pg_temp.j(format('select public.record_sm_payment(%L, %s, ''cheque'', %L, 100, null, null, ''Zenith'', ''Q-1'', null, null, null, null, null, null, null, true, null)',
   (pg_temp.o('x3')).id, pg_temp.v('x3'), '2026-10-01')) ->> 'result', 'done', 'the same number from another bank is fine');
 select is(pg_temp.j(format('select public.record_sm_payment(%L, %s, ''transfer'', %L, 100, ''FT77'', null, null, null, null, null, null, null, null, null, null, false, null)',
@@ -415,5 +415,16 @@ select is(pg_temp.new_order('c2', 'Kitchen World', '00000000-0000-4000-8000-0000
 select is(pg_temp.pay('c2', 777700, 'FT-SAME-DAY') ->> 'result', 'similar', 'a referenced transfer of the same amount on the same day asks if it is a different one');
 select is(pg_temp.j(format('select public.record_sm_payment(%L, %s, ''transfer'', %L, 600000, ''FT-WHOLE'', 1000000, null, null, null, null, null, null, null, null, null, true, null)', (pg_temp.o('c1')).id, pg_temp.v('c1'), '2026-10-01')) ->> 'result', 'done', 'part of a ₦10,000 transfer');
 select is(pg_temp.j(format('select public.record_sm_payment(%L, %s, ''transfer'', %L, 500000, ''FT-WHOLE'', 1500000, null, null, null, null, null, %L, %L, null, null, true, null)', (pg_temp.o('c2')).id, pg_temp.v('c2'), '2026-10-01', array[(pg_temp.o('c1')).id], 'one transfer')) ->> 'result', 'over_credit', 'the parts cannot pass the whole, even if a bigger statement amount is typed');
+select is(pg_temp.new_order('e1', 'Wide Choice Supermarket', '00000000-0000-4000-8000-0000000000f2', '[{"variant_id": "00000000-0000-4000-8000-000000000b01", "qty": 1}]', 0, 0) ->> 'result', 'done', 'an order not yet paid by the supermarket');
+select is(pg_temp.payout('pe1', 'other', jsonb_build_array(jsonb_build_object('order_id', (pg_temp.o('e1')).id, 'amount', (pg_temp.row('e1')).share_kobo))) ->> 'result', 'done', 'a payout already sent early is still recorded');
+select is((select row(share_status, share_owed_kobo)::text from pg_temp.row('e1')), '(paid_out,0)', 'the share is paid out and the distributor owes nothing back');
+select is(pg_temp.new_order('e2', 'Wide Choice Supermarket', '00000000-0000-4000-8000-0000000000f2', '[{"variant_id": "00000000-0000-4000-8000-000000000b01", "qty": 1}]', 0, 0) ->> 'result', 'done', 'another order');
+select is(pg_temp.deliver('e2', '{"1": 1}') ->> 'result', 'done', 'delivered');
+select is(pg_temp.pay('e2', (pg_temp.row('e2')).invoice_total_kobo, 'FT-E2') ->> 'share_became_due', 'true', 'paid in full; the share is due');
+select is(pg_temp.payout('pe2', 'other', jsonb_build_array(jsonb_build_object('order_id', (pg_temp.o('e2')).id, 'amount', (pg_temp.row('e2')).share_kobo))) ->> 'result', 'done', 'and paid out');
+select is(pg_temp.j(format('select public.void_sm_payment(%L, %s, %L)', (select id from public.sm_payments where order_id = (pg_temp.o('e2')).id and voided_at is null), pg_temp.v('e2'), 'bounced')) ->> 'result', 'done', 'the supermarket payment is removed after the payout');
+select is((select row(share_status, share_owed_kobo, payment_status)::text from pg_temp.row('e2')), '(paid_out,0,unpaid)', 'the distributor keeps the payout and owes nothing back');
+select is(pg_temp.j(format('select public.write_off_sm_order(%L, %s, %L)', (pg_temp.o('e2')).id, pg_temp.v('e2'), 'shop closed')) ->> 'result', 'done', 'the debt is written off after the payout');
+select is((select row(share_status, share_owed_kobo)::text from pg_temp.row('e2')), '(paid_out,0)', 'still nothing owed back by the distributor');
 select * from finish();
 rollback;
