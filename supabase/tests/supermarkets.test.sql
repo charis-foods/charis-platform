@@ -286,5 +286,88 @@ select is(pg_temp.call_all('approved', 'aal2'), '', 'a distributor can call none
 select is(pg_temp.call_all('pending', 'aal2'), '', 'nor can a pending distributor');
 select is(pg_temp.call_all('staff', 'aal1'), '', 'nor staff without the second factor');
 select is(pg_temp.call_all('ended', 'aal2'), '', 'nor staff whose session ended');
+
+create function pg_temp.payout_for(key text, who text, lines jsonb) returns jsonb language sql as $$
+  select pg_temp.j(format('select public.record_payout(%L, %L, %L, %L, true, null, %L, %L, %L, %L)', md5(key)::uuid, (pg_temp.dist(who)).id, lines, '08125550000',
+    '{"bank_name": "GTBank", "account_name": "Other", "account_number": "0123456780"}', '2026-10-01', 'transfer', 'REF-' || key))
+$$;
+select is(pg_temp.new_order('d1', 'Wide Choice Supermarket', '00000000-0000-4000-8000-0000000000f2', '[{"variant_id": "00000000-0000-4000-8000-000000000b01", "qty": 2}]', 0, 0) ->> 'result', 'done', 'an order for the other distributor');
+select is(pg_temp.j(format('select public.set_sm_delivery_charge(%L, %s, 600000, 700000, %L, null)', (pg_temp.o('d1')).id, pg_temp.v('d1'), 'x')) ->> 'error', 'ERR invalid_fields {"distributor_part": "above_charge"}', 'a changed part above the charge is refused');
+select is(pg_temp.j(format('select public.set_sm_delivery_charge(%L, %s, 1000000, 900000, %L, null)', (pg_temp.o('d1')).id, pg_temp.v('d1'), 'x')) ->> 'error', 'ERR invalid_fields {"distributor_part": "above_margin"}', 'or above the margin');
+select is(pg_temp.j(format('select public.set_sm_delivery_charge(%L, %s, 600000, 300000, null, null)', (pg_temp.o('d1')).id, pg_temp.v('d1'))) ->> 'error', 'ERR invalid_fields {"reason": "invalid"}', 'a change needs a reason');
+select is(pg_temp.j(format('select public.set_sm_delivery_charge(%L, %s, 600000, 300000, %L, null)', (pg_temp.o('d1')).id, pg_temp.v('d1') - 1, 'x')) ->> 'result', 'stale', 'a stale change is refused');
+select is(pg_temp.j(format('select public.set_sm_delivery_charge(%L, %s, 600000, 300000, %L, null)', (pg_temp.o('d1')).id, pg_temp.v('d1'), 'agreed')) ->> 'result', 'done', 'the charge and part are changed');
+select is((select private.sm_share(o) from public.sm_orders o where o.id = (pg_temp.o('d1')).id), 500000::bigint, 'and the share follows');
+select is(pg_temp.deliver('d1', '{"1": 2}') ->> 'result', 'done', 'delivered');
+select is(pg_temp.pay('d1', 4800000, 'FTD1') ->> 'share_status', 'due', 'paid; the share is due');
+select is(pg_temp.payout_for('p20', 'other', jsonb_build_array(jsonb_build_object('order_id', (pg_temp.o('d1')).id, 'amount', 500000))) ->> 'result', 'done', 'paid out');
+select is(pg_temp.j(format('select public.set_sm_delivery_charge(%L, %s, 600000, 0, %L, null)', (pg_temp.o('d1')).id, pg_temp.v('d1'), 'x')) ->> 'error', 'ERR paid_out', 'the charge is not changed after a payout');
+select is(pg_temp.j(format('select public.record_sm_return(%L, %s, 1, 1, %L, %L)', (pg_temp.o('d1')).id, pg_temp.v('d1'), 'damaged', 'Return of 1 carton')) ->> 'result', 'done', 'a return lowers the share after the payout');
+select is(pg_temp.j(format('select public.correct_payout(%L, 1, %L, %L, %L, %L, %L)', (select id from public.distributor_payouts where idempotency_key = md5('p20')::uuid),
+  jsonb_build_array(jsonb_build_object('order_id', (pg_temp.o('d1')).id, 'amount', 500000)), '2026-10-01', 'transfer', 'REF-RIGHT', 'reference typed wrong')) ->> 'result', 'done', 'the amount actually sent can still be restated in a correction');
+select is(pg_temp.j(format('select public.undo_sm_delivery(%L, %s, %L)', (pg_temp.o('d1')).id, pg_temp.v('d1'), 'x')) ->> 'error', 'ERR has_returns', 'a delivery with a return is not undone');
+select is(pg_temp.j(format('select public.void_sm_return(%L, %s, %L)', (select id from public.sm_returns where order_id = (pg_temp.o('d1')).id), pg_temp.v('d1'), 'counted wrong')) ->> 'result', 'done', 'the return is voided');
+select is((select private.sm_share_status(o) from public.sm_orders o where o.id = (pg_temp.o('d1')).id), 'paid_out', 'and the share is paid out again');
+
+select is(pg_temp.new_order('d2', 'Wide Choice Supermarket', '00000000-0000-4000-8000-0000000000f2', '[{"variant_id": "00000000-0000-4000-8000-000000000b01", "qty": 1}]', 0, 0) ->> 'result', 'done', 'a prepaid order');
+select is(pg_temp.pay('d2', 2400000, 'FTD2') ->> 'share_status', 'due', 'paid before delivery');
+select is(pg_temp.payout_for('p21', 'other', jsonb_build_array(jsonb_build_object('order_id', (pg_temp.o('d2')).id, 'amount', 400000))) ->> 'result', 'done', 'and paid out');
+select is(pg_temp.j(format('select public.cancel_sm_order(%L, %s, %L, %L, null, true)', (pg_temp.o('d2')).id, pg_temp.v('d2'), 'x', '2026-10-01')) ->> 'error', 'ERR paid_out', 'an order whose share was paid out cannot be cancelled');
+select is(pg_temp.j(format('select public.void_payout(%L, 1, %L, true)', (select id from public.distributor_payouts where idempotency_key = md5('p21')::uuid), 'never sent')) ->> 'result', 'done', 'a payout whose money never went out is voided');
+select is((select private.sm_share_status(o) from public.sm_orders o where o.id = (pg_temp.o('d2')).id), 'due', 'its share is due again');
+select is((select count(*)::int from public.notification_jobs where template = 'payout_voided'), 1, 'and the distributor is told');
+select is(pg_temp.payout_for('p22', 'other', jsonb_build_array(jsonb_build_object('order_id', (pg_temp.o('d2')).id, 'amount', 400000))) ->> 'result', 'done', 'it can be recorded again');
+
+select is(pg_temp.new_order('d3', 'Kitchen World', '00000000-0000-4000-8000-0000000000f3', '[{"variant_id": "00000000-0000-4000-8000-000000000b01", "qty": 1}]', 0, 0) ->> 'result', 'done', 'an order to undo');
+select is(pg_temp.deliver('d3', '{"1": 1}') ->> 'result', 'done', 'delivered straight from invoiced');
+select is((pg_temp.o('d3')).delivery_date, '2026-10-01'::date, 'which also sets the delivery date');
+select is(pg_temp.j(format('select public.undo_sm_delivery(%L, %s, %L)', (pg_temp.o('d3')).id, pg_temp.v('d3'), 'wrong order')) ->> 'result', 'done', 'a delivery recorded by mistake is undone');
+select is((pg_temp.o('d3')).status, 'scheduled', 'back to delivery date set');
+select is(pg_temp.pay('d3', 1000, 'FTD3') ->> 'result', 'done', 'a payment');
+select is(pg_temp.j(format('select public.correct_sm_payment(%L, %s, ''transfer'', %L, 2000, ''FTD3'', null, null, null, null, null, null, null, null, null, null, true, %L)',
+  (select id from public.sm_payments where ref_key = 'FTD3'), pg_temp.v('d3'), '2026-10-01', 'typed wrong')) ->> 'result', 'done', 'is corrected');
+select is((select string_agg(amount_kobo::text || coalesce('/' || corrects::text, '') , ',' order by at, corrects nulls first) from public.sm_payments where order_id = (pg_temp.o('d3')).id and voided_at is null) like '2000/%', true, 'the correction replaces it');
+select is((select count(*)::int from public.sm_payments where order_id = (pg_temp.o('d3')).id), 2, 'and the original is kept');
+
+select is(pg_temp.new_order('d4', 'Kitchen World', '00000000-0000-4000-8000-0000000000f3', '[{"variant_id": "00000000-0000-4000-8000-000000000b01", "qty": 1}]', 0, 0) ->> 'result', 'done', 'an order paid then copied');
+select is(pg_temp.pay('d4', 2400000, 'FTD4') ->> 'payment_status', 'paid', 'paid in full');
+select is(pg_temp.j(format('select public.issue_sm_invoice_copy(%L, %s, %L)', (pg_temp.o('d4')).id, pg_temp.v('d4'), 'show received')) ->> 'result', 'done', 'an updated copy is issued');
+select is((select row(version_no, bank_snapshot is null)::text from public.sm_invoices where order_id = (pg_temp.o('d4')).id and superseded_at is null), '(2,t)', 'version 2 with no bank account');
+select ok(public.finish_sm_invoice_pdf((select id from public.sm_invoices where order_id = (pg_temp.o('d4')).id and superseded_at is null), repeat('a', 64)), 'its PDF is ready');
+select is(pg_temp.as_staff(format('select public.can_read_sm_invoice(%L)', (select id from public.sm_invoices where order_id = (pg_temp.o('d4')).id and superseded_at is null))), 'true', 'and can be downloaded');
+select is(pg_temp.j(format('select public.void_sm_payment(%L, %s, %L)', (select id from public.sm_payments where ref_key = 'FTD4'), pg_temp.v('d4'), 'bounced')) ->> 'result', 'done', 'the payment is removed');
+select is(pg_temp.as_staff(format('select public.can_read_sm_invoice(%L)', (select id from public.sm_invoices where order_id = (pg_temp.o('d4')).id and superseded_at is null))), 'false', 'the "Paid" copy can no longer be downloaded');
+select is(pg_temp.as_staff(format('select needs_new_version from public.admin_sm_orders where id = %L', (pg_temp.o('d4')).id)), 'true', 'and the order needs a new version');
+select is(pg_temp.j(format('select public.issue_sm_invoice_copy(%L, %s, %L)', (pg_temp.o('d4')).id, pg_temp.v('d4'), 'owed again')) ->> 'result', 'done', 'a new copy is issued');
+select is((select bank_snapshot ->> 'account_number' from public.sm_invoices where order_id = (pg_temp.o('d4')).id and superseded_at is null), '0123456789', 'with the bank account');
+select pg_temp.lock('9999999999');
+select is((pg_temp.set_account('9999999999'))::jsonb ->> 'result', 'done', 'Charis changes its bank account');
+select is(pg_temp.as_staff(format('select needs_new_version from public.admin_sm_orders where id = %L', (pg_temp.o('d4')).id)), 'true', 'an owed invoice with the old account is listed for a new copy');
+select is(pg_temp.as_staff(format('select needs_new_version from public.admin_sm_orders where id = %L', (pg_temp.o('k2')).id)), 'false', 'a paid one is not');
+select pg_temp.lock();
+select pg_temp.set_account();
+select is(pg_temp.j(format('select public.issue_sm_invoice_copy(%L, %s, %L)', (pg_temp.o('k2')).id, pg_temp.v('k2'), 'x')) ->> 'result', 'done', 'copies are issued normally again');
+
+select is(pg_temp.new_order('d5', 'Kitchen World', '00000000-0000-4000-8000-0000000000f3', '[{"variant_id": "00000000-0000-4000-8000-000000000b01", "qty": 1}]', 0, 0) ->> 'result', 'done', 'an order for the day count');
+select is(pg_temp.deliver('d5', '{"1": 1}') ->> 'result', 'done', 'delivered today');
+select is(pg_temp.as_staff(format('select days_since_delivery from public.admin_sm_orders where id = %L', (pg_temp.o('d5')).id)), '0', 'the delivery day counts as 0');
+select pg_temp.at('2026-10-04T13:00:00Z');
+select is(pg_temp.as_staff(format('select days_since_delivery from public.admin_sm_orders where id = %L', (pg_temp.o('d5')).id)), '3', 'three days later it is 3');
+select is(pg_temp.as_staff(format('select count(*) from public.admin_sm_owed where account_id = %L and owed_kobo > 0', pg_temp.acc('Kitchen World'))), '1', 'the account is on Who owes us');
+select pg_temp.at('2026-10-01T13:00:00Z');
+select is(pg_temp.new_order('d6', 'Kitchen World', '00000000-0000-4000-8000-0000000000f3', '[{"variant_id": "00000000-0000-4000-8000-000000000b01", "qty": 1}]', 0, 0) ->> 'result', 'done', 'an order for this week');
+create temp table week_before as select (pg_temp.as_staff('select to_deliver_this_week from public.admin_sm_totals'))::int as n;
+select is(pg_temp.j(format('select public.set_sm_delivery_date(%L, %s, %L, null)', (pg_temp.o('d6')).id, pg_temp.v('d6'), '2026-10-08')) ->> 'result', 'done', 'a date of today + 7');
+select is((pg_temp.as_staff('select to_deliver_this_week from public.admin_sm_totals'))::int, (select n from week_before), 'is not this week');
+select is(pg_temp.j(format('select public.set_sm_delivery_date(%L, %s, %L, %L)', (pg_temp.o('d6')).id, pg_temp.v('d6'), '2026-10-07', 'earlier')) ->> 'result', 'done', 'a date of today + 6');
+select is((pg_temp.as_staff('select to_deliver_this_week from public.admin_sm_totals'))::int, (select n from week_before) + 1, 'is this week');
+
+select pg_temp.at('2026-10-01T23:30:00Z');
+select is(pg_temp.new_order('d7', 'Kitchen World', '00000000-0000-4000-8000-0000000000f3', '[{"variant_id": "00000000-0000-4000-8000-000000000b01", "qty": 1}]', 0, 0) ->> 'result', 'done', 'at 00:30 Lagos time');
+select is(pg_temp.j(format('select public.set_sm_delivery_date(%L, %s, %L, null)', (pg_temp.o('d7')).id, pg_temp.v('d7'), '2026-10-01')) ->> 'error', 'ERR invalid_fields {"date": "invalid"}', 'the UTC date is already yesterday in Lagos');
+select is(pg_temp.j(format('select public.set_sm_delivery_date(%L, %s, %L, null)', (pg_temp.o('d7')).id, pg_temp.v('d7'), '2026-10-02')) ->> 'result', 'done', 'the Lagos date is today');
+select is(pg_temp.j(format('select public.mark_sm_delivered(%L, %s, %L, %L, %L, null, null)', (pg_temp.o('d7')).id, pg_temp.v('d7'), '2026-10-03', 'x', '{"1": 1}')) ->> 'error', 'ERR invalid_fields {"delivered_on": "invalid"}', 'delivered tomorrow in Lagos is refused');
+select is(pg_temp.j(format('select public.mark_sm_delivered(%L, %s, %L, %L, %L, null, null)', (pg_temp.o('d7')).id, pg_temp.v('d7'), '2026-10-02', 'x', '{"1": 1}')) ->> 'result', 'done', 'delivered today in Lagos is accepted');
+select pg_temp.at('2026-10-01T13:00:00Z');
 select * from finish();
 rollback;

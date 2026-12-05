@@ -87,7 +87,7 @@ const outletSchema = z.object({ id: z.uuid(), name: z.string().nullable(), branc
 export type OutletChoice = z.infer<typeof outletSchema>
 const distributorChoiceSchema = z.object({ id: z.uuid(), business_name: z.string(), dealer_ref: z.string() })
 
-export type OrderFilter = Readonly<{ tab: string; text: string; state: string; distributor: string; account?: string }>
+export type OrderFilter = Readonly<{ tab: string; text: string; state: string; distributor: string; account?: string; from?: string; to?: string }>
 
 export const useSmOrders = (filter: OrderFilter): UseQueryResult<readonly SmOrder[]> =>
   useRead(['sm-orders', filter], async () => {
@@ -95,6 +95,8 @@ export const useSmOrders = (filter: OrderFilter): UseQueryResult<readonly SmOrde
     if (filter.account !== undefined) q = q.eq('account_id', filter.account)
     if (filter.state !== '') q = q.eq('account_state', filter.state)
     if (filter.distributor !== '') q = q.eq('distributor_id', filter.distributor)
+    if (filter.from !== undefined && filter.from !== '') q = q.gte('created_at', `${filter.from}T00:00:00+01:00`)
+    if (filter.to !== undefined && filter.to !== '') q = q.lte('created_at', `${filter.to}T23:59:59+01:00`)
     if (filter.text.trim() !== '') q = q.or(['account_name', 'branch_name', 'invoice_number', 'account_ref'].map((c) => `${c}.ilike."${pattern(filter.text)}"`).join(','))
     if (filter.tab === 'deliver') q = q.in('status', ['invoiced', 'scheduled']).order('delivery_date', { nullsFirst: false })
     else if (filter.tab === 'unpaid') q = q.eq('status', 'delivered').eq('complete', false).order('delivered_on')

@@ -5,7 +5,7 @@ import { money } from '@charis/shared/lib/money'
 import { useMemo, useState, type ReactElement, type SubmitEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { kobo } from '../ui/check'
-import { MoneyInput, SelectInput, TextInput } from '../ui/Inputs'
+import { DateInput, MoneyInput, SelectInput, TextInput } from '../ui/Inputs'
 import { Load } from '../ui/Load'
 import { Page, Work } from '../ui/Page'
 import { branchName, deliveryWords, forgetKey, keyFor, paymentWords, send, shareWords, useApprovedDistributors, useSmAccounts, useSmBranches, useSmOrders, useSmPrices, useStates, type OrderFilter, type SmOrder } from './data'
@@ -36,7 +36,7 @@ export const OrderList = ({ filter }: Readonly<{ filter: OrderFilter }>): ReactE
   const list = useSmOrders(filter)
   return (
     <Load query={list}>
-      {(orders) => orders.length === 0 ? <p className="muted">No orders here.</p> : <ul className="plain-list">{orders.map((o) => <OrderRow key={o.id} order={o} />)}</ul>}
+      {(orders) => orders.length === 0 ? <p className="muted">No orders here.</p> : <>{orders.length === 500 && <p className="panel panel-waiting" role="status">Showing the latest 500. Narrow the search or the dates to see older orders.</p>}<ul className="plain-list">{orders.map((o) => <OrderRow key={o.id} order={o} />)}</ul></>}
     </Load>
   )
 }
@@ -46,7 +46,7 @@ export const Orders = (): ReactElement => {
   const [text, setText] = useState(search.get('q') ?? '')
   const states = useStates()
   const distributors = useApprovedDistributors()
-  const filter: OrderFilter = { tab: search.get('tab') ?? 'deliver', text: search.get('q') ?? '', state: search.get('state') ?? '', distributor: search.get('distributor') ?? '' }
+  const filter: OrderFilter = { tab: search.get('tab') ?? 'deliver', text: search.get('q') ?? '', state: search.get('state') ?? '', distributor: search.get('distributor') ?? '', from: search.get('from') ?? '', to: search.get('to') ?? '' }
   const set = (key: string, value: string): void => { setSearch((was) => { const next = new URLSearchParams(was); if (value === '') next.delete(key); else next.set(key, value); return next }) }
   return (
     <Page title="Supermarkets" heading="Supermarket orders">
@@ -62,6 +62,8 @@ export const Orders = (): ReactElement => {
           <button type="submit" className="button button-secondary">Search</button>
         </form>
         <div className="search">
+          <DateInput label="Entered from" value={search.get('from') ?? ''} change={(v) => { set('from', v) }} />
+          <DateInput label="Entered to" value={search.get('to') ?? ''} change={(v) => { set('to', v) }} />
           <SelectInput label="State" value={filter.state} change={(v) => { set('state', v) }} options={[['', 'All states'], ...(states.data ?? []).map((s) => [s, s] as const)]} />
           <SelectInput label="Distributor" value={filter.distributor} change={(v) => { set('distributor', v) }} options={[['', 'All distributors'], ...(distributors.data ?? []).map((d) => [d.id, d.business_name] as const)]} />
         </div>
@@ -127,11 +129,13 @@ export const NewOrder = (): ReactElement => {
     return { total, margin }
   }, [lines, prices.data])
   const zero = (text: string): boolean => /^[\s₦0.,]*$/.test(text) && text.trim() !== ''
-  const chargeBad = charge.trim() !== '' && !zero(charge) && kobo(charge) === null
+  const chargeBad = charge.trim() === '' || (!zero(charge) && kobo(charge) === null)
   const partBad = linked && part.trim() !== '' && !zero(part) && kobo(part) === null
   const chargeKobo = charge.trim() === '' || zero(charge) ? 0 : kobo(charge) ?? 0
   const partKobo = !linked ? 0 : part.trim() === '' ? Math.min(Math.floor(chargeKobo / 2), totals.margin) : zero(part) ? 0 : kobo(part) ?? 0
   const account_ = (accounts.data ?? []).find((a) => a.id === account)
+  const [tried, setTried] = useState(false)
+  const suggested = Math.min(Math.floor(chargeKobo / 2), totals.margin)
   return (
     <Page title="New supermarket order">
       <SmNav />
@@ -145,8 +149,8 @@ export const NewOrder = (): ReactElement => {
             : linked ? <>Earns on orders: <strong>{chosen.distributor_name}</strong></>
               : `${chosen.distributor_name ?? 'The distributor'}'s account is closed, so this order earns no share. Link another distributor or none on the account page.`}</p>}
           <LineEditor lines={lines} change={setLines} errors={run.errors} />
-          <MoneyInput label="Delivery charge (Charis's cost, not on the invoice)" value={charge} change={setCharge} error={chargeBad ? 'Check this.' : fieldError(run.errors, 'delivery_charge')} />
-          {linked && <MoneyInput label="Distributor carries" value={part} change={setPart} error={partBad ? 'Check this.' : fieldError(run.errors, 'distributor_part')}
+          <MoneyInput label="Delivery charge (Charis's cost, not on the invoice)" value={charge} change={setCharge} error={chargeBad && charge.trim() !== '' ? 'Check this.' : chargeBad && tried ? 'Fill this in. Enter 0 if delivery costs Charis nothing.' : fieldError(run.errors, 'delivery_charge')} />
+          {linked && <MoneyInput label="Distributor carries" value={part === '' ? String(suggested / 100) : part} change={setPart} error={partBad ? 'Check this.' : fieldError(run.errors, 'distributor_part')}
             help={`Suggested: half the charge. Up to ${money(chargeKobo)} (the charge) and no more than their margin, ${money(totals.margin)}.`} />}
         </Work>
         <Work title="Summary">
@@ -161,7 +165,7 @@ export const NewOrder = (): ReactElement => {
             <p className="muted">The figures are a preview; the database works them out again on save.</p>
           </div>
           {run.panel}
-          <Confirm action="Save and issue invoice" confirm="Yes, issue the invoice" busy={run.busy} check={() => account !== '' && branch !== '' && !chargeBad && !partBad}
+          <Confirm action="Save and issue invoice" confirm="Yes, issue the invoice" busy={run.busy} check={() => { setTried(true); return account !== '' && branch !== '' && !chargeBad && !partBad }}
             run={() => { const request = { account_id: account, outlet_id: branch, lines: linesFor(lines), delivery_charge: chargeKobo, distributor_part: partKobo }; const idem = keyFor('sm-new-order', request); run.go(() => send('create_sm_order', { idem_key: idem, ...request }), (reply) => { forgetKey('sm-new-order'); if (typeof reply.id === 'string') void navigate(`/supermarkets/orders/${reply.id}`) }) }}>
             <p>Invoice total {money(totals.total)}, delivery charge {money(chargeKobo)}{linked ? `, distributor carries ${money(partKobo)}, distributor share ${money(Math.max(0, totals.margin - partKobo))}` : ''}.</p>
           </Confirm>

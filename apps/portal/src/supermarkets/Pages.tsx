@@ -60,7 +60,7 @@ export const MySupermarkets = (): ReactElement => {
         {(list) => list.length === 0 ? <p className="muted">No shop is linked to you.</p> : (
           <div className="tabs" role="group" aria-label="Filter by shop">
             <button type="button" className="chip" aria-pressed={shop === ''} onClick={() => { setShop('') }}>All shops</button>
-            {list.map((b) => <button key={b.outlet_id} type="button" className="chip" aria-pressed={shop === b.outlet_id} onClick={() => { setShop(b.outlet_id) }}>{b.account_name} · {shopName(b.branch_name, b.branch_label)} · {b.town ?? ''} · {b.order_count} orders</button>)}
+            {list.map((b) => <button key={b.outlet_id} type="button" className="chip" aria-pressed={shop === b.outlet_id} onClick={() => { setShop(b.outlet_id) }}>{b.account_name} · {shopName(b.branch_name, b.branch_label)} · {[b.town, b.state].filter((x) => x !== null).join(', ')} · {b.order_count} orders</button>)}
           </div>
         )}
       </Load>

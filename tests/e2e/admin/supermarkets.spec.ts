@@ -10,7 +10,15 @@ import { step } from '../framework/step'
 import { smDb } from '../framework/supermarkets'
 
 const unique = (words: string): string => `${words} ${randomUUID().slice(0, 8)}`
-const panel = (page: Page, name: string): Locator => page.locator('main details', { has: page.locator('summary', { hasText: new RegExp(`^${name}$`) }) })
+const panel = (page: Page, name: string): Locator => page.locator('main details', { has: page.locator('summary', { hasText: new RegExp(`^(Next step: )?${name}$`) }) })
+const openPanel = async (page: Page, name: string): Promise<Locator> => {
+  const found = panel(page, name)
+  await expect(found).toHaveCount(1)
+  await page.waitForLoadState('networkidle')
+  if (await found.getAttribute('open') === null) await found.locator('summary').click()
+  await expect(found).toHaveAttribute('open', '')
+  return found
+}
 const today = (): string => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos' }).format(new Date())
 
 test('a supermarket order goes from entry to a paid-out share, a return comes off the next payout, and the distributor sees it', async ({ admin, otherPortal }) => {
@@ -65,12 +73,11 @@ test('a supermarket order goes from entry to a paid-out share, a return comes of
   expect(smDb.figures(order)).toBe('(14000000,3700000,unpaid,pending,0)')
 
   await step('Set the date and deliver two cartons short', async () => {
-    await panel(admin.page, 'Set delivery date').locator('summary').click()
+    await openPanel(admin.page, 'Set delivery date')
     await admin.field('Delivery date').fill(today())
     await admin.confirm('Set date', 'Yes, save')
     await expect(admin.text('Delivery date saved.')).toBeVisible()
-    const deliver = panel(admin.page, 'Mark delivered')
-    await deliver.locator('summary').click()
+    const deliver = await openPanel(admin.page, 'Mark delivered')
     await deliver.getByLabel('Received by').fill('Store keeper')
     await deliver.getByLabel(/^Delivered: Premium Date Fruit Syrup/).fill('8')
     await expect(deliver.getByText('The invoice will change from ₦140,000.00 to ₦112,000.00.')).toBeVisible()
@@ -82,8 +89,7 @@ test('a supermarket order goes from entry to a paid-out share, a return comes of
   expect(smDb.figures(order)).toBe('(11200000,2900000,unpaid,pending,0)')
 
   await step('A part-payment leaves the share pending; the rest makes it due', async () => {
-    const pay = panel(admin.page, 'Record payment')
-    await pay.locator('summary').click()
+    const pay = await openPanel(admin.page, 'Record payment')
     await pay.getByLabel('Amount', { exact: true }).fill('50000')
     await pay.getByLabel('Bank reference').fill(unique('FT-E2E'))
     await pay.getByLabel('I checked the bank and this money has arrived').check()
@@ -115,8 +121,7 @@ test('a supermarket order goes from entry to a paid-out share, a return comes of
 
   await step('A return after the payout leaves an adjustment for the next payout', async () => {
     await admin.goto(`/supermarkets/orders/${order}`)
-    const back = panel(admin.page, 'Record return')
-    await back.locator('summary').click()
+    const back = await openPanel(admin.page, 'Record return')
     await back.getByLabel('Quantity').fill('1')
     await back.getByLabel('Reason (staff only)').fill('Damaged in the shop')
     await back.getByLabel('Reason the distributor sees').fill('Return of 1 damaged carton')
@@ -164,7 +169,7 @@ test('the new order and order pages fit a phone with no sideways scrolling', asy
   await admin.as()
   await admin.goto(`/supermarkets/orders/${order}`)
   await expect(admin.title).toHaveText(/^CHR-INV-/)
-  await panel(admin.page, 'Record payment').locator('summary').click()
+  await openPanel(admin.page, 'Record payment')
   await expectNoSideScroll(admin.page)
   await admin.goto('/supermarkets/orders/new')
   await expect(admin.title).toHaveText('New supermarket order')

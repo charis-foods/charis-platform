@@ -944,7 +944,7 @@ declare
   now_at timestamptz := private.clock_now();
 begin
   if o.version is distinct from expected_version then return private.sm_stale(o); end if;
-  if o.status = 'cancelled' then raise exception 'wrong_status' using errcode = 'P0001', detail = '{"status": "cancelled"}'; end if;
+  perform private.sm_no_money_changes(o);
   update public.sm_orders x set version = x.version + 1, updated_at = now_at where x.id = o.id returning * into o;
   perform private.sm_issue(o, why, null, false, me.user_id, now_at);
   return private.sm_done(o);
@@ -1027,7 +1027,7 @@ begin
     why := private.sm_reason(reason, 'reason');
     dwhy := private.sm_reason(distributor_reason, 'distributor_reason');
   end if;
-  update public.sm_orders x set status = 'delivered', delivered_on = mark_sm_delivered.delivered_on, received_by = who, version = x.version + 1, updated_at = now_at
+  update public.sm_orders x set status = 'delivered', delivered_on = mark_sm_delivered.delivered_on, delivery_date = coalesce(x.delivery_date, mark_sm_delivered.delivered_on), received_by = who, version = x.version + 1, updated_at = now_at
   where x.id = o.id returning * into o;
   if short then perform private.sm_issue(o, why, dwhy, false, me.user_id, now_at); end if;
   perform private.sm_event(o.account_id, o.id, null, o.distributor_id, null, 'delivered', 'distributor',
