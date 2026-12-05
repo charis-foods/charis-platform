@@ -137,7 +137,7 @@ export const RecordPayout = ({ distributor, row, orders, closed = false }: Reado
           <CopyButton label={`Copy account name: ${saved.account_name}`} value={saved.account_name} />
           <CopyButton label={`Copy account number: ${saved.account_number}`} value={saved.account_number} />
           <p className="muted">Entered by the distributor on {lagosDay(saved.changed_at)}</p>
-          {row !== null && row.last_recorded_at !== null && saved.changed_at > row.last_recorded_at && <p className="panel panel-waiting">This account was changed on {lagosDay(saved.changed_at)}. Confirm the new one by phone before paying.</p>}
+          {row !== null && (row.last_recorded_at === null || saved.changed_at > row.last_recorded_at) && <p className="panel panel-waiting">This account was changed on {lagosDay(saved.changed_at)}. Confirm the new one by phone before paying.</p>}
         </>}
       </Work>
       <Work title="Shares due">
@@ -194,6 +194,11 @@ const PayoutRow = ({ p, orders }: Readonly<{ p: SmPayout; orders: readonly SmOrd
   const fix = useRun('Payout corrected.')
   const drop = useRun('Payout voided.')
   const amount = (text: string): number => { const negative = text.trim().startsWith('-'); const v = kobo(text.replace('-', '')) ?? 0; return negative ? -v : v }
+  const unreadable = (text: string): boolean => text.trim() === '' || (!/^[\s₦]*-?0+(?:\.0+)?\s*$/.test(text) && kobo(text.replace('-', '')) === null)
+  const anyBad = p.lines.some((l) => unreadable(amounts[l.order_id] ?? ''))
+  const kept = p.lines.map((l) => ({ ...l, amount: amount(amounts[l.order_id] ?? '0') })).filter((l) => l.amount !== 0)
+  const removed = p.lines.filter((l) => !kept.some((k) => k.order_id === l.order_id))
+  const newTotal = kept.reduce((sum, l) => sum + l.amount, 0)
   return (
     <li className="credit">
       <span><strong>{money(p.total_kobo)}</strong> · {shortDate(p.paid_on)} · {p.reference ?? 'no reference'} · {p.account_snapshot.bank_name} ••••{p.account_snapshot.account_number.slice(-4)}{p.voided_at !== null ? ` · ${p.void_reason ?? 'Voided'}` : ''}{p.corrects !== null ? ' · Correction' : ''}</span>
@@ -201,15 +206,15 @@ const PayoutRow = ({ p, orders }: Readonly<{ p: SmPayout; orders: readonly SmOrd
       {p.voided_at === null && <>
         <details className="action"><summary>Correct</summary><div className="form">
           <p className="muted">To take a share off this payout, set its amount to 0. It becomes due again.</p>
-          {p.lines.map((l) => <MoneyInput key={l.order_id} label={`${orders.find((o) => o.id === l.order_id)?.invoice_number ?? l.invoice_number} amount`} value={amounts[l.order_id] ?? ''} change={(v) => { setAmounts({ ...amounts, [l.order_id]: v }) }} error={/^[\s₦0.,-]*$/.test(amounts[l.order_id] ?? '') || kobo((amounts[l.order_id] ?? '').replace('-', '')) !== null ? undefined : 'Check this: enter an amount in naira.'} />)}
+          {p.lines.map((l) => <MoneyInput key={l.order_id} label={`${orders.find((o) => o.id === l.order_id)?.invoice_number ?? l.invoice_number} amount`} value={amounts[l.order_id] ?? ''} change={(v) => { setAmounts({ ...amounts, [l.order_id]: v }) }} error={unreadable(amounts[l.order_id] ?? '') ? 'Check this: enter an amount in naira, for example 20000, or 0 to take this share off.' : undefined} />)}
           <DateInput label="Date paid" max={today()} value={on} change={setOn} />
           <SelectInput label="Method" value={method} change={setMethod} options={[['transfer', 'Bank transfer'], ['cash', 'Cash'], ['cheque', 'Cheque']]} />
           <TextInput label="Bank reference" value={reference} change={setReference} />
           <TextInput label="Reason" value={reason} change={setReason} error={fieldError(fix.errors, 'reason')} />
           {fix.panel}
-          <Confirm action="Correct payout" confirm="Yes, correct it" busy={fix.busy} check={() => true}
-            run={() => { fix.go(() => send('correct_payout', { id: p.id, expected_version: p.version, lines: p.lines.map((l) => ({ order_id: l.order_id, amount: amount(amounts[l.order_id] ?? '0') })).filter((l) => l.amount !== 0), paid_on: on, method, reference: reference === '' ? null : reference, reason })) }}>
-            <p>The original stays listed as corrected.</p>
+          <Confirm action="Correct payout" confirm="Yes, correct it" busy={fix.busy} check={() => !anyBad && kept.length > 0}
+            run={() => { if (anyBad || kept.length === 0) return; fix.go(() => send('correct_payout', { id: p.id, expected_version: p.version, lines: kept.map((l) => ({ order_id: l.order_id, amount: l.amount })), paid_on: on, method, reference: reference === '' ? null : reference, reason })) }}>
+            <p>New total {money(newTotal)}.{removed.length > 0 ? ` Taken off: ${removed.map((l) => l.invoice_number).join(', ')} (due again).` : ''} The original stays listed as corrected.</p>
           </Confirm>
         </div></details>
         <details className="action"><summary>Void</summary><div className="form">
@@ -254,15 +259,15 @@ const CloseRestore = ({ distributor, close }: Readonly<{ distributor: string; cl
   const [parts, setParts] = useState<Readonly<Record<string, string>>>({})
   const run = useRun('Shares restored.')
   const partOf = (o: SmOrder): string => parts[o.id] ?? String(Math.min(Math.floor(o.delivery_charge_kobo / 2), o.margin_kobo) / 100)
-  const partBad = (o: SmOrder): boolean => !/^[\s₦0.,]*$/.test(partOf(o)) && kobo(partOf(o)) === null
+  const partBad = (o: SmOrder): boolean => partOf(o).trim() === '' || (!/^[\s₦]*0+(?:\.0+)?\s*$/.test(partOf(o)) && kobo(partOf(o)) === null)
   return (
     <div className="credit">
       <p>Shares forfeited when this account closed on {lagosDay(close.at)}: {close.forfeited_count}, {money(close.forfeited_kobo)}; and {close.orders_meanwhile} orders entered while it was closed.</p>
-      {meanwhile.map((o) => <MoneyInput key={o.id} label={`Their part of delivery: ${o.invoice_number}`} value={partOf(o)} change={(v) => { setParts({ ...parts, [o.id]: v }) }} help={`Charge ${money(o.delivery_charge_kobo)}; margin ${money(o.margin_kobo)}.`} error={partBad(o) ? 'Check this: enter an amount in naira, for example 5000.' : undefined} />)}
+      {meanwhile.map((o) => <MoneyInput key={o.id} label={`Their part of delivery: ${o.invoice_number}`} value={partOf(o)} change={(v) => { setParts({ ...parts, [o.id]: v }) }} help={`Charge ${money(o.delivery_charge_kobo)}; margin ${money(o.margin_kobo)}.`} error={partBad(o) ? 'Check this: enter an amount in naira, for example 5000, or 0.' : undefined} />)}
       <TextInput label="Reason" value={reason} change={setReason} error={fieldError(run.errors, 'reason')} />
       {run.panel}
       <Confirm action="Restore shares" confirm="Yes, restore" busy={run.busy} check={() => unassigned.isSuccess && !meanwhile.some(partBad)}
-        run={() => { run.go(() => send('restore_forfeited_shares', { distributor_id: distributor, close_event_id: close.event_id, parts: Object.fromEntries(meanwhile.map((o) => [o.id, /^[\s₦0.,]*$/.test(partOf(o)) ? 0 : kobo(partOf(o)) ?? 0])), reason })) }}>
+        run={() => { if (meanwhile.some(partBad)) return; run.go(() => send('restore_forfeited_shares', { distributor_id: distributor, close_event_id: close.event_id, parts: Object.fromEntries(meanwhile.map((o) => [o.id, /^[\s₦0.,]*$/.test(partOf(o)) ? 0 : kobo(partOf(o)) ?? 0])), reason })) }}>
         <p>The distributor will be paid these shares once each supermarket has paid.{meanwhile.length > 0 ? ` ${String(meanwhile.length)} orders are given to them with the parts above.` : ''}</p>
       </Confirm>
     </div>
