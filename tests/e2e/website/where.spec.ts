@@ -78,6 +78,46 @@ test('suggestions appear while typing and can be chosen with the keyboard', asyn
   await expect(page.getByRole('heading', { level: 2, name: `1 shop in ${town}, Rivers` })).toBeVisible()
 })
 
+test('suggestions for earlier text are gone while new ones load, and a closed list does not choose on Enter', async ({ page }) => {
+  const first = unique('Oldtown')
+  const second = unique('Newtown')
+  outletsDb.outlet(outletsDb.town('Rivers', first), unique('Old Shop'), 'published')
+  outletsDb.outlet(outletsDb.town('Rivers', second), unique('New Shop'), 'published')
+  await page.goto('/where')
+  const box = page.getByRole('combobox', { name: 'Town, city or state' })
+  await box.fill(first)
+  await expect(page.getByRole('option', { name: new RegExp(first) })).toBeVisible()
+  let release = (): void => undefined
+  const held = new Promise<void>((resolve) => { release = resolve })
+  await page.route('**/rest/v1/rpc/outlet_places?q=**', async (route) => { await held; await route.continue() })
+  await box.fill(second)
+  await expect(page.getByRole('option', { name: new RegExp(first) })).toHaveCount(0)
+  release()
+  await expect(page.getByRole('option', { name: new RegExp(second) })).toBeVisible()
+  await page.unroute('**/rest/v1/rpc/outlet_places?q=**')
+  const start = `Two${randomUUID().slice(0, 6)}`
+  outletsDb.outlet(outletsDb.town('Rivers', `${start} North`), unique('North Shop'), 'published')
+  outletsDb.outlet(outletsDb.town('Lagos', `${start} South`), unique('South Shop'), 'published')
+  await box.fill(start)
+  const north = page.getByRole('option', { name: new RegExp(`${start} North`) })
+  await expect(north).toBeVisible()
+  await box.press('ArrowDown')
+  await expect(north).toHaveAttribute('aria-selected', 'true')
+  await box.blur()
+  await expect(page.getByRole('listbox', { name: 'Suggestions' })).toHaveCount(0)
+  await box.focus()
+  await box.press('Enter')
+  await expect(page.getByRole('heading', { level: 2, name: 'Did you mean…?' })).toBeVisible()
+})
+
+test('when places cannot load, the page offers Try again and Contact us', async ({ page }) => {
+  await page.route(/\/rest\/v1\/rpc\/outlet_places\?$/, (route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"boom"}' }))
+  await page.goto('/where')
+  await expect(page.getByText('We couldn\'t load the places right now.')).toBeVisible()
+  await expect(page.locator('.whereTo__browse').getByRole('link', { name: 'Contact us' })).toHaveAttribute('href', '/contact')
+  await expect(page.locator('.whereTo__browse').getByRole('button', { name: 'Try again' })).toBeVisible()
+})
+
 test('a typed search moves to the place\'s own address', async ({ page }) => {
   const town = unique('Typedtown')
   outletsDb.outlet(outletsDb.town('Rivers', town), unique('Typed Shop'), 'published')
