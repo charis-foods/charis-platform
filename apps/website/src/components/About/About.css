@@ -1,0 +1,165 @@
+.about {
+  width: 100%;
+  height: 90vh;
+  background-color: #fff6d6;
+  position: relative;
+  display: flex;
+  margin: 80px 0;
+}
+
+.about__image {
+  height: 95%;
+  width: fit-content;
+}
+
+.about__section {
+  position: absolute;
+  left: 55%;
+  display: flex;
+  flex-direction: column;
+  align-self: center;
+}
+
+.about__headerLearn {
+  font-family: "Nunito";
+  font-style: normal;
+  font-weight: 700;
+  font-size: 18px;
+  color: #cac3ab;
+}
+
+.about__headerText {
+  font-family: "Nunito";
+  font-style: normal;
+  font-weight: 700;
+  font-size: 64px;
+  color: #2d2d2d;
+}
+
+.about__content {
+  font-family: "Nunito";
+  font-style: normal;
+  font-weight: 400;
+  font-size: 16px;
+  color: #696666;
+  width: 75%;
+  margin-bottom: 30px;
+}
+
+.about__buttonText {
+  font-family: "Nunito";
+  font-style: normal;
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 26px;
+  color: #ffffff;
+  margin-right: 10px;
+}
+
+.about__header{
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 10px;
+}
+
+.about__button{
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    border-radius: 40px;
+    background-color: #4D4637;
+    padding: 10px;
+    width: fit-content;
+    cursor: pointer;
+}
+
+.about__buttonIconContainer{
+    background-color: #FFD336;
+    padding: 10px;
+    border-radius: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: 10px;
+}
+
+@media screen and (max-width:1024px){
+  .about{
+    height: fit-content;
+    display: flex;
+    flex-direction: column;
+  }
+  .about__section{
+    position: relative;
+    left: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .about__image{
+    width: 100%;
+    height: fit-content;
+  }
+
+  .about__content{
+    width: fit-content;
+    padding: 30px;
+  }
+
+  .about__headerText{
+    padding-left: 30px;
+  }
+
+  .about__headerLearn{
+    padding-left: 30px;
+    padding-top: 100px;
+  }
+
+  .about__button{
+    transform: scale(0.8);
+    margin-left: 10px;
+    margin-bottom: 50px;
+  }
+}
+
+@media screen and (max-width:649px){
+
+  .about{
+    height: fit-content;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .about__section{
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .about__image{
+    width: 100%;
+    height: fit-content;
+  }
+
+  .about__content{
+    width: fit-content;
+    padding: 30px;
+  }
+
+  .about__headerText{
+    padding-left: 30px;
+    font-size: 36px;
+    margin-top: 20px;
+  }
+
+  .about__headerLearn{
+    padding-left: 30px;
+    padding-top: 100px;
+  }
+
+  .about__button{
+    transform: scale(0.8);
+    margin-left: 10px;
+    margin-bottom: 50px;
+  }
+}

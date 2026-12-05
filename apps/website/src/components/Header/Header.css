@@ -1,0 +1,155 @@
+.header {
+  justify-content: space-around;
+  align-items: center;
+  display: flex;
+  flex-direction: row;
+  padding: 10px 10%;
+  padding-top: 20px;
+  
+}
+
+.header__logo {
+  height: 70px;
+  width: fit-content;
+  cursor: pointer;
+}
+
+.header__right {
+  justify-content: space-around;
+  align-items: center;
+  display: flex;
+  flex-direction: row;
+  flex: 0.6;
+  transform: scale(var(--scale));
+}
+
+.header__left{
+  display: flex;
+   flex-direction: row;
+   justify-content: space-between;
+   align-items: center;
+   flex: 0.4;
+   transform: scale(var(--scale));
+}
+
+.header__button {
+  background-color: #4d4637;
+  color: white;
+  padding: 10px;
+  margin: 0px 10px;
+  border-radius: 15px;
+  font-family: "Nunito";
+  font-style: normal;
+  font-weight: 600;
+  font-size: 16px;
+  text-align: center;
+  cursor: pointer;
+}
+
+.header__nav{
+    background-color: transparent;
+    color: #2D2D2D;
+}
+
+.header__searchBar{
+  display: flex;
+  flex-direction: row;
+  gap: 10px;
+  font-size: 16px;
+  color: #C6A42E;
+  border-color: #C6A42E;
+  border-width: 1px;
+  border-radius: 30px;
+  border-style: solid;
+  padding: 10px 20px;
+}
+
+.header__searhInput{
+  background: transparent;
+  border: none;
+  padding: 2;
+  display: flex;
+  width: 150px;
+}
+
+.header__searhInput:focus {
+  outline: none;
+}
+
+.header__menuIcon{
+  display: none;
+}
+
+@media screen and (max-width : 1024px) {
+    .header{
+        margin-left: 10px;
+        margin-right: 10px;
+    }
+    .header__logo {
+        height: 50px;
+        width: fit-content;
+      }
+      .header__button {
+        font-size: 14px;
+      }
+}
+@media screen and (max-width : 649px) {
+    .header{
+      width: 99%;
+      padding: 0;
+      padding-top: 20px;
+      margin: 0px;
+    }
+    .header__logo {
+        height: 60px;
+        width: fit-content;
+      }
+
+      .header__right{
+        display: none;
+      }
+
+      .header__searchBar{
+        display: none;
+      }
+    
+      .header__menuIcon{
+        display: flex;
+        font-size: 40px;
+        position: relative;
+      }
+
+      .header__menuItems{
+        padding-block: 20px;
+        padding-inline: 0px;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        position: absolute;
+        top: 20px;
+        right: 20px;
+        width: 150px;
+        background-color: white;
+        box-shadow: 0px 0px 2px 1px rgb(197, 197, 197);
+        overflow: hidden;
+      }
+
+      .header__menuItem{
+        margin: 10px 10px;
+        font-family: "Nunito";
+        font-style: normal;
+        font-weight: 600;
+        font-size: 16px;
+        text-align: left;
+        flex: 1;
+        cursor: pointer;
+        width: 100%;
+        transition: all .1s ease;
+
+      }
+
+      .header__menuItem:active{
+        background-color: rgb(228, 226, 226);
+        transform: scale(1.02);
+      }
+}

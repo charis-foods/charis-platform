@@ -1,0 +1,36 @@
+import './App.css'
+import type { ReactElement } from 'react'
+import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import Header from './components/Header/Header'
+import AboutUsPage from './screens/AboutUsPage'
+import ContactUsPage from './screens/ContactUsPage'
+import DatesPage from './screens/DatesPage'
+import HomePage from './screens/HomePage'
+import MultiGrainPage from './screens/MultiGrainPage'
+import OatsPage from './screens/OatsPage'
+import SyrupPage from './screens/SyrupPage'
+import WhereToBuy from './screens/WhereToBuy'
+import WholeMealPage from './screens/WholeMealPage'
+
+export function App(): ReactElement {
+  return (
+    <BrowserRouter>
+      <div className="app">
+        <div className="appHeader">
+          <Header />
+        </div>
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/about" element={<AboutUsPage />} />
+          <Route path="/contact" element={<ContactUsPage />} />
+          <Route path="/where" element={<WhereToBuy />} />
+          <Route path="/product/oats" element={<OatsPage />} />
+          <Route path="/product/grain" element={<MultiGrainPage />} />
+          <Route path="/product/syrup" element={<SyrupPage />} />
+          <Route path="/product/meal" element={<WholeMealPage />} />
+          <Route path="/product/date" element={<DatesPage />} />
+        </Routes>
+      </div>
+    </BrowserRouter>
+  )
+}

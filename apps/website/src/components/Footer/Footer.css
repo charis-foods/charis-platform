@@ -1,0 +1,132 @@
+.footer {
+  height: 100vh;
+  width: 100%;
+  background: #f8f8f8;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  justify-content: space-between;
+}
+
+.footer__top {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-around;
+  margin-top: 15vh;
+}
+.footer__column {
+  display: flex;
+  flex-direction: column;
+}
+
+.footer__logo{
+    width: 150px;
+    height: fit-content;
+    cursor: pointer;
+}
+
+.footer__name {
+  font-family: "Nunito";
+  font-style: normal;
+  font-weight: 700;
+  font-size: 32px;
+  line-height: 26px;
+  margin-top: 30px;
+}
+
+.footer__leftBottom {
+  font-family: "Nunito";
+  font-style: normal;
+  font-weight: 400;
+  font-size: 16px;
+  margin-top: 30px;
+}
+
+.footer__columnTitle {
+  font-family: "Nunito";
+  font-style: normal;
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.footerColumnRow {
+  font-family: "Nunito";
+  font-style: normal;
+  font-weight: 400;
+  font-size: 16px;
+  margin-top: 20px;
+  cursor: pointer;
+  transition: all 0.1s ease-in;
+}
+
+.footerColumnRow:hover{
+  transform: scale(1.07);
+}
+
+.footer__socials {
+  display: flex;
+  flex-direction: row;
+}
+
+.footer__social {
+  font-size: 18px;
+  background-color: #ffd336;
+  color: white;
+  height: 40px;
+  width: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 40px;
+  margin: 40px 20px;
+  margin-left: 0px;
+  cursor: pointer;
+}
+
+.footer__middle {
+  display: flex;
+  align-self: center;
+  font-family: "Nunito";
+  font-style: normal;
+  font-weight: 700;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.footer__bottom {
+  margin-bottom: 40px;
+  display: flex;
+  align-self: center;
+  font-family: "Nunito";
+  font-style: normal;
+  font-weight: 400;
+  font-size: 16px;
+}
+
+@media screen and (max-width:649px){
+
+  .footer{
+    height: fit-content;
+  }
+
+  .footer__top{
+    display: flex;
+    flex-direction: column;
+    gap: 80px;
+    padding-left: 20vw;
+  }
+
+  .footer__columnLeft{
+    margin-bottom: 50px;
+  }
+
+  .footer__middle{
+    display: none;
+  }
+
+  .footer__bottom{
+    transform: scale(0.6);
+    margin-top: 100px;
+  }
+
+}

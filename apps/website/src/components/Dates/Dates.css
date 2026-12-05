@@ -1,0 +1,224 @@
+.date {
+    width: 100%;
+  }
+  
+  .date__headerContent {
+    background: rgba(255, 246, 214, 0.3);
+    height: 100vh;
+    padding-inline: 10%;
+    position: relative;
+    display: flex;
+  }
+  
+  .date__headerContentLeft {
+    padding-top: 15%;
+    transform: scale(var(--scale));
+  }
+  
+  .date__headerImage {
+    position: absolute;
+    height: 80%;
+    width: fit-content;
+    object-fit: contain;
+    right: 0;
+    top: 10%;
+  }
+  
+  .date__headerContentCircle {
+    border: 1px solid #ffd336;
+    width: 500px;
+    height: 500px;
+    border-radius: 500px;
+    background-color: transparent;
+    position: absolute;
+    right: 20%;
+    z-index: -1;
+    top: 15%;
+  }
+  
+  .date__headerContentName {
+    font-family: "Nunito";
+    font-style: normal;
+    font-weight: 900;
+    font-size: 64px;
+    color: #2d2d2d;
+    width: fit-content;
+    margin-bottom: 40px;
+  }
+  
+  .date__headerContentText {
+    font-family: "Nunito";
+    font-style: normal;
+    font-weight: 400;
+    font-size: 16px;
+    color: #696666;
+    width: 470px;
+    margin-bottom: 80px;
+  }
+  
+  .date__headerButton {
+    background-color: #4d4637;
+    border-radius: 100px;
+    padding: 10px;
+    width: fit-content;
+    display: flex;
+    align-items: center;
+  }
+  
+  .date__headerIcon {
+    width: 60px;
+    height: 60px;
+    border-radius: 60px;
+    margin-right: 20px;
+    background-color: #ffd336;
+  }
+  
+  .date__headerButtonText {
+    font-family: "Nunito";
+    font-style: normal;
+    font-weight: 700;
+    font-size: 16px;
+    color: #ffffff;
+    margin-right: 50px;
+  }
+  
+  .date__content {
+    display: flex;
+    margin-block: 200px;
+    margin-top: 0;
+    width: 100%;
+    position: relative;
+  }
+  
+  .date__contentImage {
+    display: flex;
+    flex: 0.5;
+    margin-left: 30px;
+    height: 800px;
+    width: fit-content;
+    object-fit: contain;
+  }
+  
+  .date__contentContent {
+    display: flex;
+    flex-direction: column;
+    position: absolute;
+    right: 20px;
+    width: 50%;
+    top: 0;
+    transform: scale(var(--scale));
+  }
+  
+  .date__contentContentTitle {
+    font-family: "Nunito";
+    font-style: normal;
+    font-weight: 700;
+    font-size: 30px;
+    color: #2d2d2d;
+    margin-bottom: 20px;
+    width: 40%;
+  }
+  
+  .date__contentContentText {
+    font-family: "Nunito";
+    font-style: normal;
+    font-weight: 400;
+    font-size: 16px;
+    color: #696666;
+    margin-bottom: 40px;
+    width: 60%;
+  }
+  
+  .date__headerImageMobile{
+    display: none;
+  }
+  
+  @media screen and (max-width:649px){
+  
+    .date__headerContentCircle{
+      display: none;
+    }
+    
+    .date__headerImage{
+      display: none;
+    }
+
+    .headerMobileImageContainer{
+      width: 100%;
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+    }
+  
+    .date__headerImageMobile{
+      display: flex;
+      position: relative;
+      height: 400px;
+      width: fit-content;
+      margin-left: 10px;
+      margin-top: 100px;
+      object-fit: contain;
+    }
+  
+    .date__headerContentName{
+      font-size: 30px;
+      width: fit-content;
+    }
+  
+    .date__headerContent{
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+  
+    .date__headerContentText{
+      width: 80%;
+    }
+  
+    .date__headerContent{
+      height: fit-content;
+    }
+    .date__headerButton{
+      transform: scale(0.8);
+      margin-bottom: 100px;
+    }
+  
+    .date__content{
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      width: 100%;
+      overflow-x: hidden;
+      margin-bottom: -150px;
+    }
+    
+    .date__contentContent{
+      flex: 1;
+      margin-block: 0;
+      padding-left: 30px;
+      margin-top: -100px;
+      position: relative;
+      width: 90%;
+      
+    }
+    
+    .date__contentImage{
+      flex: 1;
+      width:100%;
+      height: fit-content;
+      overflow: hidden;
+      object-fit: contain;
+      margin-left: 40px;
+    }
+  
+    .date__contentContentTitle{
+      width: 80%;
+      padding-left: 30px;
+    }
+    
+    .date__contentContentText{
+      width: 80%;
+      padding-left: 30px;
+    }
+  }

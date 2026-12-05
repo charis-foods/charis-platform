@@ -1,0 +1,43 @@
+import type { ReactElement } from "react";
+import { useAos } from "../../aos";
+import "./Card.css";
+
+type CardProps = Readonly<{
+  marginTop?: number | string
+  marginBottom?: number | string
+  marginLeft?: number | string
+  marginRight?: number | string
+  image?: string
+  name?: string
+  description?: string
+  width?: number | string
+  height?: number | string
+  onClick?: () => void
+}>
+
+export default function Card({ marginTop, marginBottom, marginLeft, marginRight, image, name, description, width, height, onClick }: CardProps): ReactElement {
+  useAos();
+
+  return (
+    <div className="card" onClick={onClick} data-aos="fade-up">
+      <img
+        src={image}
+        alt=""
+        className="card__image"
+        style={{
+          marginTop: marginTop,
+          marginBottom: marginBottom,
+          marginLeft: marginLeft,
+          marginRight: marginRight,
+          width: width,
+          height: height,
+        }}
+      />
+      <div className="card__content">
+        <span className="card__name">{name}</span>
+        <span className="card__description">{description}</span>
+      </div>
+    </div>
+  );
+}
+

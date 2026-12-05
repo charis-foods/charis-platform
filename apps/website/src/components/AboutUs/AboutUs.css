@@ -1,0 +1,145 @@
+.aboutUs {
+  width: 100%;
+  padding: 0 !important;
+}
+
+.aboutUs__image {
+  width: 0%;
+}
+
+.aboutUs__imageContainer {
+  position: relative;
+  z-index: -1;
+}
+
+.aboutUs__headerImages {
+  position: absolute;
+  display: none;
+  bottom: 350px;
+  right: 40%;
+}
+
+.aboutUs__headerImage {
+  height: 300px;
+  position: absolute;
+}
+
+.aboutUs__content{
+    font-size: 14px;
+    position: relative;
+    margin-bottom: 50px;
+    margin-top: 20vh;
+}
+.aboutUs__contentTitle2 {
+  font-family: "Nunito";
+  font-style: normal;
+  font-weight: 900;
+  font-size: 64px;
+  color: #2d2d2d;
+  margin-bottom: 20px;
+}
+
+.aboutUs__contentTitle {
+  font-family: "Nunito";
+  font-style: normal;
+  font-weight: 700;
+  font-size: 40px;
+  color: #2d2d2d;
+  margin-bottom: 20px;
+}
+
+.aboutUs__contentContainer{
+  width: 50%;
+  display: flex;
+  flex-direction: column;
+  margin-left: 10%;
+}
+
+.aboutUs__contentContent {
+  font-family: "Nunito";
+  font-style: normal;
+  font-weight: 400;
+  font-size: 16px;
+  color: #696666;
+  width: 80%;
+  margin-bottom: 50px;
+}
+
+.aboutUs__contentImage{
+    width: 90%;
+    height: fit-content;
+    object-fit: contain;
+    display: flex;
+    justify-content: center;
+}
+
+.aboutUS__contentImageContainer{
+    position: absolute;
+    right: 5%;
+    bottom:-200px;
+    z-index: -1;
+    top: 0;
+    width: 40%;
+}
+
+.aboutUs__contentTitleBottom{
+    margin-top: 100px;
+}
+
+@media screen and (max-width:649px){
+  .aboutUs__imageContainer{
+    display: none;
+  }
+
+  .aboutUs__contentTitle{
+    font-size: 30px;
+  }
+
+  .aboutUs__content{
+   margin: 0;
+   padding-top: 50px;
+   height: fit-content;
+   padding-left: 50px;
+   transform: scale(1);
+   margin-top: 0;
+  }
+
+  .aboutUS__contentImageContainer{
+    position: relative;
+    height: fit-content;
+    margin-top: 10vh;
+    margin-bottom: 5vh !important;
+  }
+
+  .aboutUs__contentImage{
+    height: 340px;
+    margin: 0 !important;
+  }
+
+  .aboutUs__contentContent{
+    width: 90%;
+  }
+
+  .aboutUS__contentImageContainer{
+    margin-bottom: 0;
+    padding-bottom: 0;
+    width: 80%;
+  }
+
+  .aboutUs__contentImage{
+    width: 100%;
+    height: fit-content;
+    object-fit: contain;
+    margin-left: 0;
+    padding: 0;
+  }
+
+  .aboutUs__contentContainer{
+    width: 80%;
+    margin-left: 0;
+  }
+
+  .aboutUs__contentImage{
+    margin-bottom: 50px;
+  }
+}

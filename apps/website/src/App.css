@@ -1,0 +1,15 @@
+.app{
+  position: relative;
+}
+
+.appHeader{
+  position: absolute;
+  width: 100%;
+  z-index: 999;
+}
+
+@media screen and (max-width: 649px) {
+  .app{
+    width: 100vw;
+  }
+}

@@ -1,0 +1,87 @@
+.productsScroller {
+  background: linear-gradient(rgba(255, 246, 214, 0.3), white);
+  padding-block: 150px;
+  padding-bottom: 50px;
+}
+
+.productsScroller__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-inline: 100px;
+  transform: scale(var(--scale));
+}
+
+.productsScroller__headerText {
+  font-family: "Nunito";
+  font-style: normal;
+  font-weight: 600;
+  font-size: 46px;
+  color: #2d2d2d;
+}
+
+.arrowContainer {
+  width: 60px;
+  height: 60px;
+  border-radius: 60px;
+  background-color: #ffd336;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 30px;
+}
+
+.productsSroller__content{
+    display: flex;
+    flex-direction: row;
+    flex-shrink: 0;
+    flex-basis: 100%;
+    overflow-x: auto;
+    padding-left: 100px;
+    padding-bottom: 30px;
+    transform: scale(var(--scale));
+}
+
+.productsSroller__content::-webkit-scrollbar{
+    display: none;
+}
+
+@media screen and (max-width:649px){
+  .productsScroller__header{
+    display: flex;
+    margin-inline: 30px;
+    transform: scale(1);
+    margin-top: -100px;
+    justify-content: center;
+  }
+  
+  .productsScroller{
+    padding-bottom: 50px;
+    width: 100%;
+    padding-inline: 0px !important;
+    padding-left: -100px;
+    overflow-x: hidden;
+  }
+  
+  .productsScroller__headerText{
+    font-size: 18px;
+  }
+  
+  .arrowContainer{
+    display: none;
+  }
+  
+  .productsSroller__content{
+    margin-top: -50px;
+    flex-wrap: wrap;
+    padding: 0;
+    display: flex;
+    overflow: visible;
+    width: 100vw;
+    margin-left: -100px;
+    padding: 50px;
+    margin-inline: 0px;
+    height: fit-content;
+    transform: translateX(0px);
+  }
+}

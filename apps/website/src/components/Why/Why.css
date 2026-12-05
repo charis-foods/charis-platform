@@ -1,0 +1,51 @@
+.why {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 100px;
+}
+
+.why__header {
+  font-family: "Nunito";
+  font-style: normal;
+  font-weight: 600;
+  font-size: 46px;
+  color: #2d2d2d;
+  align-self: center;
+  margin: 30px 0;
+  margin-bottom: 50px;
+  transform: scale(var(--scale));
+}
+
+.whyCards {
+  display: flex;
+  justify-content: space-between;
+  flex-flow: wrap;
+  margin: 0 150px;
+  margin-bottom: 50px;
+  transform: scale(var(--scale));
+}
+
+.why__contact {
+  margin: 50px 0;
+}
+
+@media screen and (max-width: 649px) {
+  .why {
+    align-items: center;
+    width: 100%;
+    margin-bottom: 0px;
+  }
+
+  .why__header {
+    text-align: center;
+    margin-top: 0;
+    margin-bottom: -100px;
+    padding-bottom: 0;
+  }
+
+  .whyCards {
+    margin-inline: 10px;
+    margin-left: 25px;
+    margin-bottom: 0px;
+  }
+}
