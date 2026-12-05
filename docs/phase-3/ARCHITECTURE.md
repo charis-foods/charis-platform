@@ -1,6 +1,6 @@
 # Supermarket Orders and Distributor Earnings (Phase 3) — Architecture
 
-**Status:** Draft v9, 5 December 2026. Built (PR #27); v9 records the owner's decisions on the build review (§15) and that §14 is applied to `docs/ARCHITECTURE.md` v18. v2–v7 applied six five-reviewer reviews of PR #26 and the owner's answers; v8 simplifies Phase 3 with the owner on 5 December 2026: rare cases are handled by hand, not by the system (§15).
+**Status:** Draft v10, 5 December 2026. Built (PR #27); v10 adds the owner's follow-up decisions of 5 December 2026 (payout email method, a typed payout account kept through a password reset, void a whole payout, no correction without a share, no forfeit email, "Settled by hand", §15); v9 records the owner's decisions on the build review (§15) and that §14 is applied to `docs/ARCHITECTURE.md` v18. v2–v7 applied six five-reviewer reviews of PR #26 and the owner's answers; v8 simplifies Phase 3 with the owner on 5 December 2026: rare cases are handled by hand, not by the system (§15).
 **Read with:** `docs/ARCHITECTURE.md` (the platform this builds on; every rule there still applies), `docs/phase-2/ARCHITECTURE.md` (outlets, which become supermarket branches), `docs/phase-3/PRD.md` (what), `docs/phase-3/DESIGN.md` (screens), `docs/phase-3/mockups/` (the agreed screens, a snapshot of the canvas).
 
 Everything about Phase 3 lives in `docs/phase-3/`. `docs/ARCHITECTURE.md` is not changed by this document. Section 14 lists what Phase 3 adds to its sections, so whoever builds Phase 3 applies those changes there in the same pull request (CLAUDE.md: "update it in the same change").
@@ -131,6 +131,7 @@ erDiagram
 | `distributor_payouts` | `id`, `distributor_id`, `idempotency_key` (unique), `request_hash`, `paid_on`, `method`, `reference`, `account_snapshot` (bank, name, number; the saved account's `version` when one was paid, or the account staff typed when none was saved), `phone_number_called` (as given), `trusted_phone_at_record` (possibly empty), `account_changed_after_call`, `phone_confirmed`, `total_kobo` (above zero), `corrects` (the payout this one corrects), `correct_reason`, `version`, `recorded_by`, `recorded_at`, `voided_at`, `voided_by`, `void_reason` |
 | `payout_checks` | `id`, `period_from`, `period_to`, `matched`, `note` (any bank debit with no payout, followed up by hand), `done_by`, `done_at`; one row per check |
 | `payout_lines` | `payout_id`, `order_id`, `amount_kobo` (may be negative: an adjustment), unique on (`payout_id`, `order_id`) |
+| `sm_adjustment_settlements` | a held adjustment settled outside the app (**Decision**, owner, 5 December 2026): `id`, `order_id`, `amount_kobo` (above zero, the adjustment cleared), `note` (staff only), `by`, `at`. Append-only (`keep_fixed`), admin read only |
 
 ## 5. Money rules
 
@@ -147,7 +148,7 @@ Each rule is one SQL function in `private`, used by every view and function, so 
 | `sm_paid_out(order)` | Σ `payout_lines` of payouts not voided |
 | `sm_forfeited(order)` | any of `forfeited_closed_at`, `forfeited_unlinked_at`, `written_off_at` set |
 | `sm_share_earned(order)` | when forfeited: min(share, paid out) — what was paid stays earned (Charis may choose to pay a closed distributor outside the app and record it); otherwise the share when received ≥ invoice total, else min(share, paid out) |
-| `sm_share_owed(order)` | earned − paid out. Above zero: payable. Below zero: an **adjustment** (a return after a payout) taken off the distributor's next payout. **Decision** (5 Dec 2026): distributors never owe Charis; an adjustment with no later payout is settled outside the app and is not chased (§6.5) |
+| `sm_share_owed(order)` | earned − paid out + settled by hand (Σ `sm_adjustment_settlements`, **Decision**, owner, 5 December 2026). Above zero: payable. Below zero: an **adjustment** (a return after a payout) taken off the distributor's next payout. **Decision** (5 Dec 2026): distributors never owe Charis; an adjustment with no later payout is settled outside the app and is not chased (§6.5) |
 | `sm_share_status(order)` | checked in this order: `none` (no distributor); `paid_out` (anything paid out, owed 0 — also when forfeited later, since shares already paid are never affected); `adjusted` (owed below 0); `forfeited` (forfeited, owed 0 — the cause shown is the earliest set); `nothing` (share 0 and nothing paid out: a cancelled or ₦0 order); `due` (owed above 0); `pending` |
 | `sm_complete(order)` | cancelled, written off, or delivered with balance ≥ 0 |
 | `sm_account_credit(account)` | Σ over its orders of max(0, balance): what Charis owes the account |
@@ -215,8 +216,10 @@ Each rule is one SQL function in `private`, used by every view and function, so 
   - `lines` is `[{order_id, amount}]`: a positive amount pays a share; a negative amount is an adjustment the screen showed. The screen sends every due share chosen in full and every adjustment left ticked; an adjustment staff untick, only to record money already sent without it, is left out and stays owed (**Decision**, 5 Dec 2026, build review);
   - `account_version_paid` is the account version the screen showed; the payout copies it from `payout_account_history` and sets `account_changed_after_call` when it is no longer current;
   - locks the distributor row, the payout account row and each order in id order; writes an event and an email job.
-- `correct_payout(id, expected_version, lines, paid_on, method, reference, reason)`, admin, (`lines` are the lines as they should have been: a share left out of `lines` is taken off and becomes due again, and a line of 0 is refused (the admin screen turns a share set to 0 into a share left out); the corrected total must be above zero, otherwise the call is refused with `total_not_positive` and nothing changes; to cancel a payout whose money did not go out, use `void_payout`) corrects a payout recorded with a mistake (amount, date, method or reference): one transaction voids it and records the corrected one with `corrects` = the original, keeping both, and emails the distributor once. **Decision** (5 Dec 2026): there is one staff role today, so an admin corrects directly; when a staff role is added, a staff correction will wait for an admin's approval.
-- `void_payout(id, expected_version, reason, money_not_sent)` voids a payout recorded by mistake whose money did not go out (`money_not_sent` must be true); its shares become owed again.
+- `correct_payout(id, expected_version, lines, paid_on, method, reference, reason)`, admin, (`lines` are the lines as they should have been: a share left out of `lines` is taken off and becomes due again, and a line of 0 is refused (the admin screen turns a share set to 0 into a share left out); a correction that would leave no share (no line above zero: no lines, every share set to 0, or adjustments only) is refused with `no_shares` and nothing changes, and the screen says beside the amounts to void the payout instead (**Decision**, owner, 5 December 2026); the corrected total must be above zero, otherwise the call is refused with `total_not_positive`) corrects a payout recorded with a mistake (amount, date, method or reference): one transaction voids it and records the corrected one with `corrects` = the original, keeping both, and emails the distributor once. **Decision** (5 Dec 2026): there is one staff role today, so an admin corrects directly; when a staff role is added, a staff correction will wait for an admin's approval.
+- `void_payout(id, expected_version, reason, money_not_sent default null)` voids a whole payout recorded by mistake, for example against the wrong distributor (**Decision**, owner, 5 December 2026). Staff only, version-checked (a repeat or a stale screen returns `stale`), a reason is required, and the `payout_voided` event is written in the same transaction. `money_not_sent` is no longer required: the old four-argument call still works and its value is kept in the event. Its shares become owed again and can go in a later payout, except that a closed or unlinked distributor's (or a written-off order's) shares stay forfeited, because a forfeited order earns only what is still paid out (§5). The payout stays listed as voided with its reason for staff (`admin_sm_payout_history`) and the distributor (`my_voided_payouts`), and the distributor gets the existing "Payout voided" email (no new email type).
+- `settle_sm_adjustment(id, expected_version, note)`, admin (**Decision**, owner, 5 December 2026): marks the adjustment held on an order (`sm_share_owed` below zero, with no later payout taking it off) as "Settled by hand". It needs a note, checks the order's version, takes the distributor row `for share` then the order, records the amount in `sm_adjustment_settlements`, raises the order's version and writes an `adjustment_settled` event in the same transaction. The order then owes nothing, so it leaves the payout screen, the Adjustments figure and the queues; a later payout cannot take it off again. Nothing held is refused with `nothing_held`. The note is staff only; the distributor sees the share as settled (`my_sm_shares.settled_kobo`). Like an adjustment taken off a payout, a settlement counts as money already taken back: voiding a return or a payout afterwards makes that amount due again.
+- **A payout account typed in the portal survives a password reset** (**Decision**, owner, 5 December 2026). While the "sign in again" step is open, the portal keeps the unsent bank, account name and number in that browser's local storage under `charis-payout-draft:{email}`, never in a server table. The step's "Forgot it? Email me a reset link" sends the reset email without leaving the page (the reset page is for signed-out people only, so the old link sent a signed-in distributor to the dashboard and lost what they typed). After the new password is saved, the portal opens Profile, which fills the form from the kept copy. The copy is removed once saved, on Go back, on sign out, and after 1 hour (the reset link's life).
 - `record_payout_check(period_from, period_to, matched, note)`, admin, records the weekly check that each bank debit to a distributor matches a recorded payout. A debit with no payout is recorded as a payout through the payout screen, or noted and followed up by hand.
 
 ## 7. Access
@@ -227,7 +230,9 @@ Each rule is one SQL function in `private`, used by every view and function, so 
 | `payout_accounts` | — | own row through `my_payout_account` | read |
 | `my_sm_shares` | — | rows where `distributor_id = approved_distributor_id()`; payout references only of payouts not voided | — |
 | `my_sm_branches` | — | own linked branches, including ones with no orders: business name, branch name, town, state, order count | — |
-| `my_payouts`, `my_payout_lines` | — | own, payouts not voided | — |
+| `my_payouts`, `my_payout_lines` | — | own, payouts not voided (`my_payouts` also gives the `method`) | — |
+| `my_voided_payouts` | — | own payouts voided with `void_payout`, with the reason (the original of a correction is left out; its correction is in `my_payouts`); the account's last four digits only for a bank transfer | — |
+| `sm_adjustment_settlements` | — | — (the share shows `settled_kobo` in `my_sm_shares`) | read |
 | `admin_sm_orders`, `admin_sm_accounts`, `admin_sm_owed`, `admin_sm_payouts`, `admin_sm_totals`, `admin_sm_queue_counts`, and the functions `admin_sm_statement` and `admin_sm_forfeit_preview` | no rows | no rows | read |
 
 - **What a distributor sees of an order** (**Decision**, PRD AC-37.3): `my_sm_shares` returns invoice number, account name, branch name, town and state, delivery status and date, payment status word, current invoice total, margin, their delivery part, share, share status and the payout it was in. Never the supermarket's contacts, payment references, internal notes, the other price, or earlier invoice versions. An adjustment shows the **distributor reason** of the invoice version that caused it: short deliveries and returns take a separate `distributor_reason` field, labelled "Shown to the distributor if this reduces their share", apart from the staff-only reason.
@@ -261,7 +266,7 @@ Same pattern as ARCHITECTURE §7: one transaction; lock, then check the caller, 
 | `set_payout_account(bank, name, number, expected_version)` | distributor | §6.5 | AC-38.2 |
 | `trust_distributor_phone(distributor_id, phone, check_method, reason, expected_version)` | admin | §6.5 | AC-36.6 |
 | `restore_forfeited_shares(distributor_id, close_event_id, parts, reason)`, `restore_unlinked_shares(outlet_id, unlink_event_id, reason)` | admin | §6.3 | AC-36.6 |
-| `record_payout(...)`, `correct_payout(...)`, `void_payout(id, expected_version, reason, money_not_sent)`, `record_payout_check(...)` (arguments in §6.5) | admin | §6.5 | FR-36 |
+| `record_payout(...)`, `correct_payout(...)`, `void_payout(id, expected_version, reason, money_not_sent default null)`, `settle_sm_adjustment(id, expected_version, note)`, `record_payout_check(...)` (arguments in §6.5) | admin | §6.5 | FR-36 |
 | `public.can_read_sm_invoice(id)`, `public.can_make_sm_invoice_pdf(id)` | authenticated (admin check inside) | download check: admins only, current version only, allowed bank account when something is owed; Retry check | FR-34 |
 | `public.sm_invoice_for_pdf(id)`, `public.finish_sm_invoice_pdf(id, sha256)` | service role (`invoice-pdf`) | the Phase 1 pattern for `sm_invoices` (PostgREST exposes only `public`); an insert trigger on `sm_invoices` calls `invoice-pdf` with `{kind: 'supermarket', id}`; supermarket PDFs not ready after 5 minutes appear in `admin_sm_queue_counts` with Retry, which sends `kind` | FR-34 |
 
@@ -300,14 +305,16 @@ Through `notification_jobs` and `send-notifications` (ARCHITECTURE §9). Phase 1
 
 | Event | To | Content |
 |---|---|---|
-| Payout recorded | distributor | amount, date, the last four digits of the account paid, link to the portal; never the full number (**Decision**, 4 Dec 2026) |
-| Payout corrected (**Decision**, 5 Dec 2026, build review) | distributor | that Charis corrected a payout: the corrected amount, date and the last four digits of the account, link to the portal |
-| Payout voided | distributor | that a payout was withdrawn: its amount, date and the last four digits of the account, link to the portal |
+| Payout recorded | distributor | amount, date and the method used: "by bank transfer to the account ending 6789", "in cash" or "by cheque" (**Decision**, owner, 5 December 2026: the last four digits only for a bank transfer), link to the portal; never the full number (**Decision**, 4 Dec 2026) |
+| Payout corrected (**Decision**, 5 Dec 2026, build review) | distributor | that Charis corrected a payout: the corrected amount, date and method, worded as above |
+| Payout voided | distributor | that a payout was withdrawn: its amount, date and method, worded as above. Sent for every void, including one recorded against the wrong distributor (**Decision**, owner, 5 December 2026) |
 | Payout account changed | distributor | when it changed, "If this wasn't you, contact Charis now", no account details. Only the latest unsent one is sent; when it replaced an unsent one it says "changed more than once" |
 | Phone changed | distributor (to the email on file) | when it changed, the same warning, no numbers |
 | Trusted phone changed by staff | distributor | that Charis will now call a new number, the last two digits only, "If this wasn't you, contact Charis now" |
 
 Supermarkets receive nothing (**Decision**, 5 Dec 2026: staff send the invoice PDF themselves).
+
+No email is sent about forfeited shares (**Decision**, owner, 5 December 2026): closing a distributor sends only the Phase 1 "account closed" email, and unlinking a branch or writing an order off sends nothing. `owner_fixes.test.sql` checks that none is queued.
 
 **Admin queues** (`admin_sm_queue_counts`, a new view beside the unchanged `admin_queue_counts`, shown on the admin home as tiles with the count and the age of the oldest item). This is the one list; DESIGN §2 and PRD AC-35.3 refer to it:
 
@@ -339,6 +346,7 @@ The daily check in ARCHITECTURE §11.1 adds these tiles. Once a week the admin c
 - **pgTAP, profile:** `set_payout_account` accepted with a sign-in 9 minutes 59 seconds old and refused at 10 minutes 1 second; a 9-digit account number refused.
 - **Repeats:** `create_sm_order` and `record_payout` twice with one key and the same request give one record; with one value changed, refused.
 - **Playwright, admin (headless):** new account (both billing modes, duplicate warning), add branches, link a distributor, enter an order, change it, set and correct the date, deliver short, record a part-payment and the rest, see the share become due, record a return, an overpayment and its credit applied to the next order, write off a debt and undo it, cancel a prepaid order with its refund, close a distributor with the forfeit preview then reopen and restore, trust a new phone, pay the distributor, correct a payout, record the payout check, statement totals, Who owes us. Order page and payment at 375 px.
+- **Owner follow-ups of 5 December 2026:** `owner_fixes.test.sql` (the payout email per method, void with a reason and its audit, visibility and email, shares due again or still forfeited, no correction without a share, no forfeit email, Settled by hand), `e2e/admin/owner-fixes.spec.ts` (the correction pointing to Void, Void with a reason, Settled by hand, the distributor's view of both), `e2e/portal/payout-account.spec.ts` (a typed payout account kept through a password reset and cleared once saved or abandoned) and `tests/shared/storage.test.ts` (the kept copy's owner and 1-hour life).
 - **Playwright, portal (headless):** My supermarkets hidden for an unlinked distributor and shown for a linked branch with no orders; totals and statuses; adjustment with its distributor reason; the no-payout-account prompt; payout list; payout account save after signing in again.
 - **Full cycle (headless):** PRD §13 end to end, the admin entering and the portal checking.
 - **PDF:** the supermarket invoice's version, issue date, branch, "may have been replaced" line, bank account when something is due, "Paid" when nothing is, the cancelled text, and no delivery charge; a request with no `kind` still renders a distributor invoice.
@@ -455,6 +463,17 @@ Decided by the owner on 5 December 2026, on the build review of PR #27 (PRD §11
 | Mark delivered is allowed straight from Invoiced and sets the delivery date to the day delivered | §6.1, PRD §6.1 |
 | Adjustments are ticked on the payout screen; staff untick one only to record money already sent without it, and it stays owed | §6.5, PRD §6.7, DESIGN §2.6 |
 | The builder's choices listed in PRD §11 (payout methods, the payout corrected email, tile names, screen-only phone tick, password re-sign-in, payouts never clawed back, only fully paid shares offered, the pinned account, cancel and line-change guards, the typed amount kept with a warning after a stale refusal, typed-account flag, zero-line correction, an unticked adjustment not recovered without a later payout, "Another bank", one use per cheque) are accepted | PRD §11 |
+
+Decided by the owner on 5 December 2026, follow-ups to the Phase 3 build:
+
+| Decision | Where |
+|---|---|
+| A payout email names the method actually used (bank transfer, cash or cheque); the last four digits of the account only for a bank transfer, also in the corrected and voided emails | §11 |
+| A payout account the distributor is typing survives a password reset: kept in that browser for that reset only, never on the server before Save, cleared once saved or abandoned | §6.5 |
+| Staff void a whole payout with a reason (for example one recorded against the wrong distributor); it stays visible as voided with its reason; its shares become due again; a closed or unlinked distributor's shares stay forfeited | §6.5, §7 |
+| A payout correction that would leave no share is refused on screen and in the database; the message tells staff to void the payout instead | §6.5 |
+| No email about forfeited shares when a distributor is closed or unlinked, or an order is written off | §11 |
+| A held return adjustment can be marked "Settled by hand" by staff with a note; it is then no longer owed; the note is staff only and the distributor sees it as settled | §4.3, §5, §6.5 |
 
 Choices made in this document, which the owner can change: a cancelled prepaid order refunds in the same step; existing distributors get their trusted number from staff before their first payout; the duplicate-name rule ignores case, spaces and punctuation; "this week" is today to today + 6.
 

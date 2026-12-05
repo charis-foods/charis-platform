@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { Narrow } from '../layout/Page'
 import { useAccount } from './account'
 import { db } from './client'
+import { hasPayoutDraft } from '../supermarkets/draft'
 import { checkPasswords, noConnection, passwordError, tooMany, tooManyTries } from '@charis/shared/auth/messages'
 import { PasswordFields } from '@charis/shared/auth/Passwords'
 import { useFocusError } from '@charis/shared/auth/useFocusError'
@@ -22,7 +23,7 @@ export const UpdatePassword = (): ReactElement => {
     },
     onSuccess: () => {
       passwordSaved()
-      void navigate('/', { replace: true })
+      void navigate(hasPayoutDraft() ? '/profile' : '/', { replace: true })
     },
     onError: (error) => {
       const words = passwordError(error)

@@ -1,3 +1,4 @@
+import { Badge } from '@charis/shared/components/Badge'
 import { Confirm } from '@charis/shared/components/Confirm'
 import { CopyButton } from '@charis/shared/components/CopyButton'
 import { addDays, lagosDay, shortDate, today } from '@charis/shared/lib/dates'
@@ -149,6 +150,7 @@ export const RecordPayout = ({ distributor, row, orders, closed = false }: Reado
           {tooBig && <p className="panel panel-waiting" role="status">The adjustments are larger than the shares due, so nothing is paid until more shares are due.</p>}
           <p className="muted">Untick an adjustment only if the money was already sent without it. It then waits for a later payout.</p>
           {allAdjustments.map((o) => <Tick key={o.id} checked={held[o.id] !== true} change={(v) => { setHeld({ ...held, [o.id]: !v }) }}>Take off {o.invoice_number}: {money(o.share_owed_kobo)}{o.distributor_reason === null ? '' : ` · ${o.distributor_reason}`}</Tick>)}
+          <p className="muted">Settled one outside the app? Open its order and use Settled by hand: {allAdjustments.map((o, n) => <span key={o.id}>{n > 0 ? ', ' : ''}<Link to={`/supermarkets/orders/${o.id}`}>{o.invoice_number}</Link></span>)}.</p>
         </>}
         <p aria-live="polite"><strong>Payout: {money(shares)}{less < 0 ? ` − ${money(-less)}` : ''} = {money(Math.max(total, 0))}</strong></p>
         {total > 0 && <CopyButton label={`Copy amount: ${money(total)}`} value={(total / 100).toFixed(2)} />}
@@ -188,7 +190,10 @@ const correctionWords: Readonly<Record<string, string>> = {
   above_share: 'A line is more than that share still unpaid. A share is paid only once.',
   above_adjustment: 'An adjustment line is larger than what is owed back, or is not an adjustment.',
   total_not_positive: 'The corrected payout must be above ₦0.',
+  no_shares: 'No share is left on this payout. To take the whole payout off, void it instead (below).',
 }
+
+const methodWords = (p: SmPayout): string => (p.method === 'transfer' ? `Bank transfer to ${p.account_snapshot.bank_name} ••••${p.account_snapshot.account_number.slice(-4)}` : p.method === 'cash' ? 'Cash' : 'Cheque')
 
 const PayoutRow = ({ p, orders }: Readonly<{ p: SmPayout; orders: readonly SmOrder[] }>): ReactElement => {
   const [amounts, setAmounts] = useState<Readonly<Record<string, string>>>(Object.fromEntries(p.lines.map((l) => [l.order_id, String(l.amount_kobo / 100)])))
@@ -197,7 +202,6 @@ const PayoutRow = ({ p, orders }: Readonly<{ p: SmPayout; orders: readonly SmOrd
   const [reference, setReference] = useState(p.reference ?? '')
   const [reason, setReason] = useState('')
   const [voidReason, setVoidReason] = useState('')
-  const [notSent, setNotSent] = useState(false)
   const fix = useRun('Payout corrected.')
   const drop = useRun('Payout voided.')
   const amount = (text: string): number => { const negative = text.trim().startsWith('-'); const v = kobo(text.replace('-', '')) ?? 0; return negative ? -v : v }
@@ -206,33 +210,34 @@ const PayoutRow = ({ p, orders }: Readonly<{ p: SmPayout; orders: readonly SmOrd
   const kept = p.lines.map((l) => ({ ...l, amount: amount(amounts[l.order_id] ?? '0') })).filter((l) => l.amount !== 0)
   const removed = p.lines.filter((l) => !kept.some((k) => k.order_id === l.order_id))
   const newTotal = kept.reduce((sum, l) => sum + l.amount, 0)
+  const noShares = !anyBad && !kept.some((l) => l.amount > 0)
+  const corrected = p.voided_at !== null && (p.void_reason ?? '').startsWith('Corrected: ')
   return (
     <li className="credit">
-      <span><strong>{money(p.total_kobo)}</strong> · {shortDate(p.paid_on)} · {p.reference ?? 'no reference'} · {p.account_snapshot.bank_name} ••••{p.account_snapshot.account_number.slice(-4)}{p.voided_at !== null ? ` · ${p.void_reason ?? 'Voided'}` : ''}{p.corrects !== null ? ' · Correction' : ''}</span>
+      <span><strong>{money(p.total_kobo)}</strong> · {shortDate(p.paid_on)} · {p.reference ?? 'no reference'} · {methodWords(p)}{p.corrects !== null ? ' · Correction' : ''}</span>
+      {p.voided_at !== null && <span>{corrected ? <Badge words="Corrected" look="cancelled" /> : <Badge words="Voided" look="cancelled" />} {corrected ? (p.void_reason ?? '').slice('Corrected: '.length) : `${p.void_reason ?? ''} (the distributor sees this reason)`}</span>}
       <span className="muted">{p.lines.map((l) => `${l.invoice_number} ${money(l.amount_kobo)}`).join(' · ')}{p.phone_number_called === null ? '' : ` · called ${p.phone_number_called}`}{p.account_changed_after_call ? ' · Account changed after the call' : ''}</span>
       {p.voided_at === null && <>
         <details className="action"><summary>Correct</summary><div className="form">
           <p className="muted">To take a share off this payout, set its amount to 0. It becomes due again.</p>
-          {p.lines.map((l) => <MoneyInput key={l.order_id} label={`${orders.find((o) => o.id === l.order_id)?.invoice_number ?? l.invoice_number} amount`} value={amounts[l.order_id] ?? ''} change={(v) => { setAmounts({ ...amounts, [l.order_id]: v }) }} error={unreadable(amounts[l.order_id] ?? '') ? 'Check this: enter an amount in naira, for example 20000, or 0 to take this share off.' : undefined} />)}
+          {p.lines.map((l) => <MoneyInput key={l.order_id} label={`${orders.find((o) => o.id === l.order_id)?.invoice_number ?? l.invoice_number} amount`} value={amounts[l.order_id] ?? ''} change={(v) => { setAmounts({ ...amounts, [l.order_id]: v }) }} error={unreadable(amounts[l.order_id] ?? '') ? 'Check this: enter an amount in naira, for example 20000, or 0 to take this share off.' : noShares && l.amount_kobo > 0 ? correctionWords['no_shares'] : undefined} />)}
           <DateInput label="Date paid" max={today()} value={on} change={setOn} />
           <SelectInput label="Method" value={method} change={setMethod} options={[['transfer', 'Bank transfer'], ['cash', 'Cash'], ['cheque', 'Cheque']]} />
           <TextInput label="Bank reference" value={reference} change={setReference} />
           <TextInput label="Reason" value={reason} change={setReason} error={fieldError(fix.errors, 'reason')} />
           {fieldError(fix.errors, 'lines') !== undefined && <p className="field-error">{correctionWords[fix.errors['lines'] ?? ''] ?? 'Check the amounts.'}</p>}
           {fix.panel}
-          {kept.length === 0 && !anyBad && <p className="panel panel-waiting" role="status">Every share is set to 0. To take the whole payout off, use Void, and only if the money did not go out.</p>}
-          <Confirm action="Correct payout" confirm="Yes, correct it" busy={fix.busy} check={() => !anyBad && kept.length > 0}
-            run={() => { if (anyBad || kept.length === 0) return; fix.go(() => send('correct_payout', { id: p.id, expected_version: p.version, lines: kept.map((l) => ({ order_id: l.order_id, amount: l.amount })), paid_on: on, method, reference: reference === '' ? null : reference, reason })) }}>
+          <Confirm action="Correct payout" confirm="Yes, correct it" busy={fix.busy} check={() => !anyBad && !noShares}
+            run={() => { if (anyBad || noShares) return; fix.go(() => send('correct_payout', { id: p.id, expected_version: p.version, lines: kept.map((l) => ({ order_id: l.order_id, amount: l.amount })), paid_on: on, method, reference: reference === '' ? null : reference, reason })) }}>
             <p>New total {money(newTotal)}.{removed.filter((l) => l.amount_kobo > 0).length > 0 ? ` Taken off: ${removed.filter((l) => l.amount_kobo > 0).map((l) => l.invoice_number).join(', ')} (due again).` : ''}{removed.some((l) => l.amount_kobo < 0) ? ` Adjustments left out stay owed and come off a later payout: ${removed.filter((l) => l.amount_kobo < 0).map((l) => l.invoice_number).join(', ')}.` : ''} The original stays listed as corrected.</p>
           </Confirm>
         </div></details>
         <details className="action"><summary>Void</summary><div className="form">
-          <p>If the money did go out, do not void: use Correct.</p>
-          <TextInput label="Reason" value={voidReason} change={setVoidReason} error={fieldError(drop.errors, 'reason')} />
-          <Tick checked={notSent} change={setNotSent} error={fieldError(drop.errors, 'money_not_sent')}>The money did not go out from the bank</Tick>
+          <p>Void a payout recorded by mistake, for example against the wrong distributor. It stays listed as voided, with your reason.</p>
+          <TextInput label="Reason (the distributor sees this)" value={voidReason} change={setVoidReason} error={fieldError(drop.errors, 'reason')} />
           {drop.panel}
           <Confirm action="Void payout" confirm="Yes, void it" destructive busy={drop.busy} check={() => true}
-            run={() => { drop.go(() => send('void_payout', { id: p.id, expected_version: p.version, reason: voidReason, money_not_sent: notSent })) }}><p>Its shares become due again.</p></Confirm>
+            run={() => { drop.go(() => send('void_payout', { id: p.id, expected_version: p.version, reason: voidReason })) }}><p>Its shares become due again and can go in a later payout. Shares of a closed or unlinked distributor stay forfeited. We'll email the distributor.</p></Confirm>
         </div></details>
       </>}
     </li>

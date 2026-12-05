@@ -10,13 +10,14 @@ const statusSchema = z.object({
   API_URL: localUrl,
   PUBLISHABLE_KEY: z.string().startsWith('sb_publishable_'),
   SECRET_KEY: z.string().startsWith('sb_secret_'),
+  MAILPIT_URL: localUrl.optional(),
 })
 
-export type LocalSupabase = Readonly<{ apiUrl: string; publishableKey: string; secretKey: string }>
+export type LocalSupabase = Readonly<{ apiUrl: string; publishableKey: string; secretKey: string; mailUrl: string }>
 
 export const parseStatus = (raw: string): LocalSupabase => {
   const status = statusSchema.parse(JSON.parse(raw))
-  return { apiUrl: status.API_URL, publishableKey: status.PUBLISHABLE_KEY, secretKey: status.SECRET_KEY }
+  return { apiUrl: status.API_URL, publishableKey: status.PUBLISHABLE_KEY, secretKey: status.SECRET_KEY, mailUrl: status.MAILPIT_URL ?? 'http://127.0.0.1:54324' }
 }
 
 const stack = z.object({ CHARIS_DB_CONTAINER: z.string().regex(/^supabase_db_[a-z0-9]+$/).default('supabase_db_charis'), CHARIS_SUPABASE_WORKDIR: z.string().min(1).optional() }).parse(process.env)
@@ -205,7 +206,7 @@ export const rpc = <S extends z.ZodType, F extends keyof Functions>(
 
 const inboxSchema = z.object({ messages: z.array(z.object({ ID: z.string(), Created: z.iso.datetime({ offset: true }) })) })
 const messageSchema = z.object({ Subject: z.string(), Text: z.string() })
-const inbox = 'http://127.0.0.1:54324/api/v1'
+const inbox = `${local.mailUrl.replace(/\/$/, '')}/api/v1`
 
 const readJson = async <S extends z.ZodType>(schema: S, url: string): Promise<z.infer<S>> => {
   const json: unknown = await (await fetch(url)).json()

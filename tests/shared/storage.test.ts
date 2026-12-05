@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { attempts, type PaymentAttempt } from '../../apps/portal/src/data/attempts'
 import { noEntries, normalEmail, readDraft, removeDraft, removeDrafts, removeOldDrafts, saveDraft } from '../../apps/portal/src/auth/draft'
+import { hasPayoutDraft, readPayoutDraft, removeOldPayoutDrafts, removePayoutDraft, savePayoutDraft } from '../../apps/portal/src/supermarkets/draft'
 import { keepSignedIn, sessionPlace } from '../../packages/shared/lib/session'
 import { useBrowser } from './browser'
 
@@ -54,6 +55,8 @@ test.each(['', 'not json', 'null', '[]', '{}', '{"key":"x","hash":"y"}', `{"key"
 })
 
 const entries = { ...noEntries, contact_name: 'Ada' }
+const payout = { bank: 'GTBank', otherBank: '', name: 'Ada Foods', number: '0123456789' }
+const hour = 60 * 60 * 1000
 const week = 7 * 24 * 60 * 60 * 1000
 test('a draft belongs to one email, however it is typed', () => {
   expect(normalEmail('  ADA@Example.Test ')).toBe('ada@example.test')
@@ -80,7 +83,31 @@ test('signing out removes every draft and attempt, and nothing else', () => {
   saveDraft('ada@example.test', entries)
   attempts.saveOrder('ada', order)
   attempts.savePayment('ada', 'one', payment)
+  savePayoutDraft('ada@example.test', payout)
   kept.setItem('other', 'stays')
   removeDrafts()
+  expect(Object.keys(kept)).toEqual(['other'])
+})
+
+test('a payout account being typed is kept for its own email only, until it is saved or abandoned', () => {
+  expect(hasPayoutDraft()).toBe(false)
+  savePayoutDraft(' ADA@example.test', payout)
+  expect([readPayoutDraft('ada@example.test'), readPayoutDraft('ben@example.test'), hasPayoutDraft()]).toEqual([payout, null, true])
+  removePayoutDraft('Ada@Example.test ')
+  expect([readPayoutDraft('ada@example.test'), hasPayoutDraft()]).toEqual([null, false])
+})
+test.each([[0, true], [hour - 1, true], [hour, false], [hour + 1, false], [-1, false]] as const)('a payout account typed %d ms ago is kept: %s', (age, shown) => {
+  vi.useFakeTimers({ now: 1_800_000_000_000 })
+  savePayoutDraft('ada@example.test', payout)
+  vi.setSystemTime(1_800_000_000_000 + age)
+  expect([readPayoutDraft('ada@example.test'), hasPayoutDraft()]).toEqual(shown ? [payout, true] : [null, false])
+  removeOldPayoutDrafts()
+  expect(kept.getItem('charis-payout-draft:ada@example.test') !== null).toBe(shown)
+})
+test.each(['not json', '{}', '{"savedAt":1}', '{"savedAt":1,"entries":{"bank":"GTBank"}}'])('a damaged payout account copy is removed: %s', (text) => {
+  kept.setItem('charis-payout-draft:ada@example.test', text)
+  kept.setItem('other', 'stays')
+  expect(readPayoutDraft('ada@example.test')).toBeNull()
+  removeOldPayoutDrafts()
   expect(Object.keys(kept)).toEqual(['other'])
 })
