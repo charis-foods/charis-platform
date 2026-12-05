@@ -299,6 +299,19 @@ test('the start of several places asks "Did you mean"', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 2, name: `1 shop in ${south}, Lagos` })).toBeVisible()
 })
 
+test('part of a shop name that also starts a place asks which, with the shop listed', async ({ page }) => {
+  const start = `Shp${randomUUID().slice(0, 5)}`
+  outletsDb.outlet(outletsDb.town('Rivers', `${start}ville`), unique('Village Shop'), 'published')
+  const shop = `${start}ford Stores`
+  outletsDb.outlet(outletsDb.town('Lagos', unique('Storetown')), shop, 'published')
+  await page.goto(`/where?q=${encodeURIComponent(start)}`)
+  await expect(page.getByRole('heading', { level: 2, name: 'Did you mean…?' })).toBeVisible()
+  await expect(page.getByRole('button', { name: `${start}ville, Rivers (1)` })).toBeVisible()
+  await page.getByRole('button', { name: `${shop} (1)` }).click()
+  await expect(page.getByRole('heading', { level: 2, name: `1 shop named “${shop}”` })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 3, name: shop })).toBeVisible()
+})
+
 test('filters with no match say so and can be cleared', async ({ page }) => {
   const town = unique('Cleartown')
   const townId = outletsDb.town('Rivers', town)

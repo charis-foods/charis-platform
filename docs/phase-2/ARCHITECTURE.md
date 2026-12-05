@@ -209,7 +209,7 @@ A stale save is shown as "Changed by … at …, reload", with the typed changes
 | 20.3 | pgTAP state search grouped by town; website: "Rivers" |
 | 20.4 | pgTAP `outlet_places(q)` lists only places with published outlets, and up to 3 shop names; website: suggestions after 2 characters |
 | 20.5, 20.6 | website: shared `?state=&town=`, `?name=` and filter addresses open straight away; Back works; pgTAP: a town that has had a shop on the website keeps its slug when renamed, same-named towns in two states stay apart |
-| 20.9 | pgTAP: a name shared by two states answers `choose` with both; the start of several places answers `choose` with each; website: "Which Surulere?" and "Did you mean…?" chips |
+| 20.9 | pgTAP: a name shared by two states answers `choose` with both; the start of several places answers `choose` with each, followed by up to 3 shops whose name contains the text (`kind` `name`), and text matching one shop and no place answers `name` (Decision, 5 December 2026, migration `20261205000300`); website: "Which Surulere?" and "Did you mean…?" chips |
 | 20.10 | pgTAP: a neighbourhood (exact, start, `?area=`) finds its shops and is suggested; website: "3 shops in Trans Amadi" |
 | 20.7 | website: keyboard only (arrows, Enter, Escape), combobox roles |
 | 20.8 | pgTAP name search returns only published outlets in active towns, 60 and 61 characters; website: "Kitchen World" suggestion and result |
