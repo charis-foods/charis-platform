@@ -19,13 +19,25 @@ const outlets: Load = () => import('./outlets/Outlets').then((m) => <m.Outlets /
 const outlet: Load = () => import('./outlets/OutletEdit').then((m) => <m.OutletEdit />)
 const towns: Load = () => import('./outlets/Places').then((m) => <m.Towns />)
 const outletTypes: Load = () => import('./outlets/Places').then((m) => <m.OutletTypes />)
+const smOrders: Load = () => import('./supermarkets/Orders').then((m) => <m.Orders />)
+const smNewOrder: Load = () => import('./supermarkets/Orders').then((m) => <m.NewOrder />)
+const smOrder: Load = () => import('./supermarkets/Order').then((m) => <m.SmOrderPage />)
+const smAccounts: Load = () => import('./supermarkets/Accounts').then((m) => <m.Accounts />)
+const smAccountNew: Load = () => import('./supermarkets/Accounts').then((m) => <m.AccountNew />)
+const smAccount: Load = () => import('./supermarkets/Accounts').then((m) => <m.AccountPage />)
+const smOwed: Load = () => import('./supermarkets/Owed').then((m) => <m.Owed />)
+const smPayouts: Load = () => import('./supermarkets/Payouts').then((m) => <m.Payouts />)
+const smPayout: Load = () => import('./supermarkets/Payouts').then((m) => <m.PayoutPage />)
+const smPrices: Load = () => import('./supermarkets/Prices').then((m) => <m.Prices />)
 const notifications: Load = () => import('./notifications/Notifications').then((m) => <m.Notifications />)
 const settings: Load = () => import('./settings/Settings').then((m) => <m.Settings />)
 
 const screens: readonly (readonly [string, Load])[] = [
   ['/', queues], ['/applications', applications], ['/distributors', distributors], ['/distributors/:id', distributor], ['/orders', orders], ['/orders/:id', order],
   ['/orders/:id/review', review], ['/orders/:id/reconcile', reconcile], ['/orders/:id/schedule', schedule], ['/orders/:id/complete', complete],
-  ['/outlets', outlets], ['/outlets/new', outlet], ['/outlets/towns', towns], ['/outlets/types', outletTypes], ['/outlets/:id', outlet], ['/notifications', notifications], ['/settings', settings], ['/settings/:section', settings],
+  ['/outlets', outlets], ['/outlets/new', outlet], ['/outlets/towns', towns], ['/outlets/types', outletTypes], ['/outlets/:id', outlet], ['/supermarkets', smOrders], ['/supermarkets/orders', smOrders], ['/supermarkets/orders/new', smNewOrder], ['/supermarkets/orders/:id', smOrder],
+  ['/supermarkets/accounts', smAccounts], ['/supermarkets/accounts/new', smAccountNew], ['/supermarkets/accounts/:id', smAccount], ['/supermarkets/owed', smOwed],
+  ['/supermarkets/payouts', smPayouts], ['/supermarkets/payouts/:distributorId', smPayout], ['/supermarkets/prices', smPrices], ['/notifications', notifications], ['/settings', settings], ['/settings/:section', settings],
 ]
 
 export const AppRoutes = (): ReactElement => {

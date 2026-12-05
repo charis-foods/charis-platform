@@ -1,0 +1,168 @@
+import { Badge } from '@charis/shared/components/Badge'
+import { Confirm } from '@charis/shared/components/Confirm'
+import { shortDate } from '@charis/shared/lib/dates'
+import { money } from '@charis/shared/lib/money'
+import { useMemo, useState, type ReactElement, type SubmitEvent } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { kobo } from '../ui/check'
+import { MoneyInput, SelectInput, TextInput } from '../ui/Inputs'
+import { Load } from '../ui/Load'
+import { Page, Work } from '../ui/Page'
+import { branchName, deliveryWords, paymentWords, send, shareWords, useApprovedDistributors, useSmAccounts, useSmBranches, useSmOrders, useSmPrices, useStates, type OrderFilter, type SmOrder } from './data'
+import { fieldError, useRun } from './run'
+import { SmNav } from './SmNav'
+
+const tabs = [['deliver', 'To deliver'], ['unpaid', 'Delivered, not paid'], ['complete', 'Complete'], ['written_off', 'Written off'], ['cancelled', 'Cancelled'], ['all', 'All']] as const
+
+export const OrderRow = ({ order: o }: Readonly<{ order: SmOrder }>): ReactElement => (
+  <li>
+    <Link className="row-link" to={`/supermarkets/orders/${o.id}`}>
+      <span className="badges">
+        <Badge {...deliveryWords[o.status]} />
+        {o.late === true && <Badge words="Delivery date passed" look="overdue" />}
+        <Badge {...paymentWords[o.payment_status]} />
+      </span>
+      <strong>{o.invoice_number} · {o.account_name}</strong>
+      <span>{branchName(o.branch_name, o.branch_label)}{o.distributor_name === null ? '' : ` · ${o.distributor_name}`}</span>
+      {o.status !== 'delivered' && o.status !== 'cancelled' && <span className="muted">{o.delivery_date === null ? 'No delivery date yet' : `Deliver ${shortDate(o.delivery_date)}`} · {o.branch_address ?? ''} · {o.branch_phone ?? ''}</span>}
+      {o.delivered_on !== null && <span className="muted">Delivered {shortDate(o.delivered_on)}{o.days_since_delivery !== null && !o.complete ? ` · ${String(o.days_since_delivery)} days` : ''}</span>}
+      <span>Invoice {money(o.invoice_total_kobo)}{o.payment_status === 'part_paid' ? ` · ${money(-o.balance_kobo)} to pay` : ''}{o.distributor_id === null ? '' : ` · Share ${money(o.share_kobo)} ${shareWords[o.share_status].words}`}</span>
+    </Link>
+  </li>
+)
+
+export const OrderList = ({ filter }: Readonly<{ filter: OrderFilter }>): ReactElement => {
+  const list = useSmOrders(filter)
+  return (
+    <Load query={list}>
+      {(orders) => orders.length === 0 ? <p className="muted">No orders here.</p> : <ul className="plain-list">{orders.map((o) => <OrderRow key={o.id} order={o} />)}</ul>}
+    </Load>
+  )
+}
+
+export const Orders = (): ReactElement => {
+  const [search, setSearch] = useSearchParams()
+  const [text, setText] = useState(search.get('q') ?? '')
+  const states = useStates()
+  const distributors = useApprovedDistributors()
+  const filter: OrderFilter = { tab: search.get('tab') ?? 'deliver', text: search.get('q') ?? '', state: search.get('state') ?? '', distributor: search.get('distributor') ?? '' }
+  const set = (key: string, value: string): void => { setSearch((was) => { const next = new URLSearchParams(was); if (value === '') next.delete(key); else next.set(key, value); return next }) }
+  return (
+    <Page title="Supermarket orders">
+      <SmNav />
+      <div className="actions"><Link className="button button-start" to="/supermarkets/orders/new">+ New order</Link></div>
+      <Work>
+        <div className="tabs" role="group" aria-label="Orders">
+          {tabs.map(([key, words]) => <button key={key} type="button" className="chip" aria-pressed={filter.tab === key} onClick={() => { set('tab', key) }}>{words}</button>)}
+        </div>
+        <form className="search" role="search" onSubmit={(event: SubmitEvent) => { event.preventDefault(); set('q', text.trim()) }}>
+          <TextInput label="Search account, branch, invoice" type="search" value={text} change={setText} />
+          <button type="submit" className="button button-secondary">Search</button>
+        </form>
+        <div className="search">
+          <SelectInput label="State" value={filter.state} change={(v) => { set('state', v) }} options={[['', 'All states'], ...(states.data ?? []).map((s) => [s, s] as const)]} />
+          <SelectInput label="Distributor" value={filter.distributor} change={(v) => { set('distributor', v) }} options={[['', 'All distributors'], ...(distributors.data ?? []).map((d) => [d.id, d.business_name] as const)]} />
+        </div>
+        <OrderList filter={filter} />
+      </Work>
+    </Page>
+  )
+}
+
+export type Line = Readonly<{ key: number; variant: string; qty: string }>
+
+export const LineEditor = ({ lines, change, errors, fixed }: Readonly<{ lines: readonly Line[]; change: (lines: readonly Line[]) => void; errors: Readonly<Record<string, string>>; fixed?: Readonly<Record<string, number>> }>): ReactElement => {
+  const prices = useSmPrices()
+  const priced = (prices.data ?? []).filter((p) => p.sm_kobo !== null)
+  return (
+    <fieldset className="form">
+      <legend>Products</legend>
+      {lines.map((l, n) => {
+        const price = fixed?.[l.variant] ?? priced.find((p) => p.id === l.variant)?.sm_kobo ?? null
+        const qty = Number(l.qty)
+        return (
+          <div key={l.key} className="inline-add">
+            <SelectInput label="Product and size" value={l.variant} change={(v) => { change(lines.map((x) => (x.key === l.key ? { ...x, variant: v } : x))) }} error={fieldError(errors, `lines.${String(n)}.variant_id`)}
+              options={[['', 'Choose'], ...(prices.data ?? []).map((p) => [p.id, `${p.product}, ${p.label}${p.sm_kobo === null ? ' (no supermarket price)' : ''}`] as const)]} />
+            <TextInput label="Quantity" mode="numeric" value={l.qty} change={(v) => { change(lines.map((x) => (x.key === l.key ? { ...x, qty: v } : x))) }} error={fieldError(errors, `lines.${String(n)}.qty`) ?? fieldError(errors, 'qty')} />
+            <span>{price === null ? '' : `${money(price)} each${fixed?.[l.variant] !== undefined ? ' (price on this order)' : ' (supermarket price list)'}`}{price !== null && Number.isInteger(qty) && qty > 0 ? ` · ${money(price * qty)}` : ''}</span>
+            <button type="button" className="button button-secondary" onClick={() => { change(lines.filter((x) => x.key !== l.key)) }}>Remove</button>
+          </div>
+        )
+      })}
+      <button type="button" className="button button-secondary" onClick={() => { change([...lines, { key: Date.now(), variant: '', qty: '' }]) }}>+ Add product</button>
+      {fieldError(errors, 'lines') !== undefined && <span className="field-error">{fieldError(errors, 'lines')}</span>}
+    </fieldset>
+  )
+}
+
+export const linesFor = (lines: readonly Line[]): { variant_id: string; qty: number }[] =>
+  lines.filter((l) => l.variant !== '').map((l) => ({ variant_id: l.variant, qty: /^\d+$/.test(l.qty.trim()) ? Number(l.qty) : -1 }))
+
+export const NewOrder = (): ReactElement => {
+  const navigate = useNavigate()
+  const accounts = useSmAccounts()
+  const prices = useSmPrices()
+  const [account, setAccount] = useState('')
+  const branches = useSmBranches(account === '' ? '00000000-0000-0000-0000-000000000000' : account)
+  const [branch, setBranch] = useState('')
+  const [lines, setLines] = useState<readonly Line[]>([{ key: 1, variant: '', qty: '' }])
+  const [charge, setCharge] = useState('')
+  const [part, setPart] = useState('')
+  const [key] = useState(() => crypto.randomUUID())
+  const run = useRun('Invoice issued.')
+  const chosen = (branches.data ?? []).find((b) => b.outlet_id === branch)
+  const linked = chosen !== undefined && chosen.distributor_id !== null && chosen.distributor_status === 'approved'
+  const totals = useMemo(() => {
+    let total = 0
+    let margin = 0
+    for (const l of lines) {
+      const p = (prices.data ?? []).find((x) => x.id === l.variant)
+      const qty = Number(l.qty)
+      if (p?.sm_kobo === null || p === undefined || !Number.isInteger(qty) || qty < 1) continue
+      total += p.sm_kobo * qty
+      margin += Math.max(0, p.sm_kobo - (p.dist_kobo ?? p.sm_kobo)) * qty
+    }
+    return { total, margin }
+  }, [lines, prices.data])
+  const chargeKobo = charge.trim() === '' ? 0 : kobo(charge) ?? 0
+  const partKobo = !linked ? 0 : part.trim() === '' ? Math.min(Math.floor(chargeKobo / 2), totals.margin) : kobo(part) ?? 0
+  const account_ = (accounts.data ?? []).find((a) => a.id === account)
+  return (
+    <Page title="New supermarket order">
+      <SmNav />
+      <div className="columns">
+        <Work>
+          <SelectInput label="Account" value={account} change={(v) => { setAccount(v); setBranch('') }} error={fieldError(run.errors, 'account_id')}
+            options={[['', 'Choose an account'], ...(accounts.data ?? []).filter((a) => a.status === 'active').map((a) => [a.id, `${a.name} (${a.account_ref})`] as const)]} />
+          <SelectInput label="Branch" value={branch} change={setBranch} error={fieldError(run.errors, 'outlet_id')}
+            options={[['', 'Choose a branch'], ...(branches.data ?? []).map((b) => [b.outlet_id, `${branchName(b.name, b.branch_label)} · ${b.town ?? ''}${b.incomplete ? ' (needs address and phone)' : ''}`] as const)]} />
+          {chosen !== undefined && <p>{chosen.distributor_id === null ? 'No distributor. Charis keeps all the margin and carries the whole delivery charge.'
+            : linked ? <>Earns on orders: <strong>{chosen.distributor_name}</strong></>
+              : `${chosen.distributor_name ?? 'The distributor'}'s account is closed, so this order earns no share. Link another distributor or none on the account page.`}</p>}
+          <LineEditor lines={lines} change={setLines} errors={run.errors} />
+          <MoneyInput label="Delivery charge (Charis's cost, not on the invoice)" value={charge} change={setCharge} error={fieldError(run.errors, 'delivery_charge')} />
+          {linked && <MoneyInput label="Distributor carries" value={part} change={setPart} error={fieldError(run.errors, 'distributor_part')}
+            help={`Suggested: half the charge. Up to ${money(chargeKobo)} (the charge) and no more than their margin, ${money(totals.margin)}.`} />}
+        </Work>
+        <Work title="Summary">
+          <div aria-live="polite">
+            <p>Invoice to {account_?.name ?? '—'}{account_?.billing_mode === 'head_office' ? ' (head office)' : ''}</p>
+            <p>Deliver to {chosen === undefined ? '—' : `${branchName(chosen.name, chosen.branch_label)}, ${chosen.town ?? ''}`}</p>
+            <dl className="facts">
+              <dt>Invoice total</dt><dd>{money(totals.total)}</dd>
+              {linked && <><dt>Distributor margin</dt><dd>{money(totals.margin)}</dd><dt>Their part of delivery</dt><dd>−{money(partKobo)}</dd><dt>Distributor share</dt><dd>{money(Math.max(0, totals.margin - partKobo))}</dd></>}
+              <dt>Charis carries of delivery</dt><dd>{money(chargeKobo - partKobo)}</dd>
+            </dl>
+            <p className="muted">The figures are a preview; the database works them out again on save.</p>
+          </div>
+          {run.panel}
+          <Confirm action="Save and issue invoice" confirm="Yes, issue the invoice" busy={run.busy} check={() => account !== '' && branch !== ''}
+            run={() => { run.go(() => send('create_sm_order', { idem_key: key, account_id: account, outlet_id: branch, lines: linesFor(lines), delivery_charge: chargeKobo, distributor_part: partKobo }), (reply) => { if (typeof reply.id === 'string') void navigate(`/supermarkets/orders/${reply.id}`) }) }}>
+            <p>Invoice total {money(totals.total)}{linked ? `, distributor share ${money(Math.max(0, totals.margin - partKobo))}` : ''}.</p>
+          </Confirm>
+        </Work>
+      </div>
+    </Page>
+  )
+}
