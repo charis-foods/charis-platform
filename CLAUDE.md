@@ -10,6 +10,7 @@ Ordering system for Charis Foods distributors in Nigeria. One repo, two web apps
 - `docs/ARCHITECTURE.md`: how the apps, database, functions and deployment fit together, and the build order. Follow it; if something needs to change, update it in the same change.
 - `docs/mockups/`: the agreed screens (`distributor/` for the portal, `admin/` for the admin app).
 - `docs/phase-2/`: Phase 2, Where To Buy (the website's shop finder and the admin Outlets section): its PRD, DESIGN, ARCHITECTURE and mockups.
+- `docs/phase-3/`: Phase 3, supermarket orders and distributor earnings (the admin Supermarkets section and the portal's My supermarkets and Payouts): its PRD, DESIGN, ARCHITECTURE and mockups.
 
 ## Git
 - **Never push to `main`.** Always work on a branch, push the branch and open a pull request into `main`. This holds for every change, however small, including documents.
@@ -28,15 +29,15 @@ Ordering system for Charis Foods distributors in Nigeria. One repo, two web apps
 - **No extra machinery.** Don't add libraries, services, background jobs or infrastructure that `docs/ARCHITECTURE.md` doesn't list. §1.1 there lists what was deliberately left out; ask before adding any of it.
 
 ## Structure
-- `apps/portal/`: distributor routes (`/`, `/products`, `/cart`, `/orders`, `/orders/:id`, `/orders/:id/invoice`, `/orders/:id/pay`, `/profile`, `/register`, `/sign-in`, `/complete-profile`, `/reset-password`, `/update-password`, `/terms`). Header and Footer match the website (DESIGN.md section 4); links to public pages go to pages that exist there (ARCHITECTURE §2).
-- `apps/admin/`: staff routes (`/`, `/applications`, `/orders`, `/orders/:id` and its review, reconcile, schedule and complete screens, `/distributors`, `/outlets/*`, `/notifications`, `/settings/*`). Staff layout from the admin mockups: yellow "CHARIS STAFF AREA" strip, brown bar, grey work surface. There is one staff role, **admin**. Admins sign in with email and password (no Google) plus a second factor (ARCHITECTURE §5.4); other accounts are turned away.
+- `apps/portal/`: distributor routes (`/`, `/products`, `/cart`, `/orders`, `/orders/:id`, `/orders/:id/invoice`, `/orders/:id/pay`, `/profile`, `/register`, `/sign-in`, `/complete-profile`, `/reset-password`, `/update-password`, `/terms`, and Phase 3's `/supermarkets` and `/supermarkets/payouts`). Header and Footer match the website (DESIGN.md section 4); links to public pages go to pages that exist there (ARCHITECTURE §2).
+- `apps/admin/`: staff routes (`/`, `/applications`, `/orders`, `/orders/:id` and its review, reconcile, schedule and complete screens, `/distributors`, `/outlets/*`, `/supermarkets/*` (Phase 3: orders, accounts, Who owes us, payouts), `/notifications`, `/settings/*`). Staff layout from the admin mockups: yellow "CHARIS STAFF AREA" strip, brown bar, grey work surface. There is one staff role, **admin**. Admins sign in with email and password (no Google) plus a second factor (ARCHITECTURE §5.4); other accounts are turned away.
 - `packages/shared/`: only what both apps need: CSS tokens and base styles, shared components, Supabase client factory, typed RPC wrappers, generated database types, money/date/status helpers, and the on-screen invoice view.
 - **Apps never import from each other.** The portal build must contain no admin code.
 - `supabase/`: ONE database for both apps. `migrations/` holds all schema, RLS policies and database functions as SQL migrations. Never change the database by hand, except through the owner-only functions and hand steps listed in ARCHITECTURE §7. Migrations must stay compatible with the apps currently live, because the two apps deploy separately.
 - `brand/`: logo and icons copied from the website. Move them into `packages/shared/assets` and each app's `public/` when scaffolding.
 
 ## Security and business rules (non-negotiable)
-- **RLS is on for every table.** A distributor can read only their own profile, orders, invoices, payment submissions and receipt files. Write the RLS policies in the same migration as each table.
+- **RLS is on for every table.** A distributor can read only their own profile, orders, invoices, payment submissions and receipt files, and (Phase 3) their own supermarket shares, linked branches, payouts and payout account. Write the RLS policies in the same migration as each table.
 - **Orders, invoices, payments and delivery records are never written directly from the browser.** Every state change goes through a Postgres function called with `supabase.rpc`, for example `place_order`, `submit_payment`, `flag_payment`, `record_payment`, `schedule_delivery`, `complete_order`. Each function:
   - checks the caller's role and that they own the record
   - checks the status change is valid (PRD section 7 as extended by ARCHITECTURE 6.2)
@@ -47,7 +48,7 @@ Ordering system for Charis Foods distributors in Nigeria. One repo, two web apps
 - Keep **reported** payment (from the receipt) and **confirmed** payment (from the bank check) in separate tables and columns.
 - Invoices snapshot prices, quantities, buyer details and bank instructions at checkout. Later changes never rewrite them.
 - Receipts and invoice PDFs go in **private** Storage buckets with no browser read policy. They are opened only through `get-receipt` and `invoice-pdf`, which check permission on every request. No signed links.
-- **The bank account is locked in the database** (ARCHITECTURE §5.5). No app, admin, migration or service key can change or read the lock. An account is shown, and an invoice issued, only when the admin setting equals it. Account details never go in emails.
+- **The bank account is locked in the database** (ARCHITECTURE §5.5). No app, admin, migration or service key can change or read the lock. An account is shown, and an invoice issued, only when the admin setting equals it. Account details never go in emails, except that a Phase 3 payout email shows the last four digits of the account paid (Decision, 4 Dec 2026).
 - **A distributor pays only from an issued invoice whose PDF is ready.** Revised invoices are issued by hand.
 - **Prices are hidden until approval.** Closed accounts cannot sign in or read anything.
 - **RLS limits rows, not columns.** Staff-only data never sits on a row a distributor can read. Every view follows ARCHITECTURE §5.3.
