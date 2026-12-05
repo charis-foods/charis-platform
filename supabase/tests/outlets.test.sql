@@ -346,6 +346,12 @@ select is(pg_temp.publish('00000000-0000-4000-8000-00000000d023') ->> 'result', 
 select is((select string_agg(e ->> 'kind' || ':' || coalesce(e ->> 'area', e ->> 'name') || ':' || (e ->> 'count'), ',') from jsonb_array_elements(pg_temp.search('q => ''gbag''') -> 'place' -> 'options') e),
   'area:Gbagada:1,name:Gbagbo Mart:1', 'part of a shop name that also starts a place asks which, listing the shop after the places');
 select is(pg_temp.search('q => ''gbagb''') ->> 'kind' || ' ' || (pg_temp.search('q => ''gbagb''') ->> 'total'), 'name 1', 'part of a shop name alone goes straight to the shop');
+select is(pg_temp.save(o, jsonb_build_object('name', n, 'type_id', pg_temp.kind('pharmacy'), 'town_id', '00000000-0000-4000-8000-0000000f0011', 'address', '5 North Road')) ->> 'result', 'done', 'another shop: ' || n)
+from (values ('00000000-0000-4000-8000-00000000d024'::uuid, 'Gbagbo Mart Annex'), ('00000000-0000-4000-8000-00000000d025', 'Corner Mart'), ('00000000-0000-4000-8000-00000000d026', 'Bright Mart'), ('00000000-0000-4000-8000-00000000d027', 'Value Mart')) x(o, n);
+select is(pg_temp.publish(o) ->> 'result', 'done', 'publish') from unnest(array['00000000-0000-4000-8000-00000000d024'::uuid, '00000000-0000-4000-8000-00000000d025', '00000000-0000-4000-8000-00000000d026', '00000000-0000-4000-8000-00000000d027']) o;
+select is(pg_temp.search('q => ''mart''') ->> 'kind' || ' ' || (pg_temp.search('q => ''mart''') ->> 'total'), 'name 5', 'several shops and no place still list every matching shop');
+select is((select string_agg(e ->> 'kind' || ':' || coalesce(e ->> 'area', e ->> 'name') || ':' || (e ->> 'count'), ',') from jsonb_array_elements(pg_temp.search('q => ''gbag''') -> 'place' -> 'options') e),
+  'area:Gbagada:1,name:Gbagbo Mart:2,name:Gbagbo Mart Annex:1', 'a shop chip counts what it opens');
 select is(pg_temp.search('q => ''mart''') -> 'place' ->> 'name', 'mart', 'a name search keeps the typed words');
 select is(pg_temp.save('00000000-0000-4000-8000-00000000d022', jsonb_build_object('name', 'North Three', 'type_id', pg_temp.kind('pharmacy'), 'town_id', '00000000-0000-4000-8000-0000000f0010', 'area', 'Ọọ', 'address', '3 North Road')) ->> 'result', 'done', 'a shop whose area has no Latin letters');
 select is(pg_temp.publish('00000000-0000-4000-8000-00000000d022') ->> 'result', 'done', 'publish it');

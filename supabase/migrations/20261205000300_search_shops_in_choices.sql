@@ -69,12 +69,18 @@ begin
               group by private.slug(o.area)
               union all
               select * from (
-                select 4, lower(min(o.name)), jsonb_build_object('kind', 'name', 'name', min(o.name), 'count', count(*))
+                select 4, lower(min(o.name)), jsonb_build_object('kind', 'name', 'name', min(o.name), 'count', (
+                  select count(*) from public.outlets o2 join public.outlet_towns x2 on x2.id = o2.town_id
+                  where x2.active and o2.status = 'published' and private.norm(o2.name) like '%' || private.like_text(private.norm(min(o.name))) || '%'))
                 from public.outlets o join public.outlet_towns x on x.id = o.town_id
                 where x.active and o.status = 'published' and private.norm(o.name) like '%' || private.like_text(nq) || '%'
                 group by private.norm(o.name)
+                having length(min(o.name)) <= 60
                 order by 2
                 limit 3) s) c;
+            if not exists (select 1 from jsonb_array_elements(options) e where e ->> 'kind' <> 'name') then
+              options := '[]';
+            end if;
             if jsonb_array_length(options) = 1 then
               case options -> 0 ->> 'kind'
                 when 'town' then
