@@ -17,7 +17,7 @@ const modes: readonly Readonly<{ mode: Mode; label: string }>[] = [
 
 export default function ContactUs(): ReactElement {
   const [searchParams, setSearchParams] = useSearchParams();
-  const mode: Mode = searchParams.get("type") === "shop" ? "shop" : "general";
+  const [mode, setMode] = useState<Mode>(searchParams.get("type") === "shop" ? "shop" : "general");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [subject, setSubject] = useState("");
@@ -28,6 +28,7 @@ export default function ContactUs(): ReactElement {
   const form = useRef<HTMLFormElement>(null);
 
   const switchTo = (next: Mode): void => {
+    setMode(next);
     setStatus("");
     setSearchParams(next === "shop" ? { type: "shop" } : {}, { replace: true });
   };
