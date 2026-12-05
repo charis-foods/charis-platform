@@ -168,6 +168,7 @@ const PaymentRow = ({ o, p }: Readonly<{ o: SmOrder; p: SmPayment }>): ReactElem
     bank: p.bank_amount_kobo === null || p.bank_amount_kobo === p.amount_kobo ? '' : String(p.bank_amount_kobo / 100), noRef: p.method === 'transfer' && p.bank_txn_ref === null,
     payer: p.manual_payer ?? '', line: p.manual_statement_line ?? '', manualReason: p.manual_reason ?? '', checked: true })
   const [reason, setReason] = useState('')
+  const [removeReason, setRemoveReason] = useState('')
   const fix = useRun('Payment corrected.')
   const remove = useRun('Payment removed.')
   return (
@@ -183,10 +184,10 @@ const PaymentRow = ({ o, p }: Readonly<{ o: SmOrder; p: SmPayment }>): ReactElem
             run={() => { fix.go(() => send('correct_sm_payment', { payment_id: p.id, expected_version: o.version, ...paymentArgs(f), reason })) }}><p>The original stays in the history.</p></Confirm>
         </Panel>
         <Panel title="Remove">
-          <Reason value={reason} change={setReason} errors={remove.errors} />
+          <Reason value={removeReason} change={setRemoveReason} errors={remove.errors} />
           {remove.panel}
           <Confirm action="Remove payment" confirm="Yes, remove it" destructive busy={remove.busy} check={() => true}
-            run={() => { remove.go(() => send('void_sm_payment', { payment_id: p.id, expected_version: o.version, reason })) }}><p>The original stays in the history.</p></Confirm>
+            run={() => { remove.go(() => send('void_sm_payment', { payment_id: p.id, expected_version: o.version, reason: removeReason })) }}><p>The original stays in the history.</p></Confirm>
         </Panel>
       </>}
     </li>

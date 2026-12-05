@@ -13,7 +13,7 @@ const openPanel = async (page: Page, name: string): Promise<Locator> => {
   await expect(async () => {
     await expect(found).toHaveCount(1)
     if (await found.evaluate((el) => el.tagName === 'DETAILS' && !el.hasAttribute('open'))) await found.locator('summary').click({ timeout: 2000 })
-    await expect(found.locator('.form')).toBeVisible({ timeout: 2000 })
+    await expect(found.locator('.form').first()).toBeVisible({ timeout: 2000 })
   }).toPass({ timeout: 20_000 })
   return found
 }
@@ -138,5 +138,76 @@ test('closing a distributor shows the shares it forfeits, and after reopening st
     await restore.getByRole('button', { name: 'Yes, restore' }).click()
     await expect(admin.text('Shares restored.')).toBeVisible()
     expect(smDb.shareStatus(order)).toBe('pending')
+  })
+})
+
+const lagosDay = (offset: number): string => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos' }).format(new Date(Date.now() + offset * 86_400_000))
+
+test('staff set and correct a delivery date, change an order, apply held credit to the next order, and confirm a duplicate account', async ({ admin }) => {
+  const town = outletsDb.town('Rivers', unique('Changetown'))
+  const [first, second] = [unique('E2E Change'), unique('E2E Credit')]
+  smDb.forget(first)
+  smDb.forget(second)
+  const order = smDb.seedOrder(first, smDb.shop(town, unique('E2E Change Shop')), {})
+  const creditShop = smDb.shop(town, unique('E2E Credit Shop'))
+  const held = smDb.seedOrder(second, creditShop, { paid: true })
+  sql(`insert into public.sm_payments (order_id, method, received_on, amount_kobo, bank_checked, by, at) values ('${held}', 'cash', (now() at time zone 'Africa/Lagos')::date, 1000000, true, (select user_id from public.admins limit 1), now())`)
+  const next = smDb.seedOrder(second, creditShop, { existing: true })
+  await admin.as()
+
+  await step('Set a delivery date, then correct it with a reason', async () => {
+    await admin.goto(`/supermarkets/orders/${order}`)
+    const set = await openPanel(admin.page, 'Set delivery date')
+    await set.getByLabel('Delivery date').fill(lagosDay(1))
+    await admin.confirm('Set date', 'Yes, save')
+    await expect(admin.text('Delivery date saved.')).toBeVisible()
+    const fix = await openPanel(admin.page, 'Correct date')
+    await fix.getByLabel('Delivery date').fill(lagosDay(2))
+    await fix.getByLabel('Reason (staff only)').fill('Shop asked for a later day')
+    await admin.confirm('Correct date', 'Yes, save')
+    await expect(admin.text('Delivery date saved.')).toBeVisible()
+    expect(sql(`select delivery_date::text from public.sm_orders where id = '${order}'`)).toBe(lagosDay(2))
+  })
+
+  await step('A blank delivery charge is refused, not saved as ₦0', async () => {
+    const charge = await openPanel(admin.page, 'Change delivery charge')
+    await charge.getByLabel('Delivery charge (Charis\'s cost, not on the invoice)').fill('')
+    await expect(charge.getByText('Enter an amount in naira, or 0.')).toBeVisible()
+    await charge.getByRole('button', { name: 'Change delivery charge' }).click()
+    await expect(charge.getByRole('button', { name: 'Yes, change it' })).toHaveCount(0)
+  })
+
+  await step('Change the order before any money is recorded', async () => {
+    const change = await openPanel(admin.page, 'Change order')
+    await change.getByLabel('Quantity').fill('3')
+    await change.getByLabel('Reason (staff only)').fill('Shop wants one more carton')
+    await admin.confirm('Issue changed invoice', 'Yes, issue it')
+    await expect(admin.text('Order changed and new invoice issued.')).toBeVisible()
+    expect(sql(`select private.sm_total('${order}')`)).toBe('4200000')
+  })
+
+  await step('Apply the credit held on one order to the next order of the same account', async () => {
+    await admin.goto(`/supermarkets/orders/${held}`)
+    const apply = await openPanel(admin.page, 'Apply credit to another order')
+    await apply.getByLabel('Order').selectOption(next)
+    await apply.getByLabel('Amount').fill('10000')
+    await apply.getByLabel('Reason (staff only)').fill('Overpaid last time')
+    await admin.confirm('Apply credit', 'Yes, apply it')
+    await expect(admin.text('Credit applied.')).toBeVisible()
+    expect(sql(`select private.sm_received('${next}')`)).toBe('1000000')
+  })
+
+  await step('A second account with the same name asks first, then saves when staff confirm', async () => {
+    await admin.goto('/supermarkets/accounts/new')
+    await admin.field('Business name').fill(second)
+    await admin.field('Billing contact').fill('Mrs Eze')
+    await admin.field('Phone', true).fill(`081${String(Math.floor(10000000 + Math.random() * 89999999))}`)
+    await admin.field('Billing address').fill('3 Aba Road')
+    await admin.field('State').selectOption('Rivers')
+    await admin.button('Save and add branches').click()
+    await expect(admin.text('Another account has the same name or phone', false)).toBeVisible()
+    await admin.button('It is a different business: save').click()
+    await expect(admin.title).toHaveText(second)
+    expect(sql(`select count(*) from public.sm_accounts where name = '${second}'`)).toBe('2')
   })
 })

@@ -133,7 +133,7 @@ export const NewOrder = (): ReactElement => {
     }
     return { total, margin }
   }, [lines, prices.data])
-  const zero = (text: string): boolean => /^[\s₦0.,]*$/.test(text) && text.trim() !== ''
+  const zero = (text: string): boolean => /^[\s₦]*0+(?:\.0+)?\s*$/.test(text)
   const chargeBad = charge.trim() === '' || (!zero(charge) && kobo(charge) === null)
   const partBad = linked && part.trim() !== '' && !zero(part) && kobo(part) === null
   const chargeKobo = charge.trim() === '' || zero(charge) ? 0 : kobo(charge) ?? 0
