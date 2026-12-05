@@ -4,16 +4,17 @@
 **Repo:** `charis-foods/charis-platform`
 **Read with:** `docs/PRD.md` (what), `docs/DESIGN.md` (how it looks), `CLAUDE.md` (rules for building), `docs/mockups/` (agreed screens)
 
-The Charis platform is two web apps on one database:
+The Charis platform is three web apps on one database:
 
 | App | Address | Who uses it | Mockups |
 |---|---|---|---|
 | **Distributor portal** (`apps/portal`) | `distributors.foodsfromcharis.com` | Distributors and applicants | `docs/mockups/distributor/` |
 | **Staff admin** (`apps/admin`) | `admin.foodsfromcharis.com` | Charis staff (admins) | `docs/mockups/admin/` |
+| **Public website** (`apps/website`) | `foodsfromcharis.com` | Everyone | the live site itself (§11.4) |
 
-Both are built from this repo, share the Charis styles and the Supabase database, and deploy separately.
+All three are built from this repo. The portal and the admin share the Charis styles through `packages/shared`; the website keeps its own CSS. All three read the one Supabase database and deploy together from the `release` branch (§11.1).
 
-**Phase 2 (Where To Buy)** adds the public website's Where To Buy page, which searches the shops staff publish, and an **Outlets** section in the staff admin. Both read the same database. Its full design is `docs/phase-2/ARCHITECTURE.md`; this document records what it changes here. Its database (stage 8, step 1), the admin Outlets screens (step 2) and the website page with its browser tests (step 3, website PR kept as a draft) are built; the website page is released only after the production database exists (`docs/phase-2/ARCHITECTURE.md` §8 step 7).
+**Phase 2 (Where To Buy)** adds the public website's Where To Buy page, which searches the shops staff publish, and an **Outlets** section in the staff admin. Both read the same database. Its full design is `docs/phase-2/ARCHITECTURE.md`; this document records what it changes here. Its database (stage 8, step 1), the admin Outlets screens (step 2) and the website page with its browser tests (step 3, now in `apps/website`) are built; the website page is released only after the production database exists (`docs/phase-2/ARCHITECTURE.md` §8 step 7).
 
 **Phase 3 (supermarket orders and distributor earnings)** adds a **Supermarkets** section to the staff admin, where staff enter supermarket orders, deliveries, payments and distributor payouts, and **My supermarkets** and **Payouts** to the portal, where a linked distributor sees their shares and payouts and keeps a payout bank account. Supermarkets have no login. Its full design is `docs/phase-3/ARCHITECTURE.md`; this document records what it changes here. It is built (stage 9) and goes live after Phase 1 and Phase 2 are in production.
 
@@ -29,7 +30,7 @@ This document describes how the platform is put together: the parts, where each 
 4. **History is append-only.** Payment submissions, reviews, confirmations, delivery dates and settings changes add rows. A correction adds a row and marks the old one superseded or void; it never rewrites or deletes it.
 5. **Snapshots, not references, on invoices.** An issued invoice copies prices, buyer details, seller details and bank instructions. A new account means a new version, never a changed one (§5.5).
 6. **Email is best-effort; the dashboard is the source of truth.** Emails come from a saved job list, so a failed email never loses or reverses an event.
-7. **Local first.** Everything is built and tested on one computer (both apps, the database, sign-in, storage and email capture) before anything is deployed. Cloudflare and the production database are launch steps (§11).
+7. **Local first.** Everything is built and tested on one computer (all three apps, the database, sign-in, storage and email capture) before anything is deployed. Cloudflare and the production database are launch steps (§11).
 8. **Build what the PRD needs, no more.** Each part below exists because an acceptance criterion needs it. Anything else waits until real use shows it's needed (§1.1).
 
 ### 1.1 Deliberately left out of the first release
@@ -174,7 +175,7 @@ charis-platform/
 │   └── website/                      # → foodsfromcharis.com (public website, no sign-in)
 │       ├── index.html · vite.config.ts
 │       └── src/                      # pages, product pages, contact form, WhereTo/ (Phase 2)
-├── supabase/                         # ONE database for both apps
+├── supabase/                         # ONE database for all the apps
 │   ├── config.toml
 │   ├── migrations/                   # all schema, RLS, functions, storage policies
 │   ├── seed.sql                      # test products, test staff — local/test only
@@ -194,7 +195,7 @@ charis-platform/
 
 Rules:
 - `packages/shared` holds only things both apps need. Portal-only and admin-only screens stay in their app.
-- No app imports from another, and the website imports nothing from `packages/shared`, enforced by an ESLint `no-restricted-imports` rule, so the portal build contains no admin code.
+- No app imports from another, and the website's source (`apps/website/src`) imports nothing from `packages/shared` (its build config reuses the shared env check), enforced by an ESLint `no-restricted-imports` rule, so the portal build contains no admin code.
 - Both apps call the database only through `packages/shared/lib/rpc.ts` and typed reads, so a schema change shows up as a type error in whichever app is affected.
 
 ---
@@ -758,6 +759,7 @@ Everything is built and tested locally. Nothing is deployed until the full journ
 |---|---|---|
 | Portal | `npm run dev -w apps/portal` → `http://localhost:5173` | Cloudflare Worker `charis-portal` → `distributors.foodsfromcharis.com` |
 | Admin | `npm run dev -w apps/admin` → `http://localhost:5174` | Cloudflare Worker `charis-admin` → `admin.foodsfromcharis.com`, behind Access |
+| Public website | `npm run dev:website` → `http://localhost:5175` | Cloudflare Worker `charis-website` → `foodsfromcharis.com` (after §11.4; until then the old `charis-website` repo on Vercel) |
 | Database, sign-in, storage, functions | Supabase CLI (`supabase start`, runs in Docker): Postgres, Auth, Storage, Edge Functions and a local mail inbox | Supabase project `charis-platform-prod` (Pro plan) |
 | Email | `EMAIL_MODE=log` (recorded, not sent); Auth emails in the local inbox | Resend |
 | Data | `supabase/seed.sql`: test products, distributors in each status, two admins, and a marked test bank account in the lock and the settings | Real |
@@ -790,9 +792,9 @@ Then, in this order:
 4. Create the Cloudflare Access application for `admin.foodsfromcharis.com`, then the admin Worker with its `workers.dev` and preview addresses off. Attach `admin.` and confirm that an unlisted person is refused.
 5. Add the first admin with the checklist in §5.4. The lead developer sets the bank account lock; an admin enters the same account and the approved settings.
 6. Create the portal Worker and attach `distributors.`.
-7. **Production smoke check**, creating no distributor or order: `/version.json` on both sites shows the released commit; deep links refresh; sign-in pages work; an anonymous call to each table, view and function is refused, except reading `locations` and calling `search_outlets` and `outlet_places`; admin sign-in requires the code; an admin password reset works through the code; an account different from the lock is refused; `send_test_notification` arrives and shows as accepted; a verification email arrives for a Charis address that does not then register; the unsent list is empty; `npm run check:auth` passes.
+7. **Production smoke check**, creating no distributor or order: `/version.json` on each site shows the released commit; deep links refresh; sign-in pages work; an anonymous call to each table, view and function is refused, except reading `locations` and calling `search_outlets` and `outlet_places`; admin sign-in requires the code; an admin password reset works through the code; an account different from the lock is refused; `send_test_notification` arrives and shows as accepted; a verification email arrives for a Charis address that does not then register; the unsent list is empty; `npm run check:auth` passes.
 8. Check in the Supabase dashboard that the first daily backup exists. Restore it once into a separate project, check it opens, and delete that project.
-9. Release the two distributor links on the public website as its own small change (both navigations), on whichever host serves `foodsfromcharis.com` at that point (the old `charis-website` repo on Vercel until §11.4 is done, checked on a Vercel preview first; `apps/website` after it). Signed out, at desktop and 375 px, check that each opens the right portal page, that the portal's links back reach real pages, and that Where To Buy still works; compare the screens named in DES-05 with the live website at the same sizes. The lead developer watches the first authorised real order through every step, including its PDF and each email. No test orders are created in production.
+9. Release the two distributor links on the public website as its own small change (both navigations). Until §11.4 is done the live site is the old `charis-website` repo on Vercel, so the change is made there (checked on a Vercel preview first) **and** in `apps/website` in the same release, with a website test that both links open the portal; after §11.4 it is made in `apps/website` only. Signed out, at desktop and 375 px, check that each opens the right portal page, that the portal's links back reach real pages, and that Where To Buy still works; compare the screens named in DES-05 with the live website at the same sizes. The lead developer watches the first authorised real order through every step, including its PDF and each email. No test orders are created in production.
 
 The website's move to Cloudflare (§11.4) is a separate release, done later, not on launch day (**Decision**).
 
@@ -820,10 +822,10 @@ The website's move to Cloudflare (§11.4) is a separate release, done later, not
 1. Apply the pending migrations to a local database built from the **live** migration set and filled by the journey test, then run the §12 checks against both the live and new app code.
 2. From a separate release checkout, the only one linked to production, print the linked project and confirm it. Never run `supabase db reset` there.
 3. Check that today's Supabase backup exists.
-4. `supabase db push`. Migrations only add, so the live apps keep working; a removal waits for a later release after both apps stop using it. Migrations are the only way the schema changes (CLAUDE.md).
+4. `supabase db push`. Migrations only add, so the live apps keep working; a removal waits for a later release after the apps stop using it. Migrations are the only way the schema changes (CLAUDE.md).
 5. Deploy each changed Edge Function. Functions accept the previous job and request shapes. Check with `send_test_notification`.
 6. Move `release` to the tested commit, which builds and deploys.
-7. Success means `/version.json` (written by the build) shows that commit on each site (every move of `release` rebuilds both) and the smoke check passes. A failed watch or build on one site is a failed release.
+7. Success means `/version.json` (written by the build) shows that commit on each site (every move of `release` rebuilds all three: portal, admin and, once §11.4 is done, the website) and the smoke check passes. A failed watch or build on one site is a failed release.
 8. **If it fails:** redeploy the previous commit's Edge Functions, and roll the Worker back in Cloudflare (it does not touch the database), then commit a revert on `main` and fast-forward `release` to it. Fix a bad migration with a new forward migration. Restoring a backup is the last resort, because it loses later records.
 
 Workers Builds settings (root directory: repository root; `wrangler` is a pinned dev dependency):
@@ -832,14 +834,16 @@ Workers Builds settings (root directory: repository root; `wrangler` is a pinned
 |---|---|---|
 | `charis-portal` | `npm ci && npm run lint && npm run typecheck && npm run build -w apps/portal` | `npx wrangler deploy --config apps/portal/wrangler.jsonc` |
 | `charis-admin` | `npm ci && npm run lint && npm run typecheck && npm run build -w apps/admin` | `npx wrangler deploy --config apps/admin/wrangler.jsonc` |
+| `charis-website` | `npm ci && npm run lint && npm run typecheck && npm run build -w apps/website` | `npx wrangler deploy --config apps/website/wrangler.jsonc` |
 
 One `package-lock.json` is committed, versions are pinned, and `.node-version` fixes Node for local and Workers Builds.
 
-**When something breaks.** A free external uptime check emails the uptime owner and cover about the portal and Supabase's Auth health address, and (Phase 2) runs a keyword check that `outlet_places` in production returns at least one place, because an empty Where To Buy page looks like a normal "no shops" state. The admin site is behind Access, so staff use is its check. **Every day orders are open, the email owner opens the admin home** and clears or passes on applications, payments under review, needs attention and overdue deliveries; each queue shows the age of its oldest item and highlights anything older than 24 hours. Phase 3 adds the supermarket tiles (`admin_sm_queue_counts`: Supermarket invoices not ready, Supermarket invoices needing a new version, Supermarket delivery date passed, Charis holds supermarket credit, payout details changed, no trusted number, payout check overdue), and **once a week** the admin compares the bank statement with the recorded distributor payouts and records the check (`docs/phase-3/ARCHITECTURE.md` §11). They also look at the unsent count, invoices not ready, and Resend's failed and bounced list (which also covers sign-up email), weekends included when orders are open, with cover named when there is somebody. A scheduled alert is deliberately left out. Workers Builds failure emails go to the lead developer.
+**When something breaks.** A free external uptime check emails the uptime owner and cover about the portal, the public website's home page and Supabase's Auth health address, and (Phase 2) runs a keyword check that `outlet_places` in production returns at least one place, because an empty Where To Buy page looks like a normal "no shops" state. The admin site is behind Access, so staff use is its check. **Every day orders are open, the email owner opens the admin home** and clears or passes on applications, payments under review, needs attention and overdue deliveries; each queue shows the age of its oldest item and highlights anything older than 24 hours. Phase 3 adds the supermarket tiles (`admin_sm_queue_counts`: Supermarket invoices not ready, Supermarket invoices needing a new version, Supermarket delivery date passed, Charis holds supermarket credit, payout details changed, no trusted number, payout check overdue), and **once a week** the admin compares the bank statement with the recorded distributor payouts and records the check (`docs/phase-3/ARCHITECTURE.md` §11). They also look at the unsent count, invoices not ready, and Resend's failed and bounced list (which also covers sign-up email), weekends included when orders are open, with cover named when there is somebody. A scheduled alert is deliberately left out. Workers Builds failure emails go to the lead developer.
 
 | Failure | What people see | Found by | What to do |
 |---|---|---|---|
 | Site down or bad build | error or blank page | uptime check, build email | roll back the Worker |
+| Public website down or blank | `foodsfromcharis.com` shows an error or a blank page | uptime check on the home page, build email | roll back the `charis-website` Worker (before §11.4's step 7, point the domain back to Vercel) |
 | Supabase down | sign-in and data fail | uptime check | check its status page; treat no payment as confirmed by phone; resume when back |
 | Where To Buy empty or failing (Phase 2) | the website shows no shops or its error state | uptime keyword check on `outlet_places` | check the last outlet changes and grants; republish or fix forward. If the public calls are being abused, a migration revokes `anon` execute on them (`docs/phase-2/ARCHITECTURE.md` §4) |
 | Email down, or sign-up email not arriving | unsent count; Resend's list | email owner, daily | phone the distributor if urgent; resend later |
@@ -895,7 +899,7 @@ There must be one SPF record on any name. If Resend asks for one on a name that 
 
 ### 11.4 Moving the public website from Vercel to Cloudflare
 
-**Decision (owner, 5 December 2026): the public website lives in this repo** as `apps/website`, ported from `charis-foods/charis-website` to Vite and strict TypeScript with the same pages, routes, look, images and contact form, plus the Phase 2 Where To Buy page. Until the switch below, the live `foodsfromcharis.com` is still the old `charis-website` repo on Vercel, so that repo is frozen: a change needed on the live site before the switch is made in both. The contact form posts to Web3Forms, an outside service, so it works on any host. This is a separate release from the portal launch.
+**Decision (owner, 5 December 2026): the public website lives in this repo** ("yes bring it to charis platform", after asking for one repo "so that when we deploy we deploy everything at once") as `apps/website`, ported from `charis-foods/charis-website` to Vite and strict TypeScript with the same pages, routes, look, images and contact form, plus the Phase 2 Where To Buy page. Following that wish, Where To Buy goes live with this switch rather than from the old repo. Its scroll animations keep the original site's library, `aos` (2.3.4, with `@types/aos` 3.0.8), used by the website only. A screenshot comparison of all nine routes at 1440 px and 375 px against a build of the old site showed no pixel differences (5 December 2026). Until the switch below, the live `foodsfromcharis.com` is still the old `charis-website` repo on Vercel, so that repo is frozen: a change needed on the live site before the switch is made in both. The contact form posts to Web3Forms, an outside service, so it works on any host. The Worker is created and checked on its `workers.dev` address before the domain moves, so the move itself is a separate step from the portal launch.
 
 1. **Add `apps/website/wrangler.jsonc`**, like the other two apps:
 
@@ -910,13 +914,14 @@ There must be one SPF record on any name. If Resend asks for one on a name that 
    }
    ```
 
-2. **Create a Cloudflare Worker `charis-website`** connected to this repo with Workers Builds (root `apps/website`, build command `npm ci && npx vite build`), with `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` set to the production project and publishable key, like the portal.
-3. **Test on its `workers.dev` address**: reload `/product/oats` directly and confirm its script and stylesheet come back as themselves with the right content types; every page, product pages, Where To Buy against production, the contact form (send a real test message), and a direct link to a deep page such as `/about` to check the page-refresh routing.
-4. **After the DNS move (§11.3)**, attach `foodsfromcharis.com` and `www.foodsfromcharis.com` as Custom Domains on the Worker. Cloudflare refuses a Custom Domain where a CNAME exists, and `www` is a CNAME to Vercel today, so first write down every Vercel record (the bare domain's A/AAAA and `www`'s CNAME), then delete them and attach straight away. Add a Cloudflare redirect rule (301, keeping path and query) to make `www` redirect to the bare domain, or the other way round, to match what the site does today (check before the move).
-5. **Check** the live site on desktop and phone, deep links, the links into the portal, and that the contact form still delivers. **Undo:** remove the Custom Domains and put the recorded Vercel records back. Keep the Vercel project working for at least 14 days.
-6. **After 14 days without a problem,** remove the domain from the Vercel project, cancel or downgrade the Vercel plan, and archive the `charis-website` repo (its open Where To Buy pull request is closed unmerged; the page is in `apps/website`).
+2. **Create a Cloudflare Worker `charis-website`** connected to this repo with Workers Builds, set up exactly like the other two (§11.1 "Releases after launch": it builds the `release` branch from the repository root with the build and deploy commands in the Workers Builds table), with `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` set to the production project and its publishable key (`sb_publishable_…`; the build refuses any other kind). From then on every release deploys all three apps together.
+3. **Test on its `workers.dev` address**, and compare each route with live `foodsfromcharis.com` at desktop and 375 px (screenshots kept with the release note): reload `/product/oats` directly and confirm its script and stylesheet come back as themselves with the right content types; every page, product pages, Where To Buy against production, the contact form (send a real test message), and a direct link to a deep page such as `/about` to check the page-refresh routing.
+4. **Before the domain moves**, list the commits on the old repo's `main` after `8833272` (the commit the port started from) and copy any change into `apps/website`, so nothing made on the live site in the meantime is lost.
+5. **After the DNS move (§11.3)**, attach `foodsfromcharis.com` and `www.foodsfromcharis.com` as Custom Domains on the Worker. Cloudflare refuses a Custom Domain where a CNAME exists, and `www` is a CNAME to Vercel today, so first write down every Vercel record (the bare domain's A/AAAA and `www`'s CNAME), then delete them and attach straight away. Add a Cloudflare redirect rule (301, keeping path and query) to make `www` redirect to the bare domain, or the other way round, to match what the site does today (check before the move).
+6. **Check** the live site on desktop and phone, deep links, the links into the portal, and that the contact form still delivers. **Undo:** remove the Custom Domains and put the recorded Vercel records back. Keep the Vercel project working for at least 14 days.
+7. **After 14 days without a problem,** remove the domain from the Vercel project, cancel or downgrade the Vercel plan, and archive the `charis-website` repo. Its open Where To Buy pull request (#1) is proposed to be closed unmerged, since the page is in `apps/website`; the owner confirms.
 
-Steps 1 to 3 do not affect the live site.
+Steps 1 to 4 do not affect the live site. In step 3, the contact form test also confirms Web3Forms accepts messages from the new address.
 
 ---
 
@@ -997,7 +1002,7 @@ Each stage delivers the portal and admin screens that go with it, so the stage c
 | 5. Delivery | schedules, completions and their functions; the delivery parts of void and refund closing; overdue | Delivery date on dashboard and order | Schedule, reschedule, complete, reopen, delivery queues | FR-08, FR-09, §8 |
 | 6. Hardening (local) | all §12 checks recorded | mobile and accessibility pass; production build checked with `wrangler dev` | phone pass for queues and review | §11, §13 |
 | 7. Launch | §11.1 | deploy | deploy, Cloudflare Access | §11.1 |
-| 8. Phase 2, Where To Buy | outlet tables, the two public search functions, staff outlet functions, the 11 shops as drafts (**built**) | website `/where` page (**built**, website PR kept as a draft until release) | Outlets section (**built**) | `docs/phase-2/ARCHITECTURE.md` §8 |
+| 8. Phase 2, Where To Buy | outlet tables, the two public search functions, staff outlet functions, the 11 shops as drafts (**built**) | website `/where` page in `apps/website` (**built**, released with §11.4) | Outlets section (**built**) | `docs/phase-2/ARCHITECTURE.md` §8 |
 | 9. Phase 3, supermarket orders and distributor earnings | `sm_*` and payout tables, money functions, six distributor emails, `invoice-pdf` supermarket kind (**built**) | My supermarkets, Payouts, payout account (**built**) | Supermarkets section, distributor Supermarkets tab, home tiles (**built**) | `docs/phase-3/ARCHITECTURE.md` §13 |
 
 Within stage 1, staff sign-in was built in two parts, basic first; the second factor and the lead developer's functions followed, before the hosted proof below (§5.4).

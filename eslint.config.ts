@@ -2,8 +2,8 @@ import js from '@eslint/js'
 import { defineConfig, globalIgnores, type Config } from 'eslint/config'
 import tseslint from 'typescript-eslint'
 
-const apart = (from: string, other: string): Config => ({
-  files: [`apps/${from}/src/**/*.{ts,tsx}`],
+const apart = (from: string, other: string, scope = '**'): Config => ({
+  files: [`apps/${from}/${scope}/*.{ts,tsx}`],
   rules: { 'no-restricted-imports': ['error', { patterns: [{ regex: `(^|/)${other}(/|$)`, message: 'The apps never import from each other, and the website uses no shared code.' }] }] },
 })
 
@@ -34,5 +34,5 @@ export default defineConfig(
   apart('admin', 'website'),
   apart('website', 'portal'),
   apart('website', 'admin'),
-  apart('website', 'shared'),
+  apart('website', 'shared', 'src/**'),
 )

@@ -1,6 +1,6 @@
 # Where To Buy (Phase 2) — Architecture
 
-**Status:** Draft v5, 5 December 2026. Step 1 (database) built in PR #23; step 2 (admin Outlets screens) built in PR #24; step 3 (website page, now in `apps/website`, with its browser tests) built. v6: the public website moved into this repo as `apps/website` (owner, 5 December 2026); its tests run in CI with no credential. v5: the step 3 rows of §9 applied to `docs/ARCHITECTURE.md` v18, and the owner's decisions of 5 December 2026. v4 records PR #24's changes: `outlet_town_live` and the town-correction rule, `move_outlet_type`, the hide-reason list, name locks and the duplicate-confirmation rule. v2 applied the five-reviewer review of PR #21 and the owner's decisions of 4 December 2026 (§10); v3 applies the second review and the owner's later answers that day (distributor links and closing, switched-off products, email and website on the card).
+**Status:** Draft v6, 5 December 2026. Step 1 (database) built in PR #23; step 2 (admin Outlets screens) built in PR #24; step 3 (website page, now in `apps/website`, with its browser tests) built. v6: the public website moved into this repo as `apps/website` (owner, 5 December 2026); its tests run in CI with no credential. v5: the step 3 rows of §9 applied to `docs/ARCHITECTURE.md` v18, and the owner's decisions of 5 December 2026. v4 records PR #24's changes: `outlet_town_live` and the town-correction rule, `move_outlet_type`, the hide-reason list, name locks and the duplicate-confirmation rule. v2 applied the five-reviewer review of PR #21 and the owner's decisions of 4 December 2026 (§10); v3 applies the second review and the owner's later answers that day (distributor links and closing, switched-off products, email and website on the card).
 **Read with:** `docs/ARCHITECTURE.md` (the platform this builds on; every rule there still applies), `docs/phase-2/PRD.md` (what), `docs/phase-2/DESIGN.md` (screens), `docs/phase-2/mockups/` (a snapshot of the design canvas; where it differs from DESIGN.md or the PRD, those win, see the mockups README).
 
 Everything about Phase 2 lives in `docs/phase-2/`. `docs/ARCHITECTURE.md` describes the platform; Section 9 lists what Phase 2 adds to it, and marks which additions were applied with the database (step 1) and which come with the admin screens (step 2) and the website (step 3).
@@ -265,7 +265,7 @@ The public website is part of this repo as `apps/website` (owner, 5 December 202
 
 Phase 2 needs the production database, so it cannot go live before Phase 1's launch. It can be built at any time before then.
 
-**Rollback.** A bad migration is fixed forward with a new migration, as in Phase 1. A bad website release is undone by rolling the website Worker back to its previous version, or, before §11.4's step 6, by pointing the domain back to the old `charis-website` build on Vercel.
+**Rollback.** A bad migration is fixed forward with a new migration, as in Phase 1. A bad website release is undone by rolling the website Worker back to its previous version, or, before §11.4's step 7, by pointing the domain back to the old `charis-website` build on Vercel.
 
 ### 8.1 Website configuration
 

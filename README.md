@@ -104,7 +104,7 @@ Run the suites one at a time, because they share one local database.
 
 | Folder | Holds |
 |---|---|
-| `apps/portal`, `apps/admin`, `apps/website` | The three apps. They never import from each other, and the website uses no shared code |
+| `apps/portal`, `apps/admin`, `apps/website` | The three apps. They never import from each other, and the website's source uses no shared code |
 | `packages/shared` | Styles, components and helpers both apps use |
 | `supabase/migrations` | The whole database: tables, access rules and functions |
 | `supabase/functions` | Emails, invoice PDFs and receipt viewing |

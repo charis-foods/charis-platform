@@ -163,7 +163,7 @@ const placeGo = (result: SearchResult): Go | null => {
 
 export default function WhereTo(): ReactElement {
   const [params, setParams] = useSearchParams()
-  const [text, setText] = useState(params.get('q') ?? params.get('name') ?? '')
+  const [text, setText] = useState(() => [params.get('q'), params.get('name')].find((value): value is string => typeof value === 'string' && value !== '') ?? '')
   const [field, setField] = useState('')
   const [browse, setBrowse] = useState<Places | null>(null)
   const [browseFailed, setBrowseFailed] = useState(false)

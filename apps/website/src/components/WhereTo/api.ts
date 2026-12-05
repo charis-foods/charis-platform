@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-const env = z.object({ VITE_SUPABASE_URL: z.url(), VITE_SUPABASE_ANON_KEY: z.string().min(1) }).parse(import.meta.env)
+const envSchema = z.object({ VITE_SUPABASE_URL: z.url(), VITE_SUPABASE_ANON_KEY: z.string().min(1) })
 
 const count = z.number()
 const text = z.string()
@@ -57,9 +57,11 @@ export class ApiError extends Error {
 const errorBody = z.object({ message: z.string() })
 
 const call = async <S extends z.ZodType>(name: string, params: Readonly<Record<string, string>>, schema: S): Promise<z.infer<S>> => {
+  const env = envSchema.safeParse(import.meta.env)
+  if (!env.success) throw new ApiError('not_configured', 0)
   const query = new URLSearchParams()
   for (const [k, v] of Object.entries(params)) if (v !== '') query.set(k, v)
-  const reply = await fetch(`${env.VITE_SUPABASE_URL}/rest/v1/rpc/${name}?${query.toString()}`, { headers: { apikey: env.VITE_SUPABASE_ANON_KEY } })
+  const reply = await fetch(`${env.data.VITE_SUPABASE_URL}/rest/v1/rpc/${name}?${query.toString()}`, { headers: { apikey: env.data.VITE_SUPABASE_ANON_KEY } })
   const body: unknown = await reply.json().catch(() => null)
   if (!reply.ok) {
     const parsed = errorBody.safeParse(body)
