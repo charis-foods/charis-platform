@@ -1,5 +1,6 @@
 import { actedSchema, call, type Act } from '@charis/shared/lib/call'
 import type { UseQueryResult } from '@tanstack/react-query'
+import { websiteUrl } from '@charis/shared/links'
 import { z } from 'zod'
 import { db } from '../auth/client'
 import { pattern, rows, useRead } from '../data'
@@ -105,7 +106,7 @@ export const problemField: Readonly<Record<Problem, string>> = {
 }
 export const parseProblems = (codes: readonly string[] | undefined): readonly Problem[] => (codes ?? []).flatMap((code) => { const p = problem.safeParse(code); return p.success ? [p.data] : [] })
 
-export const websiteWhere = 'https://foodsfromcharis.com/where'
+export const websiteWhere = `${websiteUrl}/where`
 export const statusWords: Readonly<Record<OutletStatus, Readonly<{ words: string; look: 'confirmed' | 'awaiting' | 'cancelled' }>>> = {
   published: { words: 'Published', look: 'confirmed' }, draft: { words: 'Draft', look: 'awaiting' }, hidden: { words: 'Hidden', look: 'cancelled' },
 }

@@ -63,12 +63,20 @@ The Supabase CLI and every other tool are installed by npm.
 
 ```
 npm run db:start
-npm run dev:portal
-npm run dev:admin
-npm run dev:website
+npm run dev
 ```
 
-Run each `dev` command in its own terminal. Supabase Studio is at http://127.0.0.1:54323, and sign-up and password emails arrive at http://127.0.0.1:54324. To see the other emails:
+`npm run dev` starts all three apps together; stop them all with Ctrl-C:
+
+| App | Address |
+|---|---|
+| Public website | http://localhost:5175 |
+| Distributor portal | http://localhost:5173 |
+| Staff admin | http://localhost:5174 |
+
+Running locally, the apps link to each other: the website's "Become a distributor" opens the local portal, and the portal's and admin's links to the website open the local website. Built apps (`npm run build`, the tests and production) keep the real `foodsfromcharis.com` addresses. To run one app on its own, use `npm run dev:website`, `npm run dev:portal` or `npm run dev:admin`. Its links to the other apps then lead nowhere, because those apps are not running; use `npm run dev` to follow links between them.
+
+Supabase Studio is at http://127.0.0.1:54323, and sign-up and password emails arrive at http://127.0.0.1:54324. To see the other emails:
 
 ```
 docker logs -f --since 10m supabase_edge_runtime_charis
@@ -80,6 +88,10 @@ docker logs -f --since 10m supabase_edge_runtime_charis
 |---|---|
 | `staff@example.test`, `staff-two@example.test` | `TEST_STAFF_PASSWORD` in your `.env.local` |
 | `approved@example.test`, `pending@example.test`, `declined@example.test`, `closed@example.test` (cannot sign in) | `TEST_DISTRIBUTOR_PASSWORD` in your `.env.local` |
+
+Staff also need a second code. `npm run staff:code` prints the current code for `staff@example.test` (add another email after `--` for `staff-two@example.test`); each code lasts 30 seconds.
+
+The 11 Where To Buy shops are loaded as drafts, so the website's Where To Buy page is empty until staff publish some in the admin's Outlets section.
 
 Use `npm run db:start` and `npm run db:reset`, not the plain Supabase commands, or the passwords and webhook secret are not set.
 

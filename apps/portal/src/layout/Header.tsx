@@ -5,12 +5,13 @@ import { Link } from 'react-router-dom'
 import { useAccount } from '../auth/account'
 import { useQuote } from '../data/data'
 import { useLinked } from '../supermarkets/data'
+import { websiteUrl } from '@charis/shared/links'
 
 const website = [
-  { label: 'Home', href: 'https://foodsfromcharis.com/' },
-  { label: 'Our Products', href: 'https://foodsfromcharis.com/#products' },
-  { label: 'About Us', href: 'https://foodsfromcharis.com/about' },
-  { label: 'Where To Buy', href: 'https://foodsfromcharis.com/where' },
+  { label: 'Home', href: `${websiteUrl}/` },
+  { label: 'Our Products', href: `${websiteUrl}/#products` },
+  { label: 'About Us', href: `${websiteUrl}/about` },
+  { label: 'Where To Buy', href: `${websiteUrl}/where` },
 ] as const
 
 const signedOut = [
