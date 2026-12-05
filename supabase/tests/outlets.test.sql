@@ -283,8 +283,8 @@ insert into public.outlets (id, name, type_id, town_id, address, status, ever_pu
 values (gen_random_uuid(), 'Bulk 201', pg_temp.kind('other'), '00000000-0000-4000-8000-0000000f0003', '201 Bulk Road', 'published', true, now(), now());
 select is(r ->> 'total' || ' ' || jsonb_array_length(r -> 'outlets'), '201 200', '201 are cut to 200 with the true total') from (select pg_temp.search('state => ''oyo'', town => ''surulere''') r) x;
 select is(r ->> 'total' || ' ' || jsonb_array_length(r -> 'outlets'), (select count(*) from public.outlets o join public.outlet_towns x on x.id = o.town_id where o.status = 'published' and x.active)::text || ' 200', 'all shops over 200 are cut to 200 with the true total') from (select pg_temp.search('') r) x;
-select is((select string_agg(e ->> 'town', ',' order by n) from jsonb_array_elements(pg_temp.search('') -> 'outlets') with ordinality t(e, n)),
-  (select string_agg(e ->> 'town', ',' order by lower(e ->> 'town'), n) from jsonb_array_elements(pg_temp.search('') -> 'outlets') with ordinality t(e, n)), 'all shops come in town order');
+select is((select string_agg((e ->> 'town') || '/' || (e ->> 'state'), ',' order by n) from jsonb_array_elements(pg_temp.search('') -> 'outlets') with ordinality t(e, n)),
+  (select string_agg((e ->> 'town') || '/' || (e ->> 'state'), ',' order by lower(e ->> 'town'), lower(e ->> 'state'), n) from jsonb_array_elements(pg_temp.search('') -> 'outlets') with ordinality t(e, n)), 'all shops come in town order, then state');
 select is(r ->> 'kind' || ' ' || (r ->> 'total'), 'all ' || (select count(*) from public.outlets o join public.outlet_towns x on x.id = o.town_id join public.outlet_types y on y.id = o.type_id
   where o.status = 'published' and x.active and y.slug = 'other')::text, 'a type filter with no place narrows all shops to that type') from (select pg_temp.search('type => ''other''') r) x;
 update public.outlets set status = 'hidden', hidden_reason = 'x' where town_id = '00000000-0000-4000-8000-0000000f0003';

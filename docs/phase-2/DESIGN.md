@@ -59,13 +59,13 @@ Change:
 ```
 
 - Content width: the site's `10%` side padding, max 1200px.
-- The search field takes at most 60 characters. Pressing Search with it empty keeps the shopper there and says under the field "Type a town, state or shop name." A refused search (`invalid_fields` on `q`) shows that field message, never the can't-load panel.
+- The search field takes at most 60 characters. Pressing Search with it empty keeps the shopper there and says under the field "Type a town, state or shop name."; with one letter it says "Type at least 2 letters." A refused search (`invalid_fields` on `q`) shows that field message, never the can't-load panel.
 - Hero (Decision, owner, 5 December 2026: "this page should have a better look"): compact, with the title and subtitle clear of the site header and the two product images beside it; no third image and no empty gap.
 - Search card: white, 28px radius, `--shadow-card`, 24px 28px padding, max width 960px, centred, overlapping the bottom of the hero by about 64px. On desktop the search field, the town list and Search sit in one row; below 1024px the field takes a row of its own; on phones they stack.
 - Field: label above ("Town, city or state", Nunito 600 16px); input with `1px solid --charis-gold-line` (the site's outlined search style), `--radius-md`, 16px padding, location icon on the left, 18px text.
 - Search button: the site's **pill CTA** (brown pill, 48px yellow circle with a search icon, white Nunito 700 text). On mobile, it drops below the field at full width.
 - "or choose a town" (Decision, owner, 5 December 2026: "why not a dropdown of towns"): a native `<select>` styled as a field. First "All towns", then one group per state with outlets ("Rivers State"), holding "All of Rivers (9)" and each town with outlets and its count ("Port Harcourt (9)"). It shows the place being viewed; for a neighbourhood, a shop name or a place not in the list it shows that search as a greyed first entry ("Trans Amadi", "Shops named 'Kitchen World'"). Choosing "All towns" always shows every shop again.
-- Choosing a suggestion puts its name in the field ("Port Harcourt"), so the field never keeps half-typed letters; choosing from the town list clears the field.
+- Choosing a suggestion puts its name in the field ("Port Harcourt"), so the field never keeps half-typed letters. Choosing from the town list, opening a shared address, or going Back or Forward puts that place in the field; "All towns" and "Show all shops" clear it. While the shopper is typing, a search reply (first load, a filter, Try again) never changes the field.
 
 ### 2.2 Type-ahead suggestions
 

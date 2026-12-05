@@ -181,6 +181,7 @@ export default function WhereTo(): ReactElement {
   const latestSuggest = useRef(0)
   const heading2 = useRef<HTMLHeadingElement>(null)
   const input = useRef<HTMLInputElement>(null)
+  const editing = useRef(false)
   const current: SearchParams = useMemo(() => {
     const read = (k: Key): string => params.get(k) ?? ''
     return { q: read('q'), state: read('state'), town: read('town'), name: read('name'), area: read('area'), type: read('type'), product: read('product') }
@@ -190,6 +191,12 @@ export default function WhereTo(): ReactElement {
   useEffect(() => {
     places().then((b) => { setBrowse(b); setBrowseFailed(false) }).catch(() => { setBrowseFailed(true) })
   }, [retry])
+
+  useEffect(() => {
+    const back = (): void => { editing.current = false }
+    window.addEventListener('popstate', back)
+    return () => { window.removeEventListener('popstate', back) }
+  }, [])
 
   useEffect(() => {
     const mine = ++latest.current
@@ -202,7 +209,7 @@ export default function WhereTo(): ReactElement {
         if (mine !== latest.current) return
         setResult(r)
         setLoading(false)
-        if (current.q === '') setText(r.kind === 'town' ? word(r.place.town) : r.kind === 'area' ? word(r.place.area) : r.kind === 'name' ? word(r.place.name) : r.kind === 'state' ? `${word(r.place.state)} State` : '')
+        if (current.q === '' && !editing.current) setText(r.kind === 'town' ? word(r.place.town) : r.kind === 'area' ? word(r.place.area) : r.kind === 'name' ? word(r.place.name) : r.kind === 'state' ? `${word(r.place.state)} State` : '')
         document.title = pageTitle(searching ? r : null)
         const next = current.q !== '' ? placeGo(r) : null
         if (next !== null) {
@@ -245,7 +252,7 @@ export default function WhereTo(): ReactElement {
     return groups.flatMap((g, n) => g.slice(0, taken[n] ?? 0))
   }, [suggest])
 
-  const go = (next: Go, shown?: string): void => { setOpen(false); setActive(-1); setField(''); if (shown !== undefined) setText(shown); setParams(next) }
+  const go = (next: Go, shown?: string): void => { editing.current = false; setOpen(false); setActive(-1); setField(''); if (shown !== undefined) setText(shown); setParams(next) }
 
   const showSuggest = open && text.trim().length >= 2 && suggest !== null
   const chosen = active >= 0 ? options[active] : undefined
@@ -323,7 +330,7 @@ export default function WhereTo(): ReactElement {
                 aria-invalid={field !== '' ? true : undefined}
                 aria-describedby={field !== '' ? 'where-field-error' : undefined}
                 value={text}
-                onChange={(e) => { setText(e.target.value); setOpen(true); setActive(-1); setField('') }}
+                onChange={(e) => { editing.current = true; setText(e.target.value); setOpen(true); setActive(-1); setField('') }}
                 onKeyDown={keyDown}
                 onBlur={() => { setTimeout(() => { setOpen(false); setActive(-1) }, 150) }}
               />
