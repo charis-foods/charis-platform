@@ -1,0 +1,59 @@
+.whyCard {
+    width: 360px ;
+    height: 340px;
+    border-radius: 40px;
+    border: 1px solid #dcdcdc;
+    transition: all 0.1s ease-in-out;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 40px;
+  }
+
+  .whyCard__content {
+    height: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  
+  .whyCard__name {
+    font-family: "Nunito";
+    font-style: normal;
+    font-weight: 600;
+    font-size: 24px;
+    margin-bottom: 20px;
+  }
+  
+  .whyCard__description {
+    font-family: "Nunito";
+    font-style: normal;
+    font-weight: 400;
+    font-size: 16px;
+    color: #9A9A9A;
+  }
+
+  .whyCard__imageContainer{
+    display: flex;
+    align-items:center;
+    justify-content: center;
+    background-color: #FFD336;
+    height: 100px;
+    width: 100px;
+    border-radius: 100px;
+  }
+
+  .whyCard__topContainer{
+    display: flex;
+    flex: 1;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  
+  @media screen and (max-width:649px){
+    .whyCard{
+      width: 330px;
+    }
+  }

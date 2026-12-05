@@ -2,9 +2,15 @@ import js from '@eslint/js'
 import { defineConfig, globalIgnores, type Config } from 'eslint/config'
 import tseslint from 'typescript-eslint'
 
-const apart = (from: string, other: string): Config => ({
-  files: [`apps/${from}/**/*.{ts,tsx}`],
-  rules: { 'no-restricted-imports': ['error', { patterns: [{ regex: `(^|/)${other}(/|$)`, message: 'The two apps never import from each other.' }] }] },
+const apart = (files: string, others: readonly string[]): Config => ({
+  files: [files],
+  rules: {
+    'no-restricted-imports': ['error', { patterns: others.map((other) => ({ regex: `(^|/)${other}(/|$)`, message: 'The apps never import from each other, and the website uses no shared code.' })) }],
+    'no-restricted-syntax': ['error', ...others.flatMap((other) => [
+      { selector: `ImportExpression > Literal[value=/(^|\\/)${other}(\\/|$)/]`, message: 'The apps never import from each other, and the website uses no shared code.' },
+      { selector: `ImportExpression > TemplateLiteral > TemplateElement[value.raw=/(^|\\/)${other}(\\/|$)/]`, message: 'The apps never import from each other, and the website uses no shared code.' },
+    ])],
+  },
 })
 
 const onlyTypeScript = 'Everything is TypeScript: use .ts or .tsx.'
@@ -28,6 +34,8 @@ export default defineConfig(
     files: ['**/*.{js,mjs,cjs,jsx}'],
     rules: { 'no-restricted-syntax': ['error', { selector: 'Program', message: onlyTypeScript }] },
   },
-  apart('portal', 'admin'),
-  apart('admin', 'portal'),
+  apart('apps/portal/**/*.{ts,tsx}', ['admin', 'website']),
+  apart('apps/admin/**/*.{ts,tsx}', ['portal', 'website']),
+  apart('apps/website/**/*.{ts,tsx}', ['portal', 'admin']),
+  apart('apps/website/src/**/*.{ts,tsx}', ['portal', 'admin', 'shared']),
 )
