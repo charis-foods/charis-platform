@@ -89,7 +89,7 @@ const PaymentFields = ({ f, set, errors }: Readonly<{ f: PaymentForm; set: (f: P
     <DateInput label="Date received" max={today()} value={f.on} change={(v) => { set({ ...f, on: v }) }} error={fieldError(errors, 'received_on')} />
     <MoneyInput label="Amount" value={f.amount} change={(v) => { set({ ...f, amount: v }) }} error={fieldError(errors, 'amount')} />
     {f.method === 'transfer' && <>
-      {!f.noRef && <TextInput label="Bank reference" value={f.ref} change={(v) => { set({ ...f, ref: v }) }} error={fieldError(errors, 'ref')} />}
+      {!f.noRef && <TextInput label="Bank reference" value={f.ref} change={(v) => { set({ ...f, ref: v }) }} error={fieldError(errors, 'ref') ?? (f.ref.trim() === '' && (errors['manual_payer'] !== undefined || errors['manual_statement_line'] !== undefined || errors['manual_reason'] !== undefined) ? 'Enter the bank reference, or tick No reference on the bank line.' : undefined)} />}
       <MoneyInput label="Amount on the bank statement (if different)" value={f.bank} change={(v) => { set({ ...f, bank: v }) }} error={fieldError(errors, 'bank_amount')} />
       <Tick checked={f.noRef} change={(v) => { set({ ...f, noRef: v }) }}>No reference on the bank line</Tick>
       {f.noRef && <>
@@ -123,7 +123,7 @@ const named = (reply: Reply | null): readonly Readonly<{ id: string; words: stri
 
 const Shared = ({ reply, f, set }: Readonly<{ reply: Reply | null; f: PaymentForm; set: (f: PaymentForm) => void }>): ReactElement | null => {
   const orders = named(reply)
-  if (orders.length === 0) return null
+  if (orders.length === 0 || reply?.result === 'over_credit') return null
   if (reply?.result === 'similar') return (
     <fieldset className="field">
       <legend>Tick each order this is a different transfer from, and say why</legend>

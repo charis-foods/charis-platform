@@ -653,7 +653,7 @@ begin
       'account_name', private.require_text(account_typed ->> 'account_name', 'account_typed.account_name', 120),
       'account_number', account_typed ->> 'account_number', 'typed', true);
     if coalesce(account_typed ->> 'account_number', '') !~ '^[0-9]{10}$' then perform private.refuse('account_typed.account_number', 'invalid'); end if;
-    changed := false;
+    changed := exists (select 1 from public.payout_accounts x where x.distributor_id = d.id);
   else
     perform private.refuse('account', 'required');
   end if;

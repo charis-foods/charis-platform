@@ -174,6 +174,8 @@ select is(pg_temp.as_person('approved', 'select string_agg(amount_kobo || '' '' 
 select is(pg_temp.as_person('other', 'select count(*) || '' '' || (select count(*) from public.my_payout_lines) from public.my_payouts'), '0 0', 'another distributor sees none of them');
 select is(pg_temp.as_person('pending', 'select (select count(*) from public.my_sm_shares) || '' '' || (select count(*) from public.my_payouts) || '' '' || (select count(*) from public.my_payout_lines) || '' '' || (select count(*) from public.my_sm_branches)'), '0 0 0 0', 'a pending distributor sees nothing');
 select is((select reference from public.distributor_payouts where corrects is not null), 'FT-RIGHT', 'with the right reference');
+select is(pg_temp.j(format('select public.correct_payout(%L, %s, %L, %L, %L, %L, %L)', (select id from public.distributor_payouts where reference = 'FT-RIGHT'), (select version from public.distributor_payouts where reference = 'FT-RIGHT'),
+  jsonb_build_array(jsonb_build_object('order_id', (pg_temp.o('w2')).id, 'amount', 2000001), jsonb_build_object('order_id', (pg_temp.o('w1')).id, 'amount', -400000)), '2026-09-30', 'transfer', 'FT-MORE', 'raise')) ->> 'error', 'ERR invalid_fields {"lines": "above_share"}', 'a correction cannot raise a line above the share');
 select is(pg_temp.j(format('select public.correct_payout(%L, 1, %L, %L, %L, %L, %L)', (select id from public.distributor_payouts where idempotency_key = md5('p3')::uuid),
   jsonb_build_array(jsonb_build_object('order_id', (pg_temp.o('w2')).id, 'amount', 2000000), jsonb_build_object('order_id', (pg_temp.o('w1')).id, 'amount', -400000)), '2026-09-30', 'transfer', 'FT-AGAIN', 'again')) ->> 'result', 'stale', 'a payout already corrected cannot be corrected again');
 select is(pg_temp.j(format('select public.void_payout(%L, 1, %L, false)', (select id from public.distributor_payouts where corrects is not null), 'x')) ->> 'error', 'ERR invalid_fields {"money_not_sent": "required"}', 'a void needs the money-not-sent tick');
@@ -437,5 +439,14 @@ select ok(pg_temp.payout('pe3x', 'other', jsonb_build_array(jsonb_build_object('
 select is((select count(*)::int from public.distributor_payouts where idempotency_key = md5('pe3x')::uuid), 0, 'and nothing is recorded');
 select is(pg_temp.payout('pe3', 'other', jsonb_build_array(jsonb_build_object('order_id', (pg_temp.o('e3')).id, 'amount', (pg_temp.row('e3')).share_kobo))) ->> 'result', 'done', 'paid out');
 select is(pg_temp.j(format('select public.undo_sm_delivery(%L, %s, %L)', (pg_temp.o('e3')).id, pg_temp.v('e3'), 'x')) ->> 'error', 'ERR paid_out', 'a delivery whose share was paid out cannot be undone');
+select is(pg_temp.new_order('e5', 'Wide Choice Supermarket', '00000000-0000-4000-8000-0000000000f2', '[{"variant_id": "00000000-0000-4000-8000-000000000b01", "qty": 1}]', 0, 0) ->> 'result', 'done', 'two more orders');
+select is(pg_temp.new_order('e6', 'Wide Choice Supermarket', '00000000-0000-4000-8000-0000000000f2', '[{"variant_id": "00000000-0000-4000-8000-000000000b01", "qty": 1}]', 0, 0) ->> 'result', 'done', 'and another');
+select is(pg_temp.pay('e5', (pg_temp.row('e5')).invoice_total_kobo, 'FT-E5') ->> 'share_became_due', 'true', 'both paid');
+select is(pg_temp.pay('e6', (pg_temp.row('e6')).invoice_total_kobo, 'FT-E6') ->> 'share_became_due', 'true', 'both due');
+select is(pg_temp.payout('pe5', 'other', jsonb_build_array(jsonb_build_object('order_id', (pg_temp.o('e5')).id, 'amount', (pg_temp.row('e5')).share_kobo), jsonb_build_object('order_id', (pg_temp.o('e6')).id, 'amount', (pg_temp.row('e6')).share_kobo))) ->> 'result', 'done', 'one payout for both');
+select is(pg_temp.j(format('select public.correct_payout(%L, 1, %L, %L, %L, %L, %L)', (select id from public.distributor_payouts where idempotency_key = md5('pe5')::uuid),
+  jsonb_build_array(jsonb_build_object('order_id', (pg_temp.o('e5')).id, 'amount', (pg_temp.row('e5')).share_kobo)), '2026-10-01', 'transfer', null, 'only one was sent')) ->> 'result', 'done', 'a share included by mistake is taken off by a correction');
+select is((pg_temp.row('e5')).share_status || ' ' || (pg_temp.row('e6')).share_status, 'paid_out due', 'the first stays paid out and the other is due again');
+select is((select account_changed_after_call::text from public.distributor_payouts where idempotency_key = md5('pe5')::uuid), 'true', 'a payout to a typed account while one is saved is flagged as changed after the call');
 select * from finish();
 rollback;
