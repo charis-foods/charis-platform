@@ -186,7 +186,7 @@ The panel's colour says what the person should do, so it may differ from the bad
 - At ≤649px the links are hidden and a hamburger icon (`react-icons` BiMenu, 40px) opens a white dropdown with `--shadow-menu`, items in Nunito 600 16px.
 
 ### Portal header (ARCHITECTURE 4.1, `Header.dc.html`)
-- **Grey strip** (`--surface-alt`, 14px, `--text-body`) with the public site's links, at every width:
+- **Grey strip** (`--surface-alt`, 14px, `--text-body`) with the public site's links, on the right (on the left at 649px and below, as in `Header.dc.html`), at every width. It has no "foodsfromcharis.com" label on the left, although `Header.dc.html` shows one (owner, 5 December 2026: "it does not need to be there"):
 
 | Link | Address |
 |---|---|
