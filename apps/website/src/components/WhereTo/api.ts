@@ -30,7 +30,7 @@ const outletSchema = z.object({
 })
 
 const searchSchema = z.object({
-  kind: z.enum(['town', 'state', 'area', 'name', 'none', 'choose']),
+  kind: z.enum(['all', 'town', 'state', 'area', 'name', 'none', 'choose']),
   place: placeSchema,
   fallback: z.boolean(),
   total: count,
