@@ -33,7 +33,7 @@ const DetailsForm = ({ saved }: Readonly<{ saved: Saved }>): ReactElement => {
   const form = useFocusError(attempt)
   const save = useMutation({
     mutationFn: async (fields: Details) => {
-      if (password !== '') {
+      if (password !== '' && fields.phone !== saved.phone) {
         const signed = await db.auth.signInWithPassword({ email: saved.email, password })
         const bad = signed.error !== null && isAuthApiError(signed.error) && signed.error.code === 'invalid_credentials'
         setWrong(bad)
@@ -42,7 +42,7 @@ const DetailsForm = ({ saved }: Readonly<{ saved: Saved }>): ReactElement => {
       }
       return call(db, z.looseObject({}), 'update_profile', { fields })
     },
-    onSuccess: (_reply, fields) => { setPhoneChanged(fields.phone !== saved.phone); return client.invalidateQueries() },
+    onSuccess: (_reply, fields) => { setPassword(''); setWrong(false); setPhoneChanged(fields.phone !== saved.phone); return client.invalidateQueries() },
     onError: (error) => {
       if (error instanceof Refused) setErrors(z.partialRecord(z.enum(['contact_name', 'business_name', 'phone', 'location_id', 'delivery_address']), z.enum(['required', 'too_long', 'invalid'])).catch({}).parse(error.fields))
       setAttempt((count) => count + 1)
