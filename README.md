@@ -74,7 +74,7 @@ npm run dev
 | Distributor portal | http://localhost:5173 |
 | Staff admin | http://localhost:5174 |
 
-Running locally, the apps link to each other: the website's "Become a distributor" opens the local portal, and the portal's and admin's links to the website open the local website. Built apps (`npm run build`, the tests and production) keep the real `foodsfromcharis.com` addresses. To run one app on its own, use `npm run dev:website`, `npm run dev:portal` or `npm run dev:admin`.
+Running locally, the apps link to each other: the website's "Become a distributor" opens the local portal, and the portal's and admin's links to the website open the local website. Built apps (`npm run build`, the tests and production) keep the real `foodsfromcharis.com` addresses. To run one app on its own, use `npm run dev:website`, `npm run dev:portal` or `npm run dev:admin`. Its links to the other apps then lead nowhere, because those apps are not running; use `npm run dev` to follow links between them.
 
 Supabase Studio is at http://127.0.0.1:54323, and sign-up and password emails arrive at http://127.0.0.1:54324. To see the other emails:
 
