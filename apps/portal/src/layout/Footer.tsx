@@ -1,24 +1,25 @@
 import logo from '@charis/shared/assets/CharisLogo.svg'
 import type { ReactElement } from 'react'
 import { Link } from 'react-router-dom'
+import { websiteUrl } from '@charis/shared/links'
 
 const columns = [
   {
     title: 'Discover',
     links: [
-      { label: 'Premium Date Fruit Syrup', href: 'https://foodsfromcharis.com/product/syrup' },
-      { label: 'Multi Grain Cereal', href: 'https://foodsfromcharis.com/product/grain' },
-      { label: 'Multi Grain Whole Meal', href: 'https://foodsfromcharis.com/product/meal' },
-      { label: 'Oats Cereal Mix', href: 'https://foodsfromcharis.com/product/oats' },
-      { label: 'Dates Seed Tea', href: 'https://foodsfromcharis.com/product/date' },
+      { label: 'Premium Date Fruit Syrup', href: `${websiteUrl}/product/syrup` },
+      { label: 'Multi Grain Cereal', href: `${websiteUrl}/product/grain` },
+      { label: 'Multi Grain Whole Meal', href: `${websiteUrl}/product/meal` },
+      { label: 'Oats Cereal Mix', href: `${websiteUrl}/product/oats` },
+      { label: 'Dates Seed Tea', href: `${websiteUrl}/product/date` },
     ],
   },
   {
     title: 'Company',
     links: [
-      { label: 'About Us', href: 'https://foodsfromcharis.com/about' },
-      { label: 'Distributors', href: 'https://foodsfromcharis.com/where' },
-      { label: 'Contact Us', href: 'https://foodsfromcharis.com/contact' },
+      { label: 'About Us', href: `${websiteUrl}/about` },
+      { label: 'Distributors', href: `${websiteUrl}/where` },
+      { label: 'Contact Us', href: `${websiteUrl}/contact` },
     ],
   },
 ] as const

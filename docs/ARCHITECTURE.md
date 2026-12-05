@@ -754,10 +754,11 @@ Everything is built and tested locally. Nothing is deployed until the full journ
 
 | | Local (build and test) | Production (at launch) |
 |---|---|---|
-| Portal | `npm run dev -w apps/portal` → `http://localhost:5173` | Cloudflare Worker `charis-portal` → `distributors.foodsfromcharis.com` |
-| Admin | `npm run dev -w apps/admin` → `http://localhost:5174` | Cloudflare Worker `charis-admin` → `admin.foodsfromcharis.com`, behind Access |
-| Public website | `npm run dev:website` → `http://localhost:5175` | Cloudflare Worker `charis-website` → `foodsfromcharis.com` (from launch, §11.4; until then the old `charis-website` repo on Vercel) |
+| Portal | `npm run dev` (all three apps) or `npm run dev:portal` → `http://localhost:5173` | Cloudflare Worker `charis-portal` → `distributors.foodsfromcharis.com` |
+| Admin | `npm run dev` or `npm run dev:admin` → `http://localhost:5174` | Cloudflare Worker `charis-admin` → `admin.foodsfromcharis.com`, behind Access |
+| Public website | `npm run dev` or `npm run dev:website` → `http://localhost:5175` | Cloudflare Worker `charis-website` → `foodsfromcharis.com` (from launch, §11.4; until then the old `charis-website` repo on Vercel) |
 | Database, sign-in, storage, functions | Supabase CLI (`supabase start`, runs in Docker): Postgres, Auth, Storage, Edge Functions and a local mail inbox | Supabase project `charis-platform-prod` (Pro plan) |
+| Links between the apps | In dev mode (`import.meta.env.DEV`) the portal's and admin's links to the website go to `http://localhost:5175` (`packages/shared/links.ts`) and the website's "Become a distributor" to `http://localhost:5173/register` | Built apps use `https://foodsfromcharis.com` and `https://distributors.foodsfromcharis.com` |
 | Email | `EMAIL_MODE=log` (recorded, not sent); Auth emails in the local inbox | Resend |
 | Data | `supabase/seed.sql`: test products, distributors in each status, two admins, and a marked test bank account in the lock and the settings | Real |
 
