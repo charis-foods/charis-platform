@@ -1,6 +1,6 @@
 # Supermarket Orders and Distributor Earnings (Phase 3): Screen Design
 
-**Draft v3** | 5 December 2026 (v3: the second review of PR #26 and the owner's answers of 5 December; v2: the first review and the answers of 4 December)
+**Draft v4** | 5 December 2026 (v4: the third review of PR #26 and the owner's two further answers that day; v3: the second review of PR #26 and the owner's answers of 5 December; v2: the first review and the answers of 4 December)
 **Read with:** `docs/phase-3/PRD.md` (requirements), `docs/DESIGN.md` (verified fonts, colours, components: use only those values), `docs/phase-2/DESIGN.md` (the outlet form that branches reuse)
 
 This describes each screen for Phase 3: the new **Supermarkets** section in the staff admin, and the new **My supermarkets** and **Payouts** pages in the distributor portal. Clickable mockups: https://claude.ai/artifact/6wCSFywfQk2ANGhgonDL6F (two pages: Staff admin and Distributor portal). A snapshot is saved in `docs/phase-3/mockups/`.
@@ -14,34 +14,41 @@ Example figures in this document and the mockups (prices, quantities, delivery c
 - **Staff admin** keeps the Phase 1 look exactly as docs/DESIGN.md §8 sets it: yellow "CHARIS STAFF AREA" strip, brown bar, `--surface-alt` page, white panels with 1px `--border`, radius 40px, 24px padding and no shadow, dense tables, field text 16px, Nunito throughout. The mockups' grey `#F1F1EF`, 15px panels and 15px fields are not used.
 - **Portal** keeps the Phase 1 portal look: white and cream pages, roomy cards (`--radius-xl`, `--shadow-card`), one clear next step per screen.
 - **Money** uses the shared formatter (`Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN' })`, CLAUDE.md), right-aligned in tables, with tabular figures (`font-variant-numeric: tabular-nums`). Figures in this document leave out the kobo for reading.
-- **Two status badges** sit side by side on every supermarket order, each text plus colour:
+- **Status badges.** Every badge uses one of the styles in docs/DESIGN.md "Status styles" (background, text, border and icon from that table); no other style is used, and the cream-and-clock "Payment under review" style is **not** used for supermarket money, so it keeps meaning only a distributor receipt under review. Two badges sit side by side on every supermarket order:
 
-| Delivery | Style |
+| Delivery | docs/DESIGN.md style |
 |---|---|
-| Invoiced | `--text-body` on `--surface-alt` |
-| Delivery date set | `--charis-brown` on `--charis-cream`, calendar icon, with the date |
-| Delivered | `--success` on `--success-tint`, tick icon |
-| Cancelled | `--error` on `--error-tint`, cross icon |
+| Invoiced | Awaiting payment |
+| Delivery date set (with the date) | Ready for delivery |
+| Delivery date passed (beside it) | Overdue |
+| Delivered | Delivered / Done |
+| Cancelled | Cancelled |
 
-| Payment | Style |
+| Payment | docs/DESIGN.md style |
 |---|---|
-| Unpaid | `--charis-brown` on `--charis-cream`, clock icon |
-| Part paid | same, with the amount still owed: "Part paid · ₦142,000 to pay" |
-| Paid (also overpaid) | `--success` on `--success-tint`, tick icon |
+| Unpaid | Awaiting payment |
+| Part paid ("Part paid · ₦142,000 to pay") | Awaiting payment |
+| Paid (also overpaid) | Payment confirmed |
+| Written off | Payment needs attention, word "Written off" |
+| Cancelled | none (the delivery badge says it) |
 
 "Charis owes ₦X" is not a badge: as docs/DESIGN.md says, balances are text. It is bold `--text-strong` text in the Money panel of the order and the account.
 
-| Distributor share | Style |
+| Distributor share (admin words) | docs/DESIGN.md style |
 |---|---|
-| Pending | `--text-body` on `--surface-alt`, clock icon |
-| Due | `--charis-brown` on `--charis-cream` |
-| Paid out | `--success` on `--success-tint` |
-| Adjusted | `--error` on `--error-tint`, with the amount: "Adjusted · −₦4,000 next payout" (or "+₦2,000 payable") |
-| Forfeited | `--text-body` on `--surface-alt`, "Forfeited (account closed)" |
+| Pending | Awaiting payment |
+| Due | Payment confirmed, word "Due" |
+| Paid out | Delivered / Done, word "Paid out" |
+| Adjusted (below zero) | Payment needs attention: "Adjusted · −₦4,000 next payout" |
+| Due again after a payout (above zero) | Payment confirmed: "Due · +₦2,000" |
+| Nothing (cancelled or ₦0) | Awaiting payment, word "No share" |
+| Forfeited | Cancelled, with the cause: "Forfeited (account closed)", "Forfeited (branch unlinked)" or "Forfeited (debt written off)" |
 
 All colours are tokens from docs/DESIGN.md; no new values.
 
-- **Lasting actions** (issue a changed invoice, re-price, issue an updated copy, cancel, mark delivered, record a return, record or remove a payment, refund or apply credit, record or void a payout, change a delivery charge or a branch's distributor) open a confirmation that repeats the names and figures, as in Phase 1.
+- **Confirmations.** Phase 3 extends the list of actions that use the docs/DESIGN.md in-place, two-step confirmation (not a dialog): issue a changed invoice, re-price, issue an updated copy, cancel, mark delivered, record or void a return, remove a payment, refund, apply credit, write off or undo a write-off, record or void a payout, record a recovery, trust a new phone, restore shares, change a delivery charge or a branch's distributor, remove a branch. Forms that collect several fields first (mark delivered, record payment, record return, record payout, change order) open as a panel on the page, and their final button then shows the in-place confirmation. Recording an exact payment follows Phase 1: guarded by empty fields and the bank or cheque tick, with no extra confirmation. Where this document says "dialog", read this panel.
+- **Phone width.** Every admin and portal screen works at 375px with no sideways scrolling, as docs/DESIGN.md requires; tables become cards at ≤649px.
+
 - **Reasons.** Short delivery, return and re-price have two fields: "Reason (staff only)" and "Reason shown to the distributor if this reduces their share" (filled with a plain suggestion such as "Return of 1 carton, Oats Cereal Mix"). Other reasons are staff only.
 - Stale save: "Changed by … at …, reload" with the typed values listed, as in Phase 1 and 2.
 
@@ -53,7 +60,7 @@ Add **Supermarkets** to the main links in the brown bar after **Outlets** (docs/
 
 ```
 Supermarket orders                                         [ + New order ]
-[To deliver 4] [Delivered, not paid 7] [Complete] [Cancelled] [All]
+[To deliver 4] [Delivered, not paid 7] [Complete] [Written off] [Cancelled] [All]
 
 [Search account, branch, invoice…]  [State ▾]  [Distributor ▾]  [Date ▾]
 
@@ -132,10 +139,11 @@ Dialogs:
 - **Mark delivered** — Delivered on (not in the future), Received by, then a table of lines with "Ordered" and an editable "Delivered" (filled with the ordered quantity). When any is lower, a yellow-tint panel: "The invoice will change from ₦390,000 to ₦342,000. The distributor's share will change from ₦55,000 to ₦47,000." A reason is then required.
 - **Record payment** — a line at the top: "Record a payment only once the money has arrived. A cheque once it has cleared." For a cheque, a required tick "This cheque has cleared". For a transfer with no reference: "No reference on the bank line" opens Payer's name, Statement line and Reason, as in Phase 1. Method (Bank transfer, Cash, Cheque as three large radio cards), Date, Amount (starts empty), Bank reference (transfer only), "Amount on the bank statement" (transfer only, shown when it differs from the amount), "This transfer also paid another order" (opens a search of orders, distributor or supermarket, and a reason), "I checked the bank and this money has arrived" tick (transfer only), Note. A reference already used shows the other order and asks for the "also paid" choice. Below the amount, live: "After this: Paid" or "After this: ₦42,000 still to pay". When it makes the order paid: "Ade Foods Ventures's share of ₦47,000 becomes due."
 - **Record return** — line, quantity (no more than delivered less returned), reason and distributor reason. Shows the new invoice total and share. If the share was already paid out: "₦4,000 will be taken off Ade Foods Ventures's next payout."
+- **Void return** — beside each recorded return in the Lines panel and the history: reason, in-place confirmation. Shows the new invoice total and share.
 - **Re-price** — "Copy today's prices onto this order", a table of old and new prices per line, the new total and share, reasons.
 - **Apply credit** — choose another unpaid order of the same account, amount (up to the credit and what that order owes), reason.
-- **Change order** (before delivery) — the same line editor as New order, with a reason.
-- **Cancel** — reason. If money was received (paid in advance), the dialog says "₦X received will be refunded" and asks for the refund date and a note; the cancel and the refund are recorded together.
+- **Change order** (before delivery) — the same line editor as New order, with a reason. Each line has **Remove** (the line is taken off). Lines already on the order show "Price on this order" (their copied price); a newly added line shows the current list price with "Supermarket price list".
+- **Cancel** — reason. If money was received (paid in advance), it says "₦X received will be refunded" and asks for the refund date, a note and the required tick "I have sent this money back"; the cancel and the refund are recorded together. The order then shows a ₦0 version and offers no download or payment.
 
 ### 2.4 Accounts (`/supermarkets/accounts`, `/supermarkets/accounts/:id`)
 
@@ -144,13 +152,13 @@ List: Name and reference, Billing ("Head office pays · 2 branches" or "Branch p
 Account page:
 
 - Header: name (h1), reference `CHR-S-00012` with copy button, billing badge, "Owes ₦142,000".
-- **Details** panel: billing contact, phone, email, billing address, internal note (lock icon, "staff only"), Edit.
-- **Branches** table: branch (outlet name and branch label, linking to its outlet), town, "On Where To Buy: Published / Draft / Hidden", **Earns on orders** (distributor name, "None", or "{name}: account closed, link another") with "Change", orders, owed. A note under the table: "This is separate from the outlet's Linked distributor account in Outlets." "+ Add branch" opens a panel: "Pick a shop already in Outlets" (search) or "Create a new outlet" (opens the Phase 2 outlet form, then returns).
+- **Details** panel: billing contact, phone, email, billing address and state, internal note (lock icon, "staff only"), Edit.
+- **Branches** table: branch (outlet name and branch label, linking to its outlet), town, "On Where To Buy: Published / Draft / Hidden", **Earns on orders** (distributor name, "None", or "{name}: account closed, link another") with "Change", orders, owed. A note under the table: "This is separate from the outlet's Linked distributor account in Outlets." "+ Add branch" opens a panel: "Pick a shop already in Outlets" (search) or "Create a new outlet" (opens the Phase 2 outlet form, then returns). Each branch row also has **Remove branch**, offered only when the branch has no open orders (otherwise it says "Finish or cancel its 2 open orders first"); the in-place confirmation says "The shop stays in Outlets and on Where To Buy, with its own Linked distributor account unchanged." A branch unlinked in the last change shows **Restore shares** ("Restore the 3 shares, ₦41,000, that this change forfeited", reason required).
 - Changing a branch's distributor opens a dialog: pick an approved distributor or None, reason, and "New orders earn for the distributor you choose. Ade Foods Ventures's 3 unpaid shares on this branch, ₦41,000, are forfeited to Charis. Shares already paid out are not affected."
-- **Statement** tab: date, what (Invoice CHR-INV-00456 v1, v2 change, Payment, Refund, Credit applied), branch, charge, payment, running balance. Every invoice is on it from when it is issued. Filter by date range. Opening line "Balance brought forward" when filtered. The header shows three labelled figures: "Delivered, unpaid ₦Y" (what Who owes us counts), "Charis owes ₦Z (credit)" and "Balance ₦X" (the statement's closing balance, including invoices not yet delivered).
+- **Statement** tab: date, what (Invoice CHR-INV-00456 v1, v2 change, Cancelled (₦0 version), Payment, Refund, Credit applied, Written off), branch, charge, payment, running balance. Every invoice is on it from when it is issued. Filter by date range. Opening line "Balance brought forward" when filtered. The header shows three labelled figures: "Delivered, unpaid ₦Y" (what Who owes us counts), "Charis owes ₦Z (credit)" and "Balance ₦X" (the statement's closing balance, including invoices not yet delivered).
 - **Orders** tab: the order list filtered to this account.
 
-New or edit account (a page, not a dialog): Business name, Billing (two radio cards: "Each branch pays for itself" / "Head office pays for all its branches"), Billing contact, Phone, Email (optional), Billing address, Internal note. Duplicate warning as in Phase 2.
+New or edit account (a page, not a dialog): Business name, Billing (two radio cards: "Each branch pays for itself" / "Head office pays for all its branches"), Billing contact, Phone, Email (optional), Billing address, State (select of Nigerian states, used by the state filters), Internal note. Duplicate warning as in Phase 2.
 
 ### 2.5 Who owes us (`/supermarkets/owed`)
 
@@ -180,7 +188,9 @@ Payout page (`/supermarkets/payouts/:distributorId`):
 - Running total: "Payout: ₦28,000 − ₦4,000 = ₦24,000", with a copy button on the amount.
 - **Record payout** panel: date, method (bank transfer), reference, and the required tick naming the trusted number: "I phoned Ade Foods Ventures on 0803 123 4567 and confirmed this account." If the portal phone differs from the trusted number, a waiting panel above it: "Their phone was changed on 3 Dec to 0812 555 0000. Call the trusted number, 0803 123 4567, not the new one. If they really have a new phone, check it another way and use Trust new number." **Trust new number** opens a dialog: the new number, how it was checked, a reason; "We'll email them that Charis will now call this number."
 - Recording happens after paying: the panel says "Pay from the bank first, then record exactly what you sent." If the account changed after the call, the record still saves, marked "Account changed after the call". Pill CTA **Record payout of ₦24,000**.
-- Below: earlier payouts, each with Void (reason required).
+- Below: earlier payouts, each with **Void**: reason and a required tick "The money did not go out from the bank", with the line "If the money did go out, do not void. Anything overpaid shows as owed to Charis; record it when it comes back." Payouts recorded as exceptions show their reason with a Payment needs attention badge.
+- **Recording a payout already sent when the rules are no longer met** (the distributor was closed meanwhile, there is no trusted number, or the number called was not the trusted one): the record button becomes "Record as exception" and asks for a reason; the payout is flagged for the owner (admin home queue).
+- **No trusted number yet** (distributors approved before this phase): a waiting panel instead of the phone tick: "Charis hasn't confirmed a number for Ade Foods Ventures yet. Check their number another way and use Trust number before paying."
 
 ### 2.7 Settings: prices
 
@@ -189,6 +199,8 @@ The Phase 1 price table gains a **Supermarket price** column beside **Distributo
 ### 2.8 Distributor admin page
 
 The Phase 1 distributor page gains a **Supermarkets** tab: linked branches, shares by status, payouts, and the payout account (read only, with when it was last changed).
+
+The Supermarkets tab also shows **Owed to Charis ₦X** whenever the distributor owes money that no later payout can take off, closed or not, with **Record money paid back** (amount, date, method, reference, reason) and the list of recoveries, each removable with a reason. After a reopen it shows **Restore shares** for each close ("Shares forfeited when this account closed on 3 Dec: 4, ₦61,000; and 2 orders entered while it was closed"), reason required.
 
 ## 3. Distributor portal
 
@@ -217,8 +229,8 @@ Orders
 └───────────────┴──────────────────────────┴────────────┴───────────┴──────────┴──────────┴────────────┘
 ```
 
-- The three totals are cards in the portal style; on phone they stack.
-- Share status words in the portal are plainer than in the admin ("Forfeited" in the admin; the portal words below): **Waiting for the supermarket to pay** (pending), **Due to you** (due), **Paid on 6 Dec** (paid out), **Adjusted: −₦4,000 off your next payout** (adjusted, on the order it came from, with the distributor reason), **Not paid: your account was closed**, **Not paid: this shop is no longer linked to you** or **Not paid: the supermarket did not pay** (forfeited, by cause).
+- The three totals are cards in the portal style; on phone they stack. The "Due to you" card shows what the next payout will be after adjustments: "You'll receive ₦24,000 next payout" with "₦28,000 due, less ₦4,000 adjustment" under it.
+- Share status words in the portal are plainer than in the admin (the portal words below; **No share** for a cancelled or ₦0 order; **Due to you again: +₦2,000** when a share grew after a payout): **Waiting for the supermarket to pay** (pending), **Due to you** (due), **Paid on 6 Dec** (paid out), **Adjusted: −₦4,000 off your next payout** (adjusted, on the order it came from, with the distributor reason), **Not paid: your account was closed**, **Not paid: this shop is no longer linked to you** or **Not paid: the supermarket did not pay** (forfeited, by cause).
 - When something is due and no payout account is saved, a waiting panel on My supermarkets and Payouts: "Add your payout account under Profile so Charis can pay you." with a link.
 - The invoice total is shown on the order's expanded row with the payment status (PRD AC-37.2). No supermarket phone, email, payment references or internal notes (AC-37.3).
 - A shop filter (chips) narrows the orders.
@@ -236,6 +248,7 @@ A new card on the Profile page:
 - Help text: "Charis pays your earnings into this account. Before paying, Charis phones you on the number you gave when you joined (or the one you've confirmed with Charis since) to check it."
 - Saving first asks the distributor to sign in again (password or Google); what they typed is kept through the sign-in, including a Google redirect. Then a confirmation repeats the details. If the sign-in is more than 10 minutes old by the time they confirm: "Sign in again to save this. What you typed is kept." Afterwards: "Payout account saved. We've emailed you to confirm the change." Changing the phone on the Profile page asks them to sign in again in the same way.
 - Shows "Last changed 3 Dec 2026".
+- After a **phone change** on the Profile page: "Charis will keep calling your previous number until our team has checked this new one. We'll email you when it's confirmed." While that is unconfirmed and something is due, My supermarkets shows the same line in a waiting panel.
 
 ## 4. Accessibility checklist for this phase
 
