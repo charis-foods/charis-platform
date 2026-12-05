@@ -12,6 +12,7 @@ export const sendToWeb3Forms = async (fields: Readonly<Record<string, string>>):
         Accept: "application/json",
       },
       body: JSON.stringify({ access_key: WEB3FORMS_ACCESS_KEY, ...fields }),
+      signal: AbortSignal.timeout(15000),
     });
     const result = z.object({ success: z.boolean() }).safeParse(await response.json());
 

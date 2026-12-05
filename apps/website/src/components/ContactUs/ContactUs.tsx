@@ -1,7 +1,7 @@
 import "./ContactUs.css";
 import { BsTelephoneFill } from "react-icons/bs";
 import { MdArrowForward, MdCheck, MdEmail } from "react-icons/md";
-import { useRef, useState, type SubmitEvent, type ReactElement } from "react";
+import { useEffect, useRef, useState, type SubmitEvent, type ReactElement } from "react";
 import { useSearchParams } from "react-router-dom";
 import { portalRegister } from "../../distributorSignUp";
 import GeneralFields, { checkGeneral, emptyGeneral, firstGeneralError, generalMessage, type GeneralErrors, type GeneralField, type GeneralValues } from "./GeneralFields";
@@ -28,15 +28,26 @@ export default function ContactUs(): ReactElement {
   const [stockist, setStockist] = useState<StockistValues>(emptyStockist);
   const [stockistErrors, setStockistErrors] = useState<StockistErrors>({});
   const [status, setStatus] = useState<Status | null>(null);
+  const [held, setHeld] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   const sending = status?.state === "sending";
   const shown = status !== null && status.mode === mode ? status.state : null;
 
-  if (fromAddress !== addressMode && !sending) {
-    setAddressMode(fromAddress);
-    setMode(fromAddress);
-    setStatus(null);
+  if (fromAddress !== addressMode) {
+    if (sending || held) {
+      if (!held) setHeld(true);
+    } else {
+      setAddressMode(fromAddress);
+      setMode(fromAddress);
+      setStatus(null);
+    }
+  } else if (held) {
+    setHeld(false);
   }
+
+  useEffect(() => {
+    if (held && !sending) setSearchParams(addressMode === "supermarket" ? { type: "supermarket" } : {}, { replace: true });
+  }, [held, sending, addressMode, setSearchParams]);
 
   const switchTo = (next: Mode): void => {
     if (sending) return;
@@ -159,7 +170,12 @@ export default function ContactUs(): ReactElement {
                   </span>
                 </label>
               ))}
-              <a className="contact__switchLink" href={portalRegister}>
+              <a
+                className="contact__switchLink"
+                href={portalRegister}
+                aria-disabled={sending ? true : undefined}
+                onClick={(e) => { if (sending) e.preventDefault() }}
+              >
                 <span className="contact__switchText">
                   Distributor
                   <MdArrowForward aria-hidden="true" className="contact__switchArrow" />

@@ -346,29 +346,51 @@ test('a shared link opens the supermarket choice, and the menu link goes back to
   }
 })
 
-test('a send in flight keeps its result to its own choice and allows no second send', async ({ page }) => {
-  const sent: unknown[] = []
-  const releases: (() => void)[] = []
-  const held = new Promise<void>((resolve) => { releases.push(resolve) })
-  await page.route('https://api.web3forms.com/submit', async (route) => {
-    sent.push(route.request().postDataJSON())
-    await held
-    await route.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true}' })
+for (const [label, reply] of [['succeeds', '{"success":true}'], ['fails', '{"success":false}']] as const) {
+  test(`a send in flight that ${label} keeps its result to its own choice and allows no second send`, async ({ page }) => {
+    const sent: unknown[] = []
+    const releases: (() => void)[] = []
+    const held = new Promise<void>((resolve) => { releases.push(resolve) })
+    await page.route('https://api.web3forms.com/submit', async (route) => {
+      sent.push(route.request().postDataJSON())
+      await held
+      await route.fulfill({ status: 200, contentType: 'application/json', body: reply })
+    })
+    await fillStockist(page)
+    await stockist(page).getByRole('button', { name: 'Send enquiry' }).click()
+    await expect(stockist(page).getByRole('button', { name: 'Sending...' })).toBeDisabled()
+    const link = page.getByRole('link', { name: 'Distributor' })
+    await expect(link).toHaveAttribute('aria-disabled', 'true')
+    await link.dispatchEvent('click')
+    await expect(page).toHaveURL(/\/contact\?type=supermarket$/)
+    await expect(stockist(page).getByRole('button', { name: 'Sending...' })).toBeDisabled()
+    await getInTouch(page)
+    await expect(page).toHaveURL(/\/contact$/)
+    await expect(stockist(page).getByRole('button', { name: 'Sending...' })).toBeDisabled()
+    await expect(generalSwitch(page)).toBeDisabled()
+    await expect(shopSwitch(page)).toBeChecked()
+    for (const release of releases) release()
+    await expect(page).toHaveURL(/\/contact\?type=supermarket$/)
+    await expect(shopSwitch(page)).toBeChecked()
+    await expect(stockist(page).getByRole('button', { name: 'Send enquiry' })).toBeEnabled()
+    await expect(link).not.toHaveAttribute('aria-disabled', 'true')
+    await expect(page.getByText('Thanks for reaching out.', { exact: false })).toHaveCount(0)
+    if (reply === '{"success":true}') {
+      await expect(stockist(page).getByText('Thank you. We will contact you soon.')).toBeVisible()
+      await expect(page.getByText('Something went wrong.', { exact: false })).toHaveCount(0)
+      for (const field of Object.keys(typed)) await expect(stockist(page).getByLabel(field)).toHaveValue('')
+    } else {
+      await expect(stockist(page).getByText('Something went wrong.', { exact: false })).toBeVisible()
+      await expect(page.getByText('Thank you. We will contact you soon.')).toHaveCount(0)
+      for (const [field, value] of Object.entries(typed)) await expect(stockist(page).getByLabel(field)).toHaveValue(value)
+    }
+    expect(sent).toHaveLength(1)
+    await getInTouch(page)
+    await expect(page).toHaveURL(/\/contact$/)
+    await expect(generalSwitch(page)).toBeChecked()
+    for (const text of ['Thanks for reaching out.', 'Thank you. We will contact you soon.', 'Something went wrong.']) await expect(page.getByText(text, { exact: false })).toHaveCount(0)
   })
-  await fillStockist(page)
-  await stockist(page).getByRole('button', { name: 'Send enquiry' }).click()
-  await expect(stockist(page).getByRole('button', { name: 'Sending...' })).toBeDisabled()
-  await getInTouch(page)
-  await expect(page).toHaveURL(/\/contact$/)
-  await expect(stockist(page).getByRole('button', { name: 'Sending...' })).toBeDisabled()
-  await expect(generalSwitch(page)).toBeDisabled()
-  for (const release of releases) release()
-  await expect(generalSwitch(page)).toBeChecked()
-  await expect(contactForm(page).getByLabel('Full name')).toBeVisible()
-  await expect(stockist(page).getByRole('button', { name: 'Submit' })).toBeEnabled()
-  for (const text of ['Thanks for reaching out.', 'Thank you. We will contact you soon.', 'Something went wrong.']) await expect(page.getByText(text, { exact: false })).toHaveCount(0)
-  expect(sent).toHaveLength(1)
-})
+}
 
 for (const [phone, accepted] of [['123456', false], ['1234567890123456', false], ['1234567', true], ['123456789012345', true], [' +234 703-873 6024 ', true]] as const) {
   test(`the supermarket form ${accepted ? 'accepts' : 'refuses'} the phone "${phone.trim()}"`, async ({ page }) => {

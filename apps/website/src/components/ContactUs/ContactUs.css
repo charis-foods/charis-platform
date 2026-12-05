@@ -311,7 +311,12 @@
   text-decoration: none;
 }
 
-.contact__switchLink:hover .contact__switchText {
+.contact__switchLink[aria-disabled="true"] {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.contact__switchLink:not([aria-disabled="true"]):hover .contact__switchText {
   background: rgba(255, 255, 255, 0.4);
   text-decoration: underline;
   text-underline-offset: 3px;
