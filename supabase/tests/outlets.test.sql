@@ -341,6 +341,26 @@ select is(pg_temp.search('q => ''ka''') -> 'place' ->> 'same_name', 'false', 'an
 select is((select string_agg(e ->> 'kind' || ':' || (e ->> 'area'), ',') from jsonb_array_elements(pg_temp.search('q => ''gba''') -> 'place' -> 'options') e),
   'area:Gbagada,area:Gbaja', 'two neighbourhoods starting alike ask which');
 select is(pg_temp.search('q => ''gbag''') ->> 'kind', 'area', 'one match goes straight there');
+select is(pg_temp.save('00000000-0000-4000-8000-00000000d023', jsonb_build_object('name', 'Gbagbo Mart', 'type_id', pg_temp.kind('pharmacy'), 'town_id', '00000000-0000-4000-8000-0000000f0011', 'address', '4 North Road')) ->> 'result', 'done', 'a shop whose name starts like a neighbourhood');
+select is(pg_temp.publish('00000000-0000-4000-8000-00000000d023') ->> 'result', 'done', 'publish it');
+select is((select string_agg(e ->> 'kind' || ':' || coalesce(e ->> 'area', e ->> 'name') || ':' || (e ->> 'count'), ',') from jsonb_array_elements(pg_temp.search('q => ''gbag''') -> 'place' -> 'options') e),
+  'area:Gbagada:1,name:Gbagbo Mart:1', 'part of a shop name that also starts a place asks which, listing the shop after the places');
+select is(pg_temp.search('q => ''gbagb''') ->> 'kind' || ' ' || (pg_temp.search('q => ''gbagb''') ->> 'total'), 'name 1', 'part of a shop name alone goes straight to the shop');
+select is(pg_temp.save(o, jsonb_build_object('name', n, 'type_id', pg_temp.kind('pharmacy'), 'town_id', '00000000-0000-4000-8000-0000000f0011', 'address', '5 North Road')) ->> 'result', 'done', 'another shop: ' || n)
+from (values ('00000000-0000-4000-8000-00000000d024'::uuid, 'Gbagbo Mart Annex'), ('00000000-0000-4000-8000-00000000d025', 'Corner Mart'), ('00000000-0000-4000-8000-00000000d026', 'Bright Mart'), ('00000000-0000-4000-8000-00000000d027', 'Value Mart')) x(o, n);
+select is(pg_temp.publish(o) ->> 'result', 'done', 'publish') from unnest(array['00000000-0000-4000-8000-00000000d024'::uuid, '00000000-0000-4000-8000-00000000d025', '00000000-0000-4000-8000-00000000d026', '00000000-0000-4000-8000-00000000d027']) o;
+select is(pg_temp.search('q => ''mart''') ->> 'kind' || ' ' || (pg_temp.search('q => ''mart''') ->> 'total'), 'name 5', 'several shops and no place still list every matching shop');
+select is((select string_agg(e ->> 'kind' || ':' || coalesce(e ->> 'area', e ->> 'name') || ':' || (e ->> 'count'), ',') from jsonb_array_elements(pg_temp.search('q => ''gbag''') -> 'place' -> 'options') e),
+  'area:Gbagada:1,name:Gbagbo Mart:2,name:Gbagbo Mart Annex:1', 'a shop chip counts what it opens');
+select is(pg_temp.save('00000000-0000-4000-8000-00000000d028', jsonb_build_object('name', 'Gbagbo ' || repeat('x', 54), 'type_id', pg_temp.kind('pharmacy'), 'town_id', '00000000-0000-4000-8000-0000000f0011', 'address', '6 North Road')) ->> 'result', 'done', 'a shop with a 61-character name');
+select is(pg_temp.publish('00000000-0000-4000-8000-00000000d028') ->> 'result', 'done', 'publish it');
+select is(pg_temp.save('00000000-0000-4000-8000-00000000d029', jsonb_build_object('name', 'Gbagbo Draft', 'type_id', pg_temp.kind('pharmacy'), 'town_id', '00000000-0000-4000-8000-0000000f0011', 'address', '7 North Road')) ->> 'result', 'done', 'a draft shop that is never published');
+select is((select string_agg(e ->> 'kind' || ':' || coalesce(e ->> 'area', e ->> 'name'), ',') from jsonb_array_elements(pg_temp.search('q => ''gbag''') -> 'place' -> 'options') e),
+  'area:Gbagada,name:Gbagbo Mart,name:Gbagbo Mart Annex', 'a name longer than the name search allows, and a draft, are never chips');
+select is(pg_temp.anon('select public.outlet_places(''gbagbo'')::text') -> 'shops' @> jsonb_build_array(jsonb_build_object('name', 'Gbagbo ' || repeat('x', 54))), false, 'a shop name longer than the name search allows is never suggested');
+select is(pg_temp.search(format('name => %L', e ->> 'name')) ->> 'total', e ->> 'count', 'the chip count equals what its name search shows: ' || (e ->> 'name'))
+from jsonb_array_elements(pg_temp.search('q => ''gbag''') -> 'place' -> 'options') e where e ->> 'kind' = 'name';
+select is(pg_temp.search('q => ''mart''') -> 'place' ->> 'name', 'mart', 'a name search keeps the typed words');
 select is(pg_temp.save('00000000-0000-4000-8000-00000000d022', jsonb_build_object('name', 'North Three', 'type_id', pg_temp.kind('pharmacy'), 'town_id', '00000000-0000-4000-8000-0000000f0010', 'area', 'Ọọ', 'address', '3 North Road')) ->> 'result', 'done', 'a shop whose area has no Latin letters');
 select is(pg_temp.publish('00000000-0000-4000-8000-00000000d022') ->> 'result', 'done', 'publish it');
 select is(pg_temp.anon('select public.outlet_places(''ọọ'')::text') -> 'areas', '[]', 'an area search cannot find is never suggested');
