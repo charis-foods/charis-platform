@@ -745,10 +745,11 @@ begin
     jsonb_build_object('from', b.distributor_id, 'to', new_d.id, 'reason', why), now_at);
   if b.distributor_id is not null then
     perform 1 from public.sm_orders o where o.outlet_id = b.outlet_id and o.distributor_id = b.distributor_id order by o.id for update;
-    update public.sm_orders o set forfeited_unlinked_at = now_at, forfeited_unlink_event = ev, version = o.version + 1, updated_at = now_at
+    select count(*) into forfeited from public.sm_orders o
     where o.outlet_id = b.outlet_id and o.distributor_id = b.distributor_id and o.status <> 'cancelled' and o.forfeited_unlinked_at is null
-      and (private.sm_paid_out(o.id) = 0 or private.sm_paid_out(o.id) < private.sm_share(o));
-    get diagnostics forfeited = row_count;
+      and o.written_off_at is null and o.forfeited_closed_at is null and private.sm_share(o) > private.sm_paid_out(o.id);
+    update public.sm_orders o set forfeited_unlinked_at = now_at, forfeited_unlink_event = ev, version = o.version + 1, updated_at = now_at
+    where o.outlet_id = b.outlet_id and o.distributor_id = b.distributor_id and o.status <> 'cancelled' and o.forfeited_unlinked_at is null;
   end if;
   update public.sm_branches x set distributor_id = new_d.id, linked_since = case when new_d.id is not null then now_at end,
     version = x.version + 1, updated_at = now_at
@@ -859,6 +860,7 @@ begin
   if a.id is null or a.status <> 'active' then perform private.refuse('account_id', 'not_active'); end if;
   select * into b from public.sm_branches x where x.outlet_id = create_sm_order.outlet_id for share;
   if b.outlet_id is null or b.account_id <> a.id then perform private.refuse('outlet_id', 'not_a_branch'); end if;
+  if b.distributor_id is distinct from d.id then raise exception 'branch_changed' using errcode = 'P0001'; end if;
   select * into ol from public.outlets x where x.id = b.outlet_id;
   if private.sm_branch_problem(ol) is not null then perform private.refuse('outlet_id', 'branch_incomplete'); end if;
   if seller ->> 'legal_name' is null then raise exception 'seller_not_ready' using errcode = 'P0001'; end if;
@@ -1368,9 +1370,9 @@ begin
   p := private.sm_read_payment(method, received_on, amount, ref, bank_amount, cheque_bank, cheque_number, manual_payer, manual_statement_line, manual_reason,
     bank_checked, private.lagos_day(now_at));
   perform private.sm_check_removal(o, (x.p).amount_kobo - p.amount_kobo);
-  update public.sm_payments y set voided_at = now_at, voided_by = me.user_id, void_reason = why where y.id = (x.p).id;
   refusal := private.sm_save_payment(o, p, shared_with, shared_reason, similar_to, similar_reason, (x.p).note, (x.p).id, me.user_id, now_at);
-  if refusal is not null then raise exception 'payment_refused' using errcode = 'P0001', detail = refusal::text; end if;
+  if refusal is not null then return refusal; end if;
+  update public.sm_payments y set voided_at = now_at, voided_by = me.user_id, void_reason = why where y.id = (x.p).id;
   update public.sm_orders y set version = y.version + 1, updated_at = now_at where y.id = o.id returning * into o;
   perform private.sm_event(o.account_id, o.id, null, null, null, 'payment_corrected', 'internal', jsonb_build_object('reason', why, 'before_kobo', (x.p).amount_kobo, 'after_kobo', amount), now_at);
   return private.sm_done(o);
@@ -1477,6 +1479,8 @@ begin
   if a.version is distinct from from_version or b.version is distinct from to_version or m.voided_at is not null then
     return jsonb_build_object('result', 'stale', 'from_version', a.version, 'to_version', b.version);
   end if;
+  perform private.sm_no_money_changes(a);
+  perform private.sm_no_money_changes(b);
   perform private.sm_check_removal(b, m.amount_kobo);
   update public.sm_credit_moves x set voided_at = now_at, voided_by = me.user_id, void_reason = why where x.id = m.id;
   update public.sm_orders x set version = x.version + 1, updated_at = now_at where x.id in (a.id, b.id);

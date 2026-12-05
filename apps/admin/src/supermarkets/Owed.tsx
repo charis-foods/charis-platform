@@ -24,7 +24,7 @@ export const Owed = (): ReactElement => {
     <Page title="Who owes us">
       <SmNav />
       <Work>
-        <Load query={owed}>{(rows) => <p><strong>Total owed by supermarkets {money(rows.reduce((sum, r) => sum + r.owed_kobo, 0))}</strong></p>}</Load>
+        <Load query={owed}>{(rows) => <p><strong>{state === '' && distributor === '' ? 'Total owed by supermarkets' : 'Owed in this view'} {money(rows.reduce((sum, r) => sum + r.owed_kobo, 0))}</strong></p>}</Load>
         <div className="search">
           <SelectInput label="State" value={state} change={setState} options={[['', 'All states'], ...(states.data ?? []).map((s) => [s, s] as const)]} />
           <SelectInput label="Distributor" value={distributor} change={setDistributor} options={[['', 'All distributors'], ...(distributors.data ?? []).map((d) => [d.id, d.business_name] as const)]} />

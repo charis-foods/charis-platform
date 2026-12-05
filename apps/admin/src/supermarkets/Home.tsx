@@ -7,10 +7,10 @@ import { Work } from '../ui/Page'
 import { useSmQueues, useSmTotals, type SmQueue } from './data'
 
 const tiles: readonly (readonly [SmQueue['queue'], string, string])[] = [
-  ['sm_pdf', 'Supermarket invoices not ready', '/supermarkets/orders?tab=all'],
-  ['sm_new_version', 'Supermarket invoices needing a new version', '/supermarkets/orders?tab=unpaid'],
-  ['sm_late_delivery', 'Supermarket delivery date passed', '/supermarkets/orders?tab=deliver'],
-  ['sm_credit', 'Charis holds supermarket credit', '/supermarkets/orders?tab=complete'],
+  ['sm_pdf', 'Supermarket invoices not ready', '/supermarkets/orders?tab=q_pdf'],
+  ['sm_new_version', 'Supermarket invoices needing a new version', '/supermarkets/orders?tab=q_new_version'],
+  ['sm_late_delivery', 'Supermarket delivery date passed', '/supermarkets/orders?tab=q_late'],
+  ['sm_credit', 'Charis holds supermarket credit', '/supermarkets/orders?tab=q_credit'],
   ['payout_changed', 'Payout details changed', '/supermarkets/payouts'],
   ['trusted_phone_missing', 'No trusted number (shares due)', '/supermarkets/payouts'],
   ['payout_check_overdue', 'Payout check overdue', '/supermarkets/payouts'],
@@ -22,7 +22,7 @@ export const SupermarketHome = (): ReactElement => {
   return (
     <Work title="Supermarkets">
       <Load query={totals}>
-        {(t) => t === null ? null : <dl className="totals">{([['Owed by supermarkets', money(t.owed_by_supermarkets_kobo)], ['Owed to distributors (due)', money(t.owed_to_distributors_kobo)], ['To deliver this week', String(t.to_deliver_this_week)]] as const).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}
+        {(t) => t === null ? null : <dl className="sm-totals">{([['Owed by supermarkets', money(t.owed_by_supermarkets_kobo)], ['Owed to distributors (due)', money(t.owed_to_distributors_kobo)], ['To deliver this week', String(t.to_deliver_this_week)]] as const).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}
       </Load>
       <Load query={queues}>
         {(all) => (

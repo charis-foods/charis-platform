@@ -22,7 +22,7 @@ const orderSchema = z.object({
   written_off_at: when.nullable(), written_off_kobo: z.number().nullable(), write_off_reason: z.string().nullable(), forfeited_closed_at: when.nullable(), forfeited_unlinked_at: when.nullable(),
   invoice_total_kobo: z.number(), margin_kobo: z.number(), received_kobo: z.number(), balance_kobo: z.number(), payment_status: paymentStatus, share_kobo: z.number(), paid_out_kobo: z.number(),
   share_owed_kobo: z.number(), share_status: shareStatus, forfeit_cause: z.enum(['closed', 'unlinked', 'written_off']).nullable(), complete: z.boolean(), money_recorded: z.boolean(),
-  days_since_delivery: z.number().nullable(), bank_ok: z.boolean(), late: z.boolean().nullable(), created_at: when, updated_at: when, version: z.number(),
+  days_since_delivery: z.number().nullable(), bank_ok: z.boolean(), distributor_reason: z.string().nullable(), pdf_pending: z.boolean().nullable(), needs_new_version: z.boolean().nullable(), entered_by_name: z.string().nullable(), late: z.boolean().nullable(), entered_by: z.uuid(), created_at: when, updated_at: when, version: z.number(),
 })
 export type SmOrder = z.infer<typeof orderSchema>
 
@@ -101,6 +101,10 @@ export const useSmOrders = (filter: OrderFilter): UseQueryResult<readonly SmOrde
     else if (filter.tab === 'complete') q = q.eq('complete', true).neq('status', 'cancelled').is('written_off_at', null).order('created_at', { ascending: false })
     else if (filter.tab === 'written_off') q = q.not('written_off_at', 'is', null).order('created_at', { ascending: false })
     else if (filter.tab === 'cancelled') q = q.eq('status', 'cancelled').order('created_at', { ascending: false })
+    else if (filter.tab === 'q_pdf') q = q.eq('pdf_pending', true).order('created_at')
+    else if (filter.tab === 'q_new_version') q = q.eq('needs_new_version', true).order('created_at')
+    else if (filter.tab === 'q_late') q = q.eq('late', true).order('delivery_date')
+    else if (filter.tab === 'q_credit') q = q.gt('balance_kobo', 0).neq('status', 'cancelled').order('created_at')
     else q = q.order('created_at', { ascending: false })
     return rows(orderSchema, await q.throwOnError())
   })
@@ -138,6 +142,10 @@ export const useSmBranches = (account?: string): UseQueryResult<readonly SmBranc
     if (account !== undefined) q = q.eq('account_id', account)
     return rows(branchSchema, await q.throwOnError())
   })
+export const useSmDistributorBranches = (distributor: string): UseQueryResult<readonly SmBranch[]> =>
+  useRead(['sm-distributor-branches', distributor], async () => rows(branchSchema, await db.from('admin_sm_branches').select('*').eq('distributor_id', distributor).order('name').throwOnError()))
+export const useSmUnassigned = (outlets: readonly string[]): UseQueryResult<readonly SmOrder[]> =>
+  useRead(['sm-unassigned', outlets], async () => outlets.length === 0 ? [] : rows(orderSchema, await db.from('admin_sm_orders').select('*').is('distributor_id', null).neq('status', 'cancelled').in('outlet_id', [...outlets]).throwOnError()))
 export const useSmUnlinks = (account: string): UseQueryResult<readonly SmUnlink[]> =>
   useRead(['sm-unlinks', account], async () => rows(unlinkSchema, await db.from('admin_sm_unlinks').select('*').eq('account_id', account).order('at', { ascending: false }).throwOnError()))
 export const useSmCloses = (distributor: string): UseQueryResult<readonly SmClose[]> =>
@@ -226,3 +234,19 @@ export const deliveryWords: Readonly<Record<DeliveryStatus, Readonly<{ words: st
 }
 export const phoneShown = (e164: string | null): string => (e164 === null ? '' : `0${e164.slice(4, 7)} ${e164.slice(7, 10)} ${e164.slice(10)}`)
 export const branchName = (name: string | null, label: string | null): string => [name ?? 'Branch', label].filter((x) => x !== null && x !== '').join(', ')
+
+type Saved = Readonly<{ key: string; request: string }>
+const savedSchema = z.object({ key: z.uuid(), request: z.string() })
+export const keyFor = (slot: string, request: unknown): string => {
+  const text = JSON.stringify(request)
+  try {
+    const found = savedSchema.safeParse(JSON.parse(localStorage.getItem(slot) ?? 'null'))
+    if (found.success && found.data.request === text) return found.data.key
+  } catch {
+    return crypto.randomUUID()
+  }
+  const fresh: Saved = { key: crypto.randomUUID(), request: text }
+  try { localStorage.setItem(slot, JSON.stringify(fresh)) } catch { return fresh.key }
+  return fresh.key
+}
+export const forgetKey = (slot: string): void => { try { localStorage.removeItem(slot) } catch { return } }
