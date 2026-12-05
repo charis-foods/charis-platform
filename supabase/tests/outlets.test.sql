@@ -43,7 +43,7 @@ select is(
   (select string_agg(proname, ',' order by proname) from pg_proc p where pronamespace = 'public'::regnamespace and has_function_privilege('anon', p.oid, 'execute')),
   'outlet_places,search_outlets', 'a signed-out visitor can call only the two search functions');
 select is((select count(*)::int from pg_proc where proname = 'close_distributor' and pronamespace = 'public'::regnamespace), 1, 'there is exactly one close_distributor');
-select ok(not has_function_privilege(r, 'public.close_distributor(uuid, int, text, text, boolean, uuid[])', 'execute'), r || ' cannot close accounts')
+select ok(not has_function_privilege(r, 'public.close_distributor(uuid, int, text, text, boolean, uuid[], bigint)', 'execute'), r || ' cannot close accounts')
 from unnest(array['anon', 'service_role']) r;
 select is(pg_temp.call(who, q) ->> 'error' like 'ERR not_allowed%', true, who || ' is refused: ' || q)
 from unnest(array['approved', 'nobody', 'enrolling', 'removed', 'ended']) who
