@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Staff admin — Supermarket orders</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;900&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#4D4637}a:hover{color:#2D2D2D}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #4D4637;outline-offset:2px}
+.nv{padding:10px 12px;border-radius:10px;color:#2D2D2D;text-decoration:none}.sub{padding:8px 12px 8px 28px;border-radius:10px;color:#696666;text-decoration:none}
+.num{font-variant-numeric:tabular-nums;text-align:right}
+.in{font-family:Nunito,sans-serif;font-size:15px;padding:10px 12px;border:1px solid #DCDCDC;border-radius:12px;background:#FFFFFF;box-sizing:border-box;width:100%}
+th{padding:8px 6px;text-align:left;color:#696666;font-size:13px}td{padding:12px 6px;border-top:1px solid #EEEEEE;vertical-align:top}
+tbody tr:hover{background:#FFFBEA}
+.tag{display:inline-block;border-radius:100px;padding:3px 10px;font-weight:700;font-size:13px}
+</style>
+</helmet>
+<div style="font-family: Nunito, system-ui, sans-serif; color: #2D2D2D; background: #F1F1EF; min-height: 100vh">
+  <div style="background: #FFD336; font-weight: 700; font-size: 13px; letter-spacing: 0.12em; text-align: center; padding: 6px">CHARIS STAFF AREA</div>
+  <header style="background: #4D4637; color: #FFFFFF; display: flex; flex-wrap: wrap; align-items: center; gap: 20px; padding: 12px 32px">
+    <span style="display: inline-flex; background: #FFFFFF; border-radius: 10px; padding: 4px 8px"><img src="/_blob/66d925aa2205f58106aac6f2641fe818" alt="Charis" style="height: 34px; width: auto"></span>
+    <span style="background: #FFD336; color: #2D2D2D; font-weight: 700; font-size: 13px; border-radius: 100px; padding: 4px 12px">Staff admin</span>
+    <span style="flex: 1"></span><span style="font-size: 15px">Signed in as Ada O.</span><a href="#" style="color: #FFFFFF; font-weight: 600">Sign out</a>
+  </header>
+  <div style="display: flex; flex-wrap: wrap; gap: 24px; padding: 24px 32px; align-items: flex-start">
+    <nav aria-label="Staff" style="flex: 1 1 200px; max-width: 220px; background: #FFFFFF; border-radius: 15px; padding: 10px; display: flex; flex-direction: column; gap: 2px; font-weight: 600; font-size: 15px">
+      <a class="nv" href="#">Queues</a><a class="nv" href="#">Orders</a><a class="nv" href="#">Distributors</a><a class="nv" href="#">Outlets</a>
+      <a class="nv" href="AdminOrders.dc.html" style="background: #FFF6D6; box-shadow: inset 3px 0 0 #FFD336">Supermarkets</a>
+      <a class="sub" href="AdminOrders.dc.html" aria-current="page" style="color: #2D2D2D; font-weight: 700">Orders</a><a class="sub" href="AdminAccounts.dc.html">Accounts</a><a class="sub" href="AdminOwed.dc.html">Who owes us</a><a class="sub" href="AdminPayouts.dc.html">Distributor payouts</a>
+      <a class="nv" href="#">Settings</a>
+    </nav>
+
+    <main style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px">
+        <div><h1 style="margin: 0; font-size: 30px">Supermarket orders</h1><p style="margin: 4px 0 0; color: #696666">Orders staff enter for supermarket accounts</p></div>
+        <a href="Main.dc.html" style="display: inline-flex; align-items: center; gap: 10px; background: #4D4637; color: #FFFFFF; text-decoration: none; border-radius: 15px; padding: 12px 18px; font-weight: 700"><span aria-hidden="true" style="font-size: 20px; line-height: 1">+</span> New order</a>
+      </div>
+
+      <div role="tablist" aria-label="Order lists" style="display: flex; flex-wrap: wrap; gap: 8px">
+        <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="5">
+          <button type="button" role="tab" aria-selected="{{ t.on }}" onClick="{{ t.pick }}" style="font-family: Nunito, sans-serif; font-weight: 600; font-size: 15px; padding: 8px 16px; min-height: 40px; border-radius: 100px; cursor: pointer; border: 1px solid {{ t.border }}; background: {{ t.bg }}; color: {{ t.fg }}">{{ t.label }}</button>
+        </sc-for>
+      </div>
+
+      <div style="background: #FFFFFF; border-radius: 15px; padding: 16px; display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end">
+        <div style="flex: 2 1 240px; display: flex; flex-direction: column; gap: 6px"><label for="q" style="font-weight: 700; font-size: 14px">Search</label><input id="q" class="in" type="search" placeholder="Account, branch or invoice number"></div>
+        <div style="flex: 1 1 150px; display: flex; flex-direction: column; gap: 6px"><label for="fs" style="font-weight: 700; font-size: 14px">State</label><select id="fs" class="in"><option>All states</option><option>Rivers</option></select></div>
+        <div style="flex: 1 1 170px; display: flex; flex-direction: column; gap: 6px"><label for="fd" style="font-weight: 700; font-size: 14px">Distributor</label><select id="fd" class="in"><option>Any or none</option><option>Ade Foods Ventures</option><option>Bright Path Distribution</option><option>No distributor</option></select></div>
+        <div style="flex: 1 1 150px; display: flex; flex-direction: column; gap: 6px"><label for="fdt" style="font-weight: 700; font-size: 14px">Date</label><select id="fdt" class="in"><option>Any date</option><option>This month</option></select></div>
+      </div>
+
+      <section style="background: #FFFFFF; border-radius: 15px; padding: 16px 20px; overflow-x: auto">
+        <table style="width: 100%; border-collapse: collapse; font-size: 15px; min-width: 900px">
+          <caption style="text-align: left; font-size: 13px; color: #696666; padding-bottom: 6px">{{ caption }}</caption>
+          <thead><tr><th>Invoice</th><th>Account · branch</th><th>Distributor</th><th>Delivery</th><th>Payment</th><th class="num">Invoice total</th><th class="num">Share</th></tr></thead>
+          <tbody><sc-for list="{{ rows }}" as="r" hint-placeholder-count="4"><tr>
+            <td><a href="AdminOrder.dc.html" style="font-weight: 700">{{ r.inv }}</a></td>
+            <td><strong>{{ r.acc }}</strong><br><span style="color: #696666">{{ r.br }}</span></td>
+            <td>{{ r.dist }}</td>
+            <td><span class="tag" style="background: {{ r.dBg }}; color: {{ r.dFg }}">{{ r.d }}</span><br><span style="font-size: 13px; color: #696666">{{ r.dNote }}</span></td>
+            <td><span class="tag" style="background: {{ r.pBg }}; color: {{ r.pFg }}">{{ r.p }}</span><br><span style="font-size: 13px; color: #696666">{{ r.pNote }}</span></td>
+            <td class="num">{{ r.total }}</td>
+            <td class="num">{{ r.share }}<br><span style="font-size: 13px; color: #696666">{{ r.sNote }}</span></td>
+          </tr></sc-for></tbody>
+        </table>
+      </section>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { tab: 'deliver' }; }
+  renderVals() {
+    const s = this.state;
+    const D = { inv: ['Invoiced', '#F8F8F8', '#696666'], set: ['Date set', '#FFF6D6', '#4D4637'], del: ['Delivered', '#E8F3E9', '#2E7D32'], can: ['Cancelled', '#FDECEC', '#C62828'] };
+    const P = { un: ['Unpaid', '#FFF1C2', '#4D4637'], part: ['Part paid', '#FFF1C2', '#4D4637'], paid: ['Paid', '#E8F3E9', '#2E7D32'], none: ['Nothing to pay', '#F8F8F8', '#696666'] };
+    const o = (inv, acc, br, dist, d, dNote, p, pNote, total, share, sNote, tab) => ({ inv, acc, br, dist, d: D[d][0], dBg: D[d][1], dFg: D[d][2], dNote, p: P[p][0], pBg: P[p][1], pFg: P[p][2], pNote, total, share, sNote, tab });
+    const all = [
+      o('CHR-INV-00463', 'Maryland Supermarket', 'Rumuola', 'Bright Path Distribution', 'set', '5 Dec', 'un', '', '₦204,000', '₦17,000', 'Pending', 'deliver'),
+      o('CHR-INV-00462', 'Wide Choice Supermarket', 'Rumuepirikom', 'None', 'set', '6 Dec', 'un', '', '₦132,000', '—', '', 'deliver'),
+      o('CHR-INV-00465', 'Maryland Supermarket', 'Rumuola', 'Bright Path Distribution', 'inv', 'No date yet', 'paid', 'Paid in advance', '₦84,000', '₦7,000', 'Due', 'deliver'),
+      o('CHR-INV-00466', 'Wide Choice Supermarket', 'Rumuepirikom', 'None', 'inv', 'No date yet', 'un', '', '₦60,000', '—', '', 'deliver'),
+      o('CHR-INV-00456', 'Wide Choice Supermarket', 'Ada-George Road', 'Ade Foods Ventures', 'del', '2 Dec · 2 days', 'part', '₦142,000 to pay', '₦342,000', '₦47,000', 'Pending', 'owed'),
+      o('CHR-INV-00447', 'Kitchen World', 'Trans Amadi', 'Ade Foods Ventures', 'del', '28 Nov · 6 days', 'un', '₦120,000 to pay', '₦120,000', '₦10,000', 'Pending', 'owed'),
+      o('CHR-INV-00440', 'Maryland Supermarket', 'Rumuola', 'Bright Path Distribution', 'del', '21 Nov · 13 days', 'un', '₦96,000 to pay', '₦96,000', '₦8,000', 'Pending', 'owed'),
+      o('CHR-INV-00431', 'Kitchen World', 'Trans Amadi', 'Ade Foods Ventures', 'del', '20 Nov · 14 days', 'part', '₦156,000 to pay', '₦190,000', '₦14,000', 'Pending', 'owed'),
+      o('CHR-INV-00402', 'Kitchen World', 'Trans Amadi', 'Ade Foods Ventures', 'del', '4 Nov · 30 days', 'un', '₦210,000 to pay', '₦210,000', '₦18,000', 'Pending', 'owed'),
+      o('CHR-INV-00444', 'Wide Choice Supermarket', 'Ada-George Road', 'Ade Foods Ventures', 'del', '28 Nov', 'paid', '', '₦156,000', '₦12,000', 'Due', 'done'),
+      o('CHR-INV-00438', 'Kitchen World', 'Trans Amadi', 'Ade Foods Ventures', 'del', '24 Nov', 'paid', '', '₦180,000', '₦16,000', 'Due', 'done'),
+      o('CHR-INV-00428', 'Wide Choice Supermarket', 'Rumuepirikom', 'None', 'del', '18 Nov', 'paid', '', '₦180,000', '—', '', 'done'),
+      o('CHR-INV-00419', 'Kitchen World', 'Trans Amadi', 'Ade Foods Ventures', 'del', '10 Nov · 1 carton returned', 'paid', '', '₦176,000', '₦18,000', 'Paid out 20 Nov · −₦4,000 to take back', 'done'),
+      o('CHR-INV-00450', 'Maryland Supermarket', 'Rumuola', 'Bright Path Distribution', 'can', 'Shop asked to cancel', 'none', '', '₦72,000', '—', '', 'can')
+    ];
+    const defs = [['deliver', 'To deliver'], ['owed', 'Delivered, not paid'], ['done', 'Complete'], ['can', 'Cancelled'], ['all', 'All']];
+    const tabs = defs.map(([k, label]) => { const c = k === 'all' ? all.length : all.filter((r) => r.tab === k).length, on = s.tab === k;
+      return { label: label + ' ' + c, on, border: on ? '#4D4637' : '#DCDCDC', bg: on ? '#4D4637' : '#FFFFFF', fg: on ? '#FFFFFF' : '#2D2D2D', pick: () => this.setState({ tab: k }) }; });
+    const rows = all.filter((r) => s.tab === 'all' || r.tab === s.tab);
+    const cap = { deliver: 'Sorted by delivery date; orders with no date last', owed: 'Sorted by delivery date, oldest first', done: 'Delivered and paid', can: 'Cancelled before delivery', all: 'All supermarket orders, newest first' };
+    return { tabs, rows, caption: rows.length + ' orders. ' + cap[s.tab] };
+  }
+}
+</script>
+</body>
+</html>
