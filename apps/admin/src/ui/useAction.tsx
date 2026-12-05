@@ -73,7 +73,7 @@ export const useAction = (onDone?: (acted: Extract<Acted, { result: 'done' }>) =
     onSuccess: async (acted) => {
       if (acted.result === 'done') show({ look: doneLook(acted.status, acted.category), words: doneWords(acted.status) })
       if (acted.result === 'stale') show({ look: 'waiting', words: staleWords(acted) })
-      if (acted.result === 'done' || acted.result === 'stale' || acted.result === 'outlets_changed') await client.invalidateQueries()
+      if (acted.result === 'done' || acted.result === 'stale' || acted.result === 'outlets_changed' || acted.result === 'forfeit_changed') await client.invalidateQueries()
       if (acted.result === 'done') onDone?.(acted)
     },
     onError: (error) => {
@@ -97,6 +97,7 @@ export const useAction = (onDone?: (acted: Extract<Acted, { result: 'done' }>) =
       case 'bank_not_ready': return <div className="panel panel-error" role="alert">The bank account is not ready, so no invoice can be issued. Nothing was saved.</div>
       case 'no_match': return <div className="panel panel-error" role="alert">This does not match the account approved by the lead developer. Nothing was changed.</div>
       case 'last_admin': return <div className="panel panel-error" role="alert">This is the last admin, so their access cannot be removed. Nothing was changed.</div>
+      case 'forfeit_changed': return <div className="panel panel-error" role="alert">The supermarket shares that would be forfeited changed while you were deciding. Check the new figure and close again. Nothing was changed.</div>
       case 'outlets_changed': return <div className="panel panel-error" role="alert">The shops linked to this account changed while you were deciding. Check the new list and choose again. Nothing was changed.</div>
       case 'decide':
       case 'reference_used':

@@ -1,0 +1,284 @@
+import { Confirm } from '@charis/shared/components/Confirm'
+import { CopyButton } from '@charis/shared/components/CopyButton'
+import { addDays, lagosDay, shortDate, today } from '@charis/shared/lib/dates'
+import { money } from '@charis/shared/lib/money'
+import { useState, type ReactElement } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { kobo } from '../ui/check'
+import { DateInput, MoneyInput, SelectInput, TextInput, Tick } from '../ui/Inputs'
+import { Load } from '../ui/Load'
+import { Page, Work } from '../ui/Page'
+import { causeWords, send, shareWords, useSmChecks, useSmCloses, useSmDistributorOrders, useSmPayoutAccount, useSmPayoutRow, useSmPayoutRows, useSmPayouts, type SmOrder, type SmPayout, type SmPayoutRow } from './data'
+import { fieldError, useRun } from './run'
+import { SmNav } from './SmNav'
+
+const PayoutCheck = (): ReactElement => {
+  const checks = useSmChecks()
+  const last = checks.data?.[0]
+  const [from, setFrom] = useState(last === undefined ? addDays(today(), -7) : last.period_to)
+  const [to, setTo] = useState(today())
+  const [matched, setMatched] = useState('')
+  const [note, setNote] = useState('')
+  const run = useRun('Payout check recorded.')
+  return (
+    <Work title="Payout check">
+      <p className="muted">Once a week, compare the bank statement with the recorded payouts. A bank payment to a distributor with no payout here: record it as a payout, or note it and follow it up.</p>
+      {last !== undefined && <p>Last check {lagosDay(last.done_at)} ({shortDate(last.period_from)} to {shortDate(last.period_to)}, {last.matched} matched)</p>}
+      <div className="search">
+        <DateInput label="From" value={from} change={setFrom} />
+        <DateInput label="To" max={today()} value={to} change={setTo} error={fieldError(run.errors, 'period')} />
+        <TextInput label="Payouts matched" mode="numeric" value={matched} change={setMatched} error={fieldError(run.errors, 'matched')} />
+      </div>
+      <TextInput label="Bank payments with no payout (if any)" value={note} change={setNote} />
+      {run.panel}
+      <button type="button" className="button button-secondary" disabled={run.busy}
+        onClick={() => { run.go(() => send('record_payout_check', { period_from: from, period_to: to, matched: /^\d+$/.test(matched) ? Number(matched) : -1, note: note === '' ? null : note })) }}>Record this week's check</button>
+    </Work>
+  )
+}
+
+export const Payouts = (): ReactElement => {
+  const rows = useSmPayoutRows()
+  return (
+    <Page title="Distributor payouts">
+      <SmNav />
+      <Work>
+        <Load query={rows}>
+          {(list) => list.filter((r) => r.approval_status === 'approved').length === 0 ? <p className="muted">No linked distributor has earned a share yet.</p> : (
+            <ul className="plain-list">
+              {list.filter((r) => r.approval_status === 'approved').map((r) => (
+                <li key={r.distributor_id}>
+                  <Link className="row-link" to={`/supermarkets/payouts/${r.distributor_id}`}>
+                    <strong>{r.business_name}</strong>
+                    <span>Due {money(r.due_kobo)} · Pending {money(r.pending_kobo)} · Adjustments {money(r.adjustments_kobo)} · <strong>Payable now {money(r.payable_kobo)}</strong></span>
+                    <span className="muted">{r.last_paid_on === null ? 'No payout yet' : `Last payout ${shortDate(r.last_paid_on)}`}</span>
+                    {changed(r).map((w) => <span key={w} className="badge">{w}</span>)}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Load>
+      </Work>
+      <PayoutCheck />
+    </Page>
+  )
+}
+
+const changed = (r: SmPayoutRow): readonly string[] => {
+  const since = r.last_recorded_at ?? ''
+  return [
+    ...(r.account_changed_at !== null && r.account_changed_at > since ? [`Payout account changed ${lagosDay(r.account_changed_at)}`] : []),
+    ...(r.phone_changed_at !== null && r.phone_changed_at > since ? [`Phone changed ${lagosDay(r.phone_changed_at)}`] : []),
+  ]
+}
+
+const TrustPhone = ({ row }: Readonly<{ row: SmPayoutRow }>): ReactElement => {
+  const [phone, setPhone] = useState(row.phone)
+  const [how, setHow] = useState('called_trusted')
+  const [reason, setReason] = useState('')
+  const run = useRun('Number trusted. We\'ve emailed them.')
+  return (
+    <details className="action">
+      <summary>{row.trusted_phone === null ? 'Trust number' : 'Trust new number'}</summary>
+      <div className="form">
+        <TextInput label="Number" type="tel" value={phone} change={setPhone} error={fieldError(run.errors, 'phone')} />
+        <SelectInput label="How it was checked" value={how} change={setHow} options={[['called_trusted', 'Called the trusted number'], ['in_person', 'In person'], ['video', 'By video']]} />
+        <TextInput label="Reason" value={reason} change={setReason} error={fieldError(run.errors, 'reason')} />
+        {run.panel}
+        <Confirm action="Trust this number" confirm="Yes, trust it" busy={run.busy} check={() => true}
+          run={() => { run.go(() => send('trust_distributor_phone', { distributor_id: row.distributor_id, phone, check_method: how, reason, expected_version: row.distributor_version })) }}>
+          <p>We'll email them that Charis will now call this number.</p>
+        </Confirm>
+      </div>
+    </details>
+  )
+}
+
+type Pick = Readonly<Record<string, boolean>>
+
+const unpaid = (o: SmOrder, closed: boolean): number => (o.share_owed_kobo > 0 ? o.share_owed_kobo : closed && o.share_status === 'forfeited' ? Math.max(o.share_kobo - o.paid_out_kobo, 0) : 0)
+
+export const RecordPayout = ({ distributor, row, orders, closed = false }: Readonly<{ distributor: string; row: SmPayoutRow | null; orders: readonly SmOrder[]; closed?: boolean }>): ReactElement => {
+  const account = useSmPayoutAccount(distributor)
+  const due = orders.filter((o) => unpaid(o, closed) > 0)
+  const adjustments = orders.filter((o) => o.share_owed_kobo < 0)
+  const [picked, setPicked] = useState<Pick>({})
+  const [on, setOn] = useState(today())
+  const [method, setMethod] = useState('transfer')
+  const [reference, setReference] = useState('')
+  const [called, setCalled] = useState('')
+  const [ticked, setTicked] = useState(false)
+  const [typed, setTyped] = useState({ bank_name: '', account_name: '', account_number: '' })
+  const [key, setKey] = useState(() => crypto.randomUUID())
+  const run = useRun('Payout recorded. We\'ve emailed the distributor.')
+  const chosen = due.filter((o) => picked[o.id] !== false)
+  const shares = chosen.reduce((sum, o) => sum + unpaid(o, closed), 0)
+  const less = adjustments.reduce((sum, o) => sum + o.share_owed_kobo, 0)
+  const total = shares + less
+  const saved = account.data ?? null
+  return (
+    <div className="stack">
+      <Work title="Payout account">
+        {saved === null ? <>
+          <p className="panel panel-waiting">{row?.business_name ?? 'This distributor'} hasn't added a payout account. They add it in the portal under Profile. If you have already paid, type the account you sent it to.</p>
+          <TextInput label="Bank" value={typed.bank_name} change={(v) => { setTyped({ ...typed, bank_name: v }) }} error={fieldError(run.errors, 'account_typed.bank_name')} />
+          <TextInput label="Account name" value={typed.account_name} change={(v) => { setTyped({ ...typed, account_name: v }) }} error={fieldError(run.errors, 'account_typed.account_name')} />
+          <TextInput label="Account number" mode="numeric" value={typed.account_number} change={(v) => { setTyped({ ...typed, account_number: v }) }} error={fieldError(run.errors, 'account_typed.account_number')} />
+        </> : <>
+          <CopyButton label={`Copy bank: ${saved.bank_name}`} value={saved.bank_name} />
+          <CopyButton label={`Copy account name: ${saved.account_name}`} value={saved.account_name} />
+          <CopyButton label={`Copy account number: ${saved.account_number}`} value={saved.account_number} />
+          <p className="muted">Entered by the distributor on {lagosDay(saved.changed_at)}</p>
+          {row !== null && row.last_recorded_at !== null && saved.changed_at > row.last_recorded_at && <p className="panel panel-waiting">This account was changed on {lagosDay(saved.changed_at)}. Confirm the new one by phone before paying.</p>}
+        </>}
+      </Work>
+      <Work title="Shares due">
+        {due.length === 0 ? <p className="muted">Nothing is due.</p> : due.map((o) => (
+          <Tick key={o.id} checked={picked[o.id] !== false} change={(v) => { setPicked({ ...picked, [o.id]: v }) }}>{o.invoice_number} · {o.account_name} · invoice {money(o.invoice_total_kobo)} · share {money(unpaid(o, closed))}</Tick>
+        ))}
+        {adjustments.length > 0 && <>
+          <h3>Adjustments (always come off the next payout)</h3>
+          <ul className="plain-list">{adjustments.map((o) => <li key={o.id}>{o.invoice_number}: {money(o.share_owed_kobo)}</li>)}</ul>
+        </>}
+        <p aria-live="polite"><strong>Payout: {money(shares)}{less < 0 ? ` − ${money(-less)}` : ''} = {money(total)}</strong></p>
+        {total > 0 && <CopyButton label={`Copy amount: ${money(total)}`} value={(total / 100).toFixed(2)} />}
+      </Work>
+      <Work title="Record payout">
+        <p>Pay from the bank first, then record exactly what you sent.</p>
+        {row !== null && row.last_paid_on !== null && <p className="panel panel-waiting">Last recorded payout to {row.business_name}: {shortDate(row.last_paid_on)}, {money(row.last_total_kobo ?? 0)}. Check the bank before sending again.</p>}
+        {row !== null && (row.trusted_phone === null
+          ? <p className="panel panel-waiting">Charis hasn't confirmed a number for {row.business_name} yet. Check their number another way and use Trust number. A payout already sent can still be recorded.</p>
+          : <p>Call {row.trusted_phone} (the number Charis trusts).{row.phone !== row.trusted_phone ? ` Their phone was changed to ${row.phone}. Call the trusted number, not the new one. If they really have a new phone, check it another way and use Trust new number.` : ''}</p>)}
+        {row !== null && <TrustPhone row={row} />}
+        <DateInput label="Date paid" max={today()} value={on} change={setOn} error={fieldError(run.errors, 'paid_on')} />
+        <SelectInput label="Method" value={method} change={setMethod} options={[['transfer', 'Bank transfer'], ['cash', 'Cash'], ['cheque', 'Cheque']]} />
+        <TextInput label="Bank reference" value={reference} change={setReference} />
+        <TextInput label="Number you called" type="tel" value={called} change={setCalled} />
+        <Tick checked={ticked} change={setTicked}>I phoned {row?.business_name ?? 'the distributor'} on {called === '' ? '…' : called} and confirmed this account</Tick>
+        {fieldError(run.errors, 'lines') !== undefined && <p className="field-error">{fieldError(run.errors, 'lines')}</p>}
+        {run.panel}
+        <Confirm action={`Record payout of ${money(Math.max(total, 0))}`} confirm="Yes, record it" busy={run.busy} check={() => total > 0}
+          run={() => {
+            run.go(() => send('record_payout', {
+              idem_key: key, distributor_id: distributor, lines: [...chosen.map((o) => ({ order_id: o.id, amount: unpaid(o, closed) })), ...adjustments.map((o) => ({ order_id: o.id, amount: o.share_owed_kobo }))],
+              phone_called: called === '' ? null : called, phone_confirmed: ticked, account_version_paid: saved?.version ?? null, account_typed: saved === null ? typed : null, paid_on: on, method, reference: reference === '' ? null : reference,
+            }), () => { setKey(crypto.randomUUID()); setPicked({}); setReference(''); setCalled(''); setTicked(false) })
+          }}>
+          <p>{money(total)} sent on {shortDate(on)}.</p>
+        </Confirm>
+      </Work>
+    </div>
+  )
+}
+
+const PayoutRow = ({ p, orders }: Readonly<{ p: SmPayout; orders: readonly SmOrder[] }>): ReactElement => {
+  const [amounts, setAmounts] = useState<Readonly<Record<string, string>>>(Object.fromEntries(p.lines.map((l) => [l.order_id, String(l.amount_kobo / 100)])))
+  const [on, setOn] = useState(p.paid_on)
+  const [method, setMethod] = useState<string>(p.method)
+  const [reference, setReference] = useState(p.reference ?? '')
+  const [reason, setReason] = useState('')
+  const [notSent, setNotSent] = useState(false)
+  const fix = useRun('Payout corrected.')
+  const drop = useRun('Payout voided.')
+  const amount = (text: string): number => { const negative = text.trim().startsWith('-'); const v = kobo(text.replace('-', '')) ?? 0; return negative ? -v : v }
+  return (
+    <li className="credit">
+      <span><strong>{money(p.total_kobo)}</strong> · {shortDate(p.paid_on)} · {p.reference ?? 'no reference'} · {p.account_snapshot.bank_name} ••••{p.account_snapshot.account_number.slice(-4)}{p.voided_at !== null ? ` · ${p.void_reason ?? 'Voided'}` : ''}{p.corrects !== null ? ' · Correction' : ''}</span>
+      <span className="muted">{p.lines.map((l) => `${l.invoice_number} ${money(l.amount_kobo)}`).join(' · ')}{p.phone_number_called === null ? '' : ` · called ${p.phone_number_called}`}{p.account_changed_after_call ? ' · Account changed after the call' : ''}</span>
+      {p.voided_at === null && <>
+        <details className="action"><summary>Correct</summary><div className="form">
+          {p.lines.map((l) => <MoneyInput key={l.order_id} label={`${orders.find((o) => o.id === l.order_id)?.invoice_number ?? l.invoice_number} amount`} value={amounts[l.order_id] ?? ''} change={(v) => { setAmounts({ ...amounts, [l.order_id]: v }) }} />)}
+          <DateInput label="Date paid" max={today()} value={on} change={setOn} />
+          <SelectInput label="Method" value={method} change={setMethod} options={[['transfer', 'Bank transfer'], ['cash', 'Cash'], ['cheque', 'Cheque']]} />
+          <TextInput label="Bank reference" value={reference} change={setReference} />
+          <TextInput label="Reason" value={reason} change={setReason} error={fieldError(fix.errors, 'reason')} />
+          {fix.panel}
+          <Confirm action="Correct payout" confirm="Yes, correct it" busy={fix.busy} check={() => true}
+            run={() => { fix.go(() => send('correct_payout', { id: p.id, expected_version: p.version, lines: p.lines.map((l) => ({ order_id: l.order_id, amount: amount(amounts[l.order_id] ?? '0') })), paid_on: on, method, reference: reference === '' ? null : reference, reason })) }}>
+            <p>The original stays listed as corrected.</p>
+          </Confirm>
+        </div></details>
+        <details className="action"><summary>Void</summary><div className="form">
+          <p>If the money did go out, do not void: use Correct.</p>
+          <TextInput label="Reason" value={reason} change={setReason} error={fieldError(drop.errors, 'reason')} />
+          <Tick checked={notSent} change={setNotSent} error={fieldError(drop.errors, 'money_not_sent')}>The money did not go out from the bank</Tick>
+          {drop.panel}
+          <Confirm action="Void payout" confirm="Yes, void it" destructive busy={drop.busy} check={() => true}
+            run={() => { drop.go(() => send('void_payout', { id: p.id, expected_version: p.version, reason, money_not_sent: notSent })) }}><p>Its shares become due again.</p></Confirm>
+        </div></details>
+      </>}
+    </li>
+  )
+}
+
+export const PayoutHistory = ({ distributor, orders }: Readonly<{ distributor: string; orders: readonly SmOrder[] }>): ReactElement => {
+  const payouts = useSmPayouts(distributor)
+  return <Work title="Earlier payouts"><Load query={payouts}>{(list) => list.length === 0 ? <p className="muted">No payouts yet.</p> : <ul className="plain-list">{list.map((p) => <PayoutRow key={p.id} p={p} orders={orders} />)}</ul>}</Load></Work>
+}
+
+export const PayoutPage = (): ReactElement => {
+  const { distributorId = '' } = useParams()
+  const row = useSmPayoutRow(distributorId)
+  const orders = useSmDistributorOrders(distributorId)
+  return (
+    <Page title="Pay a distributor">
+      <SmNav />
+      <Load query={row}>{(r) => <Load query={orders}>{(list) => <>
+        <h2>{r?.business_name ?? 'Distributor'}</h2>
+        <RecordPayout distributor={distributorId} row={r} orders={list} />
+        <PayoutHistory distributor={distributorId} orders={list} />
+      </>}</Load>}</Load>
+    </Page>
+  )
+}
+
+const Restore = ({ distributor, orders }: Readonly<{ distributor: string; orders: readonly SmOrder[] }>): ReactElement | null => {
+  const closes = useSmCloses(distributor)
+  const [reason, setReason] = useState('')
+  const [parts, setParts] = useState<Readonly<Record<string, string>>>({})
+  const run = useRun('Shares restored.')
+  const list = (closes.data ?? []).filter((c) => c.forfeited_count > 0 || c.orders_meanwhile > 0)
+  if (list.length === 0) return null
+  const meanwhile = orders.filter((o) => o.distributor_id === null)
+  return (
+    <Work title="Restore shares">
+      {list.map((c) => (
+        <div key={c.event_id} className="credit">
+          <p>Shares forfeited when this account closed on {lagosDay(c.at)}: {c.forfeited_count}, {money(c.forfeited_kobo)}; and {c.orders_meanwhile} orders entered while it was closed.</p>
+          {meanwhile.map((o) => <MoneyInput key={o.id} label={`Their part of delivery: ${o.invoice_number}`} value={parts[o.id] ?? String(Math.min(Math.floor(o.delivery_charge_kobo / 2), o.margin_kobo) / 100)} change={(v) => { setParts({ ...parts, [o.id]: v }) }} />)}
+          <TextInput label="Reason" value={reason} change={setReason} error={fieldError(run.errors, 'reason')} />
+          <Confirm action="Restore shares" confirm="Yes, restore" busy={run.busy} check={() => true}
+            run={() => { run.go(() => send('restore_forfeited_shares', { distributor_id: distributor, close_event_id: c.event_id, parts: Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, v.trim() === '0' ? 0 : kobo(v) ?? 0])), reason })) }}>
+            <p>The distributor will be paid these shares once each supermarket has paid.</p>
+          </Confirm>
+        </div>
+      ))}
+      {run.panel}
+    </Work>
+  )
+}
+
+export const DistributorSupermarkets = ({ distributor, open }: Readonly<{ distributor: string; open: boolean }>): ReactElement => {
+  const orders = useSmDistributorOrders(distributor)
+  const account = useSmPayoutAccount(distributor)
+  const row = useSmPayoutRow(distributor)
+  return (
+    <Load query={orders}>
+      {(list) => (
+        <div className="stack">
+          <Work title="Supermarkets">
+            {account.data !== undefined && <p>Payout account: {account.data === null ? 'not added yet' : `${account.data.bank_name} ••••${account.data.account_number.slice(-4)}, last changed ${lagosDay(account.data.changed_at)}`}</p>}
+            {list.length === 0 ? <p className="muted">No supermarket orders earn for this distributor.</p> : (
+              <ul className="plain-list">{list.map((o) => <li key={o.id}><Link to={`/supermarkets/orders/${o.id}`}>{o.invoice_number}</Link> · {o.account_name} · share {money(o.share_kobo)} · {shareWords[o.share_status].words}{o.share_status === 'forfeited' && o.forfeit_cause !== null ? ` (${causeWords[o.forfeit_cause]})` : ''}</li>)}</ul>
+            )}
+            {open && <Link className="button button-secondary" to={`/supermarkets/payouts/${distributor}`}>Pay this distributor</Link>}
+          </Work>
+          {open && <Restore distributor={distributor} orders={list} />}
+          {!open && list.length > 0 && <details className="action"><summary>Record a payout already sent</summary><RecordPayout distributor={distributor} row={row.data ?? null} orders={list} closed /></details>}
+          <PayoutHistory distributor={distributor} orders={list} />
+        </div>
+      )}
+    </Load>
+  )
+}

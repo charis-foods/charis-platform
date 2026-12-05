@@ -1,0 +1,438 @@
+import { Badge } from '@charis/shared/components/Badge'
+import { Confirm } from '@charis/shared/components/Confirm'
+import { lagosDay, lagosTime, shortDate, today } from '@charis/shared/lib/dates'
+import { money } from '@charis/shared/lib/money'
+import { useState, type ReactElement, type ReactNode } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { openFile, saveBlob } from '../files'
+import { kobo } from '../ui/check'
+import { DateInput, Facts, MoneyInput, SelectInput, TextInput, Tick } from '../ui/Inputs'
+import { Load } from '../ui/Load'
+import { Page, Work } from '../ui/Page'
+import { branchName, causeWords, deliveryWords, paymentWords, send, shareWords, useSmOrder, useSmOrderDetail, useSmOrders, type SmOrder, type SmOrderDetail, type SmPayment } from './data'
+import { LineEditor, linesFor, type Line } from './Orders'
+import { fieldError, useRun } from './run'
+import { SmNav } from './SmNav'
+
+const Panel = ({ title, children }: Readonly<{ title: string; children: ReactNode }>): ReactElement => (
+  <details className="action"><summary>{title}</summary><div className="form">{children}</div></details>
+)
+
+const Reason = ({ value, change, errors, field = 'reason', label = 'Reason (staff only)' }: Readonly<{ value: string; change: (v: string) => void; errors: Readonly<Record<string, string>>; field?: string; label?: string }>): ReactElement =>
+  <TextInput label={label} value={value} change={change} error={fieldError(errors, field)} />
+
+const DateAction = ({ o }: Readonly<{ o: SmOrder }>): ReactElement => {
+  const [date, setDate] = useState(o.delivery_date ?? '')
+  const [reason, setReason] = useState('')
+  const run = useRun('Delivery date saved.')
+  const correcting = o.delivery_date !== null
+  return (
+    <Panel title={correcting ? 'Correct date' : 'Set delivery date'}>
+      <DateInput label="Delivery date" min={today()} value={date} change={setDate} error={fieldError(run.errors, 'date')} />
+      {correcting && <Reason value={reason} change={setReason} errors={run.errors} />}
+      {run.panel}
+      <Confirm action={correcting ? 'Correct date' : 'Set date'} confirm="Yes, save" busy={run.busy} check={() => date !== ''}
+        run={() => { run.go(() => send('set_sm_delivery_date', { id: o.id, expected_version: o.version, date, reason: correcting ? reason : null })) }}>
+        <p>Deliver on {date === '' ? '—' : shortDate(date)}.</p>
+      </Confirm>
+    </Panel>
+  )
+}
+
+const Deliver = ({ o, d }: Readonly<{ o: SmOrder; d: SmOrderDetail }>): ReactElement => {
+  const live = d.lines.filter((l) => !l.removed)
+  const [on, setOn] = useState(today())
+  const [who, setWho] = useState('')
+  const [qty, setQty] = useState<Readonly<Record<number, string>>>(Object.fromEntries(live.map((l) => [l.line_no, String(l.qty_ordered)])))
+  const [reason, setReason] = useState('')
+  const [shown, setShown] = useState('')
+  const run = useRun('Marked delivered.')
+  const newTotal = live.reduce((sum, l) => sum + (Number(qty[l.line_no] ?? l.qty_ordered) || 0) * l.sm_unit_price_kobo, 0)
+  const newMargin = live.reduce((sum, l) => sum + (Number(qty[l.line_no] ?? l.qty_ordered) || 0) * Math.max(0, l.sm_unit_price_kobo - (l.dist_unit_price_kobo ?? l.sm_unit_price_kobo)), 0)
+  const short = live.some((l) => Number(qty[l.line_no]) < l.qty_ordered)
+  return (
+    <Panel title="Mark delivered">
+      <DateInput label="Delivered on" max={today()} value={on} change={setOn} error={fieldError(run.errors, 'delivered_on')} />
+      <TextInput label="Received by" value={who} change={setWho} error={fieldError(run.errors, 'received_by')} />
+      <table className="table">
+        <caption className="visually-hidden">Quantities delivered</caption>
+        <thead><tr><th scope="col">Product</th><th scope="col">Ordered</th><th scope="col">Delivered</th></tr></thead>
+        <tbody>{live.map((l) => <tr key={l.line_no}><td>{l.product_name}, {l.variant_label}</td><td>{l.qty_ordered}</td>
+          <td><TextInput label={`Delivered: ${l.product_name}`} mode="numeric" value={qty[l.line_no] ?? ''} change={(v) => { setQty({ ...qty, [l.line_no]: v }) }} error={fieldError(run.errors, String(l.line_no))} /></td></tr>)}</tbody>
+      </table>
+      {short && <>
+        <div className="panel panel-waiting" role="status">The invoice will change from {money(o.invoice_total_kobo)} to {money(newTotal)}.{o.distributor_id === null ? '' : ` The distributor's share will change from ${money(o.share_kobo)} to ${money(Math.max(0, newMargin - o.distributor_part_kobo))}.`}</div>
+        <Reason value={reason} change={setReason} errors={run.errors} />
+        <Reason label="Reason the distributor sees" field="distributor_reason" value={shown} change={setShown} errors={run.errors} />
+      </>}
+      {run.panel}
+      <Confirm action="Mark delivered" confirm="Yes, delivered" busy={run.busy} check={() => true}
+        run={() => { run.go(() => send('mark_sm_delivered', { id: o.id, expected_version: o.version, delivered_on: on, received_by: who, quantities: Object.fromEntries(live.map((l) => [String(l.line_no), /^\d+$/.test(qty[l.line_no] ?? '') ? Number(qty[l.line_no]) : -1])), reason: short ? reason : null, distributor_reason: short ? shown : null })) }}>
+        <p>Delivered on {shortDate(on)} to {who === '' ? '—' : who}.</p>
+      </Confirm>
+    </Panel>
+  )
+}
+
+type PaymentForm = Readonly<{ method: 'transfer' | 'cash' | 'cheque'; on: string; amount: string; ref: string; bank: string; chequeBank: string; chequeNumber: string; noRef: boolean; payer: string; line: string; manualReason: string; also: string; alsoReason: string; similarReason: string; checked: boolean; note: string }>
+const blankPayment: PaymentForm = { method: 'transfer', on: today(), amount: '', ref: '', bank: '', chequeBank: '', chequeNumber: '', noRef: false, payer: '', line: '', manualReason: '', also: '', alsoReason: '', similarReason: '', checked: false, note: '' }
+
+const PaymentFields = ({ f, set, errors, others }: Readonly<{ f: PaymentForm; set: (f: PaymentForm) => void; errors: Readonly<Record<string, string>>; others: readonly SmOrder[] }>): ReactElement => (
+  <>
+    <p className="muted">Record a payment only once the money has arrived. A cheque once it has cleared.</p>
+    <fieldset className="field">
+      <legend>Method</legend>
+      {(['transfer', 'cash', 'cheque'] as const).map((m) => <label key={m} className="check"><input type="radio" name="method" checked={f.method === m} onChange={() => { set({ ...f, method: m }) }} /><span>{{ transfer: 'Bank transfer', cash: 'Cash', cheque: 'Cheque' }[m]}</span></label>)}
+    </fieldset>
+    <DateInput label="Date received" max={today()} value={f.on} change={(v) => { set({ ...f, on: v }) }} error={fieldError(errors, 'received_on')} />
+    <MoneyInput label="Amount" value={f.amount} change={(v) => { set({ ...f, amount: v }) }} error={fieldError(errors, 'amount')} />
+    {f.method === 'transfer' && <>
+      {!f.noRef && <TextInput label="Bank reference" value={f.ref} change={(v) => { set({ ...f, ref: v }) }} error={fieldError(errors, 'ref')} />}
+      <MoneyInput label="Amount on the bank statement (if different)" value={f.bank} change={(v) => { set({ ...f, bank: v }) }} error={fieldError(errors, 'bank_amount')} />
+      <Tick checked={f.noRef} change={(v) => { set({ ...f, noRef: v }) }}>No reference on the bank line</Tick>
+      {f.noRef && <>
+        <TextInput label="Payer's name" value={f.payer} change={(v) => { set({ ...f, payer: v }) }} error={fieldError(errors, 'manual_payer')} />
+        <TextInput label="Statement line" value={f.line} change={(v) => { set({ ...f, line: v }) }} error={fieldError(errors, 'manual_statement_line')} />
+        <TextInput label="Reason" value={f.manualReason} change={(v) => { set({ ...f, manualReason: v }) }} error={fieldError(errors, 'manual_reason')} />
+      </>}
+      <SelectInput label="This transfer also paid another order" value={f.also} change={(v) => { set({ ...f, also: v }) }} options={[['', 'No'], ...others.map((x) => [x.id, `${x.invoice_number} · ${x.account_name}`] as const)]} />
+      {f.also !== '' && <TextInput label="Why one transfer paid both" value={f.alsoReason} change={(v) => { set({ ...f, alsoReason: v }) }} />}
+      <TextInput label="If a transfer for the same amount on the same day is already recorded, why this is a different one" value={f.similarReason} change={(v) => { set({ ...f, similarReason: v }) }} />
+      <Tick checked={f.checked} change={(v) => { set({ ...f, checked: v }) }} error={fieldError(errors, 'bank_checked')}>I checked the bank and this money has arrived</Tick>
+    </>}
+    {f.method === 'cheque' && <>
+      <TextInput label="Drawer bank" value={f.chequeBank} change={(v) => { set({ ...f, chequeBank: v }) }} error={fieldError(errors, 'cheque_bank')} />
+      <TextInput label="Cheque number" value={f.chequeNumber} change={(v) => { set({ ...f, chequeNumber: v }) }} error={fieldError(errors, 'cheque_number')} />
+      <Tick checked={f.checked} change={(v) => { set({ ...f, checked: v }) }} error={fieldError(errors, 'bank_checked')}>This cheque has cleared</Tick>
+    </>}
+    <TextInput label="Note" value={f.note} change={(v) => { set({ ...f, note: v }) }} />
+  </>
+)
+
+const paymentArgs = (f: PaymentForm): Readonly<{ method: string; received_on: string; amount: number; ref: string | null; bank_amount: number | null; cheque_bank: string | null; cheque_number: string | null; manual_payer: string | null; manual_statement_line: string | null; manual_reason: string | null; shared_with: string[] | null; shared_reason: string | null; similar_to: string[] | null; similar_reason: string | null; bank_checked: boolean }> => ({
+  method: f.method, received_on: f.on, amount: kobo(f.amount) ?? 0, ref: f.method === 'transfer' && !f.noRef ? f.ref : null, bank_amount: f.method === 'transfer' && f.bank.trim() !== '' ? kobo(f.bank) : null,
+  cheque_bank: f.method === 'cheque' ? f.chequeBank : null, cheque_number: f.method === 'cheque' ? f.chequeNumber : null,
+  manual_payer: f.noRef ? f.payer : null, manual_statement_line: f.noRef ? f.line : null, manual_reason: f.noRef ? f.manualReason : null,
+  shared_with: f.also === '' ? null : [f.also], shared_reason: f.also === '' ? null : f.alsoReason, similar_to: null, similar_reason: f.similarReason === '' ? null : f.similarReason, bank_checked: f.checked,
+})
+
+const RecordPayment = ({ o }: Readonly<{ o: SmOrder }>): ReactElement => {
+  const [f, setF] = useState(blankPayment)
+  const others = useSmOrders({ tab: 'all', text: '', state: '', distributor: '' })
+  const run = useRun('Payment recorded.')
+  const amount = kobo(f.amount) ?? 0
+  const after = -o.balance_kobo - amount
+  const similar = run.reply?.result === 'similar' && Array.isArray(run.reply.orders) ? run.reply.orders.flatMap((x: unknown) => (typeof x === 'object' && x !== null && 'order_id' in x && typeof x.order_id === 'string' ? [x.order_id] : [])) : null
+  return (
+    <Panel title="Record payment">
+      <PaymentFields f={f} set={setF} errors={run.errors} others={(others.data ?? []).filter((x) => x.id !== o.id)} />
+      <p aria-live="polite">{amount === 0 ? '' : after <= 0 ? `After this: Paid${after < 0 ? `, ${money(-after)} becomes credit` : ''}.${o.distributor_id !== null && o.share_status === 'pending' ? ` ${o.distributor_name ?? 'The distributor'}'s share of ${money(o.share_kobo)} becomes due.` : ''}` : `After this: ${money(after)} still to pay.`}</p>
+      {run.panel}
+      <button type="button" className="button button-start" disabled={run.busy}
+        onClick={() => { const a = paymentArgs(f); run.go(() => send('record_sm_payment', { id: o.id, expected_version: o.version, ...a, similar_to: similar ?? a.similar_to, note: f.note === '' ? null : f.note }), () => { setF(blankPayment) }) }}>Record payment</button>
+    </Panel>
+  )
+}
+
+const PaymentRow = ({ o, p }: Readonly<{ o: SmOrder; p: SmPayment }>): ReactElement => {
+  const [f, setF] = useState<PaymentForm>({ ...blankPayment, method: p.method, on: p.received_on, amount: String(p.amount_kobo / 100), ref: p.bank_txn_ref ?? '', chequeBank: p.cheque_bank ?? '', chequeNumber: p.cheque_number ?? '' })
+  const [reason, setReason] = useState('')
+  const fix = useRun('Payment corrected.')
+  const remove = useRun('Payment removed.')
+  return (
+    <li className="credit">
+      <span><strong>{money(p.amount_kobo)}</strong> · {{ transfer: 'Bank transfer', cash: 'Cash', cheque: 'Cheque' }[p.method]} · {shortDate(p.received_on)} · {p.bank_txn_ref ?? (p.cheque_number === null ? p.manual_payer ?? '' : `${p.cheque_bank ?? ''} ${p.cheque_number}`)}{p.voided_at !== null ? ` · Removed: ${p.void_reason ?? ''}` : ''}</span>
+      {p.voided_at === null && o.written_off_at === null && o.status !== 'cancelled' && <>
+        <Panel title="Correct">
+          <PaymentFields f={f} set={setF} errors={fix.errors} others={[]} />
+          <Reason value={reason} change={setReason} errors={fix.errors} />
+          {fix.panel}
+          <Confirm action="Correct payment" confirm="Yes, correct it" busy={fix.busy} check={() => true}
+            run={() => { fix.go(() => send('correct_sm_payment', { payment_id: p.id, expected_version: o.version, ...paymentArgs(f), reason })) }}><p>The original stays in the history.</p></Confirm>
+        </Panel>
+        <Panel title="Remove">
+          <Reason value={reason} change={setReason} errors={remove.errors} />
+          {remove.panel}
+          <Confirm action="Remove payment" confirm="Yes, remove it" destructive busy={remove.busy} check={() => true}
+            run={() => { remove.go(() => send('void_sm_payment', { payment_id: p.id, expected_version: o.version, reason })) }}><p>The original stays in the history.</p></Confirm>
+        </Panel>
+      </>}
+    </li>
+  )
+}
+
+const Return = ({ o, d }: Readonly<{ o: SmOrder; d: SmOrderDetail }>): ReactElement => {
+  const lines = d.lines.filter((l) => !l.removed && (l.qty_delivered ?? 0) - l.qty_returned > 0)
+  const [line, setLine] = useState(String(lines[0]?.line_no ?? ''))
+  const [qty, setQty] = useState('1')
+  const [reason, setReason] = useState('')
+  const [shown, setShown] = useState('')
+  const run = useRun('Return recorded.')
+  const l = lines.find((x) => String(x.line_no) === line)
+  const less = l === undefined ? 0 : (Number(qty) || 0) * l.sm_unit_price_kobo
+  return (
+    <Panel title="Record return">
+      <SelectInput label="Product" value={line} change={setLine} options={lines.map((x) => [String(x.line_no), `${x.product_name}, ${x.variant_label} (up to ${String((x.qty_delivered ?? 0) - x.qty_returned)})`] as const)} error={fieldError(run.errors, 'line_no')} />
+      <TextInput label="Quantity" mode="numeric" value={qty} change={setQty} error={fieldError(run.errors, 'qty')} />
+      <Reason value={reason} change={setReason} errors={run.errors} />
+      <Reason label="Reason the distributor sees" field="distributor_reason" value={shown} change={setShown} errors={run.errors} />
+      <p aria-live="polite">The invoice will become {money(o.invoice_total_kobo - less)}.{o.paid_out_kobo > 0 ? ` A lower share comes off ${o.distributor_name ?? 'the distributor'}'s next payout.` : ''}</p>
+      {run.panel}
+      <Confirm action="Record return" confirm="Yes, record it" busy={run.busy} check={() => line !== ''}
+        run={() => { run.go(() => send('record_sm_return', { id: o.id, expected_version: o.version, line_no: Number(line), qty: /^\d+$/.test(qty) ? Number(qty) : -1, reason, distributor_reason: shown })) }}><p>A new invoice version is issued.</p></Confirm>
+    </Panel>
+  )
+}
+
+const ApplyCredit = ({ o }: Readonly<{ o: SmOrder }>): ReactElement => {
+  const others = useSmOrders({ tab: 'all', text: '', state: '', distributor: '', account: o.account_id })
+  const targets = (others.data ?? []).filter((x) => x.id !== o.id && x.balance_kobo < 0 && x.status !== 'cancelled' && x.written_off_at === null)
+  const [to, setTo] = useState('')
+  const [amount, setAmount] = useState(String(o.balance_kobo / 100))
+  const [reason, setReason] = useState('')
+  const run = useRun('Credit applied.')
+  const target = targets.find((x) => x.id === to)
+  return (
+    <Panel title="Apply credit to another order">
+      <SelectInput label="Order" value={to} change={setTo} options={[['', targets.length === 0 ? 'No unpaid order on this account' : 'Choose'], ...targets.map((x) => [x.id, `${x.invoice_number} · owes ${money(-x.balance_kobo)}`] as const)]} />
+      <MoneyInput label="Amount" value={amount} change={setAmount} error={fieldError(run.errors, 'amount')} />
+      <Reason value={reason} change={setReason} errors={run.errors} />
+      {run.panel}
+      <Confirm action="Apply credit" confirm="Yes, apply it" busy={run.busy} check={() => target !== undefined}
+        run={() => { if (target !== undefined) run.go(() => send('move_sm_credit', { from_order: o.id, from_version: o.version, to_order: target.id, to_version: target.version, amount: kobo(amount) ?? 0, reason })) }}>
+        <p>{money(kobo(amount) ?? 0)} counts as received on {target?.invoice_number ?? '—'}.</p>
+      </Confirm>
+    </Panel>
+  )
+}
+
+const Refund = ({ o }: Readonly<{ o: SmOrder }>): ReactElement => {
+  const [amount, setAmount] = useState(String(o.balance_kobo / 100))
+  const [on, setOn] = useState(today())
+  const [note, setNote] = useState('')
+  const [reason, setReason] = useState('')
+  const [sent, setSent] = useState(false)
+  const run = useRun('Refund recorded.')
+  return (
+    <Panel title="Refund credit">
+      <MoneyInput label="Amount" value={amount} change={setAmount} error={fieldError(run.errors, 'amount')} help={`At most ${money(o.balance_kobo)}.`} />
+      <DateInput label="Refund date" max={today()} value={on} change={setOn} error={fieldError(run.errors, 'refunded_on')} />
+      <TextInput label="Note" value={note} change={setNote} />
+      <Reason value={reason} change={setReason} errors={run.errors} />
+      <Tick checked={sent} change={setSent} error={fieldError(run.errors, 'money_sent_back')}>I have sent this money back</Tick>
+      {run.panel}
+      <Confirm action="Record refund" confirm="Yes, record it" busy={run.busy} check={() => true}
+        run={() => { run.go(() => send('record_sm_refund', { id: o.id, expected_version: o.version, amount: kobo(amount) ?? 0, refunded_on: on, note: note === '' ? null : note, money_sent_back: sent, reason })) }}>
+        <p>Refund {money(kobo(amount) ?? 0)} to {o.account_name}.</p>
+      </Confirm>
+    </Panel>
+  )
+}
+
+const ChangeOrder = ({ o, d }: Readonly<{ o: SmOrder; d: SmOrderDetail }>): ReactElement => {
+  const live = d.lines.filter((l) => !l.removed)
+  const [lines, setLines] = useState<readonly Line[]>(live.map((l) => ({ key: l.line_no, variant: l.variant_id, qty: String(l.qty_ordered) })))
+  const [reason, setReason] = useState('')
+  const run = useRun('Order changed and new invoice issued.')
+  return (
+    <Panel title="Change order">
+      <LineEditor lines={lines} change={setLines} errors={run.errors} fixed={Object.fromEntries(live.map((l) => [l.variant_id, l.sm_unit_price_kobo]))} />
+      <Reason value={reason} change={setReason} errors={run.errors} />
+      {run.panel}
+      <Confirm action="Issue changed invoice" confirm="Yes, issue it" busy={run.busy} check={() => true}
+        run={() => { run.go(() => send('change_sm_order', { id: o.id, expected_version: o.version, lines: linesFor(lines), reason })) }}><p>A new invoice version replaces the current one.</p></Confirm>
+    </Panel>
+  )
+}
+
+const Simple = ({ title, action, confirm, words, done, destructive = false, call }: Readonly<{ title: string; action: string; confirm: string; words: string; done: string; destructive?: boolean; call: (reason: string) => ReturnType<typeof send> }>): ReactElement => {
+  const [reason, setReason] = useState('')
+  const run = useRun(done)
+  return (
+    <Panel title={title}>
+      <Reason value={reason} change={setReason} errors={run.errors} />
+      {run.panel}
+      <Confirm action={action} confirm={confirm} destructive={destructive} busy={run.busy} check={() => true} run={() => { run.go(() => call(reason)) }}><p>{words}</p></Confirm>
+    </Panel>
+  )
+}
+
+const Cancel = ({ o }: Readonly<{ o: SmOrder }>): ReactElement => {
+  const [reason, setReason] = useState('')
+  const [on, setOn] = useState(today())
+  const [note, setNote] = useState('')
+  const [sent, setSent] = useState(false)
+  const run = useRun('Order cancelled.')
+  const held = o.received_kobo
+  return (
+    <Panel title="Cancel">
+      <Reason value={reason} change={setReason} errors={run.errors} />
+      {held > 0 && <>
+        <p>{money(held)} received will be refunded.</p>
+        <DateInput label="Refund date" max={today()} value={on} change={setOn} error={fieldError(run.errors, 'refund_on')} />
+        <TextInput label="Refund note" value={note} change={setNote} />
+        <Tick checked={sent} change={setSent} error={fieldError(run.errors, 'money_sent_back')}>I have sent this money back</Tick>
+      </>}
+      {run.panel}
+      <Confirm action="Cancel order" confirm="Yes, cancel it" destructive busy={run.busy} check={() => true}
+        run={() => { run.go(() => send('cancel_sm_order', { id: o.id, expected_version: o.version, reason, refund_on: held > 0 ? on : null, refund_note: note === '' ? null : note, money_sent_back: held > 0 ? sent : null })) }}>
+        <p>The order gets a ₦0 invoice that says "Cancelled. Nothing is owed. Do not pay the earlier invoice."</p>
+      </Confirm>
+    </Panel>
+  )
+}
+
+const Charge = ({ o }: Readonly<{ o: SmOrder }>): ReactElement => {
+  const [charge, setCharge] = useState(String(o.delivery_charge_kobo / 100))
+  const [part, setPart] = useState(String(o.distributor_part_kobo / 100))
+  const [reason, setReason] = useState('')
+  const [shown, setShown] = useState('')
+  const run = useRun('Delivery charge changed.')
+  const chargeKobo = charge.trim() === '0' ? 0 : kobo(charge) ?? 0
+  const partKobo = part.trim() === '0' ? 0 : kobo(part) ?? 0
+  return (
+    <Panel title="Change delivery charge">
+      <MoneyInput label="Delivery charge (Charis's cost, not on the invoice)" value={charge} change={setCharge} error={fieldError(run.errors, 'delivery_charge')} />
+      {o.distributor_id !== null && <MoneyInput label="Distributor carries" value={part} change={setPart} error={fieldError(run.errors, 'distributor_part')} help={`Up to ${money(chargeKobo)} and no more than their margin, ${money(o.margin_kobo)}.`} />}
+      <Reason value={reason} change={setReason} errors={run.errors} />
+      {o.distributor_id !== null && <Reason label="Reason the distributor sees" field="distributor_reason" value={shown} change={setShown} errors={run.errors} />}
+      {run.panel}
+      <Confirm action="Change delivery charge" confirm="Yes, change it" busy={run.busy} check={() => true}
+        run={() => { run.go(() => send('set_sm_delivery_charge', { id: o.id, expected_version: o.version, charge: chargeKobo, part: o.distributor_id === null ? 0 : partKobo, reason, distributor_reason: shown === '' ? null : shown })) }}>
+        <p>Charge {money(chargeKobo)}{o.distributor_id === null ? '' : `, distributor carries ${money(partKobo)}`}.</p>
+      </Confirm>
+    </Panel>
+  )
+}
+
+const InvoicePanel = ({ o, d }: Readonly<{ o: SmOrder; d: SmOrderDetail }>): ReactElement => {
+  const current = d.invoices.find((i) => i.superseded_at === null)
+  const [problem, setProblem] = useState('')
+  const copy = useRun('Updated copy issued.')
+  const [reason, setReason] = useState('')
+  const download = (): void => {
+    if (current === undefined) return
+    setProblem('')
+    openFile('invoice-pdf', { id: current.id, action: 'download', kind: 'supermarket' }).then((blob) => { saveBlob(blob, `${o.invoice_number}-v${String(current.version_no)}.pdf`) }, () => { setProblem('The PDF could not be downloaded. Try again in a minute.') })
+  }
+  const retry = (): void => {
+    if (current === undefined) return
+    openFile('invoice-pdf', { id: current.id, action: 'make', kind: 'supermarket' }).then(() => { setProblem('The PDF is being made. Reload in a minute.') }, () => { setProblem('The PDF could not be made. Try again later.') })
+  }
+  return (
+    <Work title="Invoice">
+      {current !== undefined && <p>Version {current.version_no} · {money(current.total_kobo)} · issued {lagosTime(current.issued_at)}{current.cancelled ? ' · Cancelled' : ''}</p>}
+      {current?.pdf_status === 'ready' && (o.bank_ok || o.balance_kobo >= 0)
+        ? <button type="button" className="button button-secondary" onClick={download}>Download PDF</button>
+        : current?.pdf_status === 'ready' ? <p className="panel panel-waiting">Issue an updated copy before sending: the bank account on this one is no longer used.</p>
+          : <><p className="muted">The PDF is being made.</p><button type="button" className="button button-secondary" onClick={retry}>Retry</button></>}
+      {problem !== '' && <p role="status">{problem}</p>}
+      {o.status !== 'cancelled' && <Panel title="Issue updated copy">
+        <Reason value={reason} change={setReason} errors={copy.errors} />
+        {copy.panel}
+        <Confirm action="Issue updated copy" confirm="Yes, issue it" busy={copy.busy} check={() => true} run={() => { copy.go(() => send('issue_sm_invoice_copy', { id: o.id, expected_version: o.version, reason })) }}><p>Same lines, a new version that shows what has been received.</p></Confirm>
+      </Panel>}
+      {d.invoices.length > 1 && <details className="action"><summary>Earlier versions ({d.invoices.length - 1})</summary>
+        <ul className="plain-list">{d.invoices.filter((i) => i.superseded_at !== null).map((i) => <li key={i.id}>v{i.version_no} · {money(i.total_kobo)} · {lagosDay(i.issued_at)} · {i.reason ?? 'First version'} · Replaced, not downloadable</li>)}</ul>
+      </details>}
+    </Work>
+  )
+}
+
+const MoveRow = ({ o, m, others }: Readonly<{ o: SmOrder; m: SmOrderDetail['moves'][number]; others: readonly SmOrder[] }>): ReactElement => {
+  const run = useRun('Credit move undone.')
+  const [reason, setReason] = useState('')
+  const from = m.from_order_id === o.id ? o : others.find((x) => x.id === m.from_order_id)
+  const to = m.to_order_id === o.id ? o : others.find((x) => x.id === m.to_order_id)
+  return (
+    <li className="credit">
+      <span>{m.from_order_id === o.id ? `Credit moved to ${to?.invoice_number ?? 'another order'}` : `Credit applied from ${from?.invoice_number ?? 'another order'}`}: {money(m.amount_kobo)}{m.voided_at === null ? '' : ' · Undone'}</span>
+      {m.voided_at === null && from !== undefined && to !== undefined && <Panel title="Undo">
+        <Reason value={reason} change={setReason} errors={run.errors} />
+        {run.panel}
+        <Confirm action="Undo credit move" confirm="Yes, undo" busy={run.busy} check={() => true} run={() => { run.go(() => send('void_sm_credit_move', { move_id: m.id, from_version: from.version, to_version: to.version, reason })) }}><p>The credit goes back to {from.invoice_number}.</p></Confirm>
+      </Panel>}
+    </li>
+  )
+}
+
+const Body = ({ o, d }: Readonly<{ o: SmOrder; d: SmOrderDetail }>): ReactElement => {
+  const others = useSmOrders({ tab: 'all', text: '', state: '', distributor: '', account: o.account_id })
+  const open = o.status === 'invoiced' || o.status === 'scheduled'
+  const off = o.written_off_at !== null
+  const paidOut = o.paid_out_kobo !== 0
+  const voidReturn = (id: string) => (reason: string) => send('void_sm_return', { return_id: id, expected_version: o.version, reason })
+  return (
+    <>
+      <Work>
+        <p><Badge {...deliveryWords[o.status]} /> {o.late === true && <Badge words="Delivery date passed" look="overdue" />} <Badge {...paymentWords[o.payment_status]} /></p>
+        <p><Link to={`/supermarkets/accounts/${o.account_id}`}>{o.account_name}</Link> · {branchName(o.branch_name, o.branch_label)} · Entered {lagosDay(o.created_at)}</p>
+        <div className="stack">
+          {open && <DateAction o={o} />}
+          {open && <Deliver o={o} d={d} />}
+          {!off && o.status !== 'cancelled' && o.balance_kobo < 0 && <RecordPayment o={o} />}
+          {open && !o.money_recorded && <ChangeOrder o={o} d={d} />}
+          {open && !paidOut && <Cancel o={o} />}
+          {o.status === 'delivered' && !off && <Return o={o} d={d} />}
+          {o.status === 'delivered' && !off && !paidOut && !d.returns.some((r) => r.voided_at === null) && <Simple title="Undo delivery" action="Undo delivery" confirm="Yes, undo" words="The delivered quantities are cleared." done="Delivery undone." call={(reason) => send('undo_sm_delivery', { id: o.id, expected_version: o.version, reason })} />}
+          {o.status === 'delivered' && !off && o.balance_kobo < 0 && <Simple title="Write off debt" action="Write off debt" confirm="Yes, write it off" destructive done="Debt written off."
+            words={`${money(-o.balance_kobo)} is written off.${o.distributor_id === null ? '' : ` ${o.distributor_name ?? 'The distributor'} will not be paid on this order.`}`} call={(reason) => send('write_off_sm_order', { id: o.id, expected_version: o.version, reason })} />}
+          {off && <Simple title="Undo write-off" action="Undo write-off" confirm="Yes, undo" words="Use this when the money arrives." done="Write-off undone." call={(reason) => send('undo_sm_write_off', { id: o.id, expected_version: o.version, reason })} />}
+          {o.balance_kobo > 0 && !off && o.status !== 'cancelled' && <><Refund o={o} /><ApplyCredit o={o} /></>}
+        </div>
+      </Work>
+      <div className="columns">
+        <Work title="Lines">
+          <ul className="plain-list">{d.lines.filter((l) => !l.removed).map((l) => <li key={l.line_no}>{l.product_name}, {l.variant_label} · ordered {l.qty_ordered}{l.qty_delivered === null ? '' : ` · delivered ${String(l.qty_delivered)}`}{l.qty_returned > 0 ? ` · returned ${String(l.qty_returned)}` : ''} · {money(l.sm_unit_price_kobo)}</li>)}</ul>
+          {d.returns.map((r) => <div key={r.id} className="credit"><span>Return: line {r.line_no}, {r.qty} · {r.reason} · shown to distributor: {r.distributor_reason}{r.voided_at === null ? '' : ' · Undone'}</span>
+            {r.voided_at === null && !off && <Simple title="Void return" action="Void return" confirm="Yes, void it" words="The quantity counts as delivered again." done="Return voided." call={voidReturn(r.id)} />}</div>)}
+        </Work>
+        <Work title="Money">
+          <Facts rows={[['Invoice total', money(o.invoice_total_kobo)], ['Received', money(o.received_kobo)], ['Balance', o.balance_kobo < 0 ? `${o.account_name} owes ${money(-o.balance_kobo)}` : o.balance_kobo > 0 ? `Charis owes ${o.account_name} ${money(o.balance_kobo)} (credit). Refund it, or apply it to another order.` : 'Nothing owed']]} />
+          {off && <p>Written off {money(o.written_off_kobo ?? 0)}: {o.write_off_reason ?? ''}</p>}
+          <ul className="plain-list">{d.payments.map((p) => <PaymentRow key={p.id} o={o} p={p} />)}</ul>
+          <ul className="plain-list">{d.refunds.map((r) => <li key={r.id} className="credit"><span>Refund {money(r.amount_kobo)} · {shortDate(r.refunded_on)}{r.voided_at === null ? '' : ' · Removed'}</span>
+            {r.voided_at === null && !off && <Simple title="Remove refund" action="Remove refund" confirm="Yes, remove" words="The refund stays in the history." done="Refund removed." call={(reason) => send('void_sm_refund', { refund_id: r.id, expected_version: o.version, reason })} />}</li>)}</ul>
+          <ul className="plain-list">{d.moves.map((m) => <MoveRow key={m.id} o={o} m={m} others={others.data ?? []} />)}</ul>
+        </Work>
+      </div>
+      <div className="columns">
+        <InvoicePanel o={o} d={d} />
+        <Work title="Delivery">
+          <Facts rows={[['Delivery date', o.delivery_date === null ? '—' : shortDate(o.delivery_date)], ['Delivered on', o.delivered_on === null ? '—' : shortDate(o.delivered_on)], ['Received by', o.received_by ?? '—'], ['Branch', `${o.branch_address ?? ''} · ${o.branch_phone ?? ''}`]]} />
+        </Work>
+      </div>
+      <div className="columns">
+        <Work title="Distributor share">
+          {o.distributor_id === null ? <p>No distributor on this order.</p> : <>
+            <Facts rows={[['Distributor', <Link key="d" to={`/distributors/${o.distributor_id}`}>{o.distributor_name}</Link>], ['Margin', money(o.margin_kobo)], ['Their part of delivery', money(o.distributor_part_kobo)], ['Share', money(o.share_kobo)],
+              ['Status', <Badge key="s" words={`${shareWords[o.share_status].words}${o.share_status === 'forfeited' && o.forfeit_cause !== null ? ` (${causeWords[o.forfeit_cause]})` : ''}${o.share_status === 'adjusted' ? ` · ${money(o.share_owed_kobo)} next payout` : ''}`} look={shareWords[o.share_status].look} />]]} />
+          </>}
+        </Work>
+        <Work title="Delivery charge">
+          <p>Delivery charge (Charis's cost, not on the invoice) {money(o.delivery_charge_kobo)}{o.distributor_id === null ? '' : ` · Distributor carries ${money(o.distributor_part_kobo)}`}</p>
+          {!paidOut && !off && o.status !== 'cancelled' && <Charge o={o} />}
+        </Work>
+      </div>
+      <Work title="History">
+        <ul className="plain-list">{d.events.map((e) => <li key={e.id} className="event"><strong>{e.type.replace(/_/g, ' ')}</strong><span className="muted">{lagosTime(e.at)}</span>{typeof e.data['reason'] === 'string' && <span>{e.data['reason']}</span>}</li>)}</ul>
+      </Work>
+    </>
+  )
+}
+
+export const SmOrderPage = (): ReactElement => {
+  const { id = '' } = useParams()
+  const order = useSmOrder(id)
+  const detail = useSmOrderDetail(id)
+  return (
+    <Load query={order}>
+      {(o) => o === null ? <Page title="Order not found"><Work><p>Check the address.</p></Work></Page> : (
+        <Page title={o.invoice_number}>
+          <SmNav />
+          <Load query={detail}>{(d) => <Body o={o} d={d} />}</Load>
+        </Page>
+      )}
+    </Load>
+  )
+}

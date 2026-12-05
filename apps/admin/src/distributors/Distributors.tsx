@@ -12,6 +12,8 @@ import { needed, say } from '../ui/check'
 import { Emails } from '../ui/Emails'
 import { AreaInput, TextInput } from '../ui/Inputs'
 import { Load } from '../ui/Load'
+import { useForfeitPreview } from '../supermarkets/data'
+import { DistributorSupermarkets } from '../supermarkets/Payouts'
 import { Page, Work } from '../ui/Page'
 import { useAction } from '../ui/useAction'
 
@@ -60,6 +62,7 @@ const Account = ({ distributor: d, open }: Readonly<{ distributor: Distributor; 
   const [asking, setAsking] = useState(false)
   const [shops, setShops] = useState<'hide' | 'leave' | ''>('')
   const links = useLinks(d.id)
+  const forfeit = useForfeitPreview(d.id)
   const action = useAction(() => { setMessage(''); setNote(''); setShops('') })
   const changed = action.result?.result === 'outlets_changed'
   useEffect(() => { if (changed) setShops('') }, [changed])
@@ -90,9 +93,9 @@ const Account = ({ distributor: d, open }: Readonly<{ distributor: Distributor; 
       {closing && links.isError && <p className="panel panel-error" role="alert">The shops linked to this account could not be loaded, so the account cannot be closed yet. <button type="button" className="button button-secondary" onClick={() => { void links.refetch() }}>Try again</button></p>}
       {!closing && links.data !== undefined && <HiddenShops links={links.data} />}
       <Confirm action={closing ? 'Close account' : 'Reopen account'} confirm={closing ? 'Yes, close account' : 'Yes, reopen account'} destructive={closing} busy={action.busy} check={check} onOpen={setAsking}
-        run={() => { action.run(closing ? acts.close(d.id, d.version, message, note, shops === 'hide', linked.map((o) => o.id)) : acts.decide('reopen_distributor', d.id, d.version, message, note)) }}>
+        run={() => { action.run(closing ? acts.close(d.id, d.version, message, note, shops === 'hide', linked.map((o) => o.id), forfeit.data?.total_kobo ?? null) : acts.decide('reopen_distributor', d.id, d.version, message, note)) }}>
         {closing
-          ? <><p>Close <strong>{d.business_name}</strong>, {d.dealer_ref}. They are signed out at once and emailed: “{message}”</p>{linked.length > 0 && <p>Their {linked.length === 1 ? 'shop' : `${String(linked.length)} shops`} on Where To Buy will be {shops === 'hide' ? 'hidden from the website' : 'left on the website'}.</p>}{open === null
+          ? <><p>Close <strong>{d.business_name}</strong>, {d.dealer_ref}. They are signed out at once and emailed: “{message}”</p>{forfeit.data !== undefined && forfeit.data.count > 0 && <p>Closing forfeits {forfeit.data.count} unpaid supermarket {forfeit.data.count === 1 ? 'share' : 'shares'}, {money(forfeit.data.total_kobo)}. They stay Charis's unless restored.</p>}{linked.length > 0 && <p>Their {linked.length === 1 ? 'shop' : `${String(linked.length)} shops`} on Where To Buy will be {shops === 'hide' ? 'hidden from the website' : 'left on the website'}.</p>}{open === null
             ? <p>The orders have not loaded, so open orders are not listed here. Check the Orders list before you close the account.</p>
             : open.length > 0 && <p>{open.length === 1 ? 'This open order stays' : 'These open orders stay'} in your queues: {open.map((o) => o.order_number).join(', ')}. If they paid but sent no receipt, reopen the account briefly so they can send it.</p>}</>
           : <p>Reopen <strong>{d.business_name}</strong>, {d.dealer_ref}. They are emailed{message.trim() === '' ? '' : `: “${message}”`}.</p>}
@@ -126,6 +129,7 @@ export const DistributorPage = (): ReactElement => {
               <Work title="Details"><Badge {...accountBadge[d.approval_status]} /><DistributorFacts distributor={d} />{d.status_message !== null && <p>They are told: “{d.status_message}”</p>}<Matches id={d.id} /></Work>
               <Work title="Orders"><Load query={orders}>{(list) => <OrderRows orders={list} />}</Load></Work>
               <Work title="Emails"><Load query={jobs}>{(list) => <Emails jobs={list} />}</Load></Work>
+              <DistributorSupermarkets distributor={d.id} open={d.approval_status === 'approved'} />
             </div>
             <div className="stack">
               <Account distributor={d} open={orders.isSuccess ? orders.data.filter(isOpen) : null} />
