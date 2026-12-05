@@ -1,6 +1,6 @@
 # Supermarket Orders and Distributor Earnings (Phase 3): Screen Design
 
-**Draft v6** | 5 December 2026 (v6: the fifth review of PR #26; v5: the fourth review of PR #26 and three more owner answers; v4: the third review of PR #26 and the owner's two further answers that day; v3: the second review of PR #26 and the owner's answers of 5 December; v2: the first review and the answers of 4 December)
+**Draft v7** | 5 December 2026 (v7: the sixth review of PR #26; v6: the fifth review of PR #26; v5: the fourth review of PR #26 and three more owner answers; v4: the third review of PR #26 and the owner's two further answers that day; v3: the second review of PR #26 and the owner's answers of 5 December; v2: the first review and the answers of 4 December)
 **Read with:** `docs/phase-3/PRD.md` (requirements), `docs/DESIGN.md` (verified fonts, colours, components: use only those values), `docs/phase-2/DESIGN.md` (the outlet form that branches reuse)
 
 This describes each screen for Phase 3: the new **Supermarkets** section in the staff admin, and the new **My supermarkets** and **Payouts** pages in the distributor portal. Clickable mockups: https://claude.ai/artifact/6wCSFywfQk2ANGhgonDL6F (two pages: Staff admin and Distributor portal). A snapshot is saved in `docs/phase-3/mockups/`.
@@ -115,8 +115,8 @@ Header: invoice number (h1), the two badges, account and branch (links), "Entere
 
 | Delivery status | Main action | Other actions |
 |---|---|---|
-| Invoiced | Set delivery date | Change order, Record payment, Cancel |
-| Delivery date set | Mark delivered | Change date, Change order, Record payment, Cancel |
+| Invoiced | Set delivery date | Change order, Re-price, Record payment, Cancel |
+| Delivery date set | Mark delivered | Change date, Change order, Re-price, Record payment, Cancel |
 | Delivered, not paid | Record payment | Record return, Undo delivery, Re-price, Issue updated copy |
 | Complete | — | Record return, Issue updated copy, Re-price; if Charis owes credit: Refund credit, Apply credit to another order |
 | Delivered, not paid (any age) | — | also **Write off debt** (reason; "Ade Foods Ventures will not be paid on this order.") |
@@ -138,14 +138,15 @@ Panels below (two columns on desktop, one on phone):
 Dialogs:
 
 - **Set or change delivery date** — date picker from today; reason required when changing.
-- **Mark delivered** — Delivered on (not in the future), Received by, then a table of lines with "Ordered" and an editable "Delivered" (filled with the ordered quantity). When any is lower, a waiting panel: "The invoice will change from ₦390,000 to ₦342,000. The distributor's share will change from ₦55,000 to ₦47,000." A reason is then required.
+- **Mark delivered** — Delivered on (not in the future), Received by, then a table of lines with "Ordered" and an editable "Delivered" (filled with the ordered quantity). When any is lower, a waiting panel: "The invoice will change from ₦390,000 to ₦342,000. The distributor's share will change from ₦55,000 to ₦47,000." Two reasons are then required: the staff reason, and "Reason the distributor sees" (shown in their portal).
 - **Record payment** — a line at the top (not offered on a cancelled order; money that arrives for one is refunded with "Received after cancelling"): "Record a payment only once the money has arrived. A cheque once it has cleared." For a cheque, the drawer bank and the cheque number (required; the same cheque already recorded shows the other order) and a required tick "This cheque has cleared". For a transfer with no reference: "No reference on the bank line" opens Payer's name, Statement line and Reason, as in Phase 1. Method (Bank transfer, Cash, Cheque as three large radio cards), Date, Amount (starts empty), Bank reference (transfer only), "Amount on the bank statement" (transfer only, shown when it differs from the amount), "This transfer also paid another order" (opens a search of orders, distributor or supermarket, and a reason), "I checked the bank and this money has arrived" tick (transfer only), Note. A reference already used shows the other order and asks for the "also paid" choice. Below the amount, live: "After this: Paid" or "After this: ₦42,000 still to pay". When it makes the order paid: "Ade Foods Ventures's share of ₦47,000 becomes due."
 - **Record return** — line, quantity (no more than delivered less returned), reason and distributor reason. Shows the new invoice total and share. If the share was already paid out: "₦4,000 will be taken off Ade Foods Ventures's next payout."
 - **Void return** — beside each recorded return in the Lines panel and the history: reason, in-place confirmation. Shows the new invoice total and share.
 - **Re-price** — "Copy today's prices onto this order", a table of old and new prices per line, the new total and share, reasons.
 - **Apply credit** — choose another unpaid order of the same account, amount (up to the credit and what that order owes), reason.
 - **Change order** (before delivery) — the same line editor as New order, plus the branch (another branch of the same account, before any payout), with a reason. If the price list changed since the screen opened, saving says "Prices changed since this screen opened. Reload" and keeps what was typed (also on New order). Each line has **Remove** (the line is taken off). Lines already on the order show "Price on this order" (their copied price); a newly added line shows the current list price with "Supermarket price list".
-- **Cancel** — reason. If money was received (paid in advance), it says "₦X received will be refunded" and asks for the refund date, a note and the required tick "I have sent this money back"; the cancel and the refund are recorded together. The order then shows a ₦0 version and offers no download or payment.
+- **Cancel** — reason. If money was received (paid in advance), it says "₦X received will be refunded" and asks for the refund date, a note and the required tick "I have sent this money back"; the cancel and the refund are recorded together. Credit applied from another order is not refunded: "₦8,000 of credit goes back to SPM-0012". The order then shows its ₦0 version, which can be downloaded ("Cancelled. Nothing is owed. Do not pay the earlier invoice.") so staff can send it; no payment can be recorded, only **Money arrived after cancelling**: amount, date, reference (or cheque bank and number), the bank tick, the refund date and note, and the tick "I have sent this money back".
+- **Refund credit** — amount (at most the credit, filled with it), refund date (not in the future), note, reason, and the required tick "I have sent this money back", with the in-place confirmation.
 
 ### 2.4 Accounts (`/supermarkets/accounts`, `/supermarkets/accounts/:id`)
 
@@ -184,7 +185,7 @@ List: distributor, linked branches, Due, Pending, Adjustments, **Payable now** (
 
 Payout page (`/supermarkets/payouts/:distributorId`):
 
-- **Payout account** panel (read only): bank, account name, account number in full (staff need it to pay), each with the Phase 1 copy button labelled with what it copies, and "Entered by the distributor on 3 Dec". If it changed since the last payout, a waiting panel: "This account was changed on 3 Dec. The last payout went to GTBank ••••4821. Confirm the new one by phone before paying." If there is none: "Ade Foods Ventures hasn't added a payout account. They add it in the portal under Profile." and the record button is disabled with that reason.
+- **Payout account** panel (read only): bank, account name, account number in full (staff need it to pay), each with the Phase 1 copy button labelled with what it copies, and "Entered by the distributor on 3 Dec". If it changed since the last payout, a waiting panel: "This account was changed on 3 Dec. The last payout went to GTBank ••••4821. Confirm the new one by phone before paying." If there is none: "Ade Foods Ventures hasn't added a payout account. They add it in the portal under Profile." If staff have already paid, they type the account they paid (bank, name, number) and the button becomes "Record as exception" with a required reason.
 - **Shares due** table with a tick per row (all ticked to start): invoice, account and branch, delivered, invoice total, share.
 - **Adjustments** table, always included (no tick): invoice, distributor reason ("Return of 1 carton, Oats Cereal Mix, on CHR-INV-00419"), amount (negative). "Adjustments always come off the next payout."
 - Running total: "Payout: ₦28,000 − ₦4,000 = ₦24,000", with a copy button on the amount.
@@ -193,7 +194,9 @@ Payout page (`/supermarkets/payouts/:distributorId`):
 - Recording happens after paying: the panel says "Pay from the bank first, then record exactly what you sent." If the account changed after the call, the record still saves, marked "Account changed after the call". Pill CTA **Record payout of ₦24,000**. Above the record panel: "Last recorded payout to Ade Foods Ventures: 3 Dec, ₦24,000. Check the bank before sending again."
 - Below: earlier payouts, each with **Void**: reason and a required tick "The money did not go out from the bank", with the line "If the money did go out, do not void. Anything overpaid shows as owed to Charis; record it when it comes back." Payouts recorded as exceptions show their reason with a Payment needs attention badge.
 - **Recording a payout already sent when the rules are no longer met** (the distributor was closed meanwhile, there is no trusted number, or the number called was not the trusted one): the record button becomes "Record as exception" and asks for a reason; the payout is flagged for the owner (admin home queue). A closed distributor is not in the payouts list, so a payout already sent to one is recorded from their admin page (Supermarkets tab, **Record a payout already sent**), always as an exception. Exceptions are listed on the admin home until an admin opens one and presses **Mark reviewed** (with a note).
-- **No trusted number yet** (distributors approved before this phase): a waiting panel instead of the phone tick: "Charis hasn't confirmed a number for Ade Foods Ventures yet. Check their number another way and use Trust number before paying."
+- **No trusted number yet** (distributors approved before this phase): a waiting panel instead of the phone tick: "Charis hasn't confirmed a number for Ade Foods Ventures yet. Check their number another way and use Trust number before paying." If staff have already paid, they still type the number they called; the button becomes "Record as exception" with a required reason.
+- **Amount sent differs** — line amounts can be changed so the total matches what the bank sent; a total above what is owed becomes "Record as exception". A recorded payout with the wrong amount has **Replace payout** (the corrected lines, a reason, the in-place confirmation).
+- **Weekly check** — on the Payouts page, "Record this week's check": matched count and a note of any bank debit with no payout; the admin home tile shows it overdue after 7 days.
 
 ### 2.7 Settings: prices
 
