@@ -297,7 +297,7 @@ A new **Supermarkets** section in the side nav, with **Accounts**, **Orders**, *
 - **AC-38.1:** A list of payouts with date, amount, reference and the orders each covered.
 - **AC-38.2:** The distributor adds and changes their payout bank account (bank, account name, 10-digit account number) on their profile, after signing in again. The page says "Charis will phone you to confirm this account before paying." Each change is recorded and emailed to the distributor (§6.7). Changing the profile phone also needs signing in again and is emailed.
 - **AC-38.4:** Each adjustment taken off a payout shows its order and reason.
-- **AC-38.3 (Decision, 4 Dec 2026):** the distributor is emailed when a payout is recorded or voided. The email gives the amount, the date and the last four digits of the account paid, and links to the portal.
+- **AC-38.3 (Decision, 4 Dec 2026):** the distributor is emailed when a payout is recorded, corrected (**Decision**, 5 Dec 2026, build review) or voided. The email gives the amount, the date and the last four digits of the account paid, and links to the portal.
 
 ## 9. Notifications
 
