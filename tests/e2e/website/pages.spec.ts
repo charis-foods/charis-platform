@@ -392,6 +392,40 @@ for (const [label, reply] of [['succeeds', '{"success":true}'], ['fails', '{"suc
   })
 }
 
+test('an enquiry still sends on a browser without AbortSignal.timeout', async ({ page }) => {
+  await page.addInitScript(() => { Object.defineProperty(AbortSignal, 'timeout', { value: undefined, configurable: true }) })
+  const sent: unknown[] = []
+  await page.route('https://api.web3forms.com/submit', async (route) => {
+    sent.push(route.request().postDataJSON())
+    await route.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true}' })
+  })
+  await fillContact(page)
+  expect(await page.evaluate(() => typeof AbortSignal.timeout)).toBe('undefined')
+  await page.getByRole('button', { name: 'Submit' }).click()
+  await expect(page.getByText('Thanks for reaching out.', { exact: false })).toBeVisible()
+  expect(sent).toHaveLength(1)
+})
+
+test('a send with no reply ends in the error after 15 seconds, keeping what was typed', async ({ page }) => {
+  await page.clock.install()
+  const sent: unknown[] = []
+  await page.route('https://api.web3forms.com/submit', (route) => { sent.push(route.request().postDataJSON()) })
+  await fillStockist(page)
+  await stockist(page).getByRole('button', { name: 'Send enquiry' }).click()
+  await expect(stockist(page).getByRole('button', { name: 'Sending...' })).toBeDisabled()
+  await page.clock.runFor(14000)
+  await expect(stockist(page).getByRole('button', { name: 'Sending...' })).toBeDisabled()
+  await page.clock.runFor(2000)
+  await expect(stockist(page).getByText('Something went wrong.', { exact: false })).toBeVisible()
+  for (const [field, value] of Object.entries(typed)) await expect(stockist(page).getByLabel(field)).toHaveValue(value)
+  await expect(stockist(page).getByRole('button', { name: 'Send enquiry' })).toBeEnabled()
+  await expect(generalSwitch(page)).toBeEnabled()
+  await expect(shopSwitch(page)).toBeEnabled()
+  await expect(page.getByRole('link', { name: 'Distributor' })).not.toHaveAttribute('aria-disabled', 'true')
+  expect(sent).toHaveLength(1)
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
+})
+
 for (const [phone, accepted] of [['123456', false], ['1234567890123456', false], ['1234567', true], ['123456789012345', true], [' +234 703-873 6024 ', true]] as const) {
   test(`the supermarket form ${accepted ? 'accepts' : 'refuses'} the phone "${phone.trim()}"`, async ({ page }) => {
     const sent: unknown[] = []
