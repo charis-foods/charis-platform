@@ -1,6 +1,7 @@
 import { noConnection } from '@charis/shared/auth/messages'
 import { Field } from '@charis/shared/components/Field'
 import { call, NotAllowed, Refused } from '@charis/shared/lib/call'
+import { isAuthApiError } from '@supabase/supabase-js'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactElement, type SubmitEvent } from 'react'
 import { Link } from 'react-router-dom'
@@ -8,7 +9,15 @@ import { z } from 'zod'
 import { db } from '../auth/client'
 import { Load } from '../data/Load'
 import { Page } from '../layout/Page'
-import { naira, short, shareWords, shopName, useBranches, usePayoutAccount, usePayoutLines, usePayouts, useShares, type PayoutAccount } from './data'
+import { naira, short, shareWords, shopName, useBranches, usePayoutAccount, usePayoutLines, usePayouts, usePhoneUnconfirmed, useShares, type PayoutAccount } from './data'
+
+const PhoneWaiting = (): ReactElement | null => {
+  const unconfirmed = usePhoneUnconfirmed()
+  const shares = useShares()
+  const due = (shares.data ?? []).some((s) => s.share_status === 'due')
+  if (unconfirmed.data !== true || !due) return null
+  return <div className="panel panel-waiting" role="status">Charis will keep calling your previous number until our team has checked your new one. We'll email you when it's confirmed.</div>
+}
 
 const NoAccount = (): ReactElement | null => {
   const account = usePayoutAccount()
@@ -28,6 +37,7 @@ export const MySupermarkets = (): ReactElement => {
       <h1>My supermarkets</h1>
       <p>Shops Charis supplies through you, and what you earn</p>
       <NoAccount />
+      <PhoneWaiting />
       <Load query={shares}>
         {(list) => {
           const waiting = list.filter((s) => s.share_status === 'pending')
@@ -119,7 +129,7 @@ export const PayoutAccountCard = ({ email }: Readonly<{ email: string }>): React
   const save = useMutation({
     mutationFn: async () => {
       const signed = await db.auth.signInWithPassword({ email, password })
-      if (signed.error !== null) return 'wrong_password'
+      if (signed.error !== null) { if (isAuthApiError(signed.error) && signed.error.code === 'invalid_credentials') return 'wrong_password'; throw signed.error }
       const reply = await call(db, resultSchema, 'set_payout_account', { bank, name, number, expected_version: saved?.version ?? null })
       return reply.result
     },

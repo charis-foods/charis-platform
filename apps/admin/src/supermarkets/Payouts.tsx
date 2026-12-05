@@ -8,7 +8,7 @@ import { kobo } from '../ui/check'
 import { DateInput, MoneyInput, SelectInput, TextInput, Tick } from '../ui/Inputs'
 import { Load } from '../ui/Load'
 import { Page, Work } from '../ui/Page'
-import { causeWords, send, shareWords, useSmChecks, useSmCloses, useSmDistributorOrders, useSmPayoutAccount, useSmPayoutRow, useSmPayoutRows, useSmPayouts, type SmOrder, type SmPayout, type SmPayoutRow } from './data'
+import { branchName, causeWords, forgetKey, keyFor, send, shareWords, useSmChecks, useSmCloses, useSmDistributorBranches, useSmDistributorOrders, useSmPayoutAccount, useSmPayoutRow, useSmPayoutRows, useSmPayouts, useSmUnassigned, type SmClose, type SmOrder, type SmPayout, type SmPayoutRow } from './data'
 import { fieldError, useRun } from './run'
 import { SmNav } from './SmNav'
 
@@ -74,8 +74,8 @@ const changed = (r: SmPayoutRow): readonly string[] => {
 }
 
 const TrustPhone = ({ row }: Readonly<{ row: SmPayoutRow }>): ReactElement => {
-  const [phone, setPhone] = useState(row.phone)
-  const [how, setHow] = useState('called_trusted')
+  const [phone, setPhone] = useState('')
+  const [how, setHow] = useState('')
   const [reason, setReason] = useState('')
   const run = useRun('Number trusted. We\'ve emailed them.')
   return (
@@ -83,7 +83,7 @@ const TrustPhone = ({ row }: Readonly<{ row: SmPayoutRow }>): ReactElement => {
       <summary>{row.trusted_phone === null ? 'Trust number' : 'Trust new number'}</summary>
       <div className="form">
         <TextInput label="Number" type="tel" value={phone} change={setPhone} error={fieldError(run.errors, 'phone')} />
-        <SelectInput label="How it was checked" value={how} change={setHow} options={[['called_trusted', 'Called the trusted number'], ['in_person', 'In person'], ['video', 'By video']]} />
+        <SelectInput label="How it was checked" value={how} change={setHow} options={[['', 'Choose how'], ['called_trusted', 'Called the trusted number'], ['in_person', 'In person'], ['video', 'By video']]} error={fieldError(run.errors, 'check_method')} />
         <TextInput label="Reason" value={reason} change={setReason} error={fieldError(run.errors, 'reason')} />
         {run.panel}
         <Confirm action="Trust this number" confirm="Yes, trust it" busy={run.busy} check={() => true}
@@ -97,7 +97,7 @@ const TrustPhone = ({ row }: Readonly<{ row: SmPayoutRow }>): ReactElement => {
 
 type Pick = Readonly<Record<string, boolean>>
 
-const unpaid = (o: SmOrder, closed: boolean): number => (o.share_owed_kobo > 0 ? o.share_owed_kobo : closed && o.share_status === 'forfeited' ? Math.max(o.share_kobo - o.paid_out_kobo, 0) : 0)
+const unpaid = (o: SmOrder, closed: boolean): number => (o.share_owed_kobo > 0 ? o.share_owed_kobo : closed && o.share_status === 'forfeited' && o.written_off_at === null ? Math.max(o.share_kobo - o.paid_out_kobo, 0) : 0)
 
 export const RecordPayout = ({ distributor, row, orders, closed = false }: Readonly<{ distributor: string; row: SmPayoutRow | null; orders: readonly SmOrder[]; closed?: boolean }>): ReactElement => {
   const account = useSmPayoutAccount(distributor)
@@ -110,13 +110,13 @@ export const RecordPayout = ({ distributor, row, orders, closed = false }: Reado
   const [called, setCalled] = useState('')
   const [ticked, setTicked] = useState(false)
   const [typed, setTyped] = useState({ bank_name: '', account_name: '', account_number: '' })
-  const [key, setKey] = useState(() => crypto.randomUUID())
   const run = useRun('Payout recorded. We\'ve emailed the distributor.')
   const chosen = due.filter((o) => picked[o.id] !== false)
   const shares = chosen.reduce((sum, o) => sum + unpaid(o, closed), 0)
   const less = adjustments.reduce((sum, o) => sum + o.share_owed_kobo, 0)
   const total = shares + less
   const saved = account.data ?? null
+  const [calledMissing, setCalledMissing] = useState(false)
   return (
     <div className="stack">
       <Work title="Payout account">
@@ -139,7 +139,7 @@ export const RecordPayout = ({ distributor, row, orders, closed = false }: Reado
         ))}
         {adjustments.length > 0 && <>
           <h3>Adjustments (always come off the next payout)</h3>
-          <ul className="plain-list">{adjustments.map((o) => <li key={o.id}>{o.invoice_number}: {money(o.share_owed_kobo)}</li>)}</ul>
+          <ul className="plain-list">{adjustments.map((o) => <li key={o.id}>{o.invoice_number}: {money(o.share_owed_kobo)}{o.distributor_reason === null ? '' : ` · ${o.distributor_reason}`}</li>)}</ul>
         </>}
         <p aria-live="polite"><strong>Payout: {money(shares)}{less < 0 ? ` − ${money(-less)}` : ''} = {money(total)}</strong></p>
         {total > 0 && <CopyButton label={`Copy amount: ${money(total)}`} value={(total / 100).toFixed(2)} />}
@@ -154,16 +154,17 @@ export const RecordPayout = ({ distributor, row, orders, closed = false }: Reado
         <DateInput label="Date paid" max={today()} value={on} change={setOn} error={fieldError(run.errors, 'paid_on')} />
         <SelectInput label="Method" value={method} change={setMethod} options={[['transfer', 'Bank transfer'], ['cash', 'Cash'], ['cheque', 'Cheque']]} />
         <TextInput label="Bank reference" value={reference} change={setReference} />
-        <TextInput label="Number you called" type="tel" value={called} change={setCalled} />
+        <TextInput label="Number you called" type="tel" value={called} change={setCalled} error={calledMissing ? 'Enter the number you called.' : undefined} />
         <Tick checked={ticked} change={setTicked}>I phoned {row?.business_name ?? 'the distributor'} on {called === '' ? '…' : called} and confirmed this account</Tick>
         {fieldError(run.errors, 'lines') !== undefined && <p className="field-error">{fieldError(run.errors, 'lines')}</p>}
         {run.panel}
-        <Confirm action={`Record payout of ${money(Math.max(total, 0))}`} confirm="Yes, record it" busy={run.busy} check={() => total > 0}
+        <Confirm action={`Record payout of ${money(Math.max(total, 0))}`} confirm="Yes, record it" busy={run.busy} check={() => { setCalledMissing(called.trim() === ''); return total > 0 && called.trim() !== '' }}
           run={() => {
+            const request = { distributor: distributor, lines: [...chosen.map((o) => o.id), ...adjustments.map((o) => o.id)], total, on, reference }
             run.go(() => send('record_payout', {
-              idem_key: key, distributor_id: distributor, lines: [...chosen.map((o) => ({ order_id: o.id, amount: unpaid(o, closed) })), ...adjustments.map((o) => ({ order_id: o.id, amount: o.share_owed_kobo }))],
+              idem_key: keyFor('sm-payout', request), distributor_id: distributor, lines: [...chosen.map((o) => ({ order_id: o.id, amount: unpaid(o, closed) })), ...adjustments.map((o) => ({ order_id: o.id, amount: o.share_owed_kobo }))],
               phone_called: called === '' ? null : called, phone_confirmed: ticked, account_version_paid: saved?.version ?? null, account_typed: saved === null ? typed : null, paid_on: on, method, reference: reference === '' ? null : reference,
-            }), () => { setKey(crypto.randomUUID()); setPicked({}); setReference(''); setCalled(''); setTicked(false) })
+            }), () => { forgetKey('sm-payout'); setPicked({}); setReference(''); setCalled(''); setTicked(false) })
           }}>
           <p>{money(total)} sent on {shortDate(on)}.</p>
         </Confirm>
@@ -233,48 +234,53 @@ export const PayoutPage = (): ReactElement => {
   )
 }
 
-const Restore = ({ distributor, orders }: Readonly<{ distributor: string; orders: readonly SmOrder[] }>): ReactElement | null => {
-  const closes = useSmCloses(distributor)
+const CloseRestore = ({ distributor, close }: Readonly<{ distributor: string; close: SmClose }>): ReactElement => {
+  const branches = useSmDistributorBranches(distributor)
+  const unassigned = useSmUnassigned((branches.data ?? []).map((b) => b.outlet_id))
+  const meanwhile = (unassigned.data ?? []).filter((o) => o.created_at >= close.at)
   const [reason, setReason] = useState('')
   const [parts, setParts] = useState<Readonly<Record<string, string>>>({})
   const run = useRun('Shares restored.')
+  const partOf = (o: SmOrder): string => parts[o.id] ?? String(Math.min(Math.floor(o.delivery_charge_kobo / 2), o.margin_kobo) / 100)
+  return (
+    <div className="credit">
+      <p>Shares forfeited when this account closed on {lagosDay(close.at)}: {close.forfeited_count}, {money(close.forfeited_kobo)}; and {close.orders_meanwhile} orders entered while it was closed.</p>
+      {meanwhile.map((o) => <MoneyInput key={o.id} label={`Their part of delivery: ${o.invoice_number}`} value={partOf(o)} change={(v) => { setParts({ ...parts, [o.id]: v }) }} help={`Charge ${money(o.delivery_charge_kobo)}; margin ${money(o.margin_kobo)}.`} />)}
+      <TextInput label="Reason" value={reason} change={setReason} error={fieldError(run.errors, 'reason')} />
+      {run.panel}
+      <Confirm action="Restore shares" confirm="Yes, restore" busy={run.busy} check={() => unassigned.isSuccess}
+        run={() => { run.go(() => send('restore_forfeited_shares', { distributor_id: distributor, close_event_id: close.event_id, parts: Object.fromEntries(meanwhile.map((o) => [o.id, /^[\s₦0.,]*$/.test(partOf(o)) ? 0 : kobo(partOf(o)) ?? 0])), reason })) }}>
+        <p>The distributor will be paid these shares once each supermarket has paid.{meanwhile.length > 0 ? ` ${String(meanwhile.length)} orders are given to them with the parts above.` : ''}</p>
+      </Confirm>
+    </div>
+  )
+}
+
+const Restore = ({ distributor }: Readonly<{ distributor: string }>): ReactElement | null => {
+  const closes = useSmCloses(distributor)
   const list = (closes.data ?? []).filter((c) => c.forfeited_count > 0 || c.orders_meanwhile > 0)
   if (list.length === 0) return null
-  const meanwhile = orders.filter((o) => o.distributor_id === null)
-  return (
-    <Work title="Restore shares">
-      {list.map((c) => (
-        <div key={c.event_id} className="credit">
-          <p>Shares forfeited when this account closed on {lagosDay(c.at)}: {c.forfeited_count}, {money(c.forfeited_kobo)}; and {c.orders_meanwhile} orders entered while it was closed.</p>
-          {meanwhile.map((o) => <MoneyInput key={o.id} label={`Their part of delivery: ${o.invoice_number}`} value={parts[o.id] ?? String(Math.min(Math.floor(o.delivery_charge_kobo / 2), o.margin_kobo) / 100)} change={(v) => { setParts({ ...parts, [o.id]: v }) }} />)}
-          <TextInput label="Reason" value={reason} change={setReason} error={fieldError(run.errors, 'reason')} />
-          <Confirm action="Restore shares" confirm="Yes, restore" busy={run.busy} check={() => true}
-            run={() => { run.go(() => send('restore_forfeited_shares', { distributor_id: distributor, close_event_id: c.event_id, parts: Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, v.trim() === '0' ? 0 : kobo(v) ?? 0])), reason })) }}>
-            <p>The distributor will be paid these shares once each supermarket has paid.</p>
-          </Confirm>
-        </div>
-      ))}
-      {run.panel}
-    </Work>
-  )
+  return <Work title="Restore shares">{list.map((c) => <CloseRestore key={c.event_id} distributor={distributor} close={c} />)}</Work>
 }
 
 export const DistributorSupermarkets = ({ distributor, open }: Readonly<{ distributor: string; open: boolean }>): ReactElement => {
   const orders = useSmDistributorOrders(distributor)
   const account = useSmPayoutAccount(distributor)
   const row = useSmPayoutRow(distributor)
+  const branches = useSmDistributorBranches(distributor)
   return (
     <Load query={orders}>
       {(list) => (
         <div className="stack">
           <Work title="Supermarkets">
+            {(branches.data ?? []).length > 0 && <p>Linked branches: {(branches.data ?? []).map((b) => branchName(b.name, b.branch_label)).join(', ')}</p>}
             {account.data !== undefined && <p>Payout account: {account.data === null ? 'not added yet' : `${account.data.bank_name} ••••${account.data.account_number.slice(-4)}, last changed ${lagosDay(account.data.changed_at)}`}</p>}
             {list.length === 0 ? <p className="muted">No supermarket orders earn for this distributor.</p> : (
               <ul className="plain-list">{list.map((o) => <li key={o.id}><Link to={`/supermarkets/orders/${o.id}`}>{o.invoice_number}</Link> · {o.account_name} · share {money(o.share_kobo)} · {shareWords[o.share_status].words}{o.share_status === 'forfeited' && o.forfeit_cause !== null ? ` (${causeWords[o.forfeit_cause]})` : ''}</li>)}</ul>
             )}
             {open && <Link className="button button-secondary" to={`/supermarkets/payouts/${distributor}`}>Pay this distributor</Link>}
           </Work>
-          {open && <Restore distributor={distributor} orders={list} />}
+          {open && <Restore distributor={distributor} />}
           {!open && list.length > 0 && <details className="action"><summary>Record a payout already sent</summary><RecordPayout distributor={distributor} row={row.data ?? null} orders={list} closed /></details>}
           <PayoutHistory distributor={distributor} orders={list} />
         </div>

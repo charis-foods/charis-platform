@@ -1,4 +1,5 @@
 import type { UseQueryResult } from '@tanstack/react-query'
+import { call } from '@charis/shared/lib/call'
 import { z } from 'zod'
 import { db } from '../auth/client'
 import { useRead } from '../data/data'
@@ -60,3 +61,4 @@ export const naira = (kobo: number): string => formatter.format(kobo / 100)
 const shortDay = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Lagos', day: 'numeric', month: 'short' })
 export const short = (date: string): string => shortDay.format(new Date(`${date}T12:00:00Z`))
 export const shopName = (name: string | null, label: string | null): string => [name ?? 'Shop', label].filter((x) => x !== null && x !== '').join(', ')
+export const usePhoneUnconfirmed = (): UseQueryResult<boolean> => useRead(['sm-phone'], async () => (await call(db, z.boolean().nullable(), 'my_phone_unconfirmed', {})) === true)

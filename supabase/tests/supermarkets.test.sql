@@ -180,7 +180,7 @@ select is((select row(private.sm_share_status(o), private.sm_owed(o))::text from
 
 select is(pg_temp.j(format('select public.reopen_distributor(%L, %s, null, null)', (pg_temp.dist('approved')).id, (pg_temp.dist('approved')).version)) ->> 'result', 'done', 'reopened');
 select is(pg_temp.j(format('select public.restore_forfeited_shares(%L, %s, %L, %L)', (pg_temp.dist('approved')).id, (select id from public.sm_events where type = 'shares_forfeited'),
-  jsonb_build_object((pg_temp.o('w4')).id::text, 0), 'closed by mistake')) - 'result', '{"given": 1, "restored": 2}'::jsonb, 'restoring gives back the close''s forfeits and the order entered meanwhile');
+  jsonb_build_object((pg_temp.o('w4')).id::text, 0), 'closed by mistake')) - 'result', '{"given": 1, "restored": 4}'::jsonb, 'restoring gives back the close''s forfeits and the order entered meanwhile');
 select is((select row(private.sm_share_status(o), o.distributor_id = (pg_temp.dist('approved')).id)::text from public.sm_orders o where o.id = (pg_temp.o('w4')).id), '(pending,t)', 'the order entered meanwhile earns again');
 select is((select trusted_phone from public.distributors where id = (pg_temp.dist('approved')).id), '08031234567', 'a reopen does not change the trusted number');
 
@@ -189,7 +189,7 @@ select is(pg_temp.j(format('select public.set_branch_distributor(%L, null, %L, 1
 select is((select string_agg(private.sm_share_status(o), ',' order by o.invoice_number) from public.sm_orders o where o.distributor_id = (pg_temp.dist('approved')).id), 'paid_out,forfeited,paid_out,paid_out,forfeited', 'unpaid ones only');
 select is((select distributor_id from public.outlets where id = '00000000-0000-4000-8000-0000000000f1'), null, 'the Phase 2 outlet link is untouched');
 select is(pg_temp.j(format('select public.remove_sm_branch(%L, 2, %L)', '00000000-0000-4000-8000-0000000000f1', 'x')) ->> 'result', 'refused', 'a branch with unpaid shares cannot be removed');
-select is(pg_temp.j(format('select public.restore_unlinked_shares(%L, %s, %L)', '00000000-0000-4000-8000-0000000000f1', (select id from public.sm_events where type = 'branch_link_changed' order by id desc limit 1), 'mistake')) ->> 'restored', '2', 'a mistaken unlink is restored');
+select is(pg_temp.j(format('select public.restore_unlinked_shares(%L, %s, %L)', '00000000-0000-4000-8000-0000000000f1', (select id from public.sm_events where type = 'branch_link_changed' order by id desc limit 1), 'mistake')) ->> 'restored', '5', 'a mistaken unlink is restored');
 
 select is(pg_temp.new_order('k2', 'Kitchen World', '00000000-0000-4000-8000-0000000000f3', '[{"variant_id": "00000000-0000-4000-8000-000000000b01", "qty": 1}]', 0, 0) ->> 'result', 'done', 'an order for write-off');
 select is(pg_temp.j(format('select public.write_off_sm_order(%L, %s, %L)', (pg_temp.o('k2')).id, pg_temp.v('k2'), 'x')) ->> 'error', 'ERR wrong_status {"status": "invoiced"}', 'only delivered orders are written off');
@@ -228,5 +228,63 @@ select is((select row(trusted_phone, payload_ok)::text from public.distributors 
 select is(pg_temp.j('select public.record_payout_check(''2026-09-24'', ''2026-10-01'', 3, null)') ->> 'result', 'done', 'the payout check is recorded');
 select is((select n from public.admin_sm_queue_counts where queue = 'payout_check_overdue'), null, 'queue counts are staff only');
 
+
+select is(pg_temp.new_order('z1', 'Kitchen World', '00000000-0000-4000-8000-0000000000f3', '[{"variant_id": "00000000-0000-4000-8000-000000000b01", "qty": 1}]', 0, 0) ->> 'result', 'done', 'boundary order');
+select is(pg_temp.pay('z1', 2399999, 'FTZ1A') ->> 'payment_status', 'part_paid', 'total less 1 kobo is part paid');
+select is(pg_temp.pay('z1', 2, 'FTZ1B') ->> 'payment_status', 'overpaid', 'then 1 kobo over is overpaid');
+select is((select private.sm_balance(o) from public.sm_orders o where o.id = (pg_temp.o('z1')).id), 1::bigint, 'with 1 kobo of credit');
+select is(pg_temp.j(format('select public.record_sm_refund(%L, %s, 2, %L, null, true, %L)', (pg_temp.o('z1')).id, pg_temp.v('z1'), '2026-10-01', 'x')) ->> 'error', 'ERR invalid_fields {"amount": "above_credit"}', 'a refund above the credit is refused');
+select is(pg_temp.j(format('select public.record_sm_refund(%L, %s, 1, %L, null, true, %L)', (pg_temp.o('z1')).id, pg_temp.v('z1'), '2026-10-01', 'x')) ->> 'result', 'done', 'a refund at the credit is accepted');
+select is(pg_temp.j(format('select public.void_sm_refund(%L, %s, %L)', (select id from public.sm_refunds where order_id = (pg_temp.o('z1')).id), pg_temp.v('z1'), 'mistake')) ->> 'result', 'done', 'a refund is removed');
+select is(pg_temp.new_order('z2', 'Kitchen World', '00000000-0000-4000-8000-0000000000f3', '[{"variant_id": "00000000-0000-4000-8000-000000000b02", "qty": 1}]', 0, 0) ->> 'result', 'done', 'a second order on the account');
+select is(pg_temp.j(format('select public.move_sm_credit(%L, %s, %L, %s, 1, %L)', (pg_temp.o('z1')).id, pg_temp.v('z1'), (pg_temp.o('z2')).id, pg_temp.v('z2'), 'apply')) ->> 'result', 'done', 'the credit is applied');
+select is(pg_temp.j(format('select public.void_sm_payment(%L, %s, %L)', (select id from public.sm_payments where ref_key = 'FTZ1A'), pg_temp.v('z1'), 'x')) ->> 'result', 'done', 'one payment can be removed while the rest still covers the moved credit');
+select is(pg_temp.j(format('select public.void_sm_payment(%L, %s, %L)', (select id from public.sm_payments where ref_key = 'FTZ1B'), pg_temp.v('z1'), 'x')) ->> 'error', 'ERR credit_used', 'the last payment cannot be removed while its credit is applied elsewhere');
+select is(pg_temp.j(format('select public.void_sm_credit_move(%L, %s, %s, %L)', (select id from public.sm_credit_moves where from_order_id = (pg_temp.o('z1')).id), pg_temp.v('z1'), pg_temp.v('z2'), 'undo')) ->> 'result', 'done', 'the move is undone');
+select is(pg_temp.j(format('select public.void_sm_payment(%L, %s, %L)', (select id from public.sm_payments where ref_key = 'FTZ1B'), pg_temp.v('z1'), 'x')) ->> 'result', 'done', 'then the payment can be removed');
+select is(pg_temp.j(format('select public.record_sm_payment(%L, %s, ''transfer'', %L, 10, ''FT-ST'', null, null, null, null, null, null, null, null, null, null, true, null)', (pg_temp.o('z1')).id, pg_temp.v('z1') - 1, '2026-10-01')) ->> 'result', 'stale', 'a stale payment is refused');
+select is(pg_temp.j(format('select public.cancel_sm_order(%L, %s, %L, null, null, null)', (pg_temp.o('z2')).id, pg_temp.v('z2') - 1, 'x')) ->> 'result', 'stale', 'a stale cancel is refused');
+select is(pg_temp.j(format('select public.write_off_sm_order(%L, %s, %L)', (pg_temp.o('k2')).id, pg_temp.v('k2') - 1, 'x')) ->> 'result', 'stale', 'a stale write-off is refused');
+select is(pg_temp.deliver('z1', '{"1": 0}', 'nothing arrived') ->> 'result', 'done', 'delivered quantity 0 is accepted');
+select is(pg_temp.j(format('select public.record_sm_return(%L, %s, 1, 1, %L, %L)', (pg_temp.o('z1')).id, pg_temp.v('z1'), 'x', 'x')) ->> 'error', 'ERR invalid_fields {"qty": "invalid"}', 'a return above delivered is refused');
+
+select is(pg_temp.new_order('z3', 'Kitchen World', '00000000-0000-4000-8000-0000000000f3', '[{"variant_id": "00000000-0000-4000-8000-000000000b01", "qty": 1}]', 0, 0) ->> 'result', 'done', 'an order for a cancel after moving credit out');
+select is(pg_temp.pay('z3', 2500000, 'FTZ3') ->> 'payment_status', 'overpaid', 'overpaid by 100000');
+select is(pg_temp.new_order('z4', 'Kitchen World', '00000000-0000-4000-8000-0000000000f3', '[{"variant_id": "00000000-0000-4000-8000-000000000b01", "qty": 1}]', 0, 0) ->> 'result', 'done', 'a target order');
+select is(pg_temp.j(format('select public.move_sm_credit(%L, %s, %L, %s, 100000, %L)', (pg_temp.o('z3')).id, pg_temp.v('z3'), (pg_temp.o('z4')).id, pg_temp.v('z4'), 'apply')) ->> 'result', 'done', 'credit moved out');
+select is(pg_temp.j(format('select public.cancel_sm_order(%L, %s, %L, %L, null, true)', (pg_temp.o('z3')).id, pg_temp.v('z3'), 'x', '2026-10-01')) ->> 'result', 'done', 'the source order is cancelled with what it still holds refunded');
+select is((select private.sm_received(o.id) from public.sm_orders o where o.id = (pg_temp.o('z3')).id), 0::bigint, 'nothing is left on it');
+select is(pg_temp.j(format('select public.void_sm_credit_move(%L, %s, %s, %L)', (select id from public.sm_credit_moves where from_order_id = (pg_temp.o('z3')).id), pg_temp.v('z3'), pg_temp.v('z4'), 'undo')) ->> 'error', 'ERR wrong_status {"status": "cancelled"}', 'a move out of a cancelled order cannot be undone');
+
+select is(pg_temp.payout('p9', 'approved', jsonb_build_array(jsonb_build_object('order_id', (pg_temp.o('w4')).id, 'amount', 0))) ->> 'error', 'ERR invalid_fields {"lines.0.amount": "invalid"}', 'a payout line of zero is refused');
+select is(pg_temp.payout('p1', 'approved', jsonb_build_array(jsonb_build_object('order_id', (pg_temp.o('w1')).id, 'amount', 1))) ->> 'result', 'key_reused', 'a payout key reused with another request is refused');
+
+insert into auth.sessions (id, user_id, aal, created_at) select session, id, 'aal2', now() from pg_temp.people where who = 'approved' on conflict (id) do nothing;
+select is(pg_temp.as_person('approved', format('select total from public.sm_money(%L)', (pg_temp.o('w1')).id)), null, 'a distributor gets no supermarket money figures');
+select is(pg_temp.as_person('approved', format('select share from public.my_sm_share(%L)', (pg_temp.o('w1')).id)), '2500000', 'only their own share figures');
+select is(pg_temp.as_person('other', format('select share from public.my_sm_share(%L)', (pg_temp.o('w1')).id)), null, 'and none of another distributor''s');
+
+create temp table fns as select p.oid::regprocedure::text as sig, p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+  where n.nspname = 'public' and p.proname in ('save_sm_account', 'close_sm_account', 'add_sm_branch', 'remove_sm_branch', 'set_branch_distributor', 'set_sm_price', 'create_sm_order', 'change_sm_order',
+    'issue_sm_invoice_copy', 'set_sm_delivery_charge', 'set_sm_delivery_date', 'mark_sm_delivered', 'undo_sm_delivery', 'record_sm_return', 'void_sm_return', 'cancel_sm_order', 'write_off_sm_order',
+    'undo_sm_write_off', 'record_sm_payment', 'void_sm_payment', 'correct_sm_payment', 'record_sm_refund', 'void_sm_refund', 'move_sm_credit', 'void_sm_credit_move', 'restore_forfeited_shares',
+    'restore_unlinked_shares', 'trust_distributor_phone', 'record_payout', 'correct_payout', 'void_payout', 'record_payout_check', 'admin_sm_statement', 'admin_sm_forfeit_preview');
+create function pg_temp.call_all(who text, aal text) returns text language plpgsql as $$
+declare
+  f record;
+  r text;
+  bad text := '';
+begin
+  for f in select * from fns loop
+    r := pg_temp.run_as('authenticated', (select json_build_object('role', 'authenticated', 'sub', id, 'session_id', session, 'aal', aal) from pg_temp.people where people.who = call_all.who),
+      format('select %s(%s)::text', f.proname, (select string_agg('null', ',') from generate_series(1, (select pronargs from pg_proc where oid = f.sig::regprocedure)))));
+    if r not like 'ERR not_allowed%' then bad := bad || f.proname || '=' || coalesce(left(r, 40), 'null') || ' '; end if;
+  end loop;
+  return bad;
+end $$;
+select is(pg_temp.call_all('approved', 'aal2'), '', 'a distributor can call none of the staff money functions');
+select is(pg_temp.call_all('pending', 'aal2'), '', 'nor can a pending distributor');
+select is(pg_temp.call_all('staff', 'aal1'), '', 'nor staff without the second factor');
+select is(pg_temp.call_all('ended', 'aal2'), '', 'nor staff whose session ended');
 select * from finish();
 rollback;

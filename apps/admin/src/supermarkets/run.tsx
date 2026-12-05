@@ -23,13 +23,14 @@ const stopWords: Readonly<Record<string, string>> = {
   is_a_branch: 'This outlet is a supermarket branch, so it can\'t be deleted.',
   payment_refused: 'The corrected payment was refused. Check the reference and try again.',
   sign_in_again: 'Sign in again to save this.',
+  branch_changed: 'The branch\'s distributor changed while you were saving. Check the branch and save again.',
 }
 
 const fieldWords: Readonly<Record<string, string>> = {
   required: 'Fill this in.', invalid: 'Check this.', above_charge: 'Can\'t be more than the delivery charge.', above_margin: 'Can\'t be more than the distributor\'s margin.',
   no_distributor: 'This branch has no distributor, so their part must be ₦0.', no_price: 'This product has no supermarket price.', twice: 'This product is on the order twice.',
   above_credit: 'More than the credit held.', above_owed: 'More than that order owes.', other_account: 'Only orders of the same account.', not_theirs: 'An order here is not this distributor\'s.',
-  above_share: 'A line is more than the share still unpaid. A share is paid only once.', above_adjustment: 'An adjustment is larger than what is owed back.', total_not_positive: 'The payout must be above ₦0.',
+  above_share: 'A line is more than the share still unpaid. A share is paid only once.', above_adjustment: 'An adjustment is larger than what is owed back.', total_not_positive: 'The payout must be above ₦0.', written_off: 'A written-off order earns no share, so it cannot be paid.',
   too_many_branches: 'An account with several branches can\'t switch to "each branch pays".', already_a_branch: 'This shop is already a branch of an account.', branch_account_has_one: 'A "branch pays" account has one branch. Make another account.',
   not_active: 'The account is closed.', not_a_branch: 'Choose one of this account\'s branches.', branch_incomplete: 'The shop needs a name, town, street address and phone first.', closed: 'The account is closed.',
 }

@@ -5,7 +5,7 @@ alter table public.distributor_events add constraint distributor_events_type_che
 
 alter table public.notification_jobs
   add column payout_id uuid references public.distributor_payouts,
-  add column about text check (about in ('order', 'review', 'payout', 'payout_account', 'phone'));
+  add column about text check (about in ('order', 'review', 'payout', 'payout_account', 'phone', 'phone_trusted'));
 create index on public.notification_jobs (payout_id);
 update public.notification_jobs set about = case when order_id is not null then 'order' else 'review' end where audience = 'distributor';
 
@@ -62,7 +62,7 @@ begin
         when 'payout_voided' then exists (select 1 from public.distributor_payouts p where p.id = j.payout_id and p.voided_at is not null)
         else exists (select 1 from public.distributor_payouts p where p.id = j.payout_id and p.voided_at is null) end;
     end if;
-    if j.about in ('payout_account', 'phone') then return true; end if;
+    if j.about in ('payout_account', 'phone', 'phone_trusted') then return true; end if;
     if j.order_id is null then
       return j.source_id = (select max(r.id)::text from public.distributor_reviews r where r.distributor_id = j.distributor_id);
     end if;
@@ -363,7 +363,7 @@ $$;
 
 create function private.sm_unpaid_forfeitable(o public.sm_orders) returns boolean
 language sql stable security definer set search_path = ''
-as $$ select o.status <> 'cancelled' and (private.sm_paid_out(o.id) = 0 or private.sm_paid_out(o.id) < private.sm_share(o)) $$;
+as $$ select o.status <> 'cancelled' and o.forfeited_unlinked_at is null and o.written_off_at is null and private.sm_share(o) > private.sm_paid_out(o.id) $$;
 
 create function public.admin_sm_forfeit_preview(distributor_id uuid) returns jsonb
 language plpgsql stable security definer set search_path = ''
@@ -412,7 +412,7 @@ begin
     now_at := private.clock_now();
     ev := private.sm_event(null, null, null, close_distributor.id, null, 'shares_forfeited', 'internal', preview, now_at);
     update public.sm_orders o set forfeited_closed_at = now_at, forfeited_close_event = ev, version = o.version + 1, updated_at = now_at
-    where o.distributor_id = close_distributor.id and o.forfeited_closed_at is null and private.sm_unpaid_forfeitable(o);
+    where o.distributor_id = close_distributor.id and o.forfeited_closed_at is null and o.status <> 'cancelled';
     if (preview ->> 'count')::int > 0 then
       insert into public.distributor_events (distributor_id, type, actor_id, at, data)
       values (close_distributor.id, 'shares_forfeited', a.user_id, now_at, preview || jsonb_build_object('event', ev));
@@ -456,6 +456,7 @@ begin
   get diagnostics restored = row_count;
   for o in select x.* from public.sm_orders x join public.sm_branches b on b.outlet_id = x.outlet_id and b.distributor_id = d.id
     where x.distributor_id is null and x.status <> 'cancelled' and x.created_at >= ev.at
+      and x.created_at <= coalesce((select min(e.at) from public.distributor_events e where e.distributor_id = d.id and e.type = 'reopened' and e.at >= ev.at), 'infinity')
       and not exists (select 1 from public.payout_lines l where l.order_id = x.id) order by x.id loop
     part := coalesce(private.whole_number(coalesce(parts, '{}'), o.id::text, 0, 100000000000, false), least(o.delivery_charge_kobo / 2, private.sm_margin(o.id)));
     if part > o.delivery_charge_kobo or part > private.sm_margin(o.id) then perform private.refuse('parts.' || o.id, 'invalid'); end if;
@@ -551,7 +552,7 @@ begin
   where x.id = d.id returning * into d;
   insert into public.distributor_events (distributor_id, type, actor_id, at, data)
   values (d.id, 'phone_trusted', me.user_id, now_at, jsonb_build_object('phone', p, 'check_method', check_method, 'reason', why));
-  perform private.distributor_email(d, 'phone_trusted', 'phone', null, 'Charis will now call a new number',
+  perform private.distributor_email(d, 'phone_trusted', 'phone_trusted', null, 'Charis will now call a new number',
     'Charis will now call you on the number ending ' || right(p, 2) || ' before paying you.' || E'\n\nIf this wasn''t you, contact Charis now.', '/profile', now_at);
   return jsonb_build_object('result', 'done', 'version', d.version);
 end
@@ -614,6 +615,7 @@ begin
   for r in select * from private.read_payout_lines(lines) loop
     select * into o from public.sm_orders x where x.id = r.order_id;
     if o.id is null or o.distributor_id is distinct from d.id then perform private.refuse('lines', 'not_theirs'); end if;
+    if r.amount > 0 and o.written_off_at is not null then perform private.refuse('lines', 'written_off'); end if;
     if r.amount > 0 and r.amount > private.sm_share(o) - private.sm_paid_out(o.id) then perform private.refuse('lines', 'above_share'); end if;
     if r.amount < 0 and -r.amount > -least(private.sm_owed(o), 0) then perform private.refuse('lines', 'above_adjustment'); end if;
     total := total + r.amount;
@@ -804,7 +806,7 @@ declare
   i public.sm_invoices;
 begin
   select * into o from public.sm_orders x where x.id = sm_money.id;
-  if o.id is null or not (public.is_admin() or (o.distributor_id is not null and o.distributor_id = public.approved_distributor_id())) then return; end if;
+  if o.id is null or not public.is_admin() then return; end if;
   select * into i from public.sm_invoices x where x.order_id = o.id and x.superseded_at is null;
   total := private.sm_total(o.id);
   margin := private.sm_margin(o.id);
@@ -826,6 +828,28 @@ begin
 end
 $$;
 
+create function public.my_sm_share(id uuid, out total bigint, out margin bigint, out payment_status text, out share bigint, out paid_out bigint, out owed bigint,
+  out share_status text, out cause text, out distributor_reason text, out paid_on date)
+language plpgsql stable security definer set search_path = ''
+as $$
+declare
+  o public.sm_orders;
+begin
+  select * into o from public.sm_orders x where x.id = my_sm_share.id;
+  if o.id is null or o.distributor_id is null or o.distributor_id is distinct from public.approved_distributor_id() then return; end if;
+  total := private.sm_total(o.id);
+  margin := private.sm_margin(o.id);
+  payment_status := case private.sm_payment_status(o) when 'overpaid' then 'paid' else private.sm_payment_status(o) end;
+  share := private.sm_share(o);
+  paid_out := private.sm_paid_out(o.id);
+  owed := private.sm_owed(o);
+  share_status := private.sm_share_status(o);
+  cause := private.sm_cause(o);
+  distributor_reason := (select x.distributor_reason from public.sm_invoices x where x.order_id = o.id and x.distributor_reason is not null order by x.version_no desc limit 1);
+  paid_on := (select max(p.paid_on) from public.payout_lines l join public.distributor_payouts p on p.id = l.payout_id where l.order_id = o.id and p.voided_at is null);
+end
+$$;
+
 create function public.sm_today() returns date
 language sql stable security definer set search_path = ''
 as $$ select private.lagos_day(private.clock_now()) $$;
@@ -843,7 +867,10 @@ create view public.admin_sm_orders with (security_invoker = true) as
     o.written_off_at, o.written_off_kobo, o.write_off_reason, o.forfeited_closed_at, o.forfeited_unlinked_at,
     m.total as invoice_total_kobo, m.margin as margin_kobo, m.received as received_kobo, m.balance as balance_kobo, m.payment_status,
     m.share as share_kobo, m.paid_out as paid_out_kobo, m.owed as share_owed_kobo, m.share_status, m.cause as forfeit_cause, m.complete,
-    m.money_recorded, m.days_since as days_since_delivery, m.bank_ok,
+    m.money_recorded, m.days_since as days_since_delivery, m.bank_ok, m.distributor_reason,
+    (select i.pdf_status = 'pending' from public.sm_invoices i where i.order_id = o.id and i.superseded_at is null) as pdf_pending,
+    (o.status <> 'cancelled' and m.balance < 0 and not m.bank_ok) as needs_new_version,
+    (select a2.display_name from public.admins a2 where a2.user_id = o.entered_by) as entered_by_name,
     o.delivery_date < public.sm_today() and o.status = 'scheduled' as late,
     o.entered_by, o.created_at, o.updated_at, o.version
   from public.sm_orders o join public.sm_accounts a on a.id = o.account_id left join public.distributors d on d.id = o.distributor_id
@@ -883,7 +910,8 @@ create view public.admin_sm_closes with (security_invoker = true) as
     (select count(*) from public.sm_orders o where o.forfeited_close_event = e.id) as forfeited_count,
     coalesce((select sum(m.share - m.paid_out) from public.sm_orders o cross join lateral public.sm_money(o.id) m where o.forfeited_close_event = e.id), 0)::bigint as forfeited_kobo,
     (select count(*) from public.sm_orders o join public.sm_branches b on b.outlet_id = o.outlet_id and b.distributor_id = e.distributor_id
-      where o.distributor_id is null and o.status <> 'cancelled' and o.created_at >= e.at and not exists (select 1 from public.payout_lines l where l.order_id = o.id)) as orders_meanwhile
+      where o.distributor_id is null and o.status <> 'cancelled' and o.created_at >= e.at
+        and o.created_at <= coalesce((select min(r.at) from public.distributor_events r where r.distributor_id = e.distributor_id and r.type = 'reopened' and r.at >= e.at), 'infinity') and not exists (select 1 from public.payout_lines l where l.order_id = o.id)) as orders_meanwhile
   from public.sm_events e
   where (select public.is_admin()) and e.type = 'shares_forfeited';
 
@@ -1008,10 +1036,9 @@ $$;
 create view public.my_sm_shares with (security_barrier = true) as
   select o.id as order_id, o.invoice_number, a.name as account_name, o.branch_snapshot ->> 'name' as branch_name, o.branch_snapshot ->> 'branch_label' as branch_label,
     o.branch_snapshot ->> 'town' as town, o.branch_snapshot ->> 'state' as state, o.status as delivery_status, o.delivery_date, o.delivered_on,
-    case m.payment_status when 'overpaid' then 'paid' else m.payment_status end as payment_status,
-    m.total as invoice_total_kobo, m.margin as margin_kobo, least(o.distributor_part_kobo, m.margin) as delivery_part_kobo, o.distributor_part_kobo > m.margin as part_limited,
+    m.payment_status, m.total as invoice_total_kobo, m.margin as margin_kobo, least(o.distributor_part_kobo, m.margin) as delivery_part_kobo, o.distributor_part_kobo > m.margin as part_limited,
     m.share as share_kobo, m.owed as owed_kobo, m.paid_out as paid_out_kobo, m.share_status, m.cause as forfeit_cause, m.distributor_reason, m.paid_on, o.outlet_id
-  from public.sm_orders o join public.sm_accounts a on a.id = o.account_id cross join lateral public.sm_money(o.id) m
+  from public.sm_orders o join public.sm_accounts a on a.id = o.account_id cross join lateral public.my_sm_share(o.id) m
   where o.distributor_id = public.approved_distributor_id();
 
 create view public.my_sm_branches with (security_barrier = true) as
@@ -1035,7 +1062,7 @@ create view public.my_payout_lines with (security_barrier = true) as
 
 create view public.my_payout_account with (security_barrier = true) as
   select pa.bank_name, pa.account_name, pa.account_number, pa.changed_at, pa.version,
-    d.trusted_phone is distinct from d.phone as phone_unconfirmed
+    d.trusted_phone is not null and d.trusted_phone <> d.phone as phone_unconfirmed
   from public.payout_accounts pa join public.distributors d on d.id = pa.distributor_id
   where pa.distributor_id = public.approved_distributor_id();
 
@@ -1064,5 +1091,5 @@ grant execute on function
   public.trust_distributor_phone(uuid, text, text, text, int),
   public.record_payout(uuid, uuid, jsonb, text, boolean, int, jsonb, date, text, text), public.correct_payout(uuid, int, jsonb, date, text, text, text),
   public.void_payout(uuid, int, text, boolean), public.record_payout_check(date, date, int, text),
-  public.can_read_sm_invoice(uuid), public.can_make_sm_invoice_pdf(uuid), public.my_phone_unconfirmed(), public.sm_money(uuid), public.sm_today(), public.sm_clock()
+  public.can_read_sm_invoice(uuid), public.can_make_sm_invoice_pdf(uuid), public.my_phone_unconfirmed(), public.sm_money(uuid), public.my_sm_share(uuid), public.sm_today(), public.sm_clock()
 to authenticated;

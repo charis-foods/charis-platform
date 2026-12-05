@@ -8,11 +8,12 @@ import { kobo } from '../ui/check'
 import { MoneyInput, SelectInput, TextInput } from '../ui/Inputs'
 import { Load } from '../ui/Load'
 import { Page, Work } from '../ui/Page'
-import { branchName, deliveryWords, paymentWords, send, shareWords, useApprovedDistributors, useSmAccounts, useSmBranches, useSmOrders, useSmPrices, useStates, type OrderFilter, type SmOrder } from './data'
+import { branchName, deliveryWords, forgetKey, keyFor, paymentWords, send, shareWords, useApprovedDistributors, useSmAccounts, useSmBranches, useSmOrders, useSmPrices, useStates, type OrderFilter, type SmOrder } from './data'
 import { fieldError, useRun } from './run'
 import { SmNav } from './SmNav'
 
 const tabs = [['deliver', 'To deliver'], ['unpaid', 'Delivered, not paid'], ['complete', 'Complete'], ['written_off', 'Written off'], ['cancelled', 'Cancelled'], ['all', 'All']] as const
+const queueTabs: Readonly<Record<string, string>> = { q_pdf: 'Invoices not ready', q_new_version: 'Invoices needing a new version', q_late: 'Delivery date passed', q_credit: 'Charis holds credit' }
 
 export const OrderRow = ({ order: o }: Readonly<{ order: SmOrder }>): ReactElement => (
   <li>
@@ -54,6 +55,7 @@ export const Orders = (): ReactElement => {
       <Work>
         <div className="tabs" role="group" aria-label="Orders">
           {tabs.map(([key, words]) => <button key={key} type="button" className="chip" aria-pressed={filter.tab === key} onClick={() => { set('tab', key) }}>{words}</button>)}
+          {queueTabs[filter.tab] !== undefined && <button type="button" className="chip" aria-pressed>{queueTabs[filter.tab]}</button>}
         </div>
         <form className="search" role="search" onSubmit={(event: SubmitEvent) => { event.preventDefault(); set('q', text.trim()) }}>
           <TextInput label="Search account, branch, invoice" type="search" value={text} change={setText} />
@@ -109,7 +111,6 @@ export const NewOrder = (): ReactElement => {
   const [lines, setLines] = useState<readonly Line[]>([{ key: 1, variant: '', qty: '' }])
   const [charge, setCharge] = useState('')
   const [part, setPart] = useState('')
-  const [key] = useState(() => crypto.randomUUID())
   const run = useRun('Invoice issued.')
   const chosen = (branches.data ?? []).find((b) => b.outlet_id === branch)
   const linked = chosen !== undefined && chosen.distributor_id !== null && chosen.distributor_status === 'approved'
@@ -125,8 +126,11 @@ export const NewOrder = (): ReactElement => {
     }
     return { total, margin }
   }, [lines, prices.data])
-  const chargeKobo = charge.trim() === '' ? 0 : kobo(charge) ?? 0
-  const partKobo = !linked ? 0 : part.trim() === '' ? Math.min(Math.floor(chargeKobo / 2), totals.margin) : kobo(part) ?? 0
+  const zero = (text: string): boolean => /^[\s₦0.,]*$/.test(text) && text.trim() !== ''
+  const chargeBad = charge.trim() !== '' && !zero(charge) && kobo(charge) === null
+  const partBad = linked && part.trim() !== '' && !zero(part) && kobo(part) === null
+  const chargeKobo = charge.trim() === '' || zero(charge) ? 0 : kobo(charge) ?? 0
+  const partKobo = !linked ? 0 : part.trim() === '' ? Math.min(Math.floor(chargeKobo / 2), totals.margin) : zero(part) ? 0 : kobo(part) ?? 0
   const account_ = (accounts.data ?? []).find((a) => a.id === account)
   return (
     <Page title="New supermarket order">
@@ -141,8 +145,8 @@ export const NewOrder = (): ReactElement => {
             : linked ? <>Earns on orders: <strong>{chosen.distributor_name}</strong></>
               : `${chosen.distributor_name ?? 'The distributor'}'s account is closed, so this order earns no share. Link another distributor or none on the account page.`}</p>}
           <LineEditor lines={lines} change={setLines} errors={run.errors} />
-          <MoneyInput label="Delivery charge (Charis's cost, not on the invoice)" value={charge} change={setCharge} error={fieldError(run.errors, 'delivery_charge')} />
-          {linked && <MoneyInput label="Distributor carries" value={part} change={setPart} error={fieldError(run.errors, 'distributor_part')}
+          <MoneyInput label="Delivery charge (Charis's cost, not on the invoice)" value={charge} change={setCharge} error={chargeBad ? 'Check this.' : fieldError(run.errors, 'delivery_charge')} />
+          {linked && <MoneyInput label="Distributor carries" value={part} change={setPart} error={partBad ? 'Check this.' : fieldError(run.errors, 'distributor_part')}
             help={`Suggested: half the charge. Up to ${money(chargeKobo)} (the charge) and no more than their margin, ${money(totals.margin)}.`} />}
         </Work>
         <Work title="Summary">
@@ -157,9 +161,9 @@ export const NewOrder = (): ReactElement => {
             <p className="muted">The figures are a preview; the database works them out again on save.</p>
           </div>
           {run.panel}
-          <Confirm action="Save and issue invoice" confirm="Yes, issue the invoice" busy={run.busy} check={() => account !== '' && branch !== ''}
-            run={() => { run.go(() => send('create_sm_order', { idem_key: key, account_id: account, outlet_id: branch, lines: linesFor(lines), delivery_charge: chargeKobo, distributor_part: partKobo }), (reply) => { if (typeof reply.id === 'string') void navigate(`/supermarkets/orders/${reply.id}`) }) }}>
-            <p>Invoice total {money(totals.total)}{linked ? `, distributor share ${money(Math.max(0, totals.margin - partKobo))}` : ''}.</p>
+          <Confirm action="Save and issue invoice" confirm="Yes, issue the invoice" busy={run.busy} check={() => account !== '' && branch !== '' && !chargeBad && !partBad}
+            run={() => { const request = { account_id: account, outlet_id: branch, lines: linesFor(lines), delivery_charge: chargeKobo, distributor_part: partKobo }; const idem = keyFor('sm-new-order', request); run.go(() => send('create_sm_order', { idem_key: idem, ...request }), (reply) => { forgetKey('sm-new-order'); if (typeof reply.id === 'string') void navigate(`/supermarkets/orders/${reply.id}`) }) }}>
+            <p>Invoice total {money(totals.total)}, delivery charge {money(chargeKobo)}{linked ? `, distributor carries ${money(partKobo)}, distributor share ${money(Math.max(0, totals.margin - partKobo))}` : ''}.</p>
           </Confirm>
         </Work>
       </div>

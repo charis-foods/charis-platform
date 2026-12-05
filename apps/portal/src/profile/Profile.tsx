@@ -33,8 +33,10 @@ const DetailsForm = ({ saved }: Readonly<{ saved: Saved }>): ReactElement => {
     mutationFn: async (fields: Details) => {
       if (password !== '') {
         const signed = await db.auth.signInWithPassword({ email: saved.email, password })
-        setWrong(signed.error !== null)
-        if (signed.error !== null) throw new NotAllowed()
+        const bad = signed.error !== null && isAuthApiError(signed.error) && signed.error.code === 'invalid_credentials'
+        setWrong(bad)
+        if (bad) throw new NotAllowed()
+        if (signed.error !== null) throw signed.error
       }
       return call(db, z.looseObject({}), 'update_profile', { fields })
     },

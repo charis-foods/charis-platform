@@ -88,6 +88,7 @@ test('a supermarket order goes from entry to a paid-out share, a return comes of
     await pay.getByLabel('Bank reference').fill(unique('FT-E2E'))
     await pay.getByLabel('I checked the bank and this money has arrived').check()
     await pay.getByRole('button', { name: 'Record payment', exact: true }).click()
+    await pay.getByRole('button', { name: 'Yes, record it', exact: true }).click()
     await expect(admin.text('Payment recorded.')).toBeVisible()
     expect(smDb.figures(order)).toBe('(11200000,2900000,part_paid,pending,0)')
     await pay.getByLabel('Amount', { exact: true }).fill('62000')
@@ -154,7 +155,17 @@ test('a supermarket order goes from entry to a paid-out share, a return comes of
 })
 
 test('the new order and order pages fit a phone with no sideways scrolling', async ({ admin }) => {
+  const [account, shopName, townName] = [unique('E2E Phone Shop'), unique('E2E Phone Branch'), unique('Phonetown')]
+  smDb.setPrices()
+  const town = outletsDb.town('Rivers', townName)
+  const shop = smDb.shop(town, shopName)
+  smDb.forget(account)
+  const order = smDb.seedOrder(account, shop)
   await admin.as()
+  await admin.goto(`/supermarkets/orders/${order}`)
+  await expect(admin.title).toHaveText(/^CHR-INV-/)
+  await panel(admin.page, 'Record payment').locator('summary').click()
+  await expectNoSideScroll(admin.page)
   await admin.goto('/supermarkets/orders/new')
   await expect(admin.title).toHaveText('New supermarket order')
   await expectNoSideScroll(admin.page)

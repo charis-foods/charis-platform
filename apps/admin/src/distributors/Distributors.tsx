@@ -73,7 +73,7 @@ const Account = ({ distributor: d, open }: Readonly<{ distributor: Distributor; 
   const check = (): boolean => {
     const missing = { ...(closing ? needed({ customer_message: message, internal_note: note }) : {}), ...(closing && linked.length > 0 && shops === '' ? { shops: 'required' } : {}) }
     action.setErrors(missing)
-    return Object.keys(missing).length === 0 && (!closing || links.isSuccess)
+    return Object.keys(missing).length === 0 && (!closing || (links.isSuccess && forfeit.isSuccess))
   }
   return (
     <Work title={closing ? 'Close account' : 'Reopen account'}>
@@ -91,6 +91,7 @@ const Account = ({ distributor: d, open }: Readonly<{ distributor: Distributor; 
       )}
       {closing && links.isPending && <p className="muted">Checking for shops on Where To Buy linked to this account…</p>}
       {closing && links.isError && <p className="panel panel-error" role="alert">The shops linked to this account could not be loaded, so the account cannot be closed yet. <button type="button" className="button button-secondary" onClick={() => { void links.refetch() }}>Try again</button></p>}
+      {closing && forfeit.isError && <p className="panel panel-error" role="alert">The supermarket shares that closing would forfeit could not be loaded, so the account cannot be closed yet. <button type="button" className="button button-secondary" onClick={() => { void forfeit.refetch() }}>Try again</button></p>}
       {!closing && links.data !== undefined && <HiddenShops links={links.data} />}
       <Confirm action={closing ? 'Close account' : 'Reopen account'} confirm={closing ? 'Yes, close account' : 'Yes, reopen account'} destructive={closing} busy={action.busy} check={check} onOpen={setAsking}
         run={() => { action.run(closing ? acts.close(d.id, d.version, message, note, shops === 'hide', linked.map((o) => o.id), forfeit.data?.total_kobo ?? null) : acts.decide('reopen_distributor', d.id, d.version, message, note)) }}>

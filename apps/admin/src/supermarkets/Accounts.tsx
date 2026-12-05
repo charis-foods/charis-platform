@@ -7,7 +7,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { AreaInput, DateInput, Facts, SelectInput, TextInput } from '../ui/Inputs'
 import { Load } from '../ui/Load'
 import { Page, Work } from '../ui/Page'
-import { branchName, phoneShown, send, useApprovedDistributors, useOutletChoices, useSmAccount, useSmAccounts, useSmBranches, useSmStatement, useSmUnlinks, useStates, type SmAccount, type SmBranch } from './data'
+import { branchName, phoneShown, send, useApprovedDistributors, useSmDistributorOrders, useOutletChoices, useSmAccount, useSmAccounts, useSmBranches, useSmStatement, useSmUnlinks, useStates, type SmAccount, type SmBranch } from './data'
 import { OrderList } from './Orders'
 import { fieldError, useRun } from './run'
 import { SmNav } from './SmNav'
@@ -122,6 +122,14 @@ const AddBranch = ({ account }: Readonly<{ account: SmAccount }>): ReactElement 
   )
 }
 
+const forfeitWords = (name: string, count: number, kobo: number): string => `${name}'s ${String(count)} unpaid ${count === 1 ? 'share' : 'shares'} on this branch, ${money(kobo)}, ${count === 1 ? 'is' : 'are'} forfeited to Charis. Shares already paid out are not affected.`
+
+const BranchForfeit = ({ branch: b }: Readonly<{ branch: SmBranch }>): ReactElement => {
+  const orders = useSmDistributorOrders(b.distributor_id ?? '')
+  const unpaid = (orders.data ?? []).filter((o) => o.outlet_id === b.outlet_id && (o.share_status === 'pending' || o.share_status === 'due'))
+  return <p>{orders.isSuccess ? forfeitWords(b.distributor_name ?? 'The old distributor', unpaid.length, unpaid.reduce((sum, o) => sum + o.share_kobo - o.paid_out_kobo, 0)) : 'Checking the unpaid shares on this branch…'}</p>
+}
+
 const BranchRow = ({ branch: b }: Readonly<{ branch: SmBranch }>): ReactElement => {
   const distributors = useApprovedDistributors()
   const [to, setTo] = useState(b.distributor_id ?? '')
@@ -139,12 +147,13 @@ const BranchRow = ({ branch: b }: Readonly<{ branch: SmBranch }>): ReactElement 
       <details className="action">
         <summary>Change</summary>
         <div className="form">
-          <SelectInput label="Earns on orders" value={to} change={setTo} options={[['', 'None'], ...(distributors.data ?? []).map((d) => [d.id, `${d.business_name} (${d.dealer_ref})`] as const)]} />
+          <SelectInput label="Earns on orders" value={to} change={setTo} options={[['', 'None'], ...(b.distributor_id !== null && b.distributor_status !== 'approved' ? [[b.distributor_id, `${b.distributor_name ?? ''} (account closed)`] as const] : []), ...(distributors.data ?? []).map((d) => [d.id, `${d.business_name} (${d.dealer_ref})`] as const)]} />
           <TextInput label="Reason" value={reason} change={setReason} error={fieldError(link.errors, 'reason')} />
           {link.panel}
           <Confirm action="Change link" confirm="Yes, change it" busy={link.busy} check={() => true}
             run={() => { link.go(() => send('set_branch_distributor', { outlet_id: b.outlet_id, distributor_id: to === '' ? null : to, reason, expected_version: b.version })) }}>
-            <p>New orders earn for the distributor you choose.{b.distributor_id !== null && to !== b.distributor_id ? ` ${b.distributor_name ?? 'The old distributor'}'s unpaid shares on this branch are forfeited to Charis. Shares already paid out are not affected.` : ''}</p>
+            <p>New orders earn for the distributor you choose.</p>
+            {b.distributor_id !== null && to !== b.distributor_id && <BranchForfeit branch={b} />}
           </Confirm>
         </div>
       </details>

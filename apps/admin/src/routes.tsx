@@ -28,7 +28,6 @@ const smAccount: Load = () => import('./supermarkets/Accounts').then((m) => <m.A
 const smOwed: Load = () => import('./supermarkets/Owed').then((m) => <m.Owed />)
 const smPayouts: Load = () => import('./supermarkets/Payouts').then((m) => <m.Payouts />)
 const smPayout: Load = () => import('./supermarkets/Payouts').then((m) => <m.PayoutPage />)
-const smPrices: Load = () => import('./supermarkets/Prices').then((m) => <m.Prices />)
 const notifications: Load = () => import('./notifications/Notifications').then((m) => <m.Notifications />)
 const settings: Load = () => import('./settings/Settings').then((m) => <m.Settings />)
 
@@ -37,7 +36,7 @@ const screens: readonly (readonly [string, Load])[] = [
   ['/orders/:id/review', review], ['/orders/:id/reconcile', reconcile], ['/orders/:id/schedule', schedule], ['/orders/:id/complete', complete],
   ['/outlets', outlets], ['/outlets/new', outlet], ['/outlets/towns', towns], ['/outlets/types', outletTypes], ['/outlets/:id', outlet], ['/supermarkets', smOrders], ['/supermarkets/orders', smOrders], ['/supermarkets/orders/new', smNewOrder], ['/supermarkets/orders/:id', smOrder],
   ['/supermarkets/accounts', smAccounts], ['/supermarkets/accounts/new', smAccountNew], ['/supermarkets/accounts/:id', smAccount], ['/supermarkets/owed', smOwed],
-  ['/supermarkets/payouts', smPayouts], ['/supermarkets/payouts/:distributorId', smPayout], ['/supermarkets/prices', smPrices], ['/notifications', notifications], ['/settings', settings], ['/settings/:section', settings],
+  ['/supermarkets/payouts', smPayouts], ['/supermarkets/payouts/:distributorId', smPayout], ['/notifications', notifications], ['/settings', settings], ['/settings/:section', settings],
 ]
 
 export const AppRoutes = (): ReactElement => {

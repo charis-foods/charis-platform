@@ -2,39 +2,24 @@ import { money } from '@charis/shared/lib/money'
 import { useState, type ReactElement } from 'react'
 import { kobo } from '../ui/check'
 import { MoneyInput } from '../ui/Inputs'
-import { Load } from '../ui/Load'
-import { Page, Work } from '../ui/Page'
-import { send, useSmPrices, type SmPrice } from './data'
+import { send, useSmPrices } from './data'
 import { fieldError, useRun } from './run'
-import { SmNav } from './SmNav'
 
-const PriceRow = ({ price: p }: Readonly<{ price: SmPrice }>): ReactElement => {
-  const [value, setValue] = useState(p.sm_kobo === null ? '' : String(p.sm_kobo / 100))
-  const run = useRun('Price saved.')
-  const typed = kobo(value)
-  const margin = typed === null || p.dist_kobo === null ? null : typed - p.dist_kobo
+export const SupermarketPrice = ({ variantId, label, distKobo }: Readonly<{ variantId: string; label: string; distKobo: number | null }>): ReactElement => {
+  const prices = useSmPrices()
+  const saved = (prices.data ?? []).find((p) => p.id === variantId)
+  const [value, setValue] = useState<string | null>(null)
+  const shown = value ?? (saved?.sm_kobo === null || saved === undefined ? '' : String(saved.sm_kobo / 100))
+  const run = useRun('Supermarket price saved.')
+  const typed = kobo(shown)
+  const margin = typed === null || distKobo === null ? null : typed - distKobo
   return (
-    <li className="credit">
-      <strong>{p.product}, {p.label}</strong>
-      <span>Distributor price {p.dist_kobo === null ? '—' : money(p.dist_kobo)}</span>
-      <MoneyInput label={`Supermarket price: ${p.product}, ${p.label}`} value={value} change={setValue} error={fieldError(run.errors, 'price_kobo')} />
+    <div className="stack">
+      <MoneyInput label={`Supermarket price of ${label} (₦)`} value={shown} change={setValue} error={fieldError(run.errors, 'price_kobo')} help={saved?.sm_kobo === null || saved === undefined ? 'No supermarket price yet. A product with none cannot go on a supermarket order.' : `Now ${money(saved.sm_kobo)}. The same price applies to every supermarket; a change affects new orders only.`} />
       {margin !== null && <span>Margin {money(margin)}{margin <= 0 ? ' ⚠ Distributors earn nothing on this product.' : ''}</span>}
       {run.panel}
-      <button type="button" className="button button-secondary" disabled={run.busy || typed === null}
-        onClick={() => { if (typed !== null) run.go(() => send('set_sm_price', { variant_id: p.id, price_kobo: typed, expected_version: p.sm_version })) }}>Save price</button>
-    </li>
-  )
-}
-
-export const Prices = (): ReactElement => {
-  const prices = useSmPrices()
-  return (
-    <Page title="Supermarket prices">
-      <SmNav />
-      <Work>
-        <p className="muted">The same price applies to every supermarket. A change affects new orders only.</p>
-        <Load query={prices}>{(list) => <ul className="plain-list">{list.map((p) => <PriceRow key={p.id} price={p} />)}</ul>}</Load>
-      </Work>
-    </Page>
+      <button type="button" className="button button-secondary button-start" disabled={run.busy || typed === null}
+        onClick={() => { if (typed !== null) run.go(() => send('set_sm_price', { variant_id: variantId, price_kobo: typed, expected_version: saved?.sm_version ?? null }), () => { setValue(null) }) }}>Save supermarket price of {label}</button>
+    </div>
   )
 }

@@ -67,3 +67,7 @@
 .type-row { padding: 12px 0; border-bottom: 1px solid var(--border); }
 @media (max-width: 649px) { .outlet-side { position: static; } .outlet-footer { flex-direction: column-reverse; } .outlet-footer .button { flex: 1 1 100%; } }
 .link-button { min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; text-decoration: underline; cursor: pointer; }
+.table-wrap { max-width: 100%; overflow-x: auto; }
+.sm-totals { display: flex; flex-wrap: wrap; gap: 24px; margin: 0; }
+.sm-totals dt { color: var(--text-body); font-size: 15px; }
+.sm-totals dd { margin: 0; font-size: 22px; font-weight: 700; overflow-wrap: anywhere; }

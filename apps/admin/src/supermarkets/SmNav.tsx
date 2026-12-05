@@ -3,7 +3,7 @@ import { NavLink } from 'react-router-dom'
 
 const links = [
   ['/supermarkets/orders', 'Orders'], ['/supermarkets/accounts', 'Accounts'], ['/supermarkets/owed', 'Who owes us'],
-  ['/supermarkets/payouts', 'Distributor payouts'], ['/supermarkets/prices', 'Supermarket prices'],
+  ['/supermarkets/payouts', 'Distributor payouts'],
 ] as const
 
 export const SmNav = (): ReactElement => (
