@@ -3,8 +3,8 @@ import { defineConfig, globalIgnores, type Config } from 'eslint/config'
 import tseslint from 'typescript-eslint'
 
 const apart = (from: string, other: string): Config => ({
-  files: [`apps/${from}/**/*.{ts,tsx}`],
-  rules: { 'no-restricted-imports': ['error', { patterns: [{ regex: `(^|/)${other}(/|$)`, message: 'The two apps never import from each other.' }] }] },
+  files: [`apps/${from}/src/**/*.{ts,tsx}`],
+  rules: { 'no-restricted-imports': ['error', { patterns: [{ regex: `(^|/)${other}(/|$)`, message: 'The apps never import from each other, and the website uses no shared code.' }] }] },
 })
 
 const onlyTypeScript = 'Everything is TypeScript: use .ts or .tsx.'
@@ -29,5 +29,10 @@ export default defineConfig(
     rules: { 'no-restricted-syntax': ['error', { selector: 'Program', message: onlyTypeScript }] },
   },
   apart('portal', 'admin'),
+  apart('portal', 'website'),
   apart('admin', 'portal'),
+  apart('admin', 'website'),
+  apart('website', 'portal'),
+  apart('website', 'admin'),
+  apart('website', 'shared'),
 )

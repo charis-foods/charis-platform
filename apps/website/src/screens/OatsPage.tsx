@@ -1,0 +1,17 @@
+import { useEffect, type ReactElement } from 'react'
+import Contact from '../components/Contact/Contact'
+import Footer from '../components/Footer/Footer'
+import OatsCerealMix from '../components/OatsCerealMix/OatsCerealMix'
+import ProductsScroller from '../components/ProductsScroller/ProductsScroller'
+
+export default function OatsPage(): ReactElement {
+  useEffect(() => { window.scrollTo(0, 0) }, [])
+  return (
+    <div style={{ width: '100%', overflow: 'hidden' }}>
+      <OatsCerealMix />
+      <ProductsScroller headerText="You may also like" page="oats" />
+      <Contact />
+      <Footer />
+    </div>
+  )
+}

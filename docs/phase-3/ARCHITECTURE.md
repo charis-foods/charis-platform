@@ -65,7 +65,7 @@ sequenceDiagram
 | `apps/admin` | New `src/supermarkets/` (routes in §7). Settings › Prices gains the supermarket price column. The distributor page gains a Supermarkets tab. The home page gains three figures |
 | `apps/portal` | New `src/supermarkets/` (My supermarkets, Payouts). Profile gains the payout account card |
 | `packages/shared` | `lib/money.ts` gains `shareOf(lines, part)` for on-screen previews only; `lib/rpc.ts` gains typed wrappers; status labels for the new badges |
-| `charis-website` | No change |
+| `apps/website` (the public website) | No change |
 
 ## 3. Principles carried over
 

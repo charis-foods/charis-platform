@@ -1,11 +1,12 @@
 # Charis Platform
 
-The ordering system for Charis Foods distributors in Nigeria: two web apps and one Supabase database.
+The ordering system for Charis Foods distributors in Nigeria, and the public website: three web apps and one Supabase database.
 
 | App | For | Local address |
 |---|---|---|
 | Distributor portal (`apps/portal`) | Distributors: apply, order, get an invoice, send a receipt, follow delivery | http://localhost:5173 |
 | Staff admin (`apps/admin`) | Charis staff: approve distributors, check payments, schedule and record deliveries | http://localhost:5174 |
+| Public website (`apps/website`) | Everyone: the Charis home, about, contact and product pages, and Where To Buy | http://localhost:5175 |
 
 Payment is by bank transfer outside the site. A receipt is not proof of payment: an order is paid only when staff confirm the money in Charis's bank account.
 
@@ -64,6 +65,7 @@ The Supabase CLI and every other tool are installed by npm.
 npm run db:start
 npm run dev:portal
 npm run dev:admin
+npm run dev:website
 ```
 
 Run each `dev` command in its own terminal. Supabase Studio is at http://127.0.0.1:54323, and sign-up and password emails arrive at http://127.0.0.1:54324. To see the other emails:
@@ -102,7 +104,7 @@ Run the suites one at a time, because they share one local database.
 
 | Folder | Holds |
 |---|---|
-| `apps/portal`, `apps/admin` | The two apps. They never import from each other |
+| `apps/portal`, `apps/admin`, `apps/website` | The three apps. They never import from each other, and the website uses no shared code |
 | `packages/shared` | Styles, components and helpers both apps use |
 | `supabase/migrations` | The whole database: tables, access rules and functions |
 | `supabase/functions` | Emails, invoice PDFs and receipt viewing |

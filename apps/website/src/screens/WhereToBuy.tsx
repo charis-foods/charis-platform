@@ -1,0 +1,13 @@
+import { useEffect, type ReactElement } from 'react'
+import Footer from '../components/Footer/Footer'
+import WhereTo from '../components/WhereTo/WhereTo'
+
+export default function WhereToBuy(): ReactElement {
+  useEffect(() => { window.scrollTo(0, 0) }, [])
+  return (
+    <div style={{ width: '100%' }}>
+      <WhereTo />
+      <Footer />
+    </div>
+  )
+}

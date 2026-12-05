@@ -1,8 +1,9 @@
 # Charis Platform
 
-Ordering system for Charis Foods distributors in Nigeria. One repo, two web apps, one Supabase database:
-- **Distributor portal** (`apps/portal`) at `distributors.foodsfromcharis.com`, linked from the public website (`foodsfromcharis.com`, repo `charis-foods/charis-website`).
+Ordering system for Charis Foods distributors in Nigeria, and the public website. One repo, three web apps, one Supabase database:
+- **Distributor portal** (`apps/portal`) at `distributors.foodsfromcharis.com`, linked from the public website.
 - **Staff admin** (`apps/admin`) at `admin.foodsfromcharis.com`, for Charis staff only and not linked from any public page.
+- **Public website** (`apps/website`) at `foodsfromcharis.com`: the home, about, contact and product pages and Where To Buy, with no sign-in. Ported on 5 December 2026 from `charis-foods/charis-website`, which stays live on Vercel and frozen until the switch in ARCHITECTURE §11.4.
 
 ## Read first
 - `docs/PRD.md`: the requirements. Work one requirement (FR-xx) at a time and check its acceptance criteria.
@@ -21,7 +22,7 @@ Ordering system for Charis Foods distributors in Nigeria. One repo, two web apps
 - **React + Vite + TypeScript**, using react-router-dom and react-icons (same as the website).
 - **Supabase**: Postgres, Auth, Storage and Edge Functions. There's no separate backend server.
 - **Plain CSS with the CSS variables from `docs/DESIGN.md`**. No Tailwind or default UI-library styling. If a ready-made component is used, restyle it to match DESIGN.md.
-- **npm workspaces:** `apps/portal`, `apps/admin`, `packages/shared`.
+- **npm workspaces:** `apps/portal`, `apps/admin`, `apps/website`, `packages/shared`.
 - **Hosting (at launch): Cloudflare.** Each app is a Cloudflare Worker serving static assets (`wrangler.jsonc` in each app, `assets.directory: "./dist"`, `not_found_handling: "single-page-application"`), deployed by Workers Builds from GitHub. The domain's DNS is on Cloudflare. `admin.foodsfromcharis.com` is behind Cloudflare Access; the portal is not.
 - **Email:** Resend, called from Supabase Edge Functions (also set as Supabase Auth SMTP).
 - **Tests:** pgTAP for database rules, Playwright for distributor and admin journeys (including a 375px mobile viewport), Vitest for small helpers.
@@ -32,7 +33,7 @@ Ordering system for Charis Foods distributors in Nigeria. One repo, two web apps
 - `apps/portal/`: distributor routes (`/`, `/products`, `/cart`, `/orders`, `/orders/:id`, `/orders/:id/invoice`, `/orders/:id/pay`, `/profile`, `/register`, `/sign-in`, `/complete-profile`, `/reset-password`, `/update-password`, `/terms`, and Phase 3's `/supermarkets` and `/supermarkets/payouts`). Header and Footer match the website (DESIGN.md section 4); links to public pages go to pages that exist there (ARCHITECTURE §2).
 - `apps/admin/`: staff routes (`/`, `/applications`, `/orders`, `/orders/:id` and its review, reconcile, schedule and complete screens, `/distributors`, `/outlets/*`, `/supermarkets/*` (Phase 3: orders, accounts, Who owes us, payouts), `/notifications`, `/settings/*`). Staff layout from the admin mockups: yellow "CHARIS STAFF AREA" strip, brown bar, grey work surface. There is one staff role, **admin**. Admins sign in with email and password (no Google) plus a second factor (ARCHITECTURE §5.4); other accounts are turned away.
 - `packages/shared/`: only what both apps need: CSS tokens and base styles, shared components, Supabase client factory, typed RPC wrappers, generated database types, money/date/status helpers, and the on-screen invoice view.
-- **Apps never import from each other.** The portal build must contain no admin code.
+- **Apps never import from each other.** The portal build must contain no admin code, and the website imports nothing from `packages/shared`.
 - `supabase/`: ONE database for both apps. `migrations/` holds all schema, RLS policies and database functions as SQL migrations. Never change the database by hand, except through the owner-only functions and hand steps listed in ARCHITECTURE §7. Migrations must stay compatible with the apps currently live, because the two apps deploy separately.
 - `brand/`: logo and icons copied from the website. Move them into `packages/shared/assets` and each app's `public/` when scaffolding.
 

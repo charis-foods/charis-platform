@@ -1,0 +1,91 @@
+.productsScrollerCard {
+    width: 360px ;
+    height: 340px;
+    border-radius: 40px;
+    border: 1px solid #dcdcdc;
+    transition: all 0.1s ease-in-out;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    margin: 0 40px;
+    margin-top: 80px;
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+  
+  .productsScrollerCard:hover {
+    border: 1px solid white;
+    box-shadow: 0px 10px 5px 5px rgba(238, 237, 237, 0.288);
+    transform: scale(1.02);
+  }
+  
+  .productsScrollerCard__content {
+    height: 40%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  
+  .productsScrollerCard__name {
+    font-family: "Nunito";
+    font-style: normal;
+    font-weight: 600;
+    font-size: 24px;
+    margin-bottom: 20px;
+  }
+  
+  .productsScrollerCard__description {
+    font-family: "Nunito";
+    font-style: normal;
+    font-weight: 400;
+    font-size: 16px;
+    color: #9A9A9A;
+  }
+
+  .productsScrollerCard__imageMobile{
+    display: none;
+  }
+
+  @media screen and (max-width:649px){
+    .productsScrollerCard{
+      height: 130px;
+      width: 120px;
+      border-radius:25px;
+      margin: 0 10px;
+      margin-top: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .productsScrollerCard__content{
+      width: 80%;
+    }
+
+    .productsScrollerCard__image{
+      display: none;
+    }
+
+    .productsScrollerCard__imageMobile{
+      display: flex;
+      height: 50%;
+      width: fit-content;
+      object-fit: contain;
+      margin-left: 10%;
+      margin-top: 5%;
+    }
+
+    .productsScrollerCard__name{
+      font-size: 14px;
+      margin-bottom: 0;
+      margin-top: -10px;
+      text-align: center;
+    }
+
+    .productsScrollerCard__description{
+      font-size: 10px;
+      text-align: center;
+    }
+
+  }
+  

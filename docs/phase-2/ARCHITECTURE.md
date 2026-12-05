@@ -1,6 +1,6 @@
 # Where To Buy (Phase 2) — Architecture
 
-**Status:** Draft v5, 5 December 2026. Step 1 (database) built in PR #23; step 2 (admin Outlets screens) built in PR #24; step 3 (website page in charis-website PR #1, kept as a draft until §8 step 7; its browser tests and CI job in PR #25) built. v5: the step 3 rows of §9 applied to `docs/ARCHITECTURE.md` v18, and the owner's decisions of 5 December 2026. v4 records PR #24's changes: `outlet_town_live` and the town-correction rule, `move_outlet_type`, the hide-reason list, name locks and the duplicate-confirmation rule. v2 applied the five-reviewer review of PR #21 and the owner's decisions of 4 December 2026 (§10); v3 applies the second review and the owner's later answers that day (distributor links and closing, switched-off products, email and website on the card).
+**Status:** Draft v5, 5 December 2026. Step 1 (database) built in PR #23; step 2 (admin Outlets screens) built in PR #24; step 3 (website page, now in `apps/website`, with its browser tests) built. v6: the public website moved into this repo as `apps/website` (owner, 5 December 2026); its tests run in CI with no credential. v5: the step 3 rows of §9 applied to `docs/ARCHITECTURE.md` v18, and the owner's decisions of 5 December 2026. v4 records PR #24's changes: `outlet_town_live` and the town-correction rule, `move_outlet_type`, the hide-reason list, name locks and the duplicate-confirmation rule. v2 applied the five-reviewer review of PR #21 and the owner's decisions of 4 December 2026 (§10); v3 applies the second review and the owner's later answers that day (distributor links and closing, switched-off products, email and website on the card).
 **Read with:** `docs/ARCHITECTURE.md` (the platform this builds on; every rule there still applies), `docs/phase-2/PRD.md` (what), `docs/phase-2/DESIGN.md` (screens), `docs/phase-2/mockups/` (a snapshot of the design canvas; where it differs from DESIGN.md or the PRD, those win, see the mockups README).
 
 Everything about Phase 2 lives in `docs/phase-2/`. `docs/ARCHITECTURE.md` describes the platform; Section 9 lists what Phase 2 adds to it, and marks which additions were applied with the database (step 1) and which come with the admin screens (step 2) and the website (step 3).
@@ -11,7 +11,7 @@ The public website's **Where To Buy** page (`foodsfromcharis.com/where`) stops l
 
 ```mermaid
 flowchart LR
-  SHOPPER(["Shopper<br/>phone / desktop"]) --> WHERE["foodsfromcharis.com/where<br/>charis-website (CRA)"]
+  SHOPPER(["Shopper<br/>phone / desktop"]) --> WHERE["foodsfromcharis.com/where<br/>apps/website"]
   STAFF(["Charis admin"]) --> ACCESS["Cloudflare Access"] --> OUT["Staff admin · Outlets<br/>/outlets · /outlets/towns · /outlets/types"]
 
   subgraph SB["Supabase (same project as the portal)"]
@@ -51,12 +51,12 @@ sequenceDiagram
 
 | Part | Change |
 |---|---|
-| `charis-website` | `/where` keeps its route, header and hero. The hard-coded `Distributor` cards are replaced by a search box, place chips, filters and cards read from the two public functions with plain `fetch` (no new library). Two build variables, `REACT_APP_SUPABASE_URL` and `REACT_APP_SUPABASE_ANON_KEY` (the publishable key, public by design), checked at build time (§8.1). The old list is removed in the same release |
+| `apps/website` (this repo; until 5 December 2026 the separate `charis-website` repo) | `/where` keeps its route, header and hero. The hard-coded `Distributor` cards are replaced by a search box, place chips, filters and cards read from the two public functions with plain `fetch` (no new library). Two build variables, `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (the publishable key, public by design), checked at build time (§8.1). The old list is removed in the same release |
 | `apps/admin` | New `src/outlets/` with the routes in §6 and an **Outlets** group in the side nav |
 | `supabase/migrations` | `20261204000100` for the tables, grants, functions and the `close_distributor` change below, with its pgTAP tests. `20261204000200`, data only, loads today's 11 shops as drafts (§3.2). `20261204000300` to `20261204000500` add the admin step's changes (PR #24): neighbourhood suggestions, `move_outlet_type`, hide reasons, name locks, the duplicate confirmation rule and `outlet_town_live` |
 | `apps/portal` | No change |
 | `packages/shared` | `lib/database.types.ts` is regenerated after the migration (Phase 1 §4.3). No other change: the website shares no code with the platform (ARCHITECTURE §2); it copies the card styles from DESIGN.md |
-| `tests/e2e/website/` (this repo) | The website journeys (§7), run by Playwright against a local build of `charis-website` (§7.1) |
+| `tests/e2e/website/` (this repo) | The website journeys (§7), run by Playwright against `apps/website` (§7.1) |
 
 ## 3. Data
 
@@ -248,16 +248,7 @@ Also:
 
 ### 7.1 Where the website tests run
 
-The website is a separate repo with no tests of its own. Its journeys live in this repo under `tests/e2e/website/`, as two Playwright projects (`website-desktop` and `website-phone`) that serve a production build of `charis-website` from a checkout of `charis-website` whose path is set in `WEBSITE_DIR` (without it the website projects are left out) against the local stack. Build the website first (`npm ci` then `npm run build` in that checkout, with `REACT_APP_SUPABASE_URL` and `REACT_APP_SUPABASE_ANON_KEY` set to the local stack), because the projects serve its `build/` folder. Run them with `npm run test:website` (one worker, because the tests change shared data). In CI, a `website` job (desktop and 375px) checks out `charis-foods/charis-website` with the read-only credential the owner chooses (§8.1; the workflow is written for a deploy key), builds it against the CI stack and runs them. Until the website change is released (§8 step 7), the job tests the `where-to-buy` branch (`WEBSITE_REF` in `.github/workflows/tests.yml`); at release it is switched to `main` in the same change.
-
-Setting up the key is a one-time owner step. Deploy keys are currently disabled for the `charis-foods` organisation, so `gh repo deploy-key add` fails until the owner enables them there, or chooses another read-only credential (owner decision, open):
-
-```sh
-ssh-keygen -t ed25519 -N "" -C "charis-platform CI read-only" -f website_ci_key
-gh repo deploy-key add website_ci_key.pub --repo charis-foods/charis-website --title "charis-platform CI (read-only)"
-gh secret set WEBSITE_DEPLOY_KEY --repo charis-foods/charis-platform < website_ci_key
-rm website_ci_key website_ci_key.pub
-```
+The public website is part of this repo as `apps/website` (owner, 5 December 2026; ARCHITECTURE §11.4). Its journeys live under `tests/e2e/website/` as two Playwright projects, `website-desktop` and `website-phone`, served by `vite preview apps/website` on port 4175 against the local stack, like the portal and the admin. Run them with `npm run test:website` (it builds the apps first, and uses one worker because the tests change shared data). In CI they are two more jobs in the browser matrix, with no credential needed.
 
 ## 8. Build and release order
 
@@ -265,26 +256,25 @@ rm website_ci_key website_ci_key.pub
 |---|---|
 | 1 | Migration, grants, functions and pgTAP tests (local); prove the cache header (§7) |
 | 2 | Admin Outlets screens and their Playwright tests (local) |
-| 3 | Website `/where` against the local stack: `npm start` in `charis-website` with `.env.local` pointing at `127.0.0.1:54321`; website Playwright tests (§7.1) |
+| 3 | Website `/where` against the local stack in `apps/website` (`npm run dev:website`); website Playwright tests (§7.1) |
 | 4 | After Phase 1's production project exists (ARCHITECTURE §11.1): `supabase db push` |
 | 5 | Release the admin app through Phase 1's release flow, so the Outlets screens are live. Before this, the owner accepts or changes each built difference in DESIGN §6.1 (S2-1 onwards) |
 | 6 | Admins check the 11 imported shops in production, tick products and publish the nine that pass. Until step 7 the website still shows the old hard-coded list, so "View on website" does not yet show the change; check with the gate instead. **Gate:** `outlet_places` in production returns Port Harcourt with 9 outlets |
-| 7 | Before this, the owner has chosen the CI credential (§8.1) and, with a deploy key or token, both Website jobs have run and passed on `where-to-buy` (shown as passed, not skipped); if the owner chose a recorded local run instead, `npm run test:website` has passed headless and is recorded with the platform and website commits it ran on. Then merge the website PR (keeping its branch), then switch `WEBSITE_REF` in `.github/workflows/tests.yml` to `main`; release the website change with the two build variables; check `/where` at 375 px and desktop against production. Read the real response header once (`curl -i` on `rpc/outlet_places`: `Cache-Control: public, max-age=300`; a bad argument: no such header), and hide then re-publish one outlet to see each change within 5 minutes |
+| 7 | Release `apps/website` as the website (ARCHITECTURE §11.4), with both website browser jobs passing in CI on the commit released and the two build variables set; check `/where` at 375 px and desktop against production. Read the real response header once (`curl -i` on `rpc/outlet_places`: `Cache-Control: public, max-age=300`; a bad argument: no such header), and hide then re-publish one outlet to see each change within 5 minutes |
 | 8 | Extend the uptime check (§8.2) and run `check:auth` |
 
 Phase 2 needs the production database, so it cannot go live before Phase 1's launch. It can be built at any time before then.
 
-**Rollback.** A bad migration is fixed forward with a new migration, as in Phase 1. A bad website release is undone by redeploying the previous website build from the host; the old hard-coded list is still in that build and in git.
+**Rollback.** A bad migration is fixed forward with a new migration, as in Phase 1. A bad website release is undone by rolling the website Worker back to its previous version, or, before §11.4's step 6, by pointing the domain back to the old `charis-website` build on Vercel.
 
 ### 8.1 Website configuration
 
 | Variable | Source | Local | Production | If missing |
 |---|---|---|---|---|
-| `REACT_APP_SUPABASE_URL` | website host's settings | `http://127.0.0.1:54321` in `.env.local` (git-ignored) | the production project's `https://` URL | the build stops |
-| `REACT_APP_SUPABASE_ANON_KEY` | website host's settings | local publishable key in `.env.local` | production publishable key | the build stops |
-| `WEBSITE_DEPLOY_KEY` (CI only) | GitHub secret in `charis-platform` holding a **read-only** credential for `charis-foods/charis-website` only. The workflow is written for a deploy key (`ssh-key:`), but deploy keys are disabled for the organisation, so which credential to use is an **open owner decision** (§7.1): enable deploy keys, go back to a read-only fine-grained token (the checkout then uses `token:`), or accept a recorded local run | not needed (`WEBSITE_DIR`, then `npm run test:website`) | not used | the "Website key" job prints a warning "Website tests did not run" and the Website check shows as **skipped** in the checks list, so other work is not blocked; "All tests" passing does not mean the website was tested. The website PR is not merged until the gate in §8 step 7 is met |
+| `VITE_SUPABASE_URL` | the website Worker's build settings | `.env.local` (shared with the other apps) | the production project's `https://` URL | the build stops |
+| `VITE_SUPABASE_ANON_KEY` | the website Worker's build settings | `.env.local` | production publishable key | the build stops |
 
-Create React App puts a missing variable into the page as `undefined` without complaint, so a small `prebuild` script in `charis-website` stops the build unless both are set and, outside localhost, the URL starts with `https://`. `.env.example` lists the names only.
+The website's `vite.config.ts` runs the same check as the other apps: the build stops unless both are set, the key is a publishable key and, outside this computer, the URL starts with `https://`.
 
 ### 8.2 Noticing problems
 
@@ -309,7 +299,7 @@ When Phase 2 is built, these go into `docs/ARCHITECTURE.md` (and the files named
 | §8 Backups | The post-restore re-check of outlets (§8.2) | step 1 |
 | §11.1 Launch | Step 3 uptime check gains the keyword check (§8.2); step 7's anonymous-call check also allows the two outlet search functions; the failure table gains the Where To Buy row and the abuse stop (§4); the config table gains §8.1, including the CI credential (open owner decision) | step 1 (grants, smoke check, failure row, concurrency); step 3 (uptime keyword, website job and token) (applied in `docs/ARCHITECTURE.md` v18 with the owner's approval of 5 December 2026) |
 | §11.1 `check:auth` | Its recorded grants gain the two `anon` functions and the admin functions; its recorded settings include `anon`'s statement timeout | step 1 |
-| §12 Testing | The grant matrix and "every table in §6.1 appears in §5.3" check cover the outlet tables; the concurrency list gains §7's cases; `tests/README.md` gains the Phase 2 AC map; a `website` job checks out `charis-website` (§7.1) | step 1 (grant matrix, §6.1/§5.3 check, concurrency, AC map); step 2 (admin journeys); step 3 (browser job and website journeys) (applied in `docs/ARCHITECTURE.md` v18 with the owner's approval of 5 December 2026) |
+| §12 Testing | The grant matrix and "every table in §6.1 appears in §5.3" check cover the outlet tables; the concurrency list gains §7's cases; `tests/README.md` gains the Phase 2 AC map; the `website-desktop` and `website-phone` browser jobs (§7.1) | step 1 (grant matrix, §6.1/§5.3 check, concurrency, AC map); step 2 (admin journeys); step 3 (browser job and website journeys) (applied in `docs/ARCHITECTURE.md` v18 with the owner's approval of 5 December 2026) |
 | §13 Build order | Stage 8, Phase 2 (§8 here) | step 1 |
 | §14 Decisions | The table in §10 | step 1 |
 | `CLAUDE.md` | "Read first" points to `docs/phase-2/` | step 1 |
@@ -319,7 +309,7 @@ System context with Phase 2:
 ```mermaid
 flowchart LR
   subgraph Public["Public website (separate release)"]
-    WEB["foodsfromcharis.com<br/>React (CRA) · charis-website repo"]
+    WEB["foodsfromcharis.com<br/>apps/website (Vite + TS)"]
     WHERE["/where · Where To Buy"]
   end
 

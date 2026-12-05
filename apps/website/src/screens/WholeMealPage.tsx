@@ -1,0 +1,17 @@
+import { useEffect, type ReactElement } from 'react'
+import Contact from '../components/Contact/Contact'
+import Footer from '../components/Footer/Footer'
+import MultiGrainWholeMeal from '../components/MultiGrainWholeMeal/MultiGrainWholeMeal'
+import ProductsScroller from '../components/ProductsScroller/ProductsScroller'
+
+export default function WholeMealPage(): ReactElement {
+  useEffect(() => { window.scrollTo(0, 0) }, [])
+  return (
+    <div style={{ width: '100%', overflow: 'hidden' }}>
+      <MultiGrainWholeMeal />
+      <ProductsScroller headerText="You may also like" page="meal" />
+      <Contact />
+      <Footer />
+    </div>
+  )
+}

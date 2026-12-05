@@ -1,6 +1,6 @@
 # Charis Platform — Architecture
 
-**Status:** Draft v18, 5 December 2026 (v18: Phase 3, supermarket orders and distributor earnings, and the Where To Buy website tests, added with the owner's approval of 5 December; v17: Phase 2, Where To Buy, added with the owner's approval of 4 December; v8 to v16: the project owner's decisions of 30 November, §14; v5 to v16: fixes from architecture reviews; v2: admin split into its own app; v3: Cloudflare for DNS and hosting; v4: build and test everything locally first, and cut features the first release doesn't need — see §1.1)
+**Status:** Draft v19, 5 December 2026 (v19: the public website moved into this repo as `apps/website`, §11.4, with the owner's approval of 5 December; v18: Phase 3, supermarket orders and distributor earnings, and the Where To Buy website tests, added with the owner's approval of 5 December; v17: Phase 2, Where To Buy, added with the owner's approval of 4 December; v8 to v16: the project owner's decisions of 30 November, §14; v5 to v16: fixes from architecture reviews; v2: admin split into its own app; v3: Cloudflare for DNS and hosting; v4: build and test everything locally first, and cut features the first release doesn't need — see §1.1)
 **Repo:** `charis-foods/charis-platform`
 **Read with:** `docs/PRD.md` (what), `docs/DESIGN.md` (how it looks), `CLAUDE.md` (rules for building), `docs/mockups/` (agreed screens)
 
@@ -61,7 +61,7 @@ What stays, because the PRD depends on it: database-enforced permissions, every 
 ```mermaid
 flowchart LR
   subgraph Public["Public website (separate release, unchanged by the portal)"]
-    WEB["foodsfromcharis.com<br/>React (CRA) · charis-website repo"]
+    WEB["foodsfromcharis.com<br/>apps/website (Vite + TS)"]
     WHERE["/where · Where To Buy (Phase 2)"]
   end
 
@@ -100,12 +100,12 @@ flowchart LR
 ```
 
 **How the sites connect.**
-- The **public website** stays as it is apart from two links, in both its desktop and mobile navigation: "Become a distributor" to `https://distributors.foodsfromcharis.com/register` and "Distributor sign in" to `https://distributors.foodsfromcharis.com/sign-in`. It never links to the admin site. Its real pages are `/`, `/about`, `/where`, `/contact` and `/product/{syrup,grain,meal,oats,date}`; the portal links only to these and to the blog and social addresses the site itself uses.
+- The **public website** lives in this repo as `apps/website` (ported from `charis-foods/charis-website` on 5 December 2026, §11.4) and keeps its pages and look, apart from Where To Buy (Phase 2) and two links, in both its desktop and mobile navigation: "Become a distributor" to `https://distributors.foodsfromcharis.com/register` and "Distributor sign in" to `https://distributors.foodsfromcharis.com/sign-in`. It never links to the admin site. Its real pages are `/`, `/about`, `/where`, `/contact` and `/product/{syrup,grain,meal,oats,date}`; the portal links only to these and to the blog and social addresses the site itself uses.
 - The **portal** reproduces the website's header and footer (DESIGN.md §4) and links back to public pages.
 - **Phase 2:** the website's Where To Buy page (`/where`) calls two public database functions, `search_outlets` and `outlet_places`, with the publishable key and no sign-in (`docs/phase-2/ARCHITECTURE.md` §1, §4).
 - **Phase 3:** staff admin › Supermarkets (orders, accounts and branches, Who owes us, distributor payouts); portal › My supermarkets and Payouts, shown only to a distributor linked to a branch (`docs/phase-3/ARCHITECTURE.md` §1, §9).
 - The **admin site** is not linked from anywhere public. Staff bookmark it. Emails to staff (for example "Payment submitted") link to `https://admin.foodsfromcharis.com/orders/:id`; emails to distributors link to the portal.
-- The portal and admin share code through `packages/shared` and share one Supabase project per environment. Neither shares code with the public website; they share brand assets only.
+- The portal and admin share code through `packages/shared` and share one Supabase project per environment. The public website (`apps/website`) shares no code with them, only brand assets and the database's two public search functions.
 
 **Why admin is a separate app (Decision).** The data is protected by the database whichever site a request comes from (§5), so the split is not what keeps distributors out of staff actions. It adds:
 - **Separate sign-in sessions.** Browsers keep storage per site, so a staff session never mixes with a distributor session.
@@ -113,13 +113,13 @@ flowchart LR
 - **No staff code in distributor browsers.** The portal bundle contains no admin screens at all.
 - **Clear separation** for staff and distributors, matching the mockups.
 
-**DNS and hosting (Decision): Cloudflare.** The DNS for `foodsfromcharis.com` moves from Squarespace to Cloudflare (the domain stays registered with Squarespace; only the nameservers change). Both apps are hosted on Cloudflare, and each app's address is attached as a Custom Domain in Cloudflare, which creates the DNS record automatically. Moving DNS to Cloudflare is what makes Cloudflare Access possible on `admin.foodsfromcharis.com`, because Access only protects addresses that go through Cloudflare. See §11.3 for the DNS move. The public website also moves from Vercel to Cloudflare (§11.4) as a separate release, so a portal launch cannot affect it. Access needs the DNS move, not the website move. Vercel's free plan doesn't allow business use, so this also removes the need for a paid Vercel plan.
+**DNS and hosting (Decision): Cloudflare.** The DNS for `foodsfromcharis.com` moves from Squarespace to Cloudflare (the domain stays registered with Squarespace; only the nameservers change). All three apps are hosted on Cloudflare, and each app's address is attached as a Custom Domain in Cloudflare, which creates the DNS record automatically. Moving DNS to Cloudflare is what makes Cloudflare Access possible on `admin.foodsfromcharis.com`, because Access only protects addresses that go through Cloudflare. See §11.3 for the DNS move. The public website also moves from Vercel to Cloudflare (§11.4) as a separate release, so a portal launch cannot affect it. Access needs the DNS move, not the website move. Vercel's free plan doesn't allow business use, so this also removes the need for a paid Vercel plan.
 
 ---
 
 ## 3. Repository layout
 
-One repo, npm workspaces, two apps and one shared package:
+One repo, npm workspaces, three apps (the portal, the staff admin and the public website) and one shared package:
 
 ```
 charis-platform/
@@ -155,22 +155,25 @@ charis-platform/
 │   │       ├── catalogue/ · cart/ · orders/ · payments/ · profile/
 │   │       ├── supermarkets/         # Phase 3: My supermarkets, Payouts, payout account
 │   │       └── routes.tsx
-│   └── admin/                        # → admin.foodsfromcharis.com
-│       ├── index.html · vite.config.ts · wrangler.jsonc
-│       └── src/
-│           ├── main.tsx
-│           ├── layout/               # staff strip + brown bar + side nav, grey surface
-│           ├── auth/                 # staff sign-in, "not staff" screen
-│           ├── queues/               # dashboard queue counts and lists
-│           ├── applications/         # approve, decline
-│           ├── orders/               # search, order detail, timeline
-│           ├── payments/             # review, confirm, flag as needing attention
-│           ├── delivery/             # schedule, reschedule, complete
-│           ├── notifications/        # dashboard alerts, failed emails, resend
-│           ├── settings/             # products, prices, zones, bank, lead time, admins
-│           ├── outlets/              # Phase 2: Where To Buy outlets, towns, types
-│           ├── supermarkets/         # Phase 3: orders, accounts, Who owes us, payouts
-│           └── routes.tsx
+│   ├── admin/                        # → admin.foodsfromcharis.com
+│   │   ├── index.html · vite.config.ts · wrangler.jsonc
+│   │   └── src/
+│   │       ├── main.tsx
+│   │       ├── layout/               # staff strip + brown bar + side nav, grey surface
+│   │       ├── auth/                 # staff sign-in, "not staff" screen
+│   │       ├── queues/               # dashboard queue counts and lists
+│   │       ├── applications/         # approve, decline
+│   │       ├── orders/               # search, order detail, timeline
+│   │       ├── payments/             # review, confirm, flag as needing attention
+│   │       ├── delivery/             # schedule, reschedule, complete
+│   │       ├── notifications/        # dashboard alerts, failed emails, resend
+│   │       ├── settings/             # products, prices, zones, bank, lead time, admins
+│   │       ├── outlets/              # Phase 2: Where To Buy outlets, towns, types
+│   │       ├── supermarkets/         # Phase 3: orders, accounts, Who owes us, payouts
+│   │       └── routes.tsx
+│   └── website/                      # → foodsfromcharis.com (public website, no sign-in)
+│       ├── index.html · vite.config.ts
+│       └── src/                      # pages, product pages, contact form, WhereTo/ (Phase 2)
 ├── supabase/                         # ONE database for both apps
 │   ├── config.toml
 │   ├── migrations/                   # all schema, RLS, functions, storage policies
@@ -180,7 +183,7 @@ charis-platform/
 ├── tests/e2e/
 │   ├── portal/                       # distributor journeys, 375px and desktop
 │   ├── admin/                        # staff journeys, desktop and phone
-│   ├── website/                      # Phase 2: Where To Buy journeys against a build of charis-website
+│   ├── website/                      # the public website's pages and Where To Buy journeys
 │   └── journey.spec.ts               # end-to-end: portal + admin together (PRD §13)
 ├── scripts/check-auth.mjs            # §11.1
 ├── brand/                            # moved into packages/shared/assets when scaffolding
@@ -191,7 +194,7 @@ charis-platform/
 
 Rules:
 - `packages/shared` holds only things both apps need. Portal-only and admin-only screens stay in their app.
-- Neither app imports from the other, enforced by an ESLint `no-restricted-imports` rule, so the portal build contains no admin code.
+- No app imports from another, and the website imports nothing from `packages/shared`, enforced by an ESLint `no-restricted-imports` rule, so the portal build contains no admin code.
 - Both apps call the database only through `packages/shared/lib/rpc.ts` and typed reads, so a schema change shows up as a type error in whichever app is affected.
 
 ---
@@ -789,7 +792,7 @@ Then, in this order:
 6. Create the portal Worker and attach `distributors.`.
 7. **Production smoke check**, creating no distributor or order: `/version.json` on both sites shows the released commit; deep links refresh; sign-in pages work; an anonymous call to each table, view and function is refused, except reading `locations` and calling `search_outlets` and `outlet_places`; admin sign-in requires the code; an admin password reset works through the code; an account different from the lock is refused; `send_test_notification` arrives and shows as accepted; a verification email arrives for a Charis address that does not then register; the unsent list is empty; `npm run check:auth` passes.
 8. Check in the Supabase dashboard that the first daily backup exists. Restore it once into a separate project, check it opens, and delete that project.
-9. Release the two distributor links on the public website, which is on Vercel at this point, as its own small change (both navigations), checked on a Vercel preview first. Signed out, at desktop and 375 px, check that each opens the right portal page, that the portal's links back reach real pages, and that Where To Buy still works; compare the screens named in DES-05 with the live website at the same sizes. The lead developer watches the first authorised real order through every step, including its PDF and each email. No test orders are created in production.
+9. Release the two distributor links on the public website as its own small change (both navigations), on whichever host serves `foodsfromcharis.com` at that point (the old `charis-website` repo on Vercel until §11.4 is done, checked on a Vercel preview first; `apps/website` after it). Signed out, at desktop and 375 px, check that each opens the right portal page, that the portal's links back reach real pages, and that Where To Buy still works; compare the screens named in DES-05 with the live website at the same sizes. The lead developer watches the first authorised real order through every step, including its PDF and each email. No test orders are created in production.
 
 The website's move to Cloudflare (§11.4) is a separate release, done later, not on launch day (**Decision**).
 
@@ -810,8 +813,7 @@ The website's move to Cloudflare (§11.4) is a separate release, done later, not
 | `private.owner_contact` | database, by its owner | seed | lead developer | owner-only functions refuse |
 | Google OAuth client | Auth provider | optional | set | see the Google gate |
 | Bank account lock | database, by its owner (§5.5) | seed | lead developer | ordering paused |
-| `REACT_APP_SUPABASE_URL`, `REACT_APP_SUPABASE_ANON_KEY` (Phase 2, website build) | the website host's build settings | `.env.local` in the website checkout (local stack) | the production project address and publishable key | the website build stops (`docs/phase-2/ARCHITECTURE.md` §8.1) |
-| `WEBSITE_DEPLOY_KEY` (Phase 2, CI only) | GitHub secret in `charis-platform` holding a read-only credential for `charis-foods/charis-website` | not needed (`WEBSITE_DIR`) | not used | the Website test jobs show as skipped; the website is released only after the gate in `docs/phase-2/ARCHITECTURE.md` §8 step 7 (§8.1 there; which credential is an open owner decision, because deploy keys are disabled for the organisation) |
+| `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` for `apps/website` | the website Worker's build settings | `.env.local` (shared with the other apps) | the production project address and publishable key | the build stops (the same check as the other apps) |
 
 **Releases after launch.** Only the lead developer releases. **Workers Builds deploys the `release` branch, not `main`**, with non-production branch builds off, so merging to `main` deploys nothing. `release` is restricted to them, and only ever fast-forwarded from `main`.
 
@@ -893,30 +895,28 @@ There must be one SPF record on any name. If Resend asks for one on a name that 
 
 ### 11.4 Moving the public website from Vercel to Cloudflare
 
-The website (`charis-foods/charis-website`) is a static Create React App site. It has no Vercel server functions; the contact form posts to Web3Forms, an outside service, so it works on any host. Apart from the two links (§11.1 step 9), the site's code changes only as step 2 says. This is a separate release from the portal launch.
+**Decision (owner, 5 December 2026): the public website lives in this repo** as `apps/website`, ported from `charis-foods/charis-website` to Vite and strict TypeScript with the same pages, routes, look, images and contact form, plus the Phase 2 Where To Buy page. Until the switch below, the live `foodsfromcharis.com` is still the old `charis-website` repo on Vercel, so that repo is frozen: a change needed on the live site before the switch is made in both. The contact form posts to Web3Forms, an outside service, so it works on any host. This is a separate release from the portal launch.
 
-1. **Add `wrangler.jsonc`** to the `charis-website` repo. Vercel ignores it, so the live site is unaffected:
+1. **Add `apps/website/wrangler.jsonc`**, like the other two apps:
 
    ```jsonc
    {
      "name": "charis-website",
      "compatibility_date": "2026-11-30",
      "assets": {
-       "directory": "./build",
+       "directory": "./dist",
        "not_found_handling": "single-page-application"
      }
    }
    ```
 
-   The repo has both `yarn.lock` and `package-lock.json`; keep one (npm, to match this repo) so the build uses the same dependency versions every time.
-2. **Make the build ready for Workers**, in a change released on Vercel first: delete `public/_redirects` (Cloudflare applies its `/* /index.html 200` even to scripts and styles, so pages would not load; Vercel uses `vercel.json`, so check a Vercel preview), and remove the unused imports, because Cloudflare sets `CI=true` and Create React App then fails on warnings. `npm ci && CI=true npm run build` must pass.
-3. **Create a Cloudflare Worker `charis-website`** connected to the repo with Workers Builds (build command `npm ci && npm run build`).
-4. **Test on its `workers.dev` address**: reload `/product/oats` directly and confirm its script and stylesheet come back as themselves with the right content types; every page, product pages, the contact form (send a real test message), and a direct link to a deep page such as `/about` to check the page-refresh routing.
-5. **After the DNS move (§11.3)**, attach `foodsfromcharis.com` and `www.foodsfromcharis.com` as Custom Domains on the Worker. Cloudflare refuses a Custom Domain where a CNAME exists, and `www` is a CNAME to Vercel today, so first write down every Vercel record (the bare domain's A/AAAA and `www`'s CNAME), then delete them and attach straight away. Add a Cloudflare redirect rule (301, keeping path and query) to make `www` redirect to the bare domain, or the other way round, to match what the site does today (check before the move).
-6. **Check** the live site on desktop and phone, deep links, the links into the portal, and that the contact form still delivers. **Undo:** remove the Custom Domains and put the recorded Vercel records back. Keep the Vercel project working for at least 14 days.
-7. **After 14 days without a problem,** remove the domain from the Vercel project, and cancel or downgrade the Vercel plan. Remove `vercel.json` from the repo once Vercel is no longer used.
+2. **Create a Cloudflare Worker `charis-website`** connected to this repo with Workers Builds (root `apps/website`, build command `npm ci && npx vite build`), with `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` set to the production project and publishable key, like the portal.
+3. **Test on its `workers.dev` address**: reload `/product/oats` directly and confirm its script and stylesheet come back as themselves with the right content types; every page, product pages, Where To Buy against production, the contact form (send a real test message), and a direct link to a deep page such as `/about` to check the page-refresh routing.
+4. **After the DNS move (§11.3)**, attach `foodsfromcharis.com` and `www.foodsfromcharis.com` as Custom Domains on the Worker. Cloudflare refuses a Custom Domain where a CNAME exists, and `www` is a CNAME to Vercel today, so first write down every Vercel record (the bare domain's A/AAAA and `www`'s CNAME), then delete them and attach straight away. Add a Cloudflare redirect rule (301, keeping path and query) to make `www` redirect to the bare domain, or the other way round, to match what the site does today (check before the move).
+5. **Check** the live site on desktop and phone, deep links, the links into the portal, and that the contact form still delivers. **Undo:** remove the Custom Domains and put the recorded Vercel records back. Keep the Vercel project working for at least 14 days.
+6. **After 14 days without a problem,** remove the domain from the Vercel project, cancel or downgrade the Vercel plan, and archive the `charis-website` repo (its open Where To Buy pull request is closed unmerged; the page is in `apps/website`).
 
-Steps 1, 3 and 4 do not affect the live site; step 2 is an ordinary Vercel release.
+Steps 1 to 3 do not affect the live site.
 
 ---
 
@@ -929,7 +929,7 @@ All tests run locally against the Supabase CLI stack. The one exception is the m
 | Database | pgTAP (`supabase/tests`) | The rules that protect money and data, below |
 | Concurrency | Node test with separate database connections | Real parallel calls, below |
 | Auth integration | Node tests against the local Supabase Auth service | Everything marked (Auth) below: real sign-up, links, passwords, second factor, bans, tokens |
-| Journeys | Playwright, explicitly headless | **Portal** at 375 px and desktop: register → pending (no prices) → approved → order → invoice PDF → pay instructions → upload → flagged → resubmit → delivery date; declined; closed; password reset (valid, expired, reused link); cart kept across sign-ins; copy buttons; a signed-out order link returns to the order after sign-in. **Admin**: each sign-in state in §5.4, including a stack with no admins, lost device and returning admin; approve; accept; flag; reopen; reconcile; cancel; close as refunded; reopen; revised invoice; schedule; reschedule; complete; corrections; resend, including a sent email; confirm fields start empty; double-click Accept shows "Already confirmed". **Interrupted (375 px):** double-click Place order and Submit; connection lost between two uploads, then resume; the reply to `place_order` and to `submit_payment` lost after commit, then a refresh: the result is found and shown, with one order or submission; the same when the call never arrived, where nothing is sent until a new press; a failed call never shows success; other entries kept after an error. **Full journey** (PRD §13) across both apps, which also asserts that the PDF becomes ready with no Retry and that each event's email job reaches `sent` in `log` mode through the real trigger. **Phase 2:** the admin Outlets journeys, and the Where To Buy website journeys in `tests/e2e/website/` against a build of `charis-website` (`npm run test:website`; in CI the `website` job, `docs/phase-2/ARCHITECTURE.md` §7.1). **Phase 3:** the admin Supermarkets and portal My supermarkets journeys and the PRD §13 full cycle (`docs/phase-3/ARCHITECTURE.md` §12) |
+| Journeys | Playwright, explicitly headless | **Portal** at 375 px and desktop: register → pending (no prices) → approved → order → invoice PDF → pay instructions → upload → flagged → resubmit → delivery date; declined; closed; password reset (valid, expired, reused link); cart kept across sign-ins; copy buttons; a signed-out order link returns to the order after sign-in. **Admin**: each sign-in state in §5.4, including a stack with no admins, lost device and returning admin; approve; accept; flag; reopen; reconcile; cancel; close as refunded; reopen; revised invoice; schedule; reschedule; complete; corrections; resend, including a sent email; confirm fields start empty; double-click Accept shows "Already confirmed". **Interrupted (375 px):** double-click Place order and Submit; connection lost between two uploads, then resume; the reply to `place_order` and to `submit_payment` lost after commit, then a refresh: the result is found and shown, with one order or submission; the same when the call never arrived, where nothing is sent until a new press; a failed call never shows success; other entries kept after an error. **Full journey** (PRD §13) across both apps, which also asserts that the PDF becomes ready with no Retry and that each event's email job reaches `sent` in `log` mode through the real trigger. **Phase 2:** the admin Outlets journeys, and the public website's pages and Where To Buy journeys in `tests/e2e/website/` against `apps/website` (`npm run test:website`; in CI the `website-desktop` and `website-phone` browser jobs). **Phase 3:** the admin Supermarkets and portal My supermarkets journeys and the PRD §13 full cycle (`docs/phase-3/ARCHITECTURE.md` §12) |
 | Edge Functions | Node tests | Every wrong caller refused; missing configuration; `send` mode against a local stand-in for Resend returning 200, 4xx, 5xx and a timeout, checking job status and idempotency key; every template rendered; `invoice-pdf` called twice at once, after a lost reply, and with the PDF text compared to the snapshot; the recovery steps in §8 on a clean stack |
 | Helpers | Vitest, run under three time zones | Typed naira to kobo (commas, ₦, spaces, 1.15, 19.99, 0.07, large values, three decimals refused); money formatting; Lagos dates; status labels. The date screens are also run in Playwright with a browser time zone whose date differs from Lagos, checking the earliest date, the choices offered and overdue |
 | Accessibility | Playwright and manual | Labels, keyboard, visible focus, no overflow at 375 px; PDF opens and shares on iPhone and Android |
@@ -1011,6 +1011,8 @@ The trigger and functions that write to the `auth` schema are proved first, in s
 ## 14. Decisions
 
 Phase 2 (Where To Buy) decisions of 3 and 4 December 2026 are in `docs/phase-2/ARCHITECTURE.md` §10 and `docs/phase-2/PRD.md` §11. Phase 3 (supermarket orders and distributor earnings) decisions of 4 and 5 December 2026 are in `docs/phase-3/ARCHITECTURE.md` §15 and `docs/phase-3/PRD.md` §11.
+
+The public website moved into this repo as `apps/website` (owner, 5 December 2026), so its Where To Buy tests run in CI with every other browser test and it is released from here as a third Cloudflare Worker (§11.4).
 
 **Decided by the project owner, 30 November 2026:**
 
