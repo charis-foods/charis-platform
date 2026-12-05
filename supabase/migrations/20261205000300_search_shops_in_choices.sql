@@ -89,8 +89,6 @@ begin
                 when 'state' then
                   found_state := options -> 0 ->> 'state';
                   kind := 'state';
-                when 'name' then
-                  kind := 'name';
                 else
                   area_slug := options -> 0 ->> 'area_slug';
                   kind := 'area';
