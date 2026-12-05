@@ -100,7 +100,8 @@
   flex-direction: row;
   flex-flow: wrap;
   align-items: center;
-  justify-content: space-around;
+  justify-content: center;
+  column-gap: 120px;
   width: 100%;
   margin-block: 80px;
 }
@@ -305,27 +306,7 @@
   color: #8e1b1b;
 }
 
-.contactUs__distributorLink {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 56px;
-  margin-top: 10px;
-  padding: 0 26px;
-  border-radius: 15px;
-  background-color: #4d4637;
-  color: #ffffff;
-  font-family: "Nunito";
-  font-weight: 600;
-  font-size: 20px;
-  text-decoration: none;
-}
-
-.contactUs__distributorLink:hover {
-  text-decoration: underline;
-}
-
-.contactUs__distributorLink:focus-visible,
+.contact__switchLink:focus-visible,
 .contact__formButton:focus-visible,
 .stockist input:focus-visible,
 .stockist select:focus-visible,
@@ -361,7 +342,7 @@
 
 .contact__switchOptions {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
   padding: 6px;
   border-radius: 15px;
@@ -413,9 +394,23 @@
   font-weight: 700;
 }
 
-.contact__switchMark {
+.contact__switchMark,
+.contact__switchArrow {
   flex: none;
   font-size: 22px;
+}
+
+.contact__switchLink {
+  display: flex;
+  min-width: 0;
+  border-radius: 11px;
+  text-decoration: none;
+}
+
+.contact__switchLink:hover .contact__switchText {
+  background: rgba(255, 255, 255, 0.4);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .contact__switchHint {
@@ -507,12 +502,15 @@
   }
 
   .contact__switchText {
-    min-height: 48px;
-    padding: 6px 8px;
+    flex-direction: column;
+    gap: 2px;
+    min-height: 56px;
+    padding: 6px 4px;
     font-size: 15px;
   }
 
-  .contact__switchMark {
+  .contact__switchMark,
+  .contact__switchArrow {
     font-size: 18px;
   }
 
@@ -540,9 +538,7 @@
     font-size: 14px;
   }
 
-  .contactUs__distributorLink {
-    min-height: 44px;
-    padding: 0 20px;
-    font-size: 16px;
+  .contactUs__items {
+    column-gap: 0;
   }
 }

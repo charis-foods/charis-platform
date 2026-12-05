@@ -1,6 +1,6 @@
 import "./ContactUs.css";
 import { BsTelephoneFill } from "react-icons/bs";
-import { MdCheck, MdEmail, MdStorefront } from "react-icons/md";
+import { MdArrowForward, MdCheck, MdEmail } from "react-icons/md";
 import { useRef, useState, type SubmitEvent, type ReactElement } from "react";
 import { useSearchParams } from "react-router-dom";
 import StockistFields, { checkStockist, emptyStockist, firstStockistError, stockistMessage, type StockistErrors, type StockistField, type StockistValues } from "./StockistFields";
@@ -8,16 +8,20 @@ import { sendToWeb3Forms } from "./web3forms";
 
 const portal = import.meta.env.DEV ? "http://localhost:5173/register" : "https://distributors.foodsfromcharis.com/register";
 
-type Mode = "general" | "shop";
+type Mode = "general" | "supermarket";
 
 const modes: readonly Readonly<{ mode: Mode; label: string }>[] = [
-  { mode: "general", label: "General enquiry" },
-  { mode: "shop", label: "Shop or supermarket" },
+  { mode: "general", label: "General" },
+  { mode: "supermarket", label: "Supermarket" },
 ];
+
+const modeOf = (type: string | null): Mode => (type === "supermarket" || type === "shop" ? "supermarket" : "general");
 
 export default function ContactUs(): ReactElement {
   const [searchParams, setSearchParams] = useSearchParams();
-  const [mode, setMode] = useState<Mode>(searchParams.get("type") === "shop" ? "shop" : "general");
+  const fromAddress = modeOf(searchParams.get("type"));
+  const [mode, setMode] = useState<Mode>(fromAddress);
+  const [addressMode, setAddressMode] = useState<Mode>(fromAddress);
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [subject, setSubject] = useState("");
@@ -27,10 +31,16 @@ export default function ContactUs(): ReactElement {
   const [status, setStatus] = useState<"" | "sending" | "success" | "error">("");
   const form = useRef<HTMLFormElement>(null);
 
+  if (fromAddress !== addressMode) {
+    setAddressMode(fromAddress);
+    setMode(fromAddress);
+    setStatus("");
+  }
+
   const switchTo = (next: Mode): void => {
     setMode(next);
     setStatus("");
-    setSearchParams(next === "shop" ? { type: "shop" } : {}, { replace: true });
+    setSearchParams(next === "supermarket" ? { type: "supermarket" } : {}, { replace: true });
   };
 
   const changeStockist = (field: StockistField, value: string): void => {
@@ -81,7 +91,7 @@ export default function ContactUs(): ReactElement {
 
   const handleSubmit = async (e: SubmitEvent<HTMLFormElement>): Promise<void> => {
     e.preventDefault();
-    if (mode === "shop") await submitStockist();
+    if (mode === "supermarket") await submitStockist();
     else await submitGeneral();
   };
 
@@ -120,28 +130,13 @@ export default function ContactUs(): ReactElement {
             </span>
           </div>
         </div>
-        <div className="contactUs__item">
-          <div className="contactUs__iconContainer">
-            <div className="contactUs__iconBackground"></div>
-            <MdStorefront />
-          </div>
-          <span className="contactUs__itemName">Become a distributor</span>
-          <div className="contactUs__content">
-            <span className="contactUs__itemContentText">
-              Sell Charis products in your area
-            </span>
-            <a className="contactUs__distributorLink" href={portal}>
-              Become a distributor
-            </a>
-          </div>
-        </div>
       </div>
       <div className="contact__form">
         <span className="contact__formHeader">Leave Us Your Info</span>
         <span className="contact__formSubHeader">
           and we will get back to you.
         </span>
-        <form className="contact__formForm" ref={form} noValidate={mode === "shop"} aria-label="Leave Us Your Info" onSubmit={(e) => { void handleSubmit(e) }}>
+        <form className="contact__formForm" ref={form} noValidate={mode === "supermarket"} aria-label="Leave Us Your Info" onSubmit={(e) => { void handleSubmit(e) }}>
           <fieldset className="contact__switch" disabled={status === "sending"}>
             <legend className="contact__visuallyHidden">What is your message about?</legend>
             <div className="contact__switchOptions">
@@ -161,6 +156,12 @@ export default function ContactUs(): ReactElement {
                   </span>
                 </label>
               ))}
+              <a className="contact__switchLink" href={portal}>
+                <span className="contact__switchText">
+                  Distributor
+                  <MdArrowForward aria-hidden="true" className="contact__switchArrow" />
+                </span>
+              </a>
             </div>
           </fieldset>
           {mode === "general" ? (
@@ -221,12 +222,12 @@ export default function ContactUs(): ReactElement {
             className="contact__formButton"
             disabled={status === "sending"}
           >
-            {status === "sending" ? "Sending..." : mode === "shop" ? "Send enquiry" : "Submit"}
+            {status === "sending" ? "Sending..." : mode === "supermarket" ? "Send enquiry" : "Submit"}
           </button>
           <div aria-live="polite">
             {status === "success" && (
               <p className="contact__formStatus contact__formStatusSuccess">
-                {mode === "shop"
+                {mode === "supermarket"
                   ? "Thank you. We will contact you soon."
                   : "Thanks for reaching out. We will get back to you within 24 hours on working days."}
               </p>
