@@ -97,7 +97,7 @@ const TrustPhone = ({ row }: Readonly<{ row: SmPayoutRow }>): ReactElement => {
 
 type Pick = Readonly<Record<string, boolean>>
 
-const unpaid = (o: SmOrder, closed: boolean): number => (o.share_owed_kobo > 0 ? o.share_owed_kobo : closed && o.share_status === 'forfeited' && o.written_off_at === null ? Math.max(o.share_kobo - o.paid_out_kobo, 0) : 0)
+const unpaid = (o: SmOrder, closed: boolean): number => (o.share_owed_kobo > 0 ? o.share_owed_kobo : closed && o.share_status === 'forfeited' && o.written_off_at === null && o.received_kobo >= o.invoice_total_kobo ? Math.max(o.share_kobo - o.paid_out_kobo, 0) : 0)
 
 export const RecordPayout = ({ distributor, row, orders, closed = false }: Readonly<{ distributor: string; row: SmPayoutRow | null; orders: readonly SmOrder[]; closed?: boolean }>): ReactElement => {
   const account = useSmPayoutAccount(distributor)
@@ -127,7 +127,7 @@ export const RecordPayout = ({ distributor, row, orders, closed = false }: Reado
   return (
     <div className="stack">
       <Work title="Payout account">
-        {saved === null ? <>
+        {!account.isSuccess && pinned !== 'typed' ? <p className={account.isError ? 'panel panel-error' : 'muted'} role="status">{account.isError ? 'We couldn\'t load the payout account. Reload the page before recording.' : 'Loading the payout account…'}</p> : saved === null ? <>
           <p className="panel panel-waiting">{row?.business_name ?? 'This distributor'} hasn't added a payout account. They add it in the portal under Profile. If you have already paid, type the account you sent it to.</p>
           <TextInput label="Bank" value={typed.bank_name} change={(v) => { setTyped({ ...typed, bank_name: v }) }} error={fieldError(run.errors, 'account_typed.bank_name')} />
           <TextInput label="Account name" value={typed.account_name} change={(v) => { setTyped({ ...typed, account_name: v }) }} error={fieldError(run.errors, 'account_typed.account_name')} />
@@ -164,12 +164,12 @@ export const RecordPayout = ({ distributor, row, orders, closed = false }: Reado
         <SelectInput label="Method" value={method} change={setMethod} options={[['transfer', 'Bank transfer'], ['cash', 'Cash'], ['cheque', 'Cheque']]} />
         <TextInput label="Bank reference" value={reference} change={setReference} />
         <TextInput label="Number you called" type="tel" value={called} change={setCalled} error={calledMissing ? 'Enter the number you called.' : undefined} />
-        <Tick checked={ticked} change={(v) => { setTicked(v); setPinned(v ? live ?? 'typed' : null) }} error={tickMissing ? 'Phone them and tick this before recording.' : undefined}>I phoned {row?.business_name ?? 'the distributor'} on {called === '' ? '…' : called} and confirmed this account</Tick>
+        <Tick checked={ticked} change={(v) => { setTicked(v); setPinned(v && account.isSuccess ? live ?? 'typed' : null) }} error={tickMissing ? 'Phone them and tick this before recording.' : undefined}>I phoned {row?.business_name ?? 'the distributor'} on {called === '' ? '…' : called} and confirmed this account</Tick>
         {pinned !== null && pinned !== 'typed' && live !== null && live.version !== pinned.version && <p className="panel panel-waiting" role="status">The distributor changed their payout account after you phoned them. You are recording the payout to {pinned.bank_name} ••••{pinned.account_number.slice(-4)}, the one you phoned about.</p>}
         {fieldError(run.errors, 'lines') !== undefined && <p className="field-error">{fieldError(run.errors, 'lines')}</p>}
         {nothing && total <= 0 && <p className="panel panel-error" role="alert">There is nothing to pay: tick at least one due share. Adjustments alone are never paid.</p>}
         {run.panel}
-        <Confirm action={`Record payout of ${money(Math.max(total, 0))}`} confirm="Yes, record it" busy={run.busy} check={() => { setCalledMissing(called.trim() === ''); setTickMissing(!ticked); setNothing(total <= 0); return total > 0 && called.trim() !== '' && ticked }}
+        <Confirm action={`Record payout of ${money(Math.max(total, 0))}`} confirm="Yes, record it" busy={run.busy} check={() => { setCalledMissing(called.trim() === ''); setTickMissing(!ticked); setNothing(total <= 0); return total > 0 && called.trim() !== '' && ticked && (account.isSuccess || pinned === 'typed') }}
           run={() => {
             const request = { distributor: distributor, lines: [...chosen.map((o) => o.id), ...adjustments.map((o) => o.id)], total, on, reference }
             run.go(() => send('record_payout', {
@@ -200,14 +200,15 @@ const PayoutRow = ({ p, orders }: Readonly<{ p: SmPayout; orders: readonly SmOrd
       <span className="muted">{p.lines.map((l) => `${l.invoice_number} ${money(l.amount_kobo)}`).join(' · ')}{p.phone_number_called === null ? '' : ` · called ${p.phone_number_called}`}{p.account_changed_after_call ? ' · Account changed after the call' : ''}</span>
       {p.voided_at === null && <>
         <details className="action"><summary>Correct</summary><div className="form">
-          {p.lines.map((l) => <MoneyInput key={l.order_id} label={`${orders.find((o) => o.id === l.order_id)?.invoice_number ?? l.invoice_number} amount`} value={amounts[l.order_id] ?? ''} change={(v) => { setAmounts({ ...amounts, [l.order_id]: v }) }} />)}
+          <p className="muted">To take a share off this payout, set its amount to 0. It becomes due again.</p>
+          {p.lines.map((l) => <MoneyInput key={l.order_id} label={`${orders.find((o) => o.id === l.order_id)?.invoice_number ?? l.invoice_number} amount`} value={amounts[l.order_id] ?? ''} change={(v) => { setAmounts({ ...amounts, [l.order_id]: v }) }} error={/^[\s₦0.,-]*$/.test(amounts[l.order_id] ?? '') || kobo((amounts[l.order_id] ?? '').replace('-', '')) !== null ? undefined : 'Check this: enter an amount in naira.'} />)}
           <DateInput label="Date paid" max={today()} value={on} change={setOn} />
           <SelectInput label="Method" value={method} change={setMethod} options={[['transfer', 'Bank transfer'], ['cash', 'Cash'], ['cheque', 'Cheque']]} />
           <TextInput label="Bank reference" value={reference} change={setReference} />
           <TextInput label="Reason" value={reason} change={setReason} error={fieldError(fix.errors, 'reason')} />
           {fix.panel}
           <Confirm action="Correct payout" confirm="Yes, correct it" busy={fix.busy} check={() => true}
-            run={() => { fix.go(() => send('correct_payout', { id: p.id, expected_version: p.version, lines: p.lines.map((l) => ({ order_id: l.order_id, amount: amount(amounts[l.order_id] ?? '0') })), paid_on: on, method, reference: reference === '' ? null : reference, reason })) }}>
+            run={() => { fix.go(() => send('correct_payout', { id: p.id, expected_version: p.version, lines: p.lines.map((l) => ({ order_id: l.order_id, amount: amount(amounts[l.order_id] ?? '0') })).filter((l) => l.amount !== 0), paid_on: on, method, reference: reference === '' ? null : reference, reason })) }}>
             <p>The original stays listed as corrected.</p>
           </Confirm>
         </div></details>
