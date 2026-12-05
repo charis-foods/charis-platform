@@ -62,11 +62,12 @@ What stays, because the PRD depends on it: database-enforced permissions, every 
 flowchart LR
   subgraph Public["Public website (separate release, unchanged by the portal)"]
     WEB["foodsfromcharis.com<br/>React (CRA) · charis-website repo"]
+    WHERE["/where · Where To Buy (Phase 2)"]
   end
 
   subgraph Platform["charis-platform repo"]
     PORTAL["Distributor portal<br/>distributors.foodsfromcharis.com<br/>React + Vite + TS static app"]
-    ADMIN["Staff admin<br/>admin.foodsfromcharis.com<br/>React + Vite + TS static app"]
+    ADMIN["Staff admin<br/>admin.foodsfromcharis.com<br/>React + Vite + TS static app<br/>+ Outlets (Phase 2) · Supermarkets (Phase 3)"]
   end
 
   ACCESS["Cloudflare Access<br/>staff identity gate"]
@@ -82,9 +83,11 @@ flowchart LR
   RESEND["Resend<br/>transactional email + Auth SMTP"]
   GOOGLE["Google OAuth"]
 
+  SHOPPER(["Shopper"]) --> WHERE
   DIST(["Distributor<br/>phone / desktop"]) --> PORTAL
   STAFF(["Charis staff"]) --> ACCESS --> ADMIN
   WEB -- "Become a distributor / Sign in links" --> PORTAL
+  WHERE -- "search_outlets · outlet_places<br/>publishable key, no sign-in" --> DB
   PORTAL -- "supabase-js (anon key + distributor JWT)" --> AUTH & DB & ST
   ADMIN -- "supabase-js (anon key + staff JWT)" --> AUTH & DB & ST
   AUTH <--> GOOGLE
@@ -212,7 +215,7 @@ Look: white header with the Charis logo, "Distributor portal" badge and Cart but
 | `/orders/:id/invoice` | Approved, own orders | Invoice |
 | `/orders/:id/pay` | Approved, own orders, any version's PDF has been ready | SubmitPayment |
 | `/profile` | Pending or approved | Profile; Phase 3: the Payout account card (approved) |
-| `/supermarkets`, `/supermarkets/payouts` | Phase 3: approved and linked to a branch (shown in the navigation only then) | My supermarkets, Payouts (`docs/phase-3/ARCHITECTURE.md` §9) |
+| `/supermarkets`, `/supermarkets/payouts` | Phase 3: approved (shown in the navigation only when linked to a branch) | My supermarkets, Payouts (`docs/phase-3/ARCHITECTURE.md` §9) |
 
 A closed account cannot sign in. Signed-out screens, apart from `/terms`, give no phone or email; "Contact Charis" links to `https://foodsfromcharis.com/contact`. An admin account that signs in to the portal is told to use a separate distributor account and is signed out. These screens are for clarity; the database enforces both (§5).
 
@@ -615,7 +618,7 @@ Every function runs in one transaction, in this order: lock the rows it needs �
 | Phase 2: `save_outlet`, `publish_outlet`, `hide_outlet`, `delete_draft_outlet`, `save_outlet_town`, `save_outlet_type`, `move_outlet_type`, `admin_outlets_linked_to`, `outlet_problems` | admin | `docs/phase-2/ARCHITECTURE.md` §4.1, §5 | FR-24–28 |
 | Phase 2: `search_outlets`, `outlet_places` | anyone (`anon` too) | published shops' public fields only; `Cache-Control: public, max-age=300` | FR-20–23 |
 | Phase 3: supermarket accounts, branches, orders, delivery, returns, payments, refunds, credit moves, write-offs, distributor links, forfeits and restores, payouts, the payout check and the trusted phone (`create_sm_order`, `record_sm_payment`, `record_payout` and the rest) | admin | `docs/phase-3/ARCHITECTURE.md` §6, §8 | FR-29–36 |
-| Phase 3: `set_payout_account`, `my_payout_account`; `update_profile` (a phone change needs a fresh sign-in) | approved distributor, fresh sign-in | `docs/phase-3/ARCHITECTURE.md` §6.5, §8 | FR-37–38 |
+| Phase 3: `set_payout_account` (read back through the `my_payout_account` view); `update_profile` (a phone change needs a fresh sign-in) | approved distributor, fresh sign-in | `docs/phase-3/ARCHITECTURE.md` §6.5, §8 | FR-37–38 |
 
 Owner-only functions, in `private`: `open_admin_enrolment`, `activate_admin`, `set_bank_account_lock`, `set_owner_contact`, `mark_pdf_missing` (so Retry can make a lost PDF again). Each writes history and sends an owner notice. **The only changes ever made to production by hand** are these, and: creating an Auth user for a new admin (§5.4), setting or rotating the two kinds of Vault value (function addresses and the webhook secret, with `vault.create_secret` / `vault.update_secret`, written in the runbook, followed by a test notification and a dated note), the Auth settings in §11.1, changing a lost login email (§5.1), the personal data checklist below, and §8's restore. The Access list and Cloudflare settings are outside the database and are changed only as §5.4 and §11.1 say. CLAUDE.md points here.
 
@@ -691,7 +694,7 @@ A row matching the profile's location wins over a row with only the state. No ma
 - **After a restore,** a receipt uploaded since the backup may still be in storage with no record pointing to it, and a file deleted since the backup does not come back.
 - **Revisit this** if Charis needs receipts as dispute, audit or tax evidence.
 
-**If data is ever damaged:** put up the maintenance page, restore the latest good backup in the Supabase dashboard, and before reopening an admin checks every open order against the bank and cancels, with a message, any that is not certain. The lead developer moves the order, invoice and dealer number sequences forward so no number is used twice, and runs `check:auth`. Admins then re-check published and hidden Where To Buy shops, since changes after the backup are lost. Phase 3: supermarket invoice PDFs are not in the backup, so each current one is re-made with `issue_sm_invoice_copy`; `private.sm_account_ref_seq` is moved forward too; and before reopening, every distributor payout since the backup is checked against the bank statement and re-entered if missing (`docs/phase-3/ARCHITECTURE.md` §13.1).
+**If data is ever damaged:** put up the maintenance page, restore the latest good backup in the Supabase dashboard, and before reopening an admin checks every open order against the bank and cancels, with a message, any that is not certain. The lead developer moves the order, invoice and dealer number sequences forward so no number is used twice, and runs `check:auth`. Admins then re-check published and hidden Where To Buy shops, since changes after the backup are lost. Phase 3: supermarket invoice PDFs are not in the backup, so each current one is re-made with `issue_sm_invoice_copy`; `private.sm_account_ref_seq` is moved forward too; and before any supermarket work or payout, every supermarket order, delivery, return, payment, refund and write-off made since the backup is re-entered from the invoices sent, the delivery notes and the bank statement, each account's balance checked against them, and every distributor payout since the backup checked against the bank statement and re-entered if missing (`docs/phase-3/ARCHITECTURE.md` §13.1).
 
 ---
 
@@ -807,6 +810,7 @@ The website's move to Cloudflare (§11.4) is a separate release, done later, not
 | `private.owner_contact` | database, by its owner | seed | lead developer | owner-only functions refuse |
 | Google OAuth client | Auth provider | optional | set | see the Google gate |
 | Bank account lock | database, by its owner (§5.5) | seed | lead developer | ordering paused |
+| `REACT_APP_SUPABASE_URL`, `REACT_APP_SUPABASE_ANON_KEY` (Phase 2, website build) | the website host's build settings | `.env.local` in the website checkout (local stack) | the production project address and publishable key | the website build stops (`docs/phase-2/ARCHITECTURE.md` §8.1) |
 | `WEBSITE_DEPLOY_KEY` (Phase 2, CI only) | GitHub secret in `charis-platform` holding a read-only credential for `charis-foods/charis-website` | not needed (`WEBSITE_DIR`) | not used | the Website test jobs show as skipped; the website is released only after the gate in `docs/phase-2/ARCHITECTURE.md` §8 step 7 (§8.1 there; which credential is an open owner decision, because deploy keys are disabled for the organisation) |
 
 **Releases after launch.** Only the lead developer releases. **Workers Builds deploys the `release` branch, not `main`**, with non-production branch builds off, so merging to `main` deploys nothing. `release` is restricted to them, and only ever fast-forwarded from `main`.
@@ -829,7 +833,7 @@ Workers Builds settings (root directory: repository root; `wrangler` is a pinned
 
 One `package-lock.json` is committed, versions are pinned, and `.node-version` fixes Node for local and Workers Builds.
 
-**When something breaks.** A free external uptime check emails the uptime owner and cover about the portal and Supabase's Auth health address, and (Phase 2) runs a keyword check that `outlet_places` in production returns at least one place, because an empty Where To Buy page looks like a normal "no shops" state. The admin site is behind Access, so staff use is its check. **Every day orders are open, the email owner opens the admin home** and clears or passes on applications, payments under review, needs attention and overdue deliveries; each queue shows the age of its oldest item and highlights anything older than 24 hours. Phase 3 adds the supermarket tiles (`admin_sm_queue_counts`: supermarket invoices not ready, invoices needing a new version, delivery date passed, credit held, payout details changed, no trusted number, payout check overdue), and **once a week** the admin compares the bank statement with the recorded distributor payouts and records the check (`docs/phase-3/ARCHITECTURE.md` §11). They also look at the unsent count, invoices not ready, and Resend's failed and bounced list (which also covers sign-up email), weekends included when orders are open, with cover named when there is somebody. A scheduled alert is deliberately left out. Workers Builds failure emails go to the lead developer.
+**When something breaks.** A free external uptime check emails the uptime owner and cover about the portal and Supabase's Auth health address, and (Phase 2) runs a keyword check that `outlet_places` in production returns at least one place, because an empty Where To Buy page looks like a normal "no shops" state. The admin site is behind Access, so staff use is its check. **Every day orders are open, the email owner opens the admin home** and clears or passes on applications, payments under review, needs attention and overdue deliveries; each queue shows the age of its oldest item and highlights anything older than 24 hours. Phase 3 adds the supermarket tiles (`admin_sm_queue_counts`: Supermarket invoices not ready, Supermarket invoices needing a new version, Supermarket delivery date passed, Charis holds supermarket credit, payout details changed, no trusted number, payout check overdue), and **once a week** the admin compares the bank statement with the recorded distributor payouts and records the check (`docs/phase-3/ARCHITECTURE.md` §11). They also look at the unsent count, invoices not ready, and Resend's failed and bounced list (which also covers sign-up email), weekends included when orders are open, with cover named when there is somebody. A scheduled alert is deliberately left out. Workers Builds failure emails go to the lead developer.
 
 | Failure | What people see | Found by | What to do |
 |---|---|---|---|
@@ -994,7 +998,7 @@ Each stage delivers the portal and admin screens that go with it, so the stage c
 | 6. Hardening (local) | all §12 checks recorded | mobile and accessibility pass; production build checked with `wrangler dev` | phone pass for queues and review | §11, §13 |
 | 7. Launch | §11.1 | deploy | deploy, Cloudflare Access | §11.1 |
 | 8. Phase 2, Where To Buy | outlet tables, the two public search functions, staff outlet functions, the 11 shops as drafts (**built**) | website `/where` page (**built**, website PR kept as a draft until release) | Outlets section (**built**) | `docs/phase-2/ARCHITECTURE.md` §8 |
-| 9. Phase 3, supermarket orders and distributor earnings | `sm_*` and payout tables, money functions, five distributor emails, `invoice-pdf` supermarket kind (**built**) | My supermarkets, Payouts, payout account (**built**) | Supermarkets section, distributor Supermarkets tab, home tiles (**built**) | `docs/phase-3/ARCHITECTURE.md` §13 |
+| 9. Phase 3, supermarket orders and distributor earnings | `sm_*` and payout tables, money functions, six distributor emails, `invoice-pdf` supermarket kind (**built**) | My supermarkets, Payouts, payout account (**built**) | Supermarkets section, distributor Supermarkets tab, home tiles (**built**) | `docs/phase-3/ARCHITECTURE.md` §13 |
 
 Within stage 1, staff sign-in was built in two parts, basic first; the second factor and the lead developer's functions followed, before the hosted proof below (§5.4).
 

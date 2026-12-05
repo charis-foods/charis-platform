@@ -1,6 +1,6 @@
 # Where To Buy (Phase 2) — Architecture
 
-**Status:** Draft v4, 4 December 2026. Step 1 (database) built in PR #23; step 2 (admin Outlets screens) built in PR #24; step 3 (website) not built. v4 records PR #24's changes: `outlet_town_live` and the town-correction rule, `move_outlet_type`, the hide-reason list, name locks and the duplicate-confirmation rule. v2 applied the five-reviewer review of PR #21 and the owner's decisions of 4 December 2026 (§10); v3 applies the second review and the owner's later answers that day (distributor links and closing, switched-off products, email and website on the card).
+**Status:** Draft v5, 5 December 2026. Step 1 (database) built in PR #23; step 2 (admin Outlets screens) built in PR #24; step 3 (website page in charis-website PR #1, kept as a draft until §8 step 7; its browser tests and CI job in PR #25) built. v5: the step 3 rows of §9 applied to `docs/ARCHITECTURE.md` v18, and the owner's decisions of 5 December 2026. v4 records PR #24's changes: `outlet_town_live` and the town-correction rule, `move_outlet_type`, the hide-reason list, name locks and the duplicate-confirmation rule. v2 applied the five-reviewer review of PR #21 and the owner's decisions of 4 December 2026 (§10); v3 applies the second review and the owner's later answers that day (distributor links and closing, switched-off products, email and website on the card).
 **Read with:** `docs/ARCHITECTURE.md` (the platform this builds on; every rule there still applies), `docs/phase-2/PRD.md` (what), `docs/phase-2/DESIGN.md` (screens), `docs/phase-2/mockups/` (a snapshot of the design canvas; where it differs from DESIGN.md or the PRD, those win, see the mockups README).
 
 Everything about Phase 2 lives in `docs/phase-2/`. `docs/ARCHITECTURE.md` describes the platform; Section 9 lists what Phase 2 adds to it, and marks which additions were applied with the database (step 1) and which come with the admin screens (step 2) and the website (step 3).
@@ -297,7 +297,7 @@ When Phase 2 is built, these go into `docs/ARCHITECTURE.md` (and the files named
 | Section | Addition | Applied |
 |---|---|---|
 | Intro | A line saying Phase 2 adds the website's Where To Buy page, reading the same database (this file) | step 1 |
-| §2 System context | The diagram below; "How the sites connect" notes the website's Where To Buy page | step 1 (the "How the sites connect" line); step 3 (the diagram) |
+| §2 System context | The diagram below; "How the sites connect" notes the website's Where To Buy page | step 1 (the "How the sites connect" line); step 3 (the diagram; applied in `docs/ARCHITECTURE.md` v18) |
 | §3 Repository layout | `docs/phase-2/`; `apps/admin/src/outlets/`; `tests/e2e/website/` | step 1 |
 | §4.2 Staff admin | The routes in §6 | step 2 (applied) |
 | §5.1 Closing | `close_distributor` gains `hide_linked_outlets`; the close dialog asks (§5, §6) | step 1 |
