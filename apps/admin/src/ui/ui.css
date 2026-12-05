@@ -77,4 +77,5 @@
   .sm-table td { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border: 0; text-align: right; overflow-wrap: anywhere; }
   .sm-table td::before { content: attr(data-label); font-weight: 700; text-align: left; }
 }
-.next-step { border-left: 4px solid var(--charis-brown); padding-left: 12px; }
+.next-step { padding: 16px; border: 2px solid var(--charis-brown); border-radius: var(--radius-lg); background: var(--charis-cream); }
+.next-step h3 { margin: 0 0 8px; }

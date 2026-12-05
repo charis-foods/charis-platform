@@ -164,6 +164,7 @@ export const PayoutAccountCard = ({ email }: Readonly<{ email: string }>): React
         {asking && (
           <div className="confirm" role="group" aria-label="Confirm your payout account">
             <p>Save {bank}, {name}, account number ending {number.replace(/\s/g, '').slice(-4)}? To protect your money, sign in again first.</p>
+            <p><Link to="/reset-password">Forgot it? Reset your password</Link></p>
             <Field label="Your password" error={errors['password']}>{(props) => <input {...props} type="password" autoComplete="current-password" value={password} onChange={(event) => { setPassword(event.target.value) }} />}</Field>
             <div className="actions">
               <button type="button" className="button" disabled={save.isPending || password === ''} onClick={() => { setErrors({}); save.mutate() }}>Yes, save</button>

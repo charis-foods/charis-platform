@@ -11,13 +11,13 @@ import { useNames } from '../data'
 import { Load } from '../ui/Load'
 import { Page, Work } from '../ui/Page'
 import { branchName, causeWords, deliveryWords, paymentWords, send, shareWords, useSmOrder, useSmOrderDetail, useSmOrders, type Reply, type SmOrder, type SmOrderDetail, type SmPayment } from './data'
-import { LineEditor, linesFor, type Line } from './Orders'
+import { LineEditor, linesFor, linesOk, type Line } from './Orders'
 import { fieldError, useRun } from './run'
 import { SmNav } from './SmNav'
 
-const Panel = ({ title, open = false, children }: Readonly<{ title: string; open?: boolean; children: ReactNode }>): ReactElement => (
-  <details key={open ? 'next' : 'other'} className={open ? 'action next-step' : 'action'} open={open}><summary>{open ? `Next step: ${title}` : title}</summary><div className="form">{children}</div></details>
-)
+const Panel = ({ title, open = false, children }: Readonly<{ title: string; open?: boolean; children: ReactNode }>): ReactElement => (open
+  ? <section className="action next-step"><h3>Next step: {title}</h3><div className="form">{children}</div></section>
+  : <details className="action"><summary>{title}</summary><div className="form">{children}</div></details>)
 
 const Reason = ({ value, change, errors, field = 'reason', label = 'Reason (staff only)' }: Readonly<{ value: string; change: (v: string) => void; errors: Readonly<Record<string, string>>; field?: string; label?: string }>): ReactElement =>
   <TextInput label={label} value={value} change={change} error={fieldError(errors, field)} />
@@ -161,7 +161,9 @@ const RecordPayment = ({ o }: Readonly<{ o: SmOrder }>): ReactElement => {
 
 const PaymentRow = ({ o, p }: Readonly<{ o: SmOrder; p: SmPayment }>): ReactElement => {
   const name = useNames()
-  const [f, setF] = useState<PaymentForm>({ ...blankPayment, method: p.method, on: p.received_on, amount: String(p.amount_kobo / 100), ref: p.bank_txn_ref ?? '', chequeBank: p.cheque_bank ?? '', chequeNumber: p.cheque_number ?? '' })
+  const [f, setF] = useState<PaymentForm>({ ...blankPayment, method: p.method, on: p.received_on, amount: String(p.amount_kobo / 100), ref: p.bank_txn_ref ?? '', chequeBank: p.cheque_bank ?? '', chequeNumber: p.cheque_number ?? '',
+    bank: p.bank_amount_kobo === null || p.bank_amount_kobo === p.amount_kobo ? '' : String(p.bank_amount_kobo / 100), noRef: p.method === 'transfer' && p.bank_txn_ref === null,
+    payer: p.manual_payer ?? '', line: p.manual_statement_line ?? '', manualReason: p.manual_reason ?? '', checked: true })
   const [reason, setReason] = useState('')
   const fix = useRun('Payment corrected.')
   const remove = useRun('Payment removed.')
@@ -197,13 +199,15 @@ const Return = ({ o, d }: Readonly<{ o: SmOrder; d: SmOrderDetail }>): ReactElem
   const run = useRun('Return recorded.')
   const l = lines.find((x) => String(x.line_no) === line)
   const less = l === undefined ? 0 : (Number(qty) || 0) * l.sm_unit_price_kobo
+  const lessMargin = l === undefined ? 0 : (Number(qty) || 0) * Math.max(0, l.sm_unit_price_kobo - (l.dist_unit_price_kobo ?? l.sm_unit_price_kobo))
+  const newShare = Math.max(0, o.margin_kobo - lessMargin - o.distributor_part_kobo)
   return (
     <Panel title="Record return">
       <SelectInput label="Product" value={line} change={setLine} options={lines.map((x) => [String(x.line_no), `${x.product_name}, ${x.variant_label} (up to ${String((x.qty_delivered ?? 0) - x.qty_returned)})`] as const)} error={fieldError(run.errors, 'line_no')} />
       <TextInput label="Quantity" mode="numeric" value={qty} change={setQty} error={fieldError(run.errors, 'qty')} />
       <Reason value={reason} change={setReason} errors={run.errors} />
       <Reason label="Reason the distributor sees" field="distributor_reason" value={shown} change={setShown} errors={run.errors} />
-      <p aria-live="polite">The invoice will become {money(o.invoice_total_kobo - less)}.{o.paid_out_kobo > 0 ? ` A lower share comes off ${o.distributor_name ?? 'the distributor'}'s next payout.` : ''}</p>
+      <p aria-live="polite">The invoice will become {money(o.invoice_total_kobo - less)}.{o.distributor_id !== null ? ` The distributor's share will change from ${money(o.share_kobo)} to ${money(newShare)}.` : ''}{o.paid_out_kobo > 0 ? ` A lower share comes off ${o.distributor_name ?? 'the distributor'}'s next payout.` : ''}</p>
       {run.panel}
       <Confirm action="Record return" confirm="Yes, record it" busy={run.busy} check={() => line !== ''}
         run={() => { run.go(() => send('record_sm_return', { id: o.id, expected_version: o.version, line_no: Number(line), qty: /^\d+$/.test(qty) ? Number(qty) : -1, reason, distributor_reason: shown })) }}><p>A new invoice version is issued.</p></Confirm>
@@ -262,12 +266,13 @@ const ChangeOrder = ({ o, d }: Readonly<{ o: SmOrder; d: SmOrderDetail }>): Reac
   const [lines, setLines] = useState<readonly Line[]>(live.map((l) => ({ key: l.line_no, variant: l.variant_id, qty: String(l.qty_ordered) })))
   const [reason, setReason] = useState('')
   const run = useRun('Order changed and new invoice issued.')
+  const [tried, setTried] = useState(false)
   return (
     <Panel title="Change order">
-      <LineEditor lines={lines} change={setLines} errors={run.errors} fixed={Object.fromEntries(live.map((l) => [l.variant_id, l.sm_unit_price_kobo]))} />
+      <LineEditor lines={lines} change={setLines} errors={run.errors} showErrors={tried} fixed={Object.fromEntries(live.map((l) => [l.variant_id, l.sm_unit_price_kobo]))} />
       <Reason value={reason} change={setReason} errors={run.errors} />
       {run.panel}
-      <Confirm action="Issue changed invoice" confirm="Yes, issue it" busy={run.busy} check={() => true}
+      <Confirm action="Issue changed invoice" confirm="Yes, issue it" busy={run.busy} check={() => { setTried(true); return linesOk(lines) }}
         run={() => { run.go(() => send('change_sm_order', { id: o.id, expected_version: o.version, lines: linesFor(lines), reason })) }}><p>A new invoice version replaces the current one.</p></Confirm>
     </Panel>
   )

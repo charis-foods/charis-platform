@@ -142,7 +142,8 @@ export const RecordPayout = ({ distributor, row, orders, closed = false }: Reado
           <h3>Adjustments (always come off the next payout)</h3>
           <ul className="plain-list">{adjustments.map((o) => <li key={o.id}>{o.invoice_number}: {money(o.share_owed_kobo)}{o.distributor_reason === null ? '' : ` · ${o.distributor_reason}`}</li>)}</ul>
         </>}
-        <p aria-live="polite"><strong>Payout: {money(shares)}{less < 0 ? ` − ${money(-less)}` : ''} = {money(total)}</strong></p>
+        <p aria-live="polite"><strong>Payout: {money(shares)}{less < 0 ? ` − ${money(-less)}` : ''} = {money(Math.max(total, 0))}</strong></p>
+        {total <= 0 && adjustments.length > 0 && <p className="panel panel-waiting" role="status">Nothing to pay yet. {money(-less)} of adjustments wait for the next due share.</p>}
         {total > 0 && <CopyButton label={`Copy amount: ${money(total)}`} value={(total / 100).toFixed(2)} />}
       </Work>
       <Work title="Record payout">
@@ -238,7 +239,7 @@ export const PayoutPage = (): ReactElement => {
 const CloseRestore = ({ distributor, close }: Readonly<{ distributor: string; close: SmClose }>): ReactElement => {
   const branches = useSmDistributorBranches(distributor)
   const unassigned = useSmUnassigned((branches.data ?? []).map((b) => b.outlet_id))
-  const meanwhile = (unassigned.data ?? []).filter((o) => o.created_at >= close.at)
+  const meanwhile = (unassigned.data ?? []).filter((o) => o.created_at >= close.at && (close.reopened_at === null || o.created_at <= close.reopened_at) && o.paid_out_kobo === 0)
   const [reason, setReason] = useState('')
   const [parts, setParts] = useState<Readonly<Record<string, string>>>({})
   const run = useRun('Shares restored.')

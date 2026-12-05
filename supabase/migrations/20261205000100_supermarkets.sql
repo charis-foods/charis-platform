@@ -391,15 +391,6 @@ as $$
     else 'pending' end
 $$;
 
-create function private.sm_forfeit_cause(o public.sm_orders) returns text
-language sql immutable set search_path = ''
-as $$
-  select (array_remove(array[
-    case when o.forfeited_closed_at is not null then o.forfeited_closed_at::text || ' closed' end,
-    case when o.forfeited_unlinked_at is not null then o.forfeited_unlinked_at::text || ' unlinked' end,
-    case when o.written_off_at is not null then o.written_off_at::text || ' written_off' end], null))[1]
-$$;
-
 create function private.sm_cause(o public.sm_orders) returns text
 language sql immutable set search_path = ''
 as $$
@@ -852,7 +843,7 @@ begin
   select * into found from public.sm_orders x where x.idempotency_key = idem_key;
   if found.id is not null then
     if found.request_hash <> hash then return jsonb_build_object('result', 'key_reused'); end if;
-    return private.sm_done(found) || jsonb_build_object('invoice_number', found.invoice_number);
+    return private.sm_done(found) || jsonb_build_object('invoice_number', found.invoice_number, 'replayed', true, 'entered_at', found.created_at);
   end if;
   select * into b from public.sm_branches x where x.outlet_id = create_sm_order.outlet_id;
   d := private.sm_lock_distributor(b.distributor_id, false);
@@ -1189,17 +1180,20 @@ as $$
 declare
   others jsonb;
   used bigint;
+  prior bigint;
 begin
   if key is null then return null; end if;
   if exists (select 1 from public.sm_payments p where p.order_id = target and p.voided_at is null and p.id is distinct from without and p.ref_key = key) then
     return jsonb_build_object('result', 'reference_twice');
   end if;
-  select jsonb_agg(y.x order by y.x ->> 'invoice_number'), sum(y.used) into others, used from (
-    select jsonb_build_object('order_id', o.id, 'invoice_number', o.invoice_number, 'kind', 'supermarket', 'used_kobo', p.amount_kobo) as x, p.amount_kobo as used
+  select jsonb_agg(y.x order by y.x ->> 'invoice_number'), sum(y.used) filter (where y.counts), min(y.whole) into others, used, prior from (
+    select jsonb_build_object('order_id', o.id, 'invoice_number', o.invoice_number, 'kind', 'supermarket', 'used_kobo', p.amount_kobo) as x, p.amount_kobo as used,
+      p.bank_amount_kobo as whole, o.status <> 'cancelled' as counts
     from public.sm_payments p join public.sm_orders o on o.id = p.order_id
     where p.voided_at is null and p.ref_key = key and p.order_id <> target and p.id is distinct from without
     union all
-    select jsonb_build_object('order_id', o.id, 'invoice_number', o.invoice_number, 'kind', 'distributor', 'used_kobo', c.amount_kobo), c.amount_kobo
+    select jsonb_build_object('order_id', o.id, 'invoice_number', o.invoice_number, 'kind', 'distributor', 'used_kobo', c.amount_kobo), c.amount_kobo, c.bank_amount_kobo,
+      not exists (select 1 from public.order_closures k where k.order_id = c.order_id and k.kind = 'refunded' and k.reopened_at is null)
     from public.payment_credits c join public.orders o on o.id = c.order_id
     where c.voided_at is null and c.ref_key = key) y;
   if others is null then return null; end if;
@@ -1207,8 +1201,8 @@ begin
     or coalesce(btrim(shared_reason), '') = '' then
     return jsonb_build_object('result', 'reference_used', 'orders', others);
   end if;
-  if whole is not null and used + amount > whole then
-    return jsonb_build_object('result', 'over_credit', 'orders', others, 'left_kobo', greatest(whole - used, 0));
+  if coalesce(used, 0) + amount > least(coalesce(prior, whole), coalesce(whole, prior)) then
+    return jsonb_build_object('result', 'over_credit', 'orders', others, 'left_kobo', greatest(least(coalesce(prior, whole), coalesce(whole, prior)) - coalesce(used, 0), 0));
   end if;
   return null;
 end
@@ -1259,18 +1253,25 @@ declare
   refusal jsonb;
   look_alike jsonb;
 begin
-  if p.ref_key is not null then
+  if p.method = 'transfer' and p.ref_key is not null then
+    perform private.lock_credits(array['ref:' || p.ref_key, 'day:' || p.received_on || ':' || p.bank_amount_kobo]);
+  elsif p.ref_key is not null then
     perform pg_advisory_xact_lock(hashtextextended('ref:' || p.ref_key, 0));
-    refusal := private.sm_ref_check(o.id, p.ref_key, p.amount_kobo, p.bank_amount_kobo, corrects, shared_with, shared_reason);
-    if refusal is not null then return refusal || jsonb_build_object('version', o.version); end if;
   elsif p.method = 'transfer' then
     perform pg_advisory_xact_lock(hashtextextended('day:' || p.received_on || ':' || p.bank_amount_kobo, 0));
+  end if;
+  if p.ref_key is not null then
+    refusal := private.sm_ref_check(o.id, p.ref_key, p.amount_kobo, p.bank_amount_kobo, corrects, shared_with, shared_reason);
+    if refusal is not null then return refusal || jsonb_build_object('version', o.version); end if;
+  end if;
+  if p.method = 'transfer' then
     select jsonb_agg(jsonb_build_object('order_id', x.id, 'invoice_number', x.invoice_number)) into look_alike from (
       select s.id, s.invoice_number from public.sm_payments y join public.sm_orders s on s.id = y.order_id
-      where y.voided_at is null and y.id is distinct from corrects and y.method = 'transfer' and y.received_on = p.received_on and y.bank_amount_kobo = p.bank_amount_kobo
+      where y.voided_at is null and y.id is distinct from sm_save_payment.corrects and y.method = 'transfer' and y.received_on = p.received_on and y.bank_amount_kobo = p.bank_amount_kobo
+        and (y.ref_key is null or p.ref_key is null) and y.order_id <> o.id
       union
       select s.id, s.invoice_number from public.payment_credits c join public.orders s on s.id = c.order_id
-      where c.voided_at is null and c.credit_date = p.received_on and c.bank_amount_kobo = p.bank_amount_kobo) x;
+      where c.voided_at is null and c.credit_date = p.received_on and c.bank_amount_kobo = p.bank_amount_kobo and (c.manual or p.ref_key is null)) x;
     if look_alike is not null and (exists (select 1 from jsonb_array_elements(look_alike) z where not (z ->> 'order_id')::uuid = any (coalesce(similar_to, '{}')))
       or coalesce(btrim(similar_reason), '') = '') then
       return jsonb_build_object('result', 'similar', 'orders', look_alike, 'version', o.version);

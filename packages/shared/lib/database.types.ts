@@ -2266,14 +2266,14 @@ isOneToOne: true
                   ]
                 },"admin_sm_closes": {
                   Row: {
-                    "at": string,"distributor_id": string | null,"event_id": number,"forfeited_count": number | null,"forfeited_kobo": number | null,"orders_meanwhile": number | null
+                    "at": string,"distributor_id": string | null,"event_id": number,"forfeited_count": number | null,"forfeited_kobo": number | null,"orders_meanwhile": number | null,"reopened_at": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                           "at"?: string | null,"distributor_id"?: string | null,"event_id"?: number | null,"forfeited_count"?: never,"forfeited_kobo"?: never,"orders_meanwhile"?: never
+                           "at"?: string | null,"distributor_id"?: string | null,"event_id"?: number | null,"forfeited_count"?: never,"forfeited_kobo"?: never,"orders_meanwhile"?: never,"reopened_at"?: never
                          }
                         Update: {
-                           "at"?: string | null,"distributor_id"?: string | null,"event_id"?: number | null,"forfeited_count"?: never,"forfeited_kobo"?: never,"orders_meanwhile"?: never
+                           "at"?: string | null,"distributor_id"?: string | null,"event_id"?: number | null,"forfeited_count"?: never,"forfeited_kobo"?: never,"orders_meanwhile"?: never,"reopened_at"?: never
                          }
                         Relationships: [
                     {
