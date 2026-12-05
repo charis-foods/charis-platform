@@ -1,6 +1,6 @@
 # Charis Platform — Architecture
 
-**Status:** Draft v19, 5 December 2026 (v19: the public website moved into this repo as `apps/website`, and the old `charis-website` repo archived, owner, 5 December 2026, §11.4, with the owner's approval of 5 December; v18: Phase 3, supermarket orders and distributor earnings, and the Where To Buy website tests, added with the owner's approval of 5 December; v17: Phase 2, Where To Buy, added with the owner's approval of 4 December; v8 to v16: the project owner's decisions of 30 November, §14; v5 to v16: fixes from architecture reviews; v2: admin split into its own app; v3: Cloudflare for DNS and hosting; v4: build and test everything locally first, and cut features the first release doesn't need — see §1.1)
+**Status:** Draft v20, 5 December 2026 (v20: the Contact page's "Become a distributor" item and stockist enquiry form, owner, 5 December 2026, §2 and §14; v19: the public website moved into this repo as `apps/website`, and the old `charis-website` repo archived, owner, 5 December 2026, §11.4, with the owner's approval of 5 December; v18: Phase 3, supermarket orders and distributor earnings, and the Where To Buy website tests, added with the owner's approval of 5 December; v17: Phase 2, Where To Buy, added with the owner's approval of 4 December; v8 to v16: the project owner's decisions of 30 November, §14; v5 to v16: fixes from architecture reviews; v2: admin split into its own app; v3: Cloudflare for DNS and hosting; v4: build and test everything locally first, and cut features the first release doesn't need — see §1.1)
 **Repo:** `charis-foods/charis-platform`
 **Read with:** `docs/PRD.md` (what), `docs/DESIGN.md` (how it looks), `CLAUDE.md` (rules for building), `docs/mockups/` (agreed screens)
 
@@ -1100,5 +1100,11 @@ The public website moved into this repo as `apps/website` (owner, 5 December 202
 | Order, distributor and All emails lists show sent emails only, with no Resend; Resend is only in Unsent emails | §9 History, Admin view |
 | A failed email whose order has moved on with no newer email leaves the unsent list and count (Drop it) | §9 Admin view |
 | No email for a new order's first invoice, "we received your receipt", or "new invoice, nothing more to pay"; the distributor sees these on the site | §9 Which emails |
+
+**Decided by the project owner, 5 December 2026:**
+
+| Decision | Where |
+|---|---|
+| The Contact page's Location item is replaced by "Become a distributor" (a link to the portal's register page), and the page gains a stockist enquiry form for shops and supermarkets, sent through Web3Forms like the contact form ("remove location from contact us… Replace with become a distributor" and "a form for them to fill.. Do you have a shop, do you have a supermarket, etc contact us for distribution"); the owner approved recording it here | §2 |
 
 **Facts only Charis can supply before launch** (no figure is assumed anywhere): the actual prices, minimums and steps; the delivery charges and which places are covered; the legal name, RC number, address, phone and email; the bank account; the refund policy and how long personal data is kept (`docs/TERMS.md`); the names in the §11.1 gates; and Charis's approval of the terms text.

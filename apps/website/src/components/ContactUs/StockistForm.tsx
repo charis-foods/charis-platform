@@ -6,7 +6,7 @@ type Field = "businessName" | "yourName" | "phone" | "email" | "businessType" | 
 type Values = Readonly<Record<Field, string>>;
 type Errors = Readonly<Partial<Record<Field, string>>>;
 
-const businessTypes = ["Supermarket", "Shop or store", "Pharmacy", "Other"] as const;
+const businessTypes = ["Supermarket", "Grocery store", "Pharmacy", "Open market", "Other"] as const;
 const order: readonly Field[] = ["businessName", "yourName", "phone", "email", "businessType", "townState", "message"];
 const empty: Values = { businessName: "", yourName: "", phone: "", email: "", businessType: "", townState: "", message: "" };
 
@@ -24,6 +24,8 @@ const check = (values: Values): Errors => {
     const message = required[field];
     if (message !== undefined && values[field].trim() === "") errors[field] = message;
   }
+  const digits = values.phone.replace(/[\s()+-]/g, "");
+  if (errors.phone === undefined && !/^[0-9]{7,15}$/.test(digits)) errors.phone = "Enter a phone number we can call";
   const email = values.email.trim();
   if (email !== "" && !z.email().safeParse(email).success) errors.email = "Enter a valid email address, or leave it empty";
 
@@ -43,6 +45,7 @@ export default function StockistForm(): ReactElement {
 
   const handleSubmit = async (e: SubmitEvent<HTMLFormElement>): Promise<void> => {
     e.preventDefault();
+    setStatus("");
     const found = check(values);
     setErrors(found);
     const first = order.find((field) => found[field] !== undefined);
@@ -57,10 +60,10 @@ export default function StockistForm(): ReactElement {
       business_name: values.businessName.trim(),
       name: values.yourName.trim(),
       phone: values.phone.trim(),
-      email: values.email.trim(),
       business_type: values.businessType,
       town_and_state: values.townState.trim(),
-      message: values.message.trim(),
+      ...(values.email.trim() !== "" ? { email: values.email.trim() } : {}),
+      ...(values.message.trim() !== "" ? { message: values.message.trim() } : {}),
     });
     if (sent) {
       setStatus("success");
@@ -101,7 +104,7 @@ export default function StockistForm(): ReactElement {
     <section className="stockist" aria-labelledby="stockist-heading">
       <h2 className="stockist__header" id="stockist-heading">Do you run a shop or supermarket?</h2>
       <p className="stockist__subHeader">
-        Stock Charis products. Tell us about your business and our distribution team will contact you.
+        Stock Charis products. Tell us about your business and we will contact you.
       </p>
       <form className="stockist__form" ref={form} noValidate onSubmit={(e) => { void handleSubmit(e) }}>
         <div className="stockist__grid">
@@ -141,7 +144,7 @@ export default function StockistForm(): ReactElement {
         <div aria-live="polite">
           {status === "success" && (
             <p className="stockist__status stockist__statusSuccess">
-              Thank you. Our distribution team will contact you soon.
+              Thank you. We will contact you soon.
             </p>
           )}
           {status === "error" && (
