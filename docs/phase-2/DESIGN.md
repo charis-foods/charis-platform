@@ -46,7 +46,7 @@ Change:
 │   └───────────────────────────────────────────────────────────────┘   │
 │   (hero images sit behind/below the card edges on desktop only)       │
 ├───────────────────────────────────────────────────────────────────────┤
-│  9 shops that sell Charis  (or: 9 shops in Port Harcourt, Rivers      │
+│  9 shops that sell Charis Foods  (or: 9 shops in Port Harcourt, Rivers│
 │                              with "Show all shops")                   │
 │  [All 9] [Supermarket 6] [Grocery store 2] [Other 1]                   │
 │                                                                       │
@@ -77,7 +77,7 @@ Change:
 
 ### 2.3 Before searching (all shops)
 
-(Decision, owner, 5 December 2026, replacing the browse chips.) The page opens with every published shop, headed "9 shops that sell Charis", grouped under town sub-headings, with the type and product filters. The search field and the town list narrow it down, so nobody lands on an empty page. If no shop is published at all, it says "Shops appear here as Charis adds them." If the town list cannot load, a line under the search card says "We couldn't load the towns right now." with Try again and Contact us; the shops still show.
+(Decision, owner, 5 December 2026, replacing the browse chips.) The page opens with every published shop, headed "9 shops that sell Charis Foods", grouped under town sub-headings, with the type and product filters. The search field and the town list narrow it down, so nobody lands on an empty page. If no shop is published at all, it says "Shops appear here as Charis adds them." If the town list cannot load, a line under the search card says "We couldn't load the towns right now." with Try again and Contact us; the shops still show.
 
 Chip style (for the type and product filters, and the town chips in the not-found and "Did you mean" states): white, `1px solid --border`, `--radius-pill`, 10px 18px padding, Nunito 600 16px; hover and focus border `--charis-brown`.
 

@@ -26,7 +26,7 @@ const heading = (result: SearchResult): string => {
   if (result.kind === 'state') return `${count(result.total)} in ${word(p.state)} State`
   if (result.kind === 'area') return `${count(result.total)} in ${word(p.area)}`
   if (result.kind === 'name') return `${count(result.total)} named “${word(p.name)}”`
-  if (result.kind === 'all') return `${count(result.total)} that ${result.total === 1 ? 'sells' : 'sell'} Charis`
+  if (result.kind === 'all') return `${count(result.total)} that ${result.total === 1 ? 'sells' : 'sell'} Charis Foods`
   return ''
 }
 
@@ -304,7 +304,7 @@ export default function WhereTo(): ReactElement {
     <div className="whereTo">
       <div className="whereTo__header">
         <h1 className="whereTo__headerName">Where To Buy</h1>
-        <p className="whereTo__subHeaderName">Find a supermarket, store or distributor near you that sells Charis</p>
+        <p className="whereTo__subHeaderName">Find a supermarket, store or distributor near you that sells Charis Foods</p>
         <div className="whereTo__images" aria-hidden>
           <img src={where1Image} alt="" className="whereTo__image1" />
           <img src={where2Image} alt="" className="whereTo__image2" />
