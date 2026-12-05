@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Staff admin — Distributor payout</title>
+<title>Staff admin: Distributor payout</title>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -94,7 +94,7 @@ class Component extends DCLogic {
     const data = [
       { inv: 'CHR-INV-00438', shop: 'Kitchen World, Trans Amadi', note: 'Share', paid: '27 Nov', v: 16000 },
       { inv: 'CHR-INV-00444', shop: 'Wide Choice, Ada-George Road', note: 'Share', paid: '1 Dec', v: 12000 },
-      { inv: 'CHR-INV-00419', shop: 'Kitchen World, Trans Amadi', note: 'Adjustment: return of 1 carton, Oats Cereal Mix, after the 20 Nov payout', paid: '—', v: -4000 }
+      { inv: 'CHR-INV-00419', shop: 'Kitchen World, Trans Amadi', note: 'Adjustment: return of 1 carton, Oats Cereal Mix, after the 20 Nov payout', paid: 'Not yet', v: -4000 }
     ];
     let sum = 0;
     const rows = data.map((d, i) => { if (s.on[i]) sum += d.v; return { ...d, on: s.on[i], label: 'Include ' + d.inv, amt: n(d.v), color: d.v < 0 ? '#C62828' : '#2D2D2D',
