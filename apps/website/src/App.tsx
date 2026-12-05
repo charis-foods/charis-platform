@@ -14,7 +14,7 @@ import WholeMealPage from './screens/WholeMealPage'
 
 export function App(): ReactElement {
   return (
-    <BrowserRouter>
+    <BrowserRouter useTransitions={false}>
       <div className="app">
         <div className="appHeader">
           <Header />

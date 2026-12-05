@@ -2,7 +2,7 @@ import where1Image from '../../assets/Where1.png'
 import where2Image from '../../assets/Where2.png'
 import Logo from '../../assets/CharisLogo.svg'
 import { useEffect, useMemo, useRef, useState, type SubmitEvent, type KeyboardEvent, type ReactElement, type ReactNode } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, NavigationType, useLocation, useNavigationType, useSearchParams } from 'react-router-dom'
 import { TiLocation } from 'react-icons/ti'
 import { BsFillTelephoneFill, BsWhatsapp, BsEnvelopeFill, BsGlobe2 } from 'react-icons/bs'
 import { FiSearch, FiExternalLink } from 'react-icons/fi'
@@ -26,7 +26,7 @@ const heading = (result: SearchResult): string => {
   if (result.kind === 'state') return `${count(result.total)} in ${word(p.state)} State`
   if (result.kind === 'area') return `${count(result.total)} in ${word(p.area)}`
   if (result.kind === 'name') return `${count(result.total)} named “${word(p.name)}”`
-  if (result.kind === 'all') return `${count(result.total)} that ${result.total === 1 ? 'sells' : 'sell'} Charis`
+  if (result.kind === 'all') return `${count(result.total)} that ${result.total === 1 ? 'sells' : 'sell'} Charis Foods`
   return ''
 }
 
@@ -182,6 +182,9 @@ export default function WhereTo(): ReactElement {
   const heading2 = useRef<HTMLHeadingElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const editing = useRef(false)
+  const location = useLocation()
+  const navigation = useNavigationType()
+  const seenKey = useRef(location.key)
   const current: SearchParams = useMemo(() => {
     const read = (k: Key): string => params.get(k) ?? ''
     return { q: read('q'), state: read('state'), town: read('town'), name: read('name'), area: read('area'), type: read('type'), product: read('product') }
@@ -193,10 +196,10 @@ export default function WhereTo(): ReactElement {
   }, [retry])
 
   useEffect(() => {
-    const back = (): void => { editing.current = false }
-    window.addEventListener('popstate', back)
-    return () => { window.removeEventListener('popstate', back) }
-  }, [])
+    if (location.key === seenKey.current) return
+    seenKey.current = location.key
+    if (navigation === NavigationType.Pop) editing.current = false
+  }, [location.key, navigation])
 
   useEffect(() => {
     const mine = ++latest.current
@@ -301,7 +304,7 @@ export default function WhereTo(): ReactElement {
     <div className="whereTo">
       <div className="whereTo__header">
         <h1 className="whereTo__headerName">Where To Buy</h1>
-        <p className="whereTo__subHeaderName">Find a supermarket, store or distributor near you that sells Charis</p>
+        <p className="whereTo__subHeaderName">Find a supermarket, store or distributor near you that sells Charis Foods</p>
         <div className="whereTo__images" aria-hidden>
           <img src={where1Image} alt="" className="whereTo__image1" />
           <img src={where2Image} alt="" className="whereTo__image2" />
