@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Staff admin — Distributor payout</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;900&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#4D4637}a:hover{color:#2D2D2D}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid #4D4637;outline-offset:2px}
+.nv{padding:10px 12px;border-radius:10px;color:#2D2D2D;text-decoration:none}.sub{padding:8px 12px 8px 28px;border-radius:10px;color:#696666;text-decoration:none}
+.num{font-variant-numeric:tabular-nums;text-align:right}
+.in{font-family:Nunito,sans-serif;font-size:15px;padding:10px 12px;border:1px solid #DCDCDC;border-radius:12px;background:#FFFFFF;box-sizing:border-box;width:100%}
+th{padding:8px 6px;text-align:left;color:#696666;font-size:13px}td{padding:10px 6px;border-top:1px solid #EEEEEE;vertical-align:top}
+.pan{background:#FFFFFF;border-radius:15px;padding:20px;display:flex;flex-direction:column;gap:10px}
+.pill{display:inline-flex;align-items:center;gap:12px;font-family:Nunito,sans-serif;background:#4D4637;color:#FFFFFF;border:0;border-radius:100px;padding:6px 6px 6px 20px;font-weight:700;font-size:16px;cursor:pointer;min-height:44px}
+</style>
+</helmet>
+<div style="font-family: Nunito, system-ui, sans-serif; color: #2D2D2D; background: #F1F1EF; min-height: 100vh">
+  <div style="background: #FFD336; font-weight: 700; font-size: 13px; letter-spacing: 0.12em; text-align: center; padding: 6px">CHARIS STAFF AREA</div>
+  <header style="background: #4D4637; color: #FFFFFF; display: flex; flex-wrap: wrap; align-items: center; gap: 20px; padding: 12px 32px">
+    <span style="display: inline-flex; background: #FFFFFF; border-radius: 10px; padding: 4px 8px"><img src="/_blob/66d925aa2205f58106aac6f2641fe818" alt="Charis" style="height: 34px; width: auto"></span>
+    <span style="background: #FFD336; color: #2D2D2D; font-weight: 700; font-size: 13px; border-radius: 100px; padding: 4px 12px">Staff admin</span>
+    <span style="flex: 1"></span><span style="font-size: 15px">Signed in as Ada O.</span><a href="#" style="color: #FFFFFF; font-weight: 600">Sign out</a>
+  </header>
+  <div style="display: flex; flex-wrap: wrap; gap: 24px; padding: 24px 32px; align-items: flex-start">
+    <nav aria-label="Staff" style="flex: 1 1 200px; max-width: 220px; background: #FFFFFF; border-radius: 15px; padding: 10px; display: flex; flex-direction: column; gap: 2px; font-weight: 600; font-size: 15px">
+      <a class="nv" href="#">Queues</a><a class="nv" href="#">Orders</a><a class="nv" href="#">Distributors</a><a class="nv" href="#">Outlets</a>
+      <a class="nv" href="AdminOrders.dc.html" style="background: #FFF6D6; box-shadow: inset 3px 0 0 #FFD336">Supermarkets</a>
+      <a class="sub" href="AdminOrders.dc.html">Orders</a><a class="sub" href="AdminAccounts.dc.html">Accounts</a><a class="sub" href="AdminOwed.dc.html">Who owes us</a><a class="sub" href="AdminPayouts.dc.html" aria-current="page" style="color: #2D2D2D; font-weight: 700">Distributor payouts</a>
+      <a class="nv" href="#">Settings</a>
+    </nav>
+
+    <main style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+      <div>
+        <a href="AdminPayouts.dc.html" style="font-size: 14px; font-weight: 600">← Distributor payouts</a>
+        <h1 style="margin: 6px 0 0; font-size: 30px">Pay Ade Foods Ventures</h1>
+        <p style="margin: 4px 0 0; color: #696666">CHR-D-00123 · linked to 2 branches · last payout 20 Nov, ₦38,000</p>
+      </div>
+
+      <section class="pan">
+        <h2 style="margin: 0; font-size: 20px">Payout account</h2>
+        <div style="display: flex; flex-wrap: wrap; gap: 24px; font-size: 15px">
+          <div><span style="color: #696666">Bank</span><br><strong>Access Bank</strong></div>
+          <div><span style="color: #696666">Account name</span><br><strong>Ade Foods Ventures</strong></div>
+          <div><span style="color: #696666">Account number</span><br><strong style="letter-spacing: 0.06em">0123456789</strong></div>
+          <div><span style="color: #696666">Entered by the distributor</span><br>3 Dec 2026</div>
+        </div>
+        <div role="note" style="background: #FFF1C2; border-radius: 12px; padding: 12px 14px; font-size: 15px">This account was changed on 3 Dec. The last payout went to GTBank ••••4821. Confirm the new one by phone before paying.</div>
+      </section>
+
+      <section class="pan" aria-live="polite">
+        <h2 style="margin: 0; font-size: 20px">Shares due</h2>
+        <div style="overflow-x: auto"><table style="width: 100%; border-collapse: collapse; font-size: 15px; min-width: 620px">
+          <thead><tr><th style="width: 36px"><span style="position: absolute; left: -9999px">Include</span></th><th>Invoice</th><th>Shop</th><th>Fully paid</th><th class="num">Share</th></tr></thead>
+          <tbody><sc-for list="{{ rows }}" as="r" hint-placeholder-count="3"><tr>
+            <td><input type="checkbox" aria-label="{{ r.label }}" checked="{{ r.on }}" onChange="{{ r.toggle }}" style="width: 20px; height: 20px"></td>
+            <td><a href="AdminOrder.dc.html">{{ r.inv }}</a></td><td>{{ r.shop }}<br><span style="color: #696666; font-size: 13px">{{ r.note }}</span></td><td>{{ r.paid }}</td>
+            <td class="num" style="font-weight: 700; color: {{ r.color }}">{{ r.amt }}</td>
+          </tr></sc-for></tbody>
+        </table></div>
+        <div style="display: flex; justify-content: flex-end; font-size: 18px; font-weight: 700; gap: 10px"><span>Payout</span><span class="num">{{ sum }}</span></div>
+      </section>
+
+      <section class="pan">
+        <h2 style="margin: 0; font-size: 20px">Record payout</h2>
+        <p style="margin: 0; font-size: 14px; color: #696666">Pay the distributor from the bank first, then record it here.</p>
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+          <div style="display: flex; flex-direction: column; gap: 6px"><label for="d" style="font-weight: 700; font-size: 14px">Date paid</label><input id="d" class="in" value="5 Dec 2026"></div>
+          <div style="display: flex; flex-direction: column; gap: 6px"><label for="m" style="font-weight: 700; font-size: 14px">Method</label><input id="m" class="in" value="Bank transfer"></div>
+          <div style="display: flex; flex-direction: column; gap: 6px"><label for="r" style="font-weight: 700; font-size: 14px">Bank reference</label><input id="r" class="in" value="FT26339PQR77"></div>
+        </div>
+        <label style="display: flex; gap: 10px; align-items: flex-start; font-size: 15px; background: #F8F8F8; border-radius: 12px; padding: 12px 14px"><input type="checkbox" checked="{{ phoned }}" onChange="{{ togglePhoned }}" style="width: 20px; height: 20px; flex: none"> I phoned Ade Foods Ventures on 0803 123 4567 (the number on file) and confirmed this account: Access Bank, 0123456789.</label>
+        <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+          <button type="button" class="pill" disabled="{{ blocked }}" onClick="{{ record }}" style="opacity: {{ op }}">Record payout of {{ sum }} <span aria-hidden="true" style="display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; background: #FFD336; color: #2D2D2D">₦</span></button>
+          <span style="font-size: 14px; color: #696666">{{ why }}</span>
+        </div>
+        <sc-if value="{{ done }}" hint-placeholder-val="{{ false }}"><p role="status" style="margin: 0; color: #2E7D32; font-weight: 700">Payout of {{ sum }} recorded. Ade Foods Ventures has been emailed and can see it in the portal.</p></sc-if>
+      </section>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1150}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { on: [true, true, true], phoned: false, done: false }; }
+  renderVals() {
+    const s = this.state, n = (v) => (v < 0 ? '−' : '') + '₦' + Math.abs(v).toLocaleString('en-NG');
+    const data = [
+      { inv: 'CHR-INV-00438', shop: 'Kitchen World, Trans Amadi', note: 'Share', paid: '27 Nov', v: 16000 },
+      { inv: 'CHR-INV-00444', shop: 'Wide Choice, Ada-George Road', note: 'Share', paid: '1 Dec', v: 12000 },
+      { inv: 'CHR-INV-00419', shop: 'Kitchen World, Trans Amadi', note: 'Adjustment: return of 1 carton, Oats Cereal Mix, after the 20 Nov payout', paid: '—', v: -4000 }
+    ];
+    let sum = 0;
+    const rows = data.map((d, i) => { if (s.on[i]) sum += d.v; return { ...d, on: s.on[i], label: 'Include ' + d.inv, amt: n(d.v), color: d.v < 0 ? '#C62828' : '#2D2D2D',
+      toggle: () => { const o = s.on.slice(); o[i] = !o[i]; this.setState({ on: o, done: false }); } }; });
+    const blocked = !s.phoned || sum <= 0 || s.done;
+    return { rows, sum: n(Math.max(0, sum)), phoned: s.phoned, blocked, op: blocked ? 0.5 : 1, done: s.done,
+      why: s.done ? '' : sum <= 0 ? 'Nothing to pay: adjustments wait for later shares.' : !s.phoned ? 'Tick the phone check first.' : '',
+      togglePhoned: () => this.setState({ phoned: !s.phoned }), record: () => this.setState({ done: true }) };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Staff admin — Supermarket order</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;900&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#4D4637}a:hover{color:#2D2D2D}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #4D4637;outline-offset:2px}
+.in{font-family:Nunito,sans-serif;font-size:15px;color:#2D2D2D;padding:10px 12px;border:1px solid #DCDCDC;border-radius:12px;background:#FFFFFF;box-sizing:border-box;width:100%}
+.lb{font-weight:700;font-size:14px}.hint{font-size:13px;color:#696666}
+.nv{padding:10px 12px;border-radius:10px;color:#2D2D2D;text-decoration:none}.sub{padding:8px 12px 8px 28px;border-radius:10px;color:#696666;text-decoration:none}
+.num{font-variant-numeric:tabular-nums;text-align:right}
+.pan{background:#FFFFFF;border-radius:15px;padding:20px;display:flex;flex-direction:column;gap:10px}
+.ob{font-family:Nunito,sans-serif;font-weight:600;font-size:15px;background:#FFFFFF;color:#4D4637;border:1px solid #4D4637;border-radius:12px;padding:9px 14px;min-height:44px;cursor:pointer}
+.pill{display:inline-flex;align-items:center;gap:12px;font-family:Nunito,sans-serif;background:#4D4637;color:#FFFFFF;border:0;border-radius:100px;padding:6px 6px 6px 20px;font-weight:700;font-size:16px;cursor:pointer;min-height:44px}
+.dot{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;background:#FFD336;color:#2D2D2D}
+.row{display:flex;justify-content:space-between;gap:12px;font-size:15px}
+</style>
+</helmet>
+<div style="font-family: Nunito, system-ui, sans-serif; color: #2D2D2D; background: #F1F1EF; min-height: 100vh; position: relative">
+  <div style="background: #FFD336; font-weight: 700; font-size: 13px; letter-spacing: 0.12em; text-align: center; padding: 6px">CHARIS STAFF AREA</div>
+  <header style="background: #4D4637; color: #FFFFFF; display: flex; flex-wrap: wrap; align-items: center; gap: 20px; padding: 12px 32px">
+    <span style="display: inline-flex; background: #FFFFFF; border-radius: 10px; padding: 4px 8px"><img src="/_blob/66d925aa2205f58106aac6f2641fe818" alt="Charis" style="height: 34px; width: auto"></span>
+    <span style="background: #FFD336; color: #2D2D2D; font-weight: 700; font-size: 13px; border-radius: 100px; padding: 4px 12px">Staff admin</span>
+    <span style="flex: 1"></span><span style="font-size: 15px">Signed in as Ada O.</span><a href="#" style="color: #FFFFFF; font-weight: 600">Sign out</a>
+  </header>
+  <div style="display: flex; flex-wrap: wrap; gap: 24px; padding: 24px 32px; align-items: flex-start">
+    <nav aria-label="Staff" style="flex: 1 1 200px; max-width: 220px; background: #FFFFFF; border-radius: 15px; padding: 10px; display: flex; flex-direction: column; gap: 2px; font-weight: 600; font-size: 15px">
+      <a class="nv" href="#">Queues</a><a class="nv" href="#">Orders</a><a class="nv" href="#">Distributors</a><a class="nv" href="#">Outlets</a>
+      <a class="nv" href="AdminOrders.dc.html" aria-current="page" style="background: #FFF6D6; box-shadow: inset 3px 0 0 #FFD336">Supermarkets</a>
+      <a class="sub" href="AdminOrders.dc.html" style="color: #2D2D2D; font-weight: 700">Orders</a>
+      <a class="sub" href="AdminAccounts.dc.html">Accounts</a><a class="sub" href="AdminOwed.dc.html">Who owes us</a><a class="sub" href="AdminPayouts.dc.html">Distributor payouts</a>
+      <a class="nv" href="#">Settings</a>
+    </nav>
+
+    <main style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+      <div>
+        <a href="AdminOrders.dc.html" style="font-size: 14px; font-weight: 600">← Supermarket orders</a>
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 6px">
+          <h1 style="margin: 0; font-size: 30px">CHR-INV-00456</h1>
+          <span style="border-radius: 100px; padding: 4px 12px; font-weight: 700; font-size: 14px; background: {{ dBg }}; color: {{ dFg }}">{{ dLabel }}</span>
+          <span style="border-radius: 100px; padding: 4px 12px; font-weight: 700; font-size: 14px; background: {{ pBg }}; color: {{ pFg }}">{{ pLabel }}</span>
+        </div>
+        <p style="margin: 4px 0 0; color: #696666"><a href="AdminAccount.dc.html">Wide Choice Supermarket</a> (head office pays) · deliver to Ada-George Road, Port Harcourt · entered 1 Dec by Ada O.</p>
+      </div>
+
+      <div aria-label="Next step" style="background: #FFFFFF; border-radius: 15px; padding: 14px 16px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
+        <sc-if value="{{ notDelivered }}" hint-placeholder-val="{{ true }}">
+          <button type="button" class="pill" onClick="{{ openDeliver }}">Mark delivered <span class="dot" aria-hidden="true">✓</span></button>
+        </sc-if>
+        <sc-if value="{{ canPay }}" hint-placeholder-val="{{ false }}">
+          <button type="button" class="pill" onClick="{{ openPay }}">Record payment <span class="dot" aria-hidden="true">₦</span></button>
+        </sc-if>
+        <sc-if value="{{ notDelivered }}" hint-placeholder-val="{{ true }}">
+          <span style="display: flex; flex-wrap: wrap; gap: 10px"><button type="button" class="ob">Change date</button><button type="button" class="ob">Change order</button><button type="button" class="ob" onClick="{{ openPay }}">Record payment</button><button type="button" class="ob">Cancel order</button></span>
+        </sc-if>
+        <sc-if value="{{ delivered }}" hint-placeholder-val="{{ false }}">
+          <span style="display: flex; flex-wrap: wrap; gap: 10px"><button type="button" class="ob">Record return</button><button type="button" class="ob">Undo delivery</button></span>
+        </sc-if>
+        <sc-if value="{{ saved }}" hint-placeholder-val="{{ false }}"><span role="status" style="color: #2E7D32; font-weight: 700">{{ saved }}</span></sc-if>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+        <section class="pan" style="grid-column: span 2">
+          <h2 style="margin: 0; font-size: 20px">Lines</h2>
+          <div style="overflow-x: auto"><table style="width: 100%; border-collapse: collapse; font-size: 15px; min-width: 520px">
+            <thead><tr style="text-align: left; color: #696666; font-size: 13px"><th style="padding: 6px">Product</th><th class="num" style="padding: 6px">Ordered</th><th class="num" style="padding: 6px">Delivered</th><th class="num" style="padding: 6px">Price</th><th class="num" style="padding: 6px">Line total</th></tr></thead>
+            <tbody><sc-for list="{{ lines }}" as="l" hint-placeholder-count="2"><tr style="border-top: 1px solid #EEEEEE"><td style="padding: 10px 6px"><strong>{{ l.name }}</strong> <span class="hint">carton of 12</span></td><td class="num" style="padding: 10px 6px">{{ l.ordered }}</td><td class="num" style="padding: 10px 6px">{{ l.deliv }}</td><td class="num" style="padding: 10px 6px">{{ l.price }}</td><td class="num" style="padding: 10px 6px; font-weight: 700">{{ l.total }}</td></tr></sc-for></tbody>
+          </table></div>
+        </section>
+
+        <section class="pan" aria-live="polite">
+          <h2 style="margin: 0; font-size: 20px">Money</h2>
+          <div class="row"><span>Invoice total ({{ version }})</span><strong class="num">{{ invoice }}</strong></div>
+          <div class="row"><span>Received</span><span class="num">{{ received }}</span></div>
+          <div class="row" style="border-top: 1px solid #EEEEEE; padding-top: 8px; font-weight: 700"><span>Balance</span><span>{{ balance }}</span></div>
+          <sc-for list="{{ payments }}" as="p" hint-placeholder-count="0"><div class="hint">{{ p }}</div></sc-for>
+          <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px"><button type="button" class="ob">Download invoice PDF</button><button type="button" class="ob">Earlier versions ({{ earlier }})</button></div>
+        </section>
+
+        <section class="pan" aria-live="polite">
+          <h2 style="margin: 0; font-size: 20px">Distributor share</h2>
+          <div class="row"><span>Distributor</span><a href="AdminPayout.dc.html">Ade Foods Ventures</a></div>
+          <div class="row"><span>Margin</span><span class="num">{{ margin }}</span></div>
+          <div class="row"><span>Their part of delivery (of ₦10,000)</span><span class="num">−₦5,000 <button type="button" style="font: 600 13px Nunito, sans-serif; background: none; border: 0; color: #4D4637; text-decoration: underline; cursor: pointer">Change</button></span></div>
+          <div class="row" style="font-weight: 700; border-top: 1px solid #EEEEEE; padding-top: 8px"><span>Share</span><span class="num">{{ share }}</span></div>
+          <span style="align-self: flex-start; border-radius: 100px; padding: 4px 12px; font-weight: 700; font-size: 14px; background: {{ sBg }}; color: {{ sFg }}">{{ sLabel }}</span>
+        </section>
+
+        <section class="pan">
+          <h2 style="margin: 0; font-size: 20px">Delivery</h2>
+          <div class="row"><span>Delivery date</span><span>Tue 2 Dec 2026</span></div>
+          <div class="row"><span>Delivered on</span><span>{{ deliveredOn }}</span></div>
+          <div class="row"><span>Received by</span><span>{{ receivedBy }}</span></div>
+        </section>
+        <section class="pan">
+          <h2 style="margin: 0; font-size: 20px">History</h2>
+          <sc-for list="{{ history }}" as="h" hint-placeholder-count="3"><div style="font-size: 14px; border-left: 2px solid #FFD336; padding-left: 10px">{{ h }}</div></sc-for>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <sc-if value="{{ showDeliver }}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; inset: 0; background: rgba(45,45,45,0.45); display: flex; justify-content: center; align-items: flex-start; padding-top: 140px">
+      <div role="dialog" aria-modal="true" aria-labelledby="dlg1" style="background: #FFFFFF; border-radius: 15px; padding: 24px; width: min(560px, 92%); display: flex; flex-direction: column; gap: 14px">
+        <h2 id="dlg1" style="margin: 0; font-size: 22px">Mark delivered</h2>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+          <div style="display: flex; flex-direction: column; gap: 6px"><label class="lb" for="don">Delivered on</label><input id="don" class="in" value="2 Dec 2026"></div>
+          <div style="display: flex; flex-direction: column; gap: 6px"><label class="lb" for="rb">Received by</label><input id="rb" class="in" value="Mr Eze (store manager)"></div>
+        </div>
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px"><span><strong>Oats Cereal Mix</strong><br><span class="hint">Ordered 10</span></span><span style="display: flex; flex-direction: column; gap: 4px"><label class="lb" for="dq">Delivered</label><input id="dq" class="in" type="number" min="0" max="10" value="{{ dq }}" onChange="{{ setDq }}" style="width: 90px"></span></div>
+        <div style="display: flex; justify-content: space-between; align-items: center"><span><strong>Premium Date Fruit Syrup</strong><br><span class="hint">Ordered 5</span></span><span style="font-weight: 700">5</span></div>
+        <sc-if value="{{ short }}" hint-placeholder-val="{{ true }}">
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <div aria-live="polite" style="background: #FFF1C2; border-radius: 12px; padding: 12px 14px; font-size: 15px">The invoice will change from ₦390,000 to <strong>{{ newInvoice }}</strong>. Ade Foods Ventures's share will change from ₦55,000 to <strong>{{ newShare }}</strong>.</div>
+            <label class="lb" for="rs">Reason (staff only)</label><input id="rs" class="in" value="Only 8 cartons loaded on the van">
+          </div>
+        </sc-if>
+        <div style="display: flex; justify-content: flex-end; gap: 10px"><button type="button" class="ob" onClick="{{ close }}">Back</button><button type="button" class="pill" onClick="{{ confirmDeliver }}">Mark delivered <span class="dot" aria-hidden="true">✓</span></button></div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ showPay }}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; inset: 0; background: rgba(45,45,45,0.45); display: flex; justify-content: center; align-items: flex-start; padding-top: 140px">
+      <div role="dialog" aria-modal="true" aria-labelledby="dlg2" style="background: #FFFFFF; border-radius: 15px; padding: 24px; width: min(560px, 92%); display: flex; flex-direction: column; gap: 14px">
+        <h2 id="dlg2" style="margin: 0; font-size: 22px">Record payment</h2>
+        <fieldset style="border: 0; padding: 0; margin: 0; display: flex; gap: 10px; flex-wrap: wrap"><legend class="lb" style="margin-bottom: 6px">Method</legend>
+          <label style="flex: 1 1 120px; border: 2px solid #4D4637; border-radius: 12px; padding: 10px 12px; font-weight: 600"><input type="radio" name="m" checked> Bank transfer</label>
+          <label style="flex: 1 1 120px; border: 1px solid #DCDCDC; border-radius: 12px; padding: 10px 12px; font-weight: 600"><input type="radio" name="m"> Cash</label>
+          <label style="flex: 1 1 120px; border: 1px solid #DCDCDC; border-radius: 12px; padding: 10px 12px; font-weight: 600"><input type="radio" name="m"> Cheque</label>
+        </fieldset>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+          <div style="display: flex; flex-direction: column; gap: 6px"><label class="lb" for="pa">Amount (₦)</label><input id="pa" class="in" type="number" placeholder="Type the amount" value="{{ payAmt }}" onChange="{{ setPayAmt }}"></div>
+          <div style="display: flex; flex-direction: column; gap: 6px"><label class="lb" for="pd">Date received</label><input id="pd" class="in" value="4 Dec 2026"></div>
+          <div style="display: flex; flex-direction: column; gap: 6px; grid-column: span 2"><label class="lb" for="pr">Bank reference</label><input id="pr" class="in" value="FT26338WXC91"></div>
+        </div>
+        <p aria-live="polite" style="margin: 0; font-weight: 700">{{ after }}</p>
+        <sc-if value="{{ willBeDue }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; background: #FFF6D6; border-radius: 12px; padding: 10px 12px">Ade Foods Ventures's share of {{ share }} becomes due.</p></sc-if>
+        <label style="display: flex; gap: 10px; align-items: flex-start; font-size: 15px"><input type="checkbox" checked="{{ checked }}" onChange="{{ toggleCheck }}" style="width: 20px; height: 20px"> I checked the bank and this money has arrived.</label>
+        <div style="display: flex; justify-content: flex-end; gap: 10px"><button type="button" class="ob" onClick="{{ close }}">Back</button><button type="button" class="pill" onClick="{{ confirmPay }}" disabled="{{ payDisabled }}" style="opacity: {{ payOpacity }}">Record payment <span class="dot" aria-hidden="true">₦</span></button></div>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1300}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { delivered: false, dq: 8, pays: [], dlg: null, amt: '', chk: false, saved: '' }; }
+  renderVals() {
+    const s = this.state, n = (v) => '₦' + Math.round(v).toLocaleString('en-NG');
+    const oats = s.delivered ? Number(s.dq) : 10, dqNow = Math.max(0, Math.min(10, Number(s.dq) || 0));
+    const inv = (q) => 24000 * q + 150000, mar = (q) => 4000 * q + 20000;
+    const invoice = inv(oats), margin = mar(oats), share = margin - 5000;
+    const received = s.pays.reduce((a, b) => a + b, 0), owed = invoice - received;
+    const paid = s.pays.length > 0 && owed <= 0;
+    const amt = Number(s.amt) || 0, after = owed - amt;
+    const hist = ['1 Dec · Ada O. · Order entered, invoice v1 ₦390,000', '1 Dec · Ada O. · Delivery date set: 2 Dec'];
+    if (s.delivered) hist.push('2 Dec · Ada O. · Delivered, ' + oats + ' of 10 Oats Cereal Mix' + (oats < 10 ? ', invoice v2 ' + n(invoice) : ''));
+    s.pays.forEach((p) => hist.push('4 Dec · Ada O. · Payment ' + n(p) + ', bank transfer FT26338WXC91'));
+    return {
+      dLabel: s.delivered ? 'Delivered 2 Dec' : 'Delivery date set · 2 Dec', dBg: s.delivered ? '#E8F3E9' : '#FFF6D6', dFg: s.delivered ? '#2E7D32' : '#4D4637',
+      pLabel: paid ? 'Paid' : received > 0 ? 'Part paid · ' + n(owed) + ' to pay' : 'Unpaid', pBg: paid ? '#E8F3E9' : '#FFF1C2', pFg: paid ? '#2E7D32' : '#4D4637',
+      sLabel: paid ? 'Due · pay in the next payout' : 'Pending · waiting for full payment', sBg: paid ? '#FFF1C2' : '#F8F8F8', sFg: paid ? '#4D4637' : '#696666',
+      notDelivered: !s.delivered, delivered: s.delivered, canPay: s.delivered && !paid, saved: s.saved,
+      lines: [
+        { name: 'Oats Cereal Mix', ordered: 10, deliv: s.delivered ? oats : '—', price: n(24000), total: n(24000 * oats) },
+        { name: 'Premium Date Fruit Syrup', ordered: 5, deliv: s.delivered ? 5 : '—', price: n(30000), total: n(150000) }
+      ],
+      version: s.delivered && oats < 10 ? 'v2' : 'v1', earlier: s.delivered && oats < 10 ? 1 : 0,
+      invoice: n(invoice), received: n(received), balance: owed > 0 ? 'Wide Choice owes ' + n(owed) : owed < 0 ? 'Charis owes Wide Choice ' + n(-owed) : 'Nothing owed',
+      payments: s.pays.map((p) => '4 Dec · bank transfer · FT26338WXC91 · ' + n(p) + ' · Ada O.'),
+      margin: n(margin), share: n(share), deliveredOn: s.delivered ? '2 Dec 2026' : '—', receivedBy: s.delivered ? 'Mr Eze (store manager)' : '—', history: hist,
+      showDeliver: s.dlg === 'deliver', showPay: s.dlg === 'pay', dq: s.dq, short: dqNow < 10, newInvoice: n(inv(dqNow)), newShare: n(mar(dqNow) - 5000),
+      payAmt: s.amt, after: amt ? (after > 0 ? 'After this: ' + n(after) + ' still to pay' : after === 0 ? 'After this: Paid' : 'After this: Charis owes Wide Choice ' + n(-after)) : 'Enter the amount from the bank statement.',
+      willBeDue: amt > 0 && after <= 0, checked: s.chk, payDisabled: !(amt > 0 && s.chk), payOpacity: amt > 0 && s.chk ? 1 : 0.5,
+      openDeliver: () => this.setState({ dlg: 'deliver' }), openPay: () => this.setState({ dlg: 'pay', amt: '', chk: false }), close: () => this.setState({ dlg: null }),
+      setDq: (e) => this.setState({ dq: e.target.value }), setPayAmt: (e) => this.setState({ amt: e.target.value }), toggleCheck: () => this.setState({ chk: !s.chk }),
+      confirmDeliver: () => this.setState({ delivered: true, dlg: null, dq: dqNow, saved: 'Delivered.' + (dqNow < 10 ? ' Invoice v2 issued.' : '') }),
+      confirmPay: () => this.setState({ pays: s.pays.concat([amt]), dlg: null, saved: 'Payment recorded.' })
+    };
+  }
+}
+</script>
+</body>
+</html>

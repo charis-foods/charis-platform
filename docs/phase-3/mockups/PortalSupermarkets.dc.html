@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Distributor portal — My supermarkets</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;900&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#4D4637}a:hover{color:#2D2D2D}
+a:focus-visible,button:focus-visible{outline:2px solid #4D4637;outline-offset:3px}
+.num{font-variant-numeric:tabular-nums;text-align:right}
+.card{background:#FFFFFF;border:1px solid #FFFFFF;border-radius:40px;box-shadow:0 10px 30px 5px rgba(212,212,212,.69)}
+th{padding:10px 8px;text-align:left;color:#696666;font-size:14px;font-weight:700}td{padding:14px 8px;border-top:1px solid #EEEEEE;vertical-align:top}
+.nav{padding:10px 14px;border-radius:15px;text-decoration:none;color:#2D2D2D;font-weight:600}
+</style>
+</helmet>
+<div style="font-family: Nunito, system-ui, sans-serif; color: #2D2D2D; background: #FFFFFF; min-height: 100vh">
+  <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 20px 10% 12px">
+    <img src="/_blob/66d925aa2205f58106aac6f2641fe818" alt="Charis" style="height: 56px; width: auto">
+    <span style="background: #FFF6D6; color: #4D4637; font-weight: 700; font-size: 14px; border-radius: 100px; padding: 5px 12px">Distributor portal</span>
+    <span style="flex: 1"></span>
+    <nav aria-label="Portal" style="display: flex; flex-wrap: wrap; gap: 4px; font-size: 16px">
+      <a class="nav" href="#">Products</a><a class="nav" href="#">Orders</a>
+      <a class="nav" href="PortalSupermarkets.dc.html" aria-current="page" style="background: #FFF6D6; font-weight: 700">My supermarkets</a>
+      <a class="nav" href="PortalPayouts.dc.html">Profile</a>
+    </nav>
+    <a href="#" style="background: #4D4637; color: #FFFFFF; text-decoration: none; border-radius: 15px; padding: 10px 16px; font-weight: 600">Cart (3)</a>
+  </header>
+
+  <main style="padding: 32px 10% 80px; display: flex; flex-direction: column; gap: 28px">
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px">
+      <div>
+        <h1 style="margin: 0; font-size: 48px; font-weight: 900">My supermarkets</h1>
+        <p style="margin: 6px 0 0; font-size: 18px; color: #696666">Shops Charis supplies through you, and what you earn from them.</p>
+      </div>
+      <a href="PortalPayouts.dc.html" style="font-weight: 700">Your payouts →</a>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px">
+      <div class="card" style="padding: 24px 28px; display: flex; flex-direction: column; gap: 4px"><span style="font-weight: 700; color: #696666">Waiting for payment</span><strong style="font-size: 32px; font-variant-numeric: tabular-nums">₦89,000</strong><span style="color: #696666">4 orders</span></div>
+      <div class="card" style="padding: 24px 28px; display: flex; flex-direction: column; gap: 4px; background: #FFF6D6; border-color: #FFF6D6"><span style="font-weight: 700; color: #4D4637">Due to you</span><strong style="font-size: 32px; font-variant-numeric: tabular-nums">₦28,000</strong><span style="color: #4D4637">2 orders · less ₦4,000 adjustment</span></div>
+      <div class="card" style="padding: 24px 28px; display: flex; flex-direction: column; gap: 4px"><span style="font-weight: 700; color: #696666">Paid to you</span><strong style="font-size: 32px; font-variant-numeric: tabular-nums">₦310,000</strong><span style="color: #696666">6 payouts since Sept</span></div>
+    </div>
+    <p style="margin: -12px 0 0; color: #696666">Charis pays your share once the supermarket has paid its invoice in full. Your share is the margin between the supermarket and distributor prices, less your part of the delivery charge.</p>
+
+    <section style="display: flex; flex-direction: column; gap: 14px">
+      <h2 style="margin: 0; font-size: 30px">Your shops</h2>
+      <div role="group" aria-label="Filter orders by shop" style="display: flex; flex-wrap: wrap; gap: 10px">
+        <sc-for list="{{ chips }}" as="c" hint-placeholder-count="3">
+          <button type="button" aria-pressed="{{ c.on }}" onClick="{{ c.pick }}" style="font-family: Nunito, sans-serif; font-weight: 600; font-size: 16px; padding: 10px 18px; min-height: 44px; border-radius: 100px; cursor: pointer; border: 1px solid {{ c.border }}; background: {{ c.bg }}; color: {{ c.fg }}">{{ c.label }}</button>
+        </sc-for>
+      </div>
+    </section>
+
+    <section class="card" style="padding: 28px 32px; display: flex; flex-direction: column; gap: 10px">
+      <h2 style="margin: 0; font-size: 24px">Orders</h2>
+      <div style="overflow-x: auto"><table style="width: 100%; border-collapse: collapse; font-size: 16px; min-width: 860px">
+        <thead><tr><th>Invoice</th><th>Shop</th><th>Delivered</th><th>Supermarket payment</th><th class="num">Invoice total</th><th class="num">Margin</th><th class="num">Your part of delivery</th><th class="num">Your share</th></tr></thead>
+        <tbody aria-live="polite"><sc-for list="{{ rows }}" as="r" hint-placeholder-count="6"><tr>
+          <td style="font-weight: 700">{{ r.inv }}</td><td>{{ r.shop }}</td><td>{{ r.del }}</td>
+          <td><span style="border-radius: 100px; padding: 3px 10px; font-weight: 700; font-size: 14px; background: {{ r.pBg }}; color: {{ r.pFg }}">{{ r.pay }}</span></td>
+          <td class="num">{{ r.total }}</td><td class="num">{{ r.margin }}</td><td class="num">{{ r.part }}</td>
+          <td class="num"><strong>{{ r.share }}</strong><br><span style="font-size: 14px; color: {{ r.sFg }}; font-weight: 700">{{ r.status }}</span></td>
+        </tr></sc-for></tbody>
+      </table></div>
+      <div style="background: #FDECEC; border-radius: 20px; padding: 14px 18px; color: #2D2D2D; font-size: 15px"><strong style="color: #C62828">−₦4,000 adjustment</strong> on CHR-INV-00419 (Kitchen World, Trans Amadi): 1 carton of Oats Cereal Mix was returned after your 20 Nov payout. It will be taken off your next payout.</div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1450}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { shop: 'all' }; }
+  renderVals() {
+    const s = this.state;
+    const all = [
+      { inv: 'CHR-INV-00456', k: 'wc', shop: 'Wide Choice Supermarket, Ada-George Road', del: '2 Dec', pay: 'Part paid', total: '₦342,000', margin: '₦52,000', part: '−₦5,000', share: '₦47,000', status: 'Waiting for payment', t: 'w' },
+      { inv: 'CHR-INV-00447', k: 'kw', shop: 'Kitchen World, Trans Amadi', del: '28 Nov', pay: 'Unpaid', total: '₦120,000', margin: '₦12,000', part: '−₦2,000', share: '₦10,000', status: 'Waiting for payment', t: 'w' },
+      { inv: 'CHR-INV-00444', k: 'wc', shop: 'Wide Choice Supermarket, Ada-George Road', del: '28 Nov', pay: 'Paid', total: '₦156,000', margin: '₦14,000', part: '−₦2,000', share: '₦12,000', status: 'Due to you', t: 'd' },
+      { inv: 'CHR-INV-00438', k: 'kw', shop: 'Kitchen World, Trans Amadi', del: '24 Nov', pay: 'Paid', total: '₦180,000', margin: '₦19,000', part: '−₦3,000', share: '₦16,000', status: 'Due to you', t: 'd' },
+      { inv: 'CHR-INV-00431', k: 'kw', shop: 'Kitchen World, Trans Amadi', del: '20 Nov', pay: 'Part paid', total: '₦190,000', margin: '₦17,000', part: '−₦3,000', share: '₦14,000', status: 'Waiting for payment', t: 'w' },
+      { inv: 'CHR-INV-00402', k: 'kw', shop: 'Kitchen World, Trans Amadi', del: '4 Nov', pay: 'Unpaid', total: '₦210,000', margin: '₦21,000', part: '−₦3,000', share: '₦18,000', status: 'Waiting for payment', t: 'w' }
+    ];
+    const st = { w: ['#F8F8F8', '#696666', '#696666'], d: ['#FFF1C2', '#4D4637', '#4D4637'] };
+    const rows = all.filter((r) => s.shop === 'all' || r.k === s.shop).map((r) => ({ ...r,
+      pBg: r.pay === 'Paid' ? '#E8F3E9' : '#FFF1C2', pFg: r.pay === 'Paid' ? '#2E7D32' : '#4D4637', sFg: st[r.t][2] }));
+    const chip = (k, label) => ({ label, on: s.shop === k, border: s.shop === k ? '#4D4637' : '#DCDCDC', bg: s.shop === k ? '#4D4637' : '#FFFFFF', fg: s.shop === k ? '#FFFFFF' : '#2D2D2D', pick: () => this.setState({ shop: k }) });
+    return { rows, chips: [chip('all', 'All shops (6 orders)'), chip('wc', 'Wide Choice Supermarket · Ada-George Road · Port Harcourt (2)'), chip('kw', 'Kitchen World · Trans Amadi · Port Harcourt (4)')] };
+  }
+}
+</script>
+</body>
+</html>

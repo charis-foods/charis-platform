@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Distributor portal on a phone — My supermarkets</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;900&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#4D4637}a:hover{color:#2D2D2D}
+a:focus-visible,button:focus-visible{outline:2px solid #4D4637;outline-offset:3px}
+.c{background:#FFFFFF;border-radius:20px;box-shadow:0 10px 30px 5px rgba(212,212,212,.69);padding:18px;display:flex;flex-direction:column;gap:6px}
+.row{display:flex;justify-content:space-between;gap:10px;font-size:15px}
+.num{font-variant-numeric:tabular-nums}
+.tag{align-self:flex-start;border-radius:100px;padding:3px 10px;font-weight:700;font-size:13px}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 1650px; font-family: Nunito, system-ui, sans-serif; color: #2D2D2D; background: #FFFFFF">
+  <header style="display: flex; align-items: center; gap: 10px; padding: 14px 20px">
+    <img src="/_blob/66d925aa2205f58106aac6f2641fe818" alt="Charis" style="height: 44px; width: auto">
+    <span style="background: #FFF6D6; color: #4D4637; font-weight: 700; font-size: 12px; border-radius: 100px; padding: 4px 10px">Distributor portal</span>
+    <span style="flex: 1"></span>
+    <button type="button" aria-label="Menu" style="background: none; border: 0; min-width: 44px; min-height: 44px; cursor: pointer; color: #2D2D2D"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  </header>
+  <main style="padding: 16px 20px 40px; display: flex; flex-direction: column; gap: 16px">
+    <div><h1 style="margin: 0; font-size: 34px; font-weight: 900; line-height: 1.12">My supermarkets</h1><p style="margin: 6px 0 0; color: #696666">Shops Charis supplies through you, and what you earn.</p></div>
+
+    <div class="c"><span style="font-weight: 700; color: #696666">Waiting for payment</span><strong class="num" style="font-size: 28px">₦89,000</strong><span style="color: #696666">4 orders</span></div>
+    <div class="c" style="background: #FFF6D6"><span style="font-weight: 700; color: #4D4637">Due to you</span><strong class="num" style="font-size: 28px">₦28,000</strong><span style="color: #4D4637">2 orders · less ₦4,000 adjustment</span></div>
+    <div class="c"><span style="font-weight: 700; color: #696666">Paid to you</span><strong class="num" style="font-size: 28px">₦310,000</strong><span style="color: #696666">6 payouts · <a href="PortalPayouts.dc.html">see payouts</a></span></div>
+    <p style="margin: 0; font-size: 14px; color: #696666">Charis pays your share once the supermarket has paid its invoice in full.</p>
+
+    <div role="group" aria-label="Filter by shop" style="display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px">
+      <button type="button" aria-pressed="true" style="flex: none; font: 600 15px Nunito, sans-serif; padding: 10px 16px; min-height: 44px; border-radius: 100px; border: 1px solid #4D4637; background: #4D4637; color: #FFFFFF">All shops</button>
+      <button type="button" aria-pressed="false" style="flex: none; font: 600 15px Nunito, sans-serif; padding: 10px 16px; min-height: 44px; border-radius: 100px; border: 1px solid #DCDCDC; background: #FFFFFF; color: #2D2D2D">Wide Choice (2)</button>
+      <button type="button" aria-pressed="false" style="flex: none; font: 600 15px Nunito, sans-serif; padding: 10px 16px; min-height: 44px; border-radius: 100px; border: 1px solid #DCDCDC; background: #FFFFFF; color: #2D2D2D">Kitchen World (4)</button>
+    </div>
+
+    <h2 style="margin: 4px 0 0; font-size: 22px">Orders</h2>
+    <div class="c">
+      <div class="row"><strong>CHR-INV-00456</strong><span style="color: #696666">Delivered 2 Dec</span></div>
+      <span style="font-size: 15px">Wide Choice Supermarket, Ada-George Road</span>
+      <span class="tag" style="background: #FFF1C2; color: #4D4637">Supermarket part paid</span>
+      <div class="row"><span>Invoice total</span><span class="num">₦342,000</span></div>
+      <div class="row"><span>Margin</span><span class="num">₦52,000</span></div>
+      <div class="row"><span>Your part of delivery</span><span class="num">−₦5,000</span></div>
+      <div class="row" style="font-weight: 700; border-top: 1px solid #EEEEEE; padding-top: 6px"><span>Your share</span><span class="num">₦47,000</span></div>
+      <span style="font-size: 14px; font-weight: 700; color: #696666">Waiting for payment</span>
+    </div>
+    <div class="c">
+      <div class="row"><strong>CHR-INV-00444</strong><span style="color: #696666">Delivered 28 Nov</span></div>
+      <span style="font-size: 15px">Wide Choice Supermarket, Ada-George Road</span>
+      <span class="tag" style="background: #E8F3E9; color: #2E7D32">Supermarket paid</span>
+      <div class="row"><span>Invoice total</span><span class="num">₦156,000</span></div>
+      <div class="row"><span>Margin</span><span class="num">₦14,000</span></div>
+      <div class="row"><span>Your part of delivery</span><span class="num">−₦2,000</span></div>
+      <div class="row" style="font-weight: 700; border-top: 1px solid #EEEEEE; padding-top: 6px"><span>Your share</span><span class="num">₦12,000</span></div>
+      <span style="font-size: 14px; font-weight: 700; color: #4D4637">Due to you</span>
+    </div>
+    <div style="background: #FDECEC; border-radius: 20px; padding: 14px 16px; font-size: 15px"><strong style="color: #C62828">−₦4,000 adjustment</strong> on CHR-INV-00419: 1 carton of Oats Cereal Mix was returned after your 20 Nov payout. It comes off your next payout.</div>
+    <a href="#" style="font-weight: 700">Show 4 more orders</a>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1650}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
