@@ -358,6 +358,16 @@ test('a slow first load or a filter never wipes what the shopper is typing, and 
   await page.goBack()
   await expect(page).toHaveURL(new RegExp(`town=${slug(town)}$`))
   await expect(box).toHaveValue(town)
+  await box.fill('Lag')
+  let releaseForward = (): void => undefined
+  const heldForward = new Promise<void>((resolve) => { releaseForward = resolve })
+  await page.route('**/rest/v1/rpc/search_outlets**', async (route) => { await heldForward; await route.continue() })
+  await page.goForward()
+  await expect(page).toHaveURL(/product=/)
+  await expect(box).toHaveValue('Lag')
+  releaseForward()
+  await expect(box).toHaveValue(town)
+  await page.unrouteAll()
 })
 
 test('Back straight after a filter tap puts the place back in the box', async ({ page }) => {
