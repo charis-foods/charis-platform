@@ -50,6 +50,7 @@ export const outletsDb = {
   },
   productOff: (id: string): void => { sql(`update public.products set active = false where id = '${id}'`) },
   stateShops: (state: string): string => sql(`select count(*) from public.outlets o join public.outlet_towns t on t.id = o.town_id where t.state = ${quoted(state)} and t.active and o.status = 'published'`),
+  online: (id: string, email: string, url: string): void => { sql(`update public.outlets set email = ${quoted(email)}, web_url = ${quoted(url)} where id = '${id}'`) },
   contact: (id: string, phone: string, whatsapp: string): void => { sql(`update public.outlets set phone_e164 = ${quoted(phone)}, whatsapp_e164 = ${quoted(whatsapp)} where id = '${id}'`) },
   typeOrder: (): string => sql(`select string_agg(name, ',' order by sort_order, name) from public.outlet_types`),
   townSlug: (id: string): string => sql(`select slug from public.outlet_towns where id = '${id}'`),

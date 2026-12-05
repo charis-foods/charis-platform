@@ -304,3 +304,4 @@ The admin screens (PR #24) differ from §3 in these places. Each still works at 
 | S2-22 | "Missing:" flags on drafts | Shown on every outlet that is not published, so a hidden outlet also shows what would stop it going back on the website | §3.1 |
 | S2-23 | (no words given for success) | After Publish: "Published." After Hide: "Hidden from the website." The status badge changes too. Words about Where To Buy timing are left out until the website (step 3) is released | §3.2 |
 | S2-24 | Retire only | A retired type shows **Bring back**, which offers it for new outlets again (a type retired by mistake can be undone without a database edit) | §3.5 |
+| S2-25 | The "No suggestions for '…'. Press Search to see where Charis is sold." row is a message only | Tapping or clicking the row runs the search, as Search would. At 375px the suggestion list covers the Search button, so the row is the way to search without closing the list first (website step 3) | §2.2 |
