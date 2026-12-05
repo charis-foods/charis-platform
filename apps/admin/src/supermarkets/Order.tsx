@@ -166,7 +166,7 @@ const PaymentRow = ({ o, p }: Readonly<{ o: SmOrder; p: SmPayment }>): ReactElem
   const name = useNames()
   const [f, setF] = useState<PaymentForm>({ ...blankPayment(), method: p.method, on: p.received_on, amount: String(p.amount_kobo / 100), ref: p.bank_txn_ref ?? '', chequeBank: p.cheque_bank ?? '', chequeNumber: p.cheque_number ?? '',
     bank: p.bank_amount_kobo === null || p.bank_amount_kobo === p.amount_kobo ? '' : String(p.bank_amount_kobo / 100), noRef: p.method === 'transfer' && p.bank_txn_ref === null,
-    payer: p.manual_payer ?? '', line: p.manual_statement_line ?? '', manualReason: p.manual_reason ?? '', checked: true })
+    payer: p.manual_payer ?? '', line: p.manual_statement_line ?? '', manualReason: p.manual_reason ?? '', checked: false })
   const [reason, setReason] = useState('')
   const [removeReason, setRemoveReason] = useState('')
   const fix = useRun('Payment corrected.')

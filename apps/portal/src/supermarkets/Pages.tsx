@@ -146,7 +146,7 @@ export const PayoutAccountCard = ({ email }: Readonly<{ email: string }>): React
       if (result === 'done') { setBank(''); setOtherBank(''); setName(''); setNumber('') }
       await client.invalidateQueries()
     },
-    onError: (error) => { if (error instanceof Refused) setErrors(error.fields) },
+    onError: (error) => { if (error instanceof Refused) setErrors(Object.fromEntries(Object.entries(error.fields).map(([field, code]) => [field === 'bank' && bank === 'other' ? 'other' : field, code === 'too_long' ? 'This is too long. Shorten it.' : code === 'required' ? 'Fill this in.' : code === 'invalid' ? 'Check this.' : code]))) },
   })
   const check = (): boolean => {
     const bad = { ...(bank === '' ? { bank: 'Choose your bank.' } : bank === 'other' && otherBank.trim() === '' ? { other: 'Type your bank\'s name.' } : {}), ...(name.trim() === '' ? { name: 'Enter the account name.' } : {}), ...(/^\d{10}$/.test(number.replace(/\s/g, '')) ? {} : { number: 'Enter the 10-digit account number.' }) }
