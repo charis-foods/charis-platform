@@ -257,7 +257,7 @@ export const AccountPage = (): ReactElement => {
             <dl className="totals">
               <div><dt>Delivered, unpaid</dt><dd>{money(a.owed_kobo)}</dd></div>
               <div><dt>Charis owes (credit)</dt><dd>{money(a.credit_kobo)}</dd></div>
-              <div><dt>Balance</dt><dd>{money(a.balance_kobo)}</dd></div>
+              <div><dt>Balance</dt><dd>{a.balance_kobo < 0 ? `${a.name} owes ${money(-a.balance_kobo)}` : a.balance_kobo > 0 ? `Charis owes ${money(a.balance_kobo)} (credit)` : 'Nothing owed'}</dd></div>
             </dl>
             <Facts rows={[['Billing contact', a.contact_name], ['Phone', phoneShown(a.phone_e164)], ['Email', a.email ?? '—'], ['Billing address', `${a.billing_address}, ${a.state}`], ['Internal note (staff only)', a.internal_note ?? '—']]} />
             <CloseAccount account={a} />

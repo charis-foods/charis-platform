@@ -910,6 +910,7 @@ create view public.admin_sm_unlinks with (security_invoker = true) as
 
 create view public.admin_sm_closes with (security_invoker = true) as
   select e.id as event_id, e.distributor_id, e.at,
+    (select min(r.at) from public.distributor_events r where r.distributor_id = e.distributor_id and r.type = 'reopened' and r.at >= e.at) as reopened_at,
     (select count(*) from public.sm_orders o where o.forfeited_close_event = e.id) as forfeited_count,
     coalesce((select sum(m.share - m.paid_out) from public.sm_orders o cross join lateral public.sm_money(o.id) m where o.forfeited_close_event = e.id), 0)::bigint as forfeited_kobo,
     (select count(*) from public.sm_orders o join public.sm_branches b on b.outlet_id = o.outlet_id and b.distributor_id = e.distributor_id

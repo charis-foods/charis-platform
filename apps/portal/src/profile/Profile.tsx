@@ -11,6 +11,7 @@ import type { FieldErrors, Profile as Details } from '@charis/shared/lib/rpc'
 import { isAuthApiError } from '@supabase/supabase-js'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactElement, type SubmitEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { z } from 'zod'
 import { useAccount } from '../auth/account'
 import { ApplicationFields } from '../auth/Application'
@@ -59,7 +60,7 @@ const DetailsForm = ({ saved }: Readonly<{ saved: Saved }>): ReactElement => {
       <ApplicationFields entries={entries} errors={errors} disabled={save.isPending} change={(changes) => { save.reset(); setEntries((now) => ({ ...now, ...changes })) }} email={<Field label="Email" help="Change it below">{(props) => <input {...props} readOnly value={saved.email} />}</Field>} />
       <p className="muted">Changes apply to new orders only. Invoices you already have keep the details they were issued with.</p>
       {save.isSuccess && <div className="panel panel-success" role="status">Saved. New orders will use these details.{phoneChanged ? ' Charis will keep calling your previous number until our team has checked this new one. We\'ll email you when it\'s confirmed.' : ''}</div>}
-      {save.isError && save.error instanceof NotAllowed && <div className="panel panel-waiting" role="status">{wrong ? 'That is not your password. ' : ''}To change your phone number, sign in again: enter your password and save. What you typed is kept.<Field label="Your password">{(props) => <input {...props} type="password" autoComplete="current-password" value={password} onChange={(event) => { setPassword(event.target.value) }} />}</Field></div>}
+      {save.isError && save.error instanceof NotAllowed && <div className="panel panel-waiting" role="status">{wrong ? 'That is not your password. ' : ''}To change your phone number, sign in again: enter your password and save. What you typed is kept. <Link to="/reset-password">Forgot it? Reset your password</Link><Field label="Your password">{(props) => <input {...props} type="password" autoComplete="current-password" value={password} onChange={(event) => { setPassword(event.target.value) }} />}</Field></div>}
       {save.isError && !(save.error instanceof Refused) && !(save.error instanceof NotAllowed) && <div className="panel panel-error" role="alert">{noConnection}</div>}
       <div className="actions"><button type="submit" className="button" disabled={save.isPending}>Save changes</button><button type="button" className="button button-secondary" disabled={save.isPending} onClick={() => { setEntries(start); setErrors({}); save.reset() }}>Cancel</button></div>
     </form>

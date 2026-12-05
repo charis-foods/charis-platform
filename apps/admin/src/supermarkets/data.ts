@@ -33,7 +33,7 @@ const invoiceSchema = z.object({ id: z.uuid(), version_no: z.number(), issued_at
   margin_kobo: z.number(), received_at_issue_kobo: z.number(), pdf_status: z.enum(['pending', 'ready']), superseded_at: when.nullable() })
 export type SmInvoice = z.infer<typeof invoiceSchema>
 const paymentSchema = z.object({ id: z.uuid(), method: z.enum(['transfer', 'cash', 'cheque']), received_on: day, amount_kobo: z.number(), bank_txn_ref: z.string().nullable(), cheque_bank: z.string().nullable(),
-  cheque_number: z.string().nullable(), manual_payer: z.string().nullable(), note: z.string().nullable(), at: when, by: z.uuid(), corrects: z.uuid().nullable(), voided_at: when.nullable(), void_reason: z.string().nullable() })
+  cheque_number: z.string().nullable(), manual_payer: z.string().nullable(), manual_statement_line: z.string().nullable(), manual_reason: z.string().nullable(), bank_amount_kobo: z.number().nullable(), note: z.string().nullable(), at: when, by: z.uuid(), corrects: z.uuid().nullable(), voided_at: when.nullable(), void_reason: z.string().nullable() })
 export type SmPayment = z.infer<typeof paymentSchema>
 const refundSchema = z.object({ id: z.uuid(), amount_kobo: z.number(), refunded_on: day, note: z.string().nullable(), reason: z.string().nullable(), at: when, voided_at: when.nullable() })
 const returnSchema = z.object({ id: z.uuid(), line_no: z.number(), qty: z.number(), reason: z.string(), distributor_reason: z.string(), at: when, voided_at: when.nullable() })
@@ -56,7 +56,7 @@ const branchSchema = z.object({
 export type SmBranch = z.infer<typeof branchSchema>
 const unlinkSchema = z.object({ event_id: z.number(), outlet_id: z.uuid(), account_id: z.uuid().nullable(), distributor_id: z.uuid(), distributor_name: z.string(), at: when, reason: z.string().nullable(), forfeited_count: z.number(), forfeited_kobo: z.number() })
 export type SmUnlink = z.infer<typeof unlinkSchema>
-const closeSchema = z.object({ event_id: z.number(), distributor_id: z.uuid(), at: when, forfeited_count: z.number(), forfeited_kobo: z.number(), orders_meanwhile: z.number() })
+const closeSchema = z.object({ event_id: z.number(), distributor_id: z.uuid(), at: when, reopened_at: when.nullable(), forfeited_count: z.number(), forfeited_kobo: z.number(), orders_meanwhile: z.number() })
 export type SmClose = z.infer<typeof closeSchema>
 const owedSchema = z.object({ account_id: z.uuid(), name: z.string(), account_ref: z.string(), state: z.string(), phone_e164: z.string(), owed_kobo: z.number(), unpaid_count: z.number(), oldest_delivered_on: day, days_since: z.number(), distributor_ids: z.array(z.uuid()).nullable() })
 export type SmOwed = z.infer<typeof owedSchema>
@@ -121,7 +121,7 @@ export const useSmOrderDetail = (id: string): UseQueryResult<SmOrderDetail> =>
     const [lines, invoices, payments, refunds, returns, moves, events] = await Promise.all([
       db.from('sm_order_lines').select('*').eq('order_id', id).order('line_no').throwOnError(),
       db.from('sm_invoices').select('id, version_no, issued_at, reason, distributor_reason, cancelled, total_kobo, margin_kobo, received_at_issue_kobo, pdf_status, superseded_at').eq('order_id', id).order('version_no', { ascending: false }).throwOnError(),
-      db.from('sm_payments').select('id, method, received_on, amount_kobo, bank_txn_ref, cheque_bank, cheque_number, manual_payer, note, at, by, corrects, voided_at, void_reason').eq('order_id', id).order('at').throwOnError(),
+      db.from('sm_payments').select('id, method, received_on, amount_kobo, bank_txn_ref, cheque_bank, cheque_number, manual_payer, manual_statement_line, manual_reason, bank_amount_kobo, note, at, by, corrects, voided_at, void_reason').eq('order_id', id).order('at').throwOnError(),
       db.from('sm_refunds').select('id, amount_kobo, refunded_on, note, reason, at, voided_at').eq('order_id', id).order('at').throwOnError(),
       db.from('sm_returns').select('id, line_no, qty, reason, distributor_reason, at, voided_at').eq('order_id', id).order('at').throwOnError(),
       db.from('sm_credit_moves').select('id, from_order_id, to_order_id, amount_kobo, reason, at, voided_at').or(`from_order_id.eq.${id},to_order_id.eq.${id}`).order('at').throwOnError(),
@@ -197,8 +197,9 @@ export const useApprovedDistributors = (): UseQueryResult<readonly z.infer<typeo
 export const useStates = (): UseQueryResult<readonly string[]> =>
   useRead(['sm-states'], async () => [...new Set(rows(z.object({ state: z.string() }), await db.from('locations').select('state').order('state').throwOnError()).map((l) => l.state))])
 
-export const replySchema = z.object({ result: z.string(), id: z.string().optional(), orders: z.unknown().optional(), by: z.string().nullable().optional(), at: z.string().nullable().optional(),
-  open_orders: z.number().optional(), unpaid_shares: z.number().optional(), credit_kobo: z.number().optional(), invoice_number: z.string().optional(), total_kobo: z.number().optional() }).loose()
+export const replySchema = z.object({ result: z.string(), id: z.union([z.string(), z.number()]).optional(), orders: z.unknown().optional(), by: z.string().nullable().optional(), at: z.string().nullable().optional(),
+  open_orders: z.number().optional(), unpaid_shares: z.number().optional(), credit_kobo: z.number().optional(), invoice_number: z.string().optional(), total_kobo: z.number().optional(),
+  replayed: z.boolean().optional(), entered_at: z.string().optional(), accounts: z.array(z.object({ id: z.uuid(), name: z.string(), account_ref: z.string() })).optional() }).loose()
 export type Reply = z.infer<typeof replySchema>
 export type Outcome =
   | Readonly<{ kind: 'reply'; reply: Reply }>

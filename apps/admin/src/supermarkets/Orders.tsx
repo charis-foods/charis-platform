@@ -75,7 +75,9 @@ export const Orders = (): ReactElement => {
 
 export type Line = Readonly<{ key: number; variant: string; qty: string }>
 
-export const LineEditor = ({ lines, change, errors, fixed }: Readonly<{ lines: readonly Line[]; change: (lines: readonly Line[]) => void; errors: Readonly<Record<string, string>>; fixed?: Readonly<Record<string, number>> }>): ReactElement => {
+export const linesOk = (lines: readonly Line[]): boolean => lines.length > 0 && lines.every((l) => l.variant !== '' && /^\d+$/.test(l.qty.trim()) && Number(l.qty) >= 1)
+
+export const LineEditor = ({ lines, change, errors, fixed, showErrors = false }: Readonly<{ lines: readonly Line[]; change: (lines: readonly Line[]) => void; errors: Readonly<Record<string, string>>; fixed?: Readonly<Record<string, number>>; showErrors?: boolean }>): ReactElement => {
   const prices = useSmPrices()
   const priced = (prices.data ?? []).filter((p) => p.sm_kobo !== null)
   return (
@@ -84,11 +86,14 @@ export const LineEditor = ({ lines, change, errors, fixed }: Readonly<{ lines: r
       {lines.map((l, n) => {
         const price = fixed?.[l.variant] ?? priced.find((p) => p.id === l.variant)?.sm_kobo ?? null
         const qty = Number(l.qty)
+        const sent = lines.slice(0, n).filter((x) => x.variant !== '').length
+        const qtyBad = showErrors && (!/^\d+$/.test(l.qty.trim()) || qty < 1)
+        const productBad = showErrors && l.variant === ''
         return (
           <div key={l.key} className="inline-add">
-            <SelectInput label="Product and size" value={l.variant} change={(v) => { change(lines.map((x) => (x.key === l.key ? { ...x, variant: v } : x))) }} error={fieldError(errors, `lines.${String(n)}.variant_id`)}
-              options={[['', 'Choose'], ...(prices.data ?? []).map((p) => [p.id, `${p.product}, ${p.label}${p.sm_kobo === null ? ' (no supermarket price)' : ''}`] as const)]} />
-            <TextInput label="Quantity" mode="numeric" value={l.qty} change={(v) => { change(lines.map((x) => (x.key === l.key ? { ...x, qty: v } : x))) }} error={fieldError(errors, `lines.${String(n)}.qty`) ?? fieldError(errors, 'qty')} />
+            <SelectInput label="Product and size" value={l.variant} change={(v) => { change(lines.map((x) => (x.key === l.key ? { ...x, variant: v } : x))) }} error={productBad ? 'Choose a product, or remove this row.' : fieldError(errors, `lines.${String(sent)}.variant_id`)}
+              options={[['', 'Choose'], ...(prices.data ?? []).map((p) => [p.id, `${p.product}, ${p.label}${p.sm_kobo === null ? ' (no supermarket price: set it in Settings)' : ''}`, p.sm_kobo === null] as const)]} />
+            <TextInput label="Quantity" mode="numeric" value={l.qty} change={(v) => { change(lines.map((x) => (x.key === l.key ? { ...x, qty: v } : x))) }} error={qtyBad ? 'A whole number, at least 1.' : undefined} />
             <span>{price === null ? '' : `${money(price)} each${fixed?.[l.variant] !== undefined ? ' (price on this order)' : ' (supermarket price list)'}`}{price !== null && Number.isInteger(qty) && qty > 0 ? ` · ${money(price * qty)}` : ''}</span>
             <button type="button" className="button button-secondary" onClick={() => { change(lines.filter((x) => x.key !== l.key)) }}>Remove</button>
           </div>
@@ -144,14 +149,14 @@ export const NewOrder = (): ReactElement => {
           <SelectInput label="Account" value={account} change={(v) => { setAccount(v); setBranch('') }} error={fieldError(run.errors, 'account_id')}
             options={[['', 'Choose an account'], ...(accounts.data ?? []).filter((a) => a.status === 'active').map((a) => [a.id, `${a.name} (${a.account_ref})`] as const)]} />
           <SelectInput label="Branch" value={branch} change={setBranch} error={fieldError(run.errors, 'outlet_id')}
-            options={[['', 'Choose a branch'], ...(branches.data ?? []).map((b) => [b.outlet_id, `${branchName(b.name, b.branch_label)} · ${b.town ?? ''}${b.incomplete ? ' (needs address and phone)' : ''}`] as const)]} />
+            options={[['', 'Choose a branch'], ...(branches.data ?? []).map((b) => [b.outlet_id, `${branchName(b.name, b.branch_label)} · ${b.town ?? ''}${b.incomplete ? ' (needs a street address and phone in Outlets)' : ''}`, b.incomplete] as const)]} />
           {chosen !== undefined && <p>{chosen.distributor_id === null ? 'No distributor. Charis keeps all the margin and carries the whole delivery charge.'
             : linked ? <>Earns on orders: <strong>{chosen.distributor_name}</strong></>
               : `${chosen.distributor_name ?? 'The distributor'}'s account is closed, so this order earns no share. Link another distributor or none on the account page.`}</p>}
-          <LineEditor lines={lines} change={setLines} errors={run.errors} />
+          <LineEditor lines={lines} change={setLines} errors={run.errors} showErrors={tried} />
           <MoneyInput label="Delivery charge (Charis's cost, not on the invoice)" value={charge} change={setCharge} error={chargeBad && charge.trim() !== '' ? 'Check this.' : chargeBad && tried ? 'Fill this in. Enter 0 if delivery costs Charis nothing.' : fieldError(run.errors, 'delivery_charge')} />
-          {linked && <MoneyInput label="Distributor carries" value={part === '' ? String(suggested / 100) : part} change={setPart} error={partBad ? 'Check this.' : fieldError(run.errors, 'distributor_part')}
-            help={`Suggested: half the charge. Up to ${money(chargeKobo)} (the charge) and no more than their margin, ${money(totals.margin)}.`} />}
+          {linked && <MoneyInput label="Distributor carries" value={part} change={setPart} error={partBad ? 'Check this.' : fieldError(run.errors, 'distributor_part')}
+            help={`Leave empty for the suggested half, ${money(suggested)}. Up to ${money(chargeKobo)} (the charge) and no more than their margin, ${money(totals.margin)}.`} />}
         </Work>
         <Work title="Summary">
           <div aria-live="polite">
@@ -165,7 +170,7 @@ export const NewOrder = (): ReactElement => {
             <p className="muted">The figures are a preview; the database works them out again on save.</p>
           </div>
           {run.panel}
-          <Confirm action="Save and issue invoice" confirm="Yes, issue the invoice" busy={run.busy} check={() => { setTried(true); return account !== '' && branch !== '' && !chargeBad && !partBad }}
+          <Confirm action="Save and issue invoice" confirm="Yes, issue the invoice" busy={run.busy} check={() => { setTried(true); return account !== '' && branch !== '' && !chargeBad && !partBad && linesOk(lines) }}
             run={() => { const request = { account_id: account, outlet_id: branch, lines: linesFor(lines), delivery_charge: chargeKobo, distributor_part: partKobo }; const idem = keyFor('sm-new-order', request); run.go(() => send('create_sm_order', { idem_key: idem, ...request }), (reply) => { forgetKey('sm-new-order'); if (typeof reply.id === 'string') void navigate(`/supermarkets/orders/${reply.id}`) }) }}>
             <p>Invoice total {money(totals.total)}, delivery charge {money(chargeKobo)}{linked ? `, distributor carries ${money(partKobo)}, distributor share ${money(Math.max(0, totals.margin - partKobo))}` : ''}.</p>
           </Confirm>

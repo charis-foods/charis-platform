@@ -369,5 +369,40 @@ select is(pg_temp.j(format('select public.set_sm_delivery_date(%L, %s, %L, null)
 select is(pg_temp.j(format('select public.mark_sm_delivered(%L, %s, %L, %L, %L, null, null)', (pg_temp.o('d7')).id, pg_temp.v('d7'), '2026-10-03', 'x', '{"1": 1}')) ->> 'error', 'ERR invalid_fields {"delivered_on": "invalid"}', 'delivered tomorrow in Lagos is refused');
 select is(pg_temp.j(format('select public.mark_sm_delivered(%L, %s, %L, %L, %L, null, null)', (pg_temp.o('d7')).id, pg_temp.v('d7'), '2026-10-02', 'x', '{"1": 1}')) ->> 'result', 'done', 'delivered today in Lagos is accepted');
 select pg_temp.at('2026-10-01T13:00:00Z');
+
+select ok(public.finish_sm_invoice_pdf((select id from public.sm_invoices where order_id = (pg_temp.o('d4')).id and superseded_at is null), repeat('b', 64)), 'the copy with the bank account is ready');
+select is(pg_temp.as_staff(format('select public.can_read_sm_invoice(%L)', (select id from public.sm_invoices where order_id = (pg_temp.o('d4')).id and superseded_at is null))), 'true', 'an owed invoice with the account in force can be downloaded');
+select is(pg_temp.as_staff(format('select public.can_read_sm_invoice(%L)', (select id from public.sm_invoices where order_id = (pg_temp.o('d4')).id and version_no = 2))), 'false', 'a replaced version cannot be downloaded');
+select pg_temp.lock('9999999999');
+select pg_temp.set_account('9999999999');
+select is(pg_temp.as_staff(format('select public.can_read_sm_invoice(%L)', (select id from public.sm_invoices where order_id = (pg_temp.o('d4')).id and superseded_at is null))), 'false', 'after Charis changes account, the old-account invoice cannot be downloaded');
+select pg_temp.lock();
+select pg_temp.set_account();
+select is(pg_temp.as_staff(format('select public.can_read_sm_invoice(%L)', (select id from public.sm_invoices where order_id = (pg_temp.o('d4')).id and superseded_at is null))), 'true', 'and can again once the account is back');
+
+select is(pg_temp.new_order('o1', 'Kitchen World', '00000000-0000-4000-8000-0000000000f3', '[{"variant_id": "00000000-0000-4000-8000-000000000b01", "qty": 1}]', 0, 0) ->> 'result', 'done', 'an older delivery');
+select is(pg_temp.deliver('o1', '{"1": 1}') ->> 'result', 'done', 'delivered on 1 Oct');
+select pg_temp.at('2026-10-03T13:00:00Z');
+select is(pg_temp.new_order('o2', 'Kitchen World', '00000000-0000-4000-8000-0000000000f3', '[{"variant_id": "00000000-0000-4000-8000-000000000b01", "qty": 1}]', 0, 0) ->> 'result', 'done', 'a newer delivery');
+select is(pg_temp.j(format('select public.mark_sm_delivered(%L, %s, %L, %L, %L, null, null)', (pg_temp.o('o2')).id, pg_temp.v('o2'), '2026-10-03', 'x', '{"1": 1}')) ->> 'result', 'done', 'delivered on 3 Oct');
+select pg_temp.at('2026-10-04T13:00:00Z');
+select is(pg_temp.as_staff(format('select row(oldest_delivered_on, days_since, owed_kobo)::text from public.admin_sm_owed where account_id = %L', pg_temp.acc('Kitchen World'))),
+  format('(2026-10-01,3,%s)', (select sum(-private.sm_balance(o)) from public.sm_orders o where o.account_id = pg_temp.acc('Kitchen World') and o.status = 'delivered' and o.written_off_at is null and private.sm_balance(o) < 0)),
+  'Who owes us shows the oldest unpaid delivery, its days and the total owed');
+select is(pg_temp.as_staff(format('select count(*) from public.admin_sm_owed where account_id = %L and state = ''Rivers''', pg_temp.acc('Kitchen World'))), '1', 'the state filter finds it');
+select is(pg_temp.as_staff(format('select count(*) from public.admin_sm_owed where account_id = %L and state = ''Lagos''', pg_temp.acc('Kitchen World'))), '0', 'and another state does not');
+select is(pg_temp.as_staff(format('select count(*) from public.admin_sm_owed where account_id = %L and distributor_ids @> array[%L]::uuid[]', pg_temp.acc('Kitchen World'), (pg_temp.dist('other')).id)), '0', 'the distributor filter leaves out an account whose branches do not earn for them');
+select is(pg_temp.as_staff('select owed_by_supermarkets_kobo from public.admin_sm_totals')::bigint,
+  (select sum(-private.sm_balance(o)) from public.sm_orders o where o.status = 'delivered' and o.written_off_at is null and private.sm_balance(o) < 0)::bigint, 'the home total owed leaves out written-off and cancelled orders');
+select is(pg_temp.as_staff('select owed_to_distributors_kobo from public.admin_sm_totals')::bigint,
+  (select coalesce(sum(private.sm_owed(o)), 0) from public.sm_orders o where private.sm_share_status(o) = 'due')::bigint, 'the home total due to distributors is the sum of due shares');
+select pg_temp.at('2026-10-01T13:00:00Z');
+
+select is(pg_temp.new_order('c1', 'Kitchen World', '00000000-0000-4000-8000-0000000000f3', '[{"variant_id": "00000000-0000-4000-8000-000000000b01", "qty": 1}]', 0, 0) ->> 'result', 'done', 'an order for the credit checks');
+select is(pg_temp.pay('c1', 777700) ->> 'result', 'done', 'a transfer with no reference');
+select is(pg_temp.new_order('c2', 'Kitchen World', '00000000-0000-4000-8000-0000000000f3', '[{"variant_id": "00000000-0000-4000-8000-000000000b01", "qty": 1}]', 0, 0) ->> 'result', 'done', 'another order');
+select is(pg_temp.pay('c2', 777700, 'FT-SAME-DAY') ->> 'result', 'similar', 'a referenced transfer of the same amount on the same day asks if it is a different one');
+select is(pg_temp.j(format('select public.record_sm_payment(%L, %s, ''transfer'', %L, 600000, ''FT-WHOLE'', 1000000, null, null, null, null, null, null, null, null, null, true, null)', (pg_temp.o('c1')).id, pg_temp.v('c1'), '2026-10-01')) ->> 'result', 'done', 'part of a ₦10,000 transfer');
+select is(pg_temp.j(format('select public.record_sm_payment(%L, %s, ''transfer'', %L, 500000, ''FT-WHOLE'', 1500000, null, null, null, null, null, %L, %L, null, null, true, null)', (pg_temp.o('c2')).id, pg_temp.v('c2'), '2026-10-01', array[(pg_temp.o('c1')).id], 'one transfer')) ->> 'result', 'over_credit', 'the parts cannot pass the whole, even if a bigger statement amount is typed');
 select * from finish();
 rollback;

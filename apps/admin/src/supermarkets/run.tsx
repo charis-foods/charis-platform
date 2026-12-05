@@ -38,7 +38,7 @@ const fieldWords: Readonly<Record<string, string>> = {
 const invalidWords: Readonly<Record<string, string>> = {
   date: 'Pick today or a later date.', delivered_on: 'Not in the future, and not before the order was entered.', received_on: 'Not in the future.', refunded_on: 'Not in the future.',
   refund_on: 'Not in the future.', paid_on: 'Not in the future.', amount: 'Enter an amount above ₦0.', price_kobo: 'Enter a price above ₦0.', phone: 'Enter a Nigerian phone number, for example 0803 123 4567.',
-  number: 'Enter the 10-digit account number.', qty: 'A whole number, no more than what is left.', period: 'The "to" date cannot be in the future or before "from".',
+  number: 'Enter the 10-digit account number.', qty: 'A whole number, at least 1.', period: 'The "to" date cannot be in the future or before "from".',
 }
 
 export const fieldError = (errors: Readonly<Record<string, string>>, field: string): string | undefined => {
@@ -56,7 +56,7 @@ const replyWords = (reply: Reply): ReactElement | null => {
   switch (reply.result) {
     case 'done': return null
     case 'stale': return <div className="panel panel-waiting" role="status">{typeof reply.by === 'string' && typeof reply.at === 'string' ? `Changed by ${reply.by} at ${lagosTime(reply.at)}, reload. ` : 'This changed since you opened it. Reload. '}Nothing was changed.</div>
-    case 'duplicate': return <div className="panel panel-waiting" role="status">Another account has the same name or phone. Confirm it is a different business to save. Nothing was saved yet.</div>
+    case 'duplicate': return <div className="panel panel-waiting" role="status">Another account has the same name or phone: {(reply.accounts ?? []).map((a, n) => <span key={a.id}>{n > 0 ? ', ' : ''}<a href={`/supermarkets/accounts/${a.id}`} target="_blank" rel="noreferrer">{a.name} ({a.account_ref})<span className="visually-hidden"> (opens in new tab)</span></a></span>)}. Check it, then confirm it is a different business to save. Nothing was saved yet.</div>
     case 'reference_used': return <div className="panel panel-error" role="alert">This reference is already recorded on {named}. If one transfer paid them all, tick each order below, say why, and record again. Nothing was saved.</div>
     case 'reference_twice': return <div className="panel panel-error" role="alert">This reference is already on this order. Nothing was saved.</div>
     case 'over_credit': return <div className="panel panel-error" role="alert">The parts of this transfer would add up to more than the transfer. Nothing was saved.</div>
@@ -92,7 +92,7 @@ export const useRun = (doneWords = 'Saved.'): Run => {
     show(null)
     void send().then(async (result) => {
       setOutcome(result)
-      if (result.kind === 'reply' && result.reply.result === 'done') show({ look: 'success', words: doneWords })
+      if (result.kind === 'reply' && result.reply.result === 'done' && result.reply.replayed !== true) show({ look: 'success', words: doneWords })
       if (result.kind === 'reply' && ['done', 'stale', 'forfeit_changed'].includes(result.reply.result)) await client.invalidateQueries()
       if (result.kind === 'stopped') await client.invalidateQueries()
       if (result.kind === 'reply' && result.reply.result === 'done') done?.(result.reply)
@@ -101,7 +101,7 @@ export const useRun = (doneWords = 'Saved.'): Run => {
   const words = (): ReactElement | null => {
     if (outcome === null) return null
     switch (outcome.kind) {
-      case 'reply': return replyWords(outcome.reply)
+      case 'reply': return outcome.reply.result === 'done' && outcome.reply.replayed === true ? <div className="panel panel-waiting" role="status">This order was already saved earlier as {outcome.reply.invoice_number ?? 'an invoice'}. No new order was made.</div> : replyWords(outcome.reply)
       case 'refused': return <div className="panel panel-error" role="alert">Check the marked fields. Nothing was saved.{Object.keys(outcome.fields).some((k) => fieldWords[outcome.fields[k] ?? ''] !== undefined) ? ` ${Object.values(outcome.fields).map((c) => fieldWords[c] ?? '').filter((w) => w !== '').join(' ')}` : ''}</div>
       case 'stopped': return <div className="panel panel-error" role="alert">{stopWords[outcome.code] ?? 'Not done. Reload and try again.'} Nothing was changed.</div>
       case 'not_allowed': return <div className="panel panel-error" role="alert">You are not signed in as staff any more. Nothing was saved.</div>
