@@ -60,6 +60,7 @@
 }
 @media (max-width: 649px) {
   .header-nav { display: none; }
+  .strip { justify-content: flex-start; }
   .strip-links { gap: 8px 12px; }
   .header-bar { padding: 12px var(--page-padding-x); gap: 12px; }
   .header-brand { gap: 10px; min-width: 0; }

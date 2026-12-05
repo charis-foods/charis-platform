@@ -43,6 +43,7 @@ test('every link goes where DESIGN.md says, and there are no others', async ({ p
     ['About Us', 'https://foodsfromcharis.com/about'], ['Distributors', 'https://foodsfromcharis.com/where'], ['Contact Us', 'https://foodsfromcharis.com/contact'], ['Terms and privacy', '/terms'],
   ])
   await expect(page.locator('body')).not.toContainText(/Blog|Social|©|reserved|Designed by/)
+  await expect(page.locator('.strip')).toHaveText('HomeOur ProductsAbout UsWhere To Buy')
 })
 
 test('the values match DESIGN.md', async ({ page }) => {
