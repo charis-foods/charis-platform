@@ -129,6 +129,7 @@ test('type and product filters narrow the shops and can be cleared', async ({ pa
   await page.route('**/rest/v1/rpc/search_outlets**', async (route) => { await held; await route.continue() })
   await types.getByRole('button', { name: 'Pharmacy 1' }).click()
   await expect(page).toHaveURL(/type=pharmacy/)
+  await expect(page.getByText('Loading shops')).toBeAttached()
   await expect(page.getByRole('heading', { level: 3, name: shop })).toBeVisible()
   await expect(page.locator('.whereTo__skeletonCard')).toHaveCount(0)
   release()
@@ -173,6 +174,21 @@ test('when shops cannot load, the page says so and can try again', async ({ page
   await page.unroute('**/rest/v1/rpc/search_outlets**')
   await page.getByRole('button', { name: 'Try again' }).click()
   await expect(page.getByRole('heading', { level: 2, name: `1 shop in ${town}, Rivers` })).toBeVisible()
+})
+
+test('a shop still shows in the suggestions when many places match', async ({ page }) => {
+  const start = `Mny${randomUUID().slice(0, 5)}`
+  for (const n of ['A', 'B', 'C', 'D', 'E', 'F', 'G']) outletsDb.outlet(outletsDb.town('Rivers', `${start} ${n}town`), unique('Place Shop'), 'published')
+  const shop = `${start} Corner Shop`
+  outletsDb.outlet(outletsDb.town('Rivers', unique('Shoptown')), shop, 'published')
+  await page.goto('/where')
+  await page.getByRole('combobox', { name: 'Town, city or state' }).fill(start)
+  const options = page.getByRole('listbox', { name: 'Suggestions' }).getByRole('option')
+  await expect(options).toHaveCount(6)
+  await expect(options.last()).toContainText(shop)
+  if (isPhone(page)) {
+    expect(await options.evaluateAll((rows) => rows.filter((e) => e.getBoundingClientRect().height < 44).map((e) => e.textContent))).toEqual([])
+  }
 })
 
 test('a town\'s other name finds the town', async ({ page }) => {
@@ -312,9 +328,9 @@ test('old links to a place or shop with no shops say so plainly', async ({ page 
   await page.goto(`/where?name=${encodeURIComponent(nobody)}`)
   await expect(page.getByText(`We don't have shops for “${nobody}” yet.`)).toBeVisible()
   await expect(page.getByRole('heading', { level: 2, name: /0 shops/ })).toHaveCount(0)
-  const nowhere = unique('nowhere close').toLowerCase()
-  await page.goto(`/where?area=${slug(nowhere)}`)
-  await expect(page.getByText(`We don't have shops for “${nowhere}” yet.`)).toBeVisible()
+  const code = randomUUID().slice(0, 8)
+  await page.goto(`/where?area=nowhere-close-${code}`)
+  await expect(page.getByText(`We don't have shops for “Nowhere Close ${code.charAt(0).toUpperCase()}${code.slice(1)}” yet.`)).toBeVisible()
   await expect(page.getByRole('link', { name: 'Become a distributor' }).first()).toHaveAttribute('href', 'https://distributors.foodsfromcharis.com/register')
 })
 
@@ -323,6 +339,7 @@ test('the state fallback says "Here is 1" for a single shop', async ({ page }) =
   outletsDb.town('Yobe', empty)
   outletsDb.outlet(outletsDb.town('Yobe', busy), unique('Only Shop'), 'published')
   const shops = outletsDb.stateShops('Yobe')
+  expect(shops).toBe('1')
   await page.goto(`/where?state=yobe&town=${slug(empty)}`)
   await expect(page.getByText(`No shops in ${empty} yet. ${shops === '1' ? 'Here is' : 'Here are'} ${shops} in Yobe State.`, { exact: true })).toBeVisible()
 })
