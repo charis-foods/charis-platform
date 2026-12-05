@@ -1,6 +1,6 @@
 # Charis Supermarket Orders and Distributor Earnings: Phase 3
 
-**Product Requirements Document** | Draft v7 | 5 December 2026 (v7: the fourth review of PR #26 and three more owner answers; v6: the third review of PR #26 and the owner's two further answers that day; v5: the second review and the owner's answers of 5 December, §12; v4: the five-reviewer review of PR #26 and the owner's answers that day, §12; v3: open questions settled; v2: delivery charge split with the distributor, distributor linked per branch, overpayments handled by hand, payout account kept by the distributor in the portal)
+**Product Requirements Document** | Draft v8 | 5 December 2026 (v8: the fifth review of PR #26; v7: the fourth review of PR #26 and three more owner answers; v6: the third review of PR #26 and the owner's two further answers that day; v5: the second review and the owner's answers of 5 December, §12; v4: the five-reviewer review of PR #26 and the owner's answers that day, §12; v3: open questions settled; v2: delivery charge split with the distributor, distributor linked per branch, overpayments handled by hand, payout account kept by the distributor in the portal)
 **Read with:** `docs/PRD.md` (Phase 1, distributor portal), `docs/phase-2/PRD.md` (Where To Buy outlets), `docs/ARCHITECTURE.md`, `docs/DESIGN.md`
 
 Rules labelled **Proposed** are recommendations for discussion, not settled business decisions. **Decision** marks something already agreed. The open questions are collected in §12.
@@ -26,7 +26,7 @@ Let Charis staff run the whole supermarket trade cycle in the staff admin, and p
 | **Branch** | A shop that receives deliveries. It is the same record as the shop's **outlet** in Where To Buy (Phase 2). |
 | **Supermarket order** | One delivery to one branch, entered by staff. |
 | **Invoice** | What the supermarket account owes for an order. When the goods change, a new version replaces the old one (§6.4). |
-| **Balance** | Money received less refunds, minus the current invoice total. Below zero, the supermarket owes Charis. Above zero, Charis owes the supermarket. |
+| **Balance** | Money received less refunds (plus any debt written off), minus the current invoice total. Below zero, the supermarket owes Charis. Above zero, Charis owes the supermarket. |
 | **Delivery charge** | What it costs Charis to deliver an order, set by staff per order (§5.3). |
 | **Distributor share** | What a linked distributor earns on an order, after their part of the delivery charge (§6.6). |
 | **Payout** | A payment from Charis to a distributor, covering one or more shares that are due (§6.7). |
@@ -89,7 +89,7 @@ As in Phases 1 and 2, there is one staff role, **admin**. Every admin can do eve
 
 - **Decision:** every supermarket order has a delivery charge. Charis decides it per order. It is Charis's cost of delivering.
 - **Decision:** on a linked order, Charis decides how much of the delivery charge the distributor carries. That amount is taken off the distributor's share (§6.6). On an unlinked order, Charis carries all of it.
-- Staff enter both amounts on the order: the delivery charge, and the distributor's part (from ₦0 up to the whole charge). Both can be changed with a reason, also after a payout (§5.2).
+- Staff enter both amounts on the order: the delivery charge, and the distributor's part (from ₦0 up to the whole charge, and no more than their margin). Both can be changed with a reason, also after a payout (§5.2).
 - **Decision:** the screen suggests half the charge as the distributor's part. Staff can change it.
 - **Example:** the distributor would make ₦50,000 on an order. Delivery costs ₦10,000, and Charis decides the distributor carries ₦5,000. The distributor's share is ₦45,000.
 - **Decision:** the delivery charge is **not** on the supermarket's invoice. It is Charis's cost, and the supermarket pays only for the goods.
@@ -104,8 +104,8 @@ The goods and the money are tracked separately. An order has a **delivery status
 |---|---|---|
 | **Invoiced** | Order entered and invoice issued | Delivery date set, Cancelled |
 | **Delivery date set** | A date is set. It can be changed, with the old date kept | Delivered, Cancelled |
-| **Delivered** | Delivered, with the date, who received it, and the quantities delivered | (returns may still be recorded) |
-| **Cancelled** | Nothing delivered. Only allowed before delivery | Reopened (Proposed) |
+| **Delivered** | Delivered, with the date, who received it, and the quantities delivered | Returns may still be recorded; undo delivery back to Delivery date set (§6.1); write off the debt and undo it (§6.5) |
+| **Cancelled** | Nothing delivered. Only allowed before delivery | Reopened to Invoiced (Proposed) |
 
 | Payment status | Meaning |
 |---|---|
@@ -128,6 +128,10 @@ stateDiagram-v2
   DeliveryDateSet --> Delivered: mark delivered (quantities)
   Delivered --> Delivered: record return
   Delivered --> Complete: paid in full
+  Delivered --> DeliveryDateSet: undo delivery (reason)
+  Delivered --> WrittenOff: write off (reason)
+  WrittenOff --> Delivered: undo write-off
+  Cancelled --> Invoiced: reopen (reason)
 ```
 
 - **Decision:** payments can be recorded at any time after the invoice is issued, including before delivery, because some supermarkets may pay in advance.
@@ -164,7 +168,7 @@ As in Phase 1, an invoice may show Charis's account only while that account is t
 
 ### 6.5 Payments
 
-- Staff record each payment against an invoice: method (bank transfer, cash or cheque), date, amount and, for a bank transfer, the bank reference. A transfer needs the "I checked the bank and this money has arrived" tick; a cheque needs its cheque number and the "This cheque has cleared" tick, and one cheque number can be used only once. A transfer with no reference is recorded as in Phase 1, with the payer's name, the statement line and a reason (ARCHITECTURE §7.4).
+- Staff record each payment against an invoice: method (bank transfer, cash or cheque), date, amount and, for a bank transfer, the bank reference. A transfer needs the "I checked the bank and this money has arrived" tick; a cheque needs the drawer bank, its cheque number and the "This cheque has cleared" tick, and one cheque from one bank can be recorded only once. A transfer with no reference is recorded as in Phase 1, with the payer's name, the statement line and a reason (ARCHITECTURE §7.4).
 - **Decision:** part-payments are allowed. Each one is added to what was received. The balance shows what is still owed.
 - **Decision (5 Dec 2026):** a bank reference already used on any other invoice, distributor or supermarket, is refused unless staff confirm that one transfer covered both, as in Phase 1 (ARCHITECTURE §7.4).
 - One transfer that pays several invoices of the same account is recorded once per invoice with the same reference, each naming the others as "also paid by this transfer"; their parts may not add up to more than the bank credit.
@@ -182,7 +186,7 @@ As in Phase 1, an invoice may show Charis's account only while that account is t
 - **Decision (5 Dec 2026):** a line where the supermarket price is not above the distributor price earns nothing. A share is never negative: the distributor's part of the delivery charge cannot be more than the margin. The price screen warns when a supermarket price is not above the distributor price.
 - **Decision:** the link is on each **branch**, so branches of the same account can have different distributors, or none. An order copies its branch's link when it is entered. Changing a branch's link affects new orders only, and **(Decision, 5 Dec 2026)** the old distributor's shares on that branch's orders not yet paid out are forfeited, as for a closed distributor. **Proposed:** an order's own link can be changed with a reason until its share has been paid out; the old distributor's unpaid share is forfeited.
 - Only an **approved** Phase 1 distributor can be linked.
-- **Decision (4 Dec 2026): closed or unlinked distributors are not paid.** When a distributor's account is closed, every share of theirs not yet paid out — pending or due — is **forfeited** to Charis. An order entered for a branch whose linked distributor is closed earns no share. No payout can be recorded for a closed distributor. Staff see a note on the branch to link another distributor or none. The close screen shows what will be forfeited before staff confirm.
+- **Decision (4 Dec 2026): closed or unlinked distributors are not paid.** When a distributor's account is closed, every share of theirs not yet paid out — pending or due — is **forfeited** to Charis. An order entered for a branch whose linked distributor is closed earns no share. The payouts screen offers no payout to a closed distributor; a payout already sent to one is recorded as an exception (§6.7). Staff see a note on the branch to link another distributor or none. The close screen shows what will be forfeited before staff confirm.
 - **Decision (5 Dec 2026):** orders given back to a distributor by a restore carry half the delivery charge as the distributor's part (at most the margin), filled in for staff to confirm or change for each order.
 - **Decision (5 Dec 2026):** a distributor closed by mistake, or as a step in a Phase 1 procedure (for example changing a lost email address), can have the shares forfeited by that close **restored** by staff once the account is reopened, with a reason. Restoring also gives the distributor back to unpaid orders entered for their branches while they were closed. Otherwise forfeited shares stay forfeited.
 - **Decision (5 Dec 2026):** a branch unlinked by mistake can have the shares that unlink forfeited restored the same way.
@@ -237,7 +241,7 @@ A new **Supermarkets** section in the side nav, with **Accounts**, **Orders**, *
 
 ### FR-32: Enter and change an order
 
-- **AC-32.1:** Staff pick an active account, one of its branches, and products and quantities, and enter the delivery charge and, for a linked branch, the distributor's part of it (§5.3). The total and the share are shown before saving.
+- **AC-32.1:** Staff pick an active account, one of its branches (changeable to another branch of the same account before delivery and before any payout), and products and quantities, and enter the delivery charge and, for a linked branch, the distributor's part of it (§5.3). The total and the share are shown before saving.
 - **AC-32.2:** Saving issues invoice version 1. A double-click or a repeated save creates one order.
 - **AC-32.3:** Before delivery, lines can be changed with a reason. Each change issues a new invoice version (§6.3). Not allowed once any share of the order has been paid out.
 - **AC-32.7:** Staff can re-price an order from the current price list, with a reason (§5.2).
@@ -265,13 +269,13 @@ A new **Supermarkets** section in the side nav, with **Accounts**, **Orders**, *
 
 - **AC-35.1:** Staff record payments, part-payments, corrections and refunds (§6.5), and apply an account's credit to another of its orders. Every amount field starts empty. A payment is recorded only once the money has arrived.
 - **AC-35.2:** **Who owes us** lists every account with money owed on delivered orders: total owed, number of unpaid invoices, oldest unpaid delivery and days since (the delivery day counts as 0, in Lagos time). Sorted by oldest first. It can be filtered by the account's state and by the branches' linked distributor.
-- **AC-35.3:** The admin home shows the total owed by supermarkets, the total owed to distributors (due, not yet paid out), orders to deliver this week (delivery date from today to today + 6, Lagos time), delivery dates that have passed (before today, not delivered), accounts Charis owes credit to, and supermarket invoices whose PDF is not ready.
+- **AC-35.3:** The admin home shows the total owed by supermarkets, the total owed to distributors (due, not yet paid out), orders to deliver this week (delivery date from today to today + 6, Lagos time), delivery dates that have passed (before today, not delivered), and the queues listed in ARCHITECTURE §11 (one list: invoices not ready, invoices needing a new version, delivery date passed, Charis holds credit, payout details changed, payout exceptions to review, no trusted number, distributors owing Charis).
 - **AC-35.4:** Recording a payment that makes an invoice paid in full shows that the linked distributor's share is now due.
 
 ### FR-36: Distributor payouts
 
 - **AC-36.1:** **Distributor payouts** lists each distributor with shares due, pending and adjustments, and the amount payable now.
-- **AC-36.2:** Recording a payout (§6.7) needs the shares it covers, date, method, reference, the number called and the phone-confirmation tick. It is refused only if it cannot be a true record: no payout account was on file, the tick is missing, an order is not theirs, or the amounts do not add up. If the distributor was closed, had no trusted number, or the number called was not the trusted one, it is recorded with a reason and flagged until an admin marks it reviewed. It records the amounts sent, the number called and the account actually paid (§6.7). A payout cannot pay a share twice, and every adjustment shown is included.
+- **AC-36.2:** Recording a payout (§6.7) needs the shares it covers, date, method, reference, the number called and the phone-confirmation tick. It is refused only if it cannot be a true record: an order is not theirs, the amounts do not add up, or the date is in the future. If any other rule was not met (the distributor was closed, there was no trusted number, the number called was not the trusted one, staff did not phone, no payout account was saved, or a line is more than owed), it is recorded with a reason and flagged until an admin marks it reviewed. A mistyped reference, date or method on a payout that went out can be corrected with a reason. It records the amounts sent, the number called and the account actually paid (§6.7). The screen never offers a share twice; a line above what the order owes (for example a share paid twice) is recorded as an exception and the excess is owed to Charis. Every adjustment shown is included.
 - **AC-36.5:** Each adjustment taken off a payout shows its order and reason, to staff and to the distributor.
 - **AC-36.3:** A payout recorded by mistake can be voided with a reason and the tick "The money did not go out from the bank". Its shares become due again. A payout whose money did go out is never voided.
 - **AC-36.6:** Staff can mark a distributor's new phone as trusted, with a reason (§6.7), and restore shares forfeited by a mistaken close or unlink (§6.6).
@@ -287,7 +291,7 @@ A new **Supermarkets** section in the side nav, with **Accounts**, **Orders**, *
 - **AC-37.1:** A **My supermarkets** page, shown only to approved distributors with at least one linked branch or one share, lists those branches (including ones with no orders yet): business name, branch, town and state, and the number of orders.
 - **AC-37.2:** For each order that earns them a share: invoice number, branch, delivery status and date, payment status (unpaid, part paid, paid), the current invoice total, their margin, their part of the delivery charge, and their share and its status (§6.7).
 - **AC-37.3 (Decision):** distributors never see the supermarket's contact details, payment references, internal notes, or the history of replaced invoice versions.
-- **AC-37.4:** The page shows totals: waiting for the supermarket to pay, due, and paid out. When something is due and no payout account is saved, it says to add one under Profile.
+- **AC-37.4:** When a distributor owes Charis money, the page says "You owe Charis ₦X" with the orders and reasons; "off your next payout" is shown only while a payout is due. The page shows totals: waiting for the supermarket to pay, due, and paid out. When something is due and no payout account is saved, it says to add one under Profile.
 
 ### FR-38: Payouts in the portal
 
@@ -307,7 +311,7 @@ A new **Supermarkets** section in the side nav, with **Accounts**, **Orders**, *
 - A supermarket never has a login, and nothing in this phase can be reached without signing in.
 - A distributor can read only their own shares, payouts and the order details in FR-37. They cannot see other distributors' supermarkets, or any supermarket that is not linked to them.
 - Shares are worked out by the database from the copied prices and the current invoice, never typed in.
-- A share can be paid out once only. Every order change, payment, refund, delivery charge change and payout is recorded with who, when and why, and cannot be edited or deleted.
+- The payouts screen never offers a share already paid out; money sent twice is still recorded, flagged, and the excess shows as owed to Charis. Every order change, payment, refund, delivery charge change and payout is recorded with who, when and why, and cannot be edited or deleted.
 - Two staff working on the same order or payout cannot overwrite each other.
 - Order entry and payment recording work on a 375-pixel phone.
 
@@ -350,7 +354,7 @@ A new **Supermarkets** section in the side nav, with **Accounts**, **Orders**, *
 | Two-step confirmations | **Decided 5 Dec 2026:** the Phase 1 confirmation is used for the Phase 3 money actions (DESIGN §1) |
 | The money and access rules first written as Proposed | **Decided 5 Dec 2026:** confirmed (delivery part capped at the margin and shares never negative; whole-share payouts recorded after paying; no Phase 1 minimums or lead time; draft or hidden outlets can take orders; one bank reference used once across both kinds of customer; no emails to supermarkets) |
 
-## 12. Settled on 4 December 2026
+## 12. Settled on 4 and 5 December 2026
 
 | Question | Decision |
 |---|---|
@@ -363,7 +367,7 @@ A new **Supermarkets** section in the side nav, with **Accounts**, **Orders**, *
 
 Rules still marked **Proposed** are mechanics the build can settle (reopening a cancelled order, undoing a delivery recorded by mistake, changing one order's own link, the invoice PDF's look, and refusing to close an account that has open orders or credit). The owner confirmed on 5 December 2026 ("7 a") the money and access rules that were Proposed; they are now marked Decision.
 
-The owner also answered the review of PR #26 on 4 December 2026 ("paid in full or above"; "we will have the money before we update our system"; "the order completes and refund is shown or used for the next order"; re-price from the list; "we do not pay closed distributors, or unlinked"; "keep them separate"; payout fraud protection option A; last four digits in the email). These are the rows dated 4 Dec 2026 in §11. The second review's questions were answered on 5 December 2026 ("1 a, 2 a, 3 a, 4 a, 5 a, 6 a, 7 a"), and the third review's two ("A": a mistaken unlink can be restored; and restoring after a mistaken close gives the distributor back to orders entered meanwhile): the rows dated 5 Dec 2026.
+The owner also answered the review of PR #26 on 4 December 2026 ("paid in full or above"; "we will have the money before we update our system"; "the order completes and refund is shown or used for the next order"; re-price from the list; "we do not pay closed distributors, or unlinked"; "keep them separate"; payout fraud protection option A; last four digits in the email). These are the rows dated 4 Dec 2026 in §11. The second review's questions were answered on 5 December 2026 ("1 a, 2 a, 3 a, 4 a, 5 a, 6 a, 7 a"), and the third review's two ("A": a mistaken unlink can be restored; and restoring after a mistaken close gives the distributor back to orders entered meanwhile), and the fourth review's three (a payout already sent whose checks fail is "Record it, flagged"; restored orders carry "Half, staff confirm"; the two-step confirmations "Approve"): the rows dated 5 Dec 2026.
 
 ## 13. Definition of done
 
