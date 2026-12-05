@@ -174,6 +174,8 @@ select is(pg_temp.as_person('approved', 'select string_agg(amount_kobo || '' '' 
 select is(pg_temp.as_person('other', 'select count(*) || '' '' || (select count(*) from public.my_payout_lines) from public.my_payouts'), '0 0', 'another distributor sees none of them');
 select is(pg_temp.as_person('pending', 'select (select count(*) from public.my_sm_shares) || '' '' || (select count(*) from public.my_payouts) || '' '' || (select count(*) from public.my_payout_lines) || '' '' || (select count(*) from public.my_sm_branches)'), '0 0 0 0', 'a pending distributor sees nothing');
 select is((select reference from public.distributor_payouts where corrects is not null), 'FT-RIGHT', 'with the right reference');
+select is(pg_temp.j(format('select public.correct_payout(%L, 1, %L, %L, %L, %L, %L)', (select id from public.distributor_payouts where idempotency_key = md5('p3')::uuid),
+  jsonb_build_array(jsonb_build_object('order_id', (pg_temp.o('w2')).id, 'amount', 2000000), jsonb_build_object('order_id', (pg_temp.o('w1')).id, 'amount', -400000)), '2026-09-30', 'transfer', 'FT-AGAIN', 'again')) ->> 'result', 'stale', 'a payout already corrected cannot be corrected again');
 select is(pg_temp.j(format('select public.void_payout(%L, 1, %L, false)', (select id from public.distributor_payouts where corrects is not null), 'x')) ->> 'error', 'ERR invalid_fields {"money_not_sent": "required"}', 'a void needs the money-not-sent tick');
 
 select is(pg_temp.new_order('w3', 'Wide Choice Supermarket', '00000000-0000-4000-8000-0000000000f1', '[{"variant_id": "00000000-0000-4000-8000-000000000b01", "qty": 1}]', 0, 0) ->> 'result', 'done', 'a third order');
@@ -263,9 +265,10 @@ select is(pg_temp.new_order('z3', 'Kitchen World', '00000000-0000-4000-8000-0000
 select is(pg_temp.pay('z3', 2500000, 'FTZ3') ->> 'payment_status', 'overpaid', 'overpaid by 100000');
 select is(pg_temp.new_order('z4', 'Kitchen World', '00000000-0000-4000-8000-0000000000f3', '[{"variant_id": "00000000-0000-4000-8000-000000000b01", "qty": 1}]', 0, 0) ->> 'result', 'done', 'a target order');
 select is(pg_temp.j(format('select public.move_sm_credit(%L, %s, %L, %s, 100000, %L)', (pg_temp.o('z3')).id, pg_temp.v('z3'), (pg_temp.o('z4')).id, pg_temp.v('z4'), 'apply')) ->> 'result', 'done', 'credit moved out');
-select is(pg_temp.j(format('select public.cancel_sm_order(%L, %s, %L, %L, null, true)', (pg_temp.o('z3')).id, pg_temp.v('z3'), 'x', '2026-10-01')) ->> 'result', 'done', 'the source order is cancelled with what it still holds refunded');
+select is(pg_temp.j(format('select public.cancel_sm_order(%L, %s, %L, %L, null, true)', (pg_temp.o('z3')).id, pg_temp.v('z3'), 'x', '2026-10-01')) ->> 'error', 'ERR credit_used', 'an order whose credit was moved out is not cancelled until the move is undone');
+select is(pg_temp.j(format('select public.void_sm_credit_move(%L, %s, %s, %L)', (select id from public.sm_credit_moves where from_order_id = (pg_temp.o('z3')).id), pg_temp.v('z3'), pg_temp.v('z4'), 'undo')) ->> 'result', 'done', 'the move is undone');
+select is(pg_temp.j(format('select public.cancel_sm_order(%L, %s, %L, %L, null, true)', (pg_temp.o('z3')).id, pg_temp.v('z3'), 'x', '2026-10-01')) ->> 'result', 'done', 'then the order is cancelled with all it holds refunded');
 select is((select private.sm_received(o.id) from public.sm_orders o where o.id = (pg_temp.o('z3')).id), 0::bigint, 'nothing is left on it');
-select is(pg_temp.j(format('select public.void_sm_credit_move(%L, %s, %s, %L)', (select id from public.sm_credit_moves where from_order_id = (pg_temp.o('z3')).id), pg_temp.v('z3'), pg_temp.v('z4'), 'undo')) ->> 'error', 'ERR wrong_status {"status": "cancelled"}', 'a move out of a cancelled order cannot be undone');
 
 select is(pg_temp.payout('p9', 'approved', jsonb_build_array(jsonb_build_object('order_id', (pg_temp.o('w4')).id, 'amount', 0))) ->> 'error', 'ERR invalid_fields {"lines.0.amount": "invalid"}', 'a payout line of zero is refused');
 select is(pg_temp.payout('p1', 'approved', jsonb_build_array(jsonb_build_object('order_id', (pg_temp.o('w1')).id, 'amount', 1))) ->> 'result', 'key_reused', 'a payout key reused with another request is refused');
@@ -418,6 +421,7 @@ select is(pg_temp.j(format('select public.record_sm_payment(%L, %s, ''transfer''
 select is(pg_temp.new_order('e1', 'Wide Choice Supermarket', '00000000-0000-4000-8000-0000000000f2', '[{"variant_id": "00000000-0000-4000-8000-000000000b01", "qty": 1}]', 0, 0) ->> 'result', 'done', 'an order not yet paid by the supermarket');
 select is(pg_temp.payout('pe1', 'other', jsonb_build_array(jsonb_build_object('order_id', (pg_temp.o('e1')).id, 'amount', (pg_temp.row('e1')).share_kobo))) ->> 'result', 'done', 'a payout already sent early is still recorded');
 select is((select row(share_status, share_owed_kobo)::text from pg_temp.row('e1')), '(paid_out,0)', 'the share is paid out and the distributor owes nothing back');
+select is(pg_temp.j(format('select public.change_sm_order(%L, %s, %L, %L)', (pg_temp.o('e1')).id, pg_temp.v('e1'), '[{"variant_id": "00000000-0000-4000-8000-000000000b01", "qty": 2}]', 'more')) ->> 'error', 'ERR paid_out', 'an order whose share was paid out cannot change its lines');
 select is(pg_temp.new_order('e2', 'Wide Choice Supermarket', '00000000-0000-4000-8000-0000000000f2', '[{"variant_id": "00000000-0000-4000-8000-000000000b01", "qty": 1}]', 0, 0) ->> 'result', 'done', 'another order');
 select is(pg_temp.deliver('e2', '{"1": 1}') ->> 'result', 'done', 'delivered');
 select is(pg_temp.pay('e2', (pg_temp.row('e2')).invoice_total_kobo, 'FT-E2') ->> 'share_became_due', 'true', 'paid in full; the share is due');
@@ -426,5 +430,12 @@ select is(pg_temp.j(format('select public.void_sm_payment(%L, %s, %L)', (select 
 select is((select row(share_status, share_owed_kobo, payment_status)::text from pg_temp.row('e2')), '(paid_out,0,unpaid)', 'the distributor keeps the payout and owes nothing back');
 select is(pg_temp.j(format('select public.write_off_sm_order(%L, %s, %L)', (pg_temp.o('e2')).id, pg_temp.v('e2'), 'shop closed')) ->> 'result', 'done', 'the debt is written off after the payout');
 select is((select row(share_status, share_owed_kobo)::text from pg_temp.row('e2')), '(paid_out,0)', 'still nothing owed back by the distributor');
+select is(pg_temp.new_order('e3', 'Wide Choice Supermarket', '00000000-0000-4000-8000-0000000000f2', '[{"variant_id": "00000000-0000-4000-8000-000000000b01", "qty": 1}]', 0, 0) ->> 'result', 'done', 'an order for the undo check');
+select is(pg_temp.deliver('e3', '{"1": 1}') ->> 'result', 'done', 'delivered');
+select is(pg_temp.pay('e3', (pg_temp.row('e3')).invoice_total_kobo, 'FT-E3') ->> 'share_became_due', 'true', 'paid in full');
+select ok(pg_temp.payout('pe3x', 'other', jsonb_build_array(jsonb_build_object('order_id', (pg_temp.o('e3')).id, 'amount', 300000), jsonb_build_object('order_id', (pg_temp.o('e3')).id, 'amount', 300000))) ->> 'error' like 'ERR invalid_fields%', 'one order twice in a payout is refused');
+select is((select count(*)::int from public.distributor_payouts where idempotency_key = md5('pe3x')::uuid), 0, 'and nothing is recorded');
+select is(pg_temp.payout('pe3', 'other', jsonb_build_array(jsonb_build_object('order_id', (pg_temp.o('e3')).id, 'amount', (pg_temp.row('e3')).share_kobo))) ->> 'result', 'done', 'paid out');
+select is(pg_temp.j(format('select public.undo_sm_delivery(%L, %s, %L)', (pg_temp.o('e3')).id, pg_temp.v('e3'), 'x')) ->> 'error', 'ERR paid_out', 'a delivery whose share was paid out cannot be undone');
 select * from finish();
 rollback;

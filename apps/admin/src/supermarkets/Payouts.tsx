@@ -119,8 +119,8 @@ export const RecordPayout = ({ distributor, row, orders, closed = false }: Reado
   const total = shares + less
   const tooBig = allAdjustments.length > 0 && shares + allAdjustments.reduce((sum, o) => sum + o.share_owed_kobo, 0) <= 0
   const live = account.data ?? null
-  const [pinned, setPinned] = useState<SmPayoutAccount | null>(null)
-  const saved = pinned ?? live
+  const [pinned, setPinned] = useState<SmPayoutAccount | 'typed' | null>(null)
+  const saved = pinned === 'typed' ? null : pinned ?? live
   const [calledMissing, setCalledMissing] = useState(false)
   const [tickMissing, setTickMissing] = useState(false)
   const [nothing, setNothing] = useState(false)
@@ -145,7 +145,7 @@ export const RecordPayout = ({ distributor, row, orders, closed = false }: Reado
           <Tick key={o.id} checked={picked[o.id] !== false} change={(v) => { setPicked({ ...picked, [o.id]: v }) }}>{o.invoice_number} · {o.account_name} · invoice {money(o.invoice_total_kobo)} · share {money(unpaid(o, closed))}</Tick>
         ))}
         {allAdjustments.length > 0 && <>
-          <h3>Adjustments (always come off the next payout)</h3>
+          <h3>Adjustments (come off this payout)</h3>
           {tooBig && <p className="panel panel-waiting" role="status">The adjustments are larger than the shares due, so nothing is paid until more shares are due.</p>}
           <p className="muted">Untick an adjustment only if the money was already sent without it. It then waits for a later payout.</p>
           {allAdjustments.map((o) => <Tick key={o.id} checked={held[o.id] !== true} change={(v) => { setHeld({ ...held, [o.id]: !v }) }}>Take off {o.invoice_number}: {money(o.share_owed_kobo)}{o.distributor_reason === null ? '' : ` · ${o.distributor_reason}`}</Tick>)}
@@ -164,8 +164,8 @@ export const RecordPayout = ({ distributor, row, orders, closed = false }: Reado
         <SelectInput label="Method" value={method} change={setMethod} options={[['transfer', 'Bank transfer'], ['cash', 'Cash'], ['cheque', 'Cheque']]} />
         <TextInput label="Bank reference" value={reference} change={setReference} />
         <TextInput label="Number you called" type="tel" value={called} change={setCalled} error={calledMissing ? 'Enter the number you called.' : undefined} />
-        <Tick checked={ticked} change={(v) => { setTicked(v); setPinned(v ? live : null) }} error={tickMissing ? 'Phone them and tick this before recording.' : undefined}>I phoned {row?.business_name ?? 'the distributor'} on {called === '' ? '…' : called} and confirmed this account</Tick>
-        {pinned !== null && live !== null && live.version !== pinned.version && <p className="panel panel-waiting" role="status">The distributor changed their payout account after you phoned them. You are recording the payout to {pinned.bank_name} ••••{pinned.account_number.slice(-4)}, the one you phoned about.</p>}
+        <Tick checked={ticked} change={(v) => { setTicked(v); setPinned(v ? live ?? 'typed' : null) }} error={tickMissing ? 'Phone them and tick this before recording.' : undefined}>I phoned {row?.business_name ?? 'the distributor'} on {called === '' ? '…' : called} and confirmed this account</Tick>
+        {pinned !== null && pinned !== 'typed' && live !== null && live.version !== pinned.version && <p className="panel panel-waiting" role="status">The distributor changed their payout account after you phoned them. You are recording the payout to {pinned.bank_name} ••••{pinned.account_number.slice(-4)}, the one you phoned about.</p>}
         {fieldError(run.errors, 'lines') !== undefined && <p className="field-error">{fieldError(run.errors, 'lines')}</p>}
         {nothing && total <= 0 && <p className="panel panel-error" role="alert">There is nothing to pay: tick at least one due share. Adjustments alone are never paid.</p>}
         {run.panel}

@@ -2,7 +2,7 @@ import { Badge } from '@charis/shared/components/Badge'
 import { Confirm } from '@charis/shared/components/Confirm'
 import { lagosDay, lagosTime, shortDate, today } from '@charis/shared/lib/dates'
 import { money } from '@charis/shared/lib/money'
-import { useId, useEffect, useState, type ReactElement, type ReactNode } from 'react'
+import { useId, useState, type ReactElement, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { openFile, saveBlob } from '../files'
 import { kobo } from '../ui/check'
@@ -144,7 +144,6 @@ const RecordPayment = ({ o }: Readonly<{ o: SmOrder }>): ReactElement => {
   const [f, setF] = useState(blankPayment)
   const run = useRun('Payment recorded.')
   const stale = run.reply?.result === 'stale'
-  useEffect(() => { if (stale) setF((was) => ({ ...was, amount: '' })) }, [stale])
   const amount = kobo(f.amount) ?? 0
   const after = -o.balance_kobo - amount
   const words = amount === 0 ? '' : after <= 0 ? `After this: Paid${after < 0 ? `, ${money(-after)} becomes credit` : ''}.${o.distributor_id !== null && o.share_status === 'pending' ? ` ${o.distributor_name ?? 'The distributor'}'s share of ${money(o.share_kobo)} becomes due.` : ''}` : `After this: ${money(after)} still to pay.`
@@ -154,6 +153,7 @@ const RecordPayment = ({ o }: Readonly<{ o: SmOrder }>): ReactElement => {
       <PaymentFields f={f} set={setF} errors={run.errors} />
       <Shared reply={run.reply} f={f} set={setF} />
       <p aria-live="polite">{words}</p>
+      {stale && amount > 0 && <div className="panel panel-waiting" role="status">You typed {money(amount)}. The order now owes {money(Math.max(-o.balance_kobo, 0))}. If a colleague has just recorded this same payment, do not record it again.</div>}
       {run.panel}
       {amount === -o.balance_kobo || amount === 0
         ? <button type="button" className="button button-start" disabled={run.busy} onClick={record}>Record payment</button>
@@ -249,7 +249,6 @@ const Refund = ({ o }: Readonly<{ o: SmOrder }>): ReactElement => {
   const [sent, setSent] = useState(false)
   const run = useRun('Refund recorded.')
   const stale = run.reply?.result === 'stale'
-  useEffect(() => { if (stale) setAmount('') }, [stale])
   return (
     <Panel title="Refund credit">
       <MoneyInput label="Amount" value={amount} change={setAmount} error={fieldError(run.errors, 'amount')} help={`At most ${money(o.balance_kobo)}.`} />
@@ -257,6 +256,7 @@ const Refund = ({ o }: Readonly<{ o: SmOrder }>): ReactElement => {
       <TextInput label="Note" value={note} change={setNote} />
       <Reason value={reason} change={setReason} errors={run.errors} />
       <Tick checked={sent} change={setSent} error={fieldError(run.errors, 'money_sent_back')}>I have sent this money back</Tick>
+      {stale && <div className="panel panel-waiting" role="status">You typed {amount === '' ? 'no amount' : money(kobo(amount) ?? 0)}. The credit held is now {money(Math.max(o.balance_kobo, 0))}. If a colleague has just recorded this refund, do not record it again.</div>}
       {run.panel}
       <Confirm action="Record refund" confirm="Yes, record it" busy={run.busy} check={() => true}
         run={() => { run.go(() => send('record_sm_refund', { id: o.id, expected_version: o.version, amount: kobo(amount) ?? 0, refunded_on: on, note: note === '' ? null : note, money_sent_back: sent, reason })) }}>
@@ -324,7 +324,6 @@ const Charge = ({ o }: Readonly<{ o: SmOrder }>): ReactElement => {
   const [charge, setCharge] = useState(String(o.delivery_charge_kobo / 100))
   const [part, setPart] = useState(String(o.distributor_part_kobo / 100))
   const [reason, setReason] = useState('')
-  const [shown, setShown] = useState('')
   const run = useRun('Delivery charge changed.')
   const zero = (text: string): boolean => /^[\s₦0.,]*$/.test(text)
   const chargeBad = !zero(charge) && kobo(charge) === null
@@ -336,10 +335,9 @@ const Charge = ({ o }: Readonly<{ o: SmOrder }>): ReactElement => {
       <MoneyInput label="Delivery charge (Charis's cost, not on the invoice)" value={charge} change={setCharge} error={chargeBad ? 'Check this.' : fieldError(run.errors, 'delivery_charge')} />
       {o.distributor_id !== null && <MoneyInput label="Distributor carries" value={part} change={setPart} error={partBad ? 'Check this.' : fieldError(run.errors, 'distributor_part')} help={`Up to ${money(chargeKobo)} and no more than their margin, ${money(o.margin_kobo)}.`} />}
       <Reason value={reason} change={setReason} errors={run.errors} />
-      {o.distributor_id !== null && <Reason label="Reason the distributor sees" field="distributor_reason" value={shown} change={setShown} errors={run.errors} />}
       {run.panel}
       <Confirm action="Change delivery charge" confirm="Yes, change it" busy={run.busy} check={() => !chargeBad && !partBad}
-        run={() => { run.go(() => send('set_sm_delivery_charge', { id: o.id, expected_version: o.version, charge: chargeKobo, part: o.distributor_id === null ? 0 : partKobo, reason, distributor_reason: shown === '' ? null : shown })) }}>
+        run={() => { run.go(() => send('set_sm_delivery_charge', { id: o.id, expected_version: o.version, charge: chargeKobo, part: o.distributor_id === null ? 0 : partKobo, reason, distributor_reason: null })) }}>
         <p>Charge {money(chargeKobo)}{o.distributor_id === null ? '' : `, distributor carries ${money(partKobo)}`}.</p>
       </Confirm>
     </Panel>

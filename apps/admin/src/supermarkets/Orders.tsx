@@ -8,7 +8,7 @@ import { kobo } from '../ui/check'
 import { DateInput, MoneyInput, SelectInput, TextInput } from '../ui/Inputs'
 import { Load } from '../ui/Load'
 import { Page, Work } from '../ui/Page'
-import { branchName, deliveryWords, forgetKey, keyFor, paymentWords, send, shareWords, useApprovedDistributors, useSmAccounts, useSmBranches, useSmOrders, useSmPrices, useStates, type OrderFilter, type SmOrder } from './data'
+import { phoneShown, branchName, deliveryWords, forgetKey, keyFor, paymentWords, send, shareWords, useApprovedDistributors, useSmAccounts, useSmBranches, useSmOrders, useSmPrices, useStates, type OrderFilter, type SmOrder } from './data'
 import { fieldError, useRun } from './run'
 import { SmNav } from './SmNav'
 
@@ -21,11 +21,11 @@ export const OrderRow = ({ order: o }: Readonly<{ order: SmOrder }>): ReactEleme
       <span className="badges">
         <Badge {...deliveryWords[o.status]} />
         {o.late === true && <Badge words="Delivery date passed" look="overdue" />}
-        <Badge {...paymentWords[o.payment_status]} />
+        {o.status !== 'cancelled' && <Badge {...paymentWords[o.payment_status]} />}
       </span>
       <strong>{o.invoice_number} · {o.account_name}</strong>
       <span>{branchName(o.branch_name, o.branch_label)}{o.distributor_name === null ? '' : ` · ${o.distributor_name}`}</span>
-      {o.status !== 'delivered' && o.status !== 'cancelled' && <span className="muted">{o.delivery_date === null ? 'No delivery date yet' : `Deliver ${shortDate(o.delivery_date)}`} · {o.branch_address ?? ''} · {o.branch_phone ?? ''}</span>}
+      {o.status !== 'delivered' && o.status !== 'cancelled' && <span className="muted">{o.delivery_date === null ? 'No delivery date yet' : `Deliver ${shortDate(o.delivery_date)}`} · {o.branch_address ?? ''} · {phoneShown(o.branch_phone)}</span>}
       {o.delivered_on !== null && <span className="muted">Delivered {shortDate(o.delivered_on)}{o.days_since_delivery !== null && !o.complete ? ` · ${String(o.days_since_delivery)} days` : ''}</span>}
       <span>Invoice {money(o.invoice_total_kobo)}{o.payment_status === 'part_paid' ? ` · ${money(-o.balance_kobo)} to pay` : ''}{o.distributor_id === null ? '' : ` · Share ${money(o.share_kobo)} ${shareWords[o.share_status].words}`}</span>
     </Link>
