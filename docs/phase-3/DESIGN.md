@@ -115,7 +115,7 @@ Header: invoice number (h1), the two badges, account and branch (links), "Entere
 
 | Delivery status | Main action | Other actions |
 |---|---|---|
-| Invoiced | Set delivery date | Change order, Record payment, Cancel |
+| Invoiced | Set delivery date | Mark delivered (sets the delivery date to the day delivered; **Decision**, 5 Dec 2026, build review), Change order, Record payment, Cancel |
 | Delivery date set | Mark delivered | Correct date, Change order, Record payment, Cancel |
 | Delivered, not paid | Record payment | Record return, Undo delivery, Issue updated copy |
 | Complete | — | Record return, Issue updated copy; if Charis owes credit: Refund credit, Apply credit to another order |
@@ -251,7 +251,7 @@ A new card on the Profile page:
 
 - Bank (select of Nigerian banks), Account name, Account number (10 digits, numeric keyboard on phone).
 - Help text: "Charis pays your earnings into this account. Before paying, Charis phones you on the number you gave when you joined (or the one you've confirmed with Charis since) to check it."
-- Saving first asks the distributor to sign in again (password or Google); what they typed is kept through the sign-in, including a Google redirect. Then a confirmation repeats the details. If the sign-in is more than 10 minutes old by the time they confirm: "Sign in again to save this. What you typed is kept." Afterwards: "Payout account saved. We've emailed you to confirm the change." Changing the phone on the Profile page asks them to sign in again in the same way.
+- Saving first asks the distributor to sign in again with their password (the portal has no Google sign-in; **Decision**, 5 Dec 2026, build review); what they typed is kept through the sign-in. Then a confirmation repeats the details. If the sign-in is more than 10 minutes old by the time they confirm: "Sign in again to save this. What you typed is kept." Afterwards: "Payout account saved. We've emailed you to confirm the change." Changing the phone on the Profile page asks them to sign in again in the same way.
 - Shows "Last changed 3 Dec 2026".
 - After a **phone change** on the Profile page: "Charis will keep calling your previous number until our team has checked this new one. We'll email you when it's confirmed." While that is unconfirmed and something is due, My supermarkets shows the same line in a waiting panel.
 
