@@ -48,7 +48,7 @@ export const Orders = (): ReactElement => {
   const filter: OrderFilter = { tab: search.get('tab') ?? 'deliver', text: search.get('q') ?? '', state: search.get('state') ?? '', distributor: search.get('distributor') ?? '' }
   const set = (key: string, value: string): void => { setSearch((was) => { const next = new URLSearchParams(was); if (value === '') next.delete(key); else next.set(key, value); return next }) }
   return (
-    <Page title="Supermarket orders">
+    <Page title="Supermarkets" heading="Supermarket orders">
       <SmNav />
       <div className="actions"><Link className="button button-start" to="/supermarkets/orders/new">+ New order</Link></div>
       <Work>
