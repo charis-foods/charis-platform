@@ -1,6 +1,6 @@
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { expect, test } from '../framework/fixtures'
-import { isPhone } from '../framework/layout'
+import { expectHeadless, expectNoSideScroll, isPhone } from '../framework/layout'
 
 const pages = [
   { path: '/', text: 'Why people choose us?' },
@@ -95,4 +95,117 @@ test('a contact form that cannot be sent says so and keeps what was typed', asyn
   await page.getByRole('button', { name: 'Submit' }).click()
   await expect(page.getByText('Something went wrong.', { exact: false })).toBeVisible()
   await expect(page.getByPlaceholder('Full Name')).toHaveValue('Ada Test')
+})
+
+test('the contact page offers becoming a distributor instead of a street location', async ({ page }) => {
+  await expectHeadless(page)
+  await page.goto('/contact')
+  await expect(page.getByText('Rumuodara', { exact: false })).toHaveCount(0)
+  await expect(page.locator('.contactUs__itemName').filter({ hasText: 'Location' })).toHaveCount(0)
+  await expect(page.getByText('Sell Charis products in your area')).toBeVisible()
+  const link = page.locator('.contactUs__items').getByRole('link', { name: 'Become a distributor' })
+  await expect(link).toHaveAttribute('href', 'https://distributors.foodsfromcharis.com/register')
+  expect((await link.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44)
+  await expect(page.getByText('+234 703 873 6024')).toBeVisible()
+  await expect(page.locator('.contactUs__items').getByText('admin@foodsfromcharis.com')).toBeVisible()
+})
+
+const stockist = (page: Page): Locator => page.locator('.stockist')
+
+const typed = {
+  'Business name': 'Ada Mart',
+  'Your name': 'Ada Test',
+  Phone: '08000000000',
+  Email: 'ada@example.test',
+  'Business type': 'Supermarket',
+  'Town and state': 'Ikeja, Lagos',
+  Message: 'We would like to stock oats.',
+} as const
+
+const fillStockist = async (page: Page): Promise<void> => {
+  await page.goto('/contact')
+  const form = stockist(page)
+  await form.getByLabel('Business name').fill(typed['Business name'])
+  await form.getByLabel('Your name').fill(typed['Your name'])
+  await form.getByLabel('Phone').fill(typed.Phone)
+  await form.getByLabel('Email').fill(typed.Email)
+  await form.getByLabel('Business type').selectOption(typed['Business type'])
+  await form.getByLabel('Town and state').fill(typed['Town and state'])
+  await form.getByLabel('Message').fill(typed.Message)
+}
+
+test('the stockist form sends every field with its subject and clears on success', async ({ page }) => {
+  await expectHeadless(page)
+  const sent: unknown[] = []
+  await page.route('https://api.web3forms.com/submit', async (route) => {
+    sent.push(route.request().postDataJSON())
+    await route.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true}' })
+  })
+  await fillStockist(page)
+  await stockist(page).getByRole('button', { name: 'Send enquiry' }).click()
+  await expect(stockist(page).getByText('Thank you. Our distribution team will contact you soon.')).toBeVisible()
+  for (const label of Object.keys(typed)) await expect(stockist(page).getByLabel(label)).toHaveValue('')
+  expect(sent).toEqual([{
+    access_key: '41f64529-b77b-4187-ba14-99d8ff6dda8a',
+    subject: 'Stockist enquiry: Ada Mart',
+    business_name: 'Ada Mart',
+    name: 'Ada Test',
+    phone: '08000000000',
+    email: 'ada@example.test',
+    business_type: 'Supermarket',
+    town_and_state: 'Ikeja, Lagos',
+    message: 'We would like to stock oats.',
+  }])
+})
+
+for (const [label, status] of [['a 500 reply', 500], ['a reply that does not confirm sending', 200]] as const) {
+  test(`the stockist form shows the error and keeps what was typed on ${label}`, async ({ page }) => {
+    await page.route('https://api.web3forms.com/submit', async (route) => { await route.fulfill({ status, contentType: 'application/json', body: '{"success":false}' }) })
+    await fillStockist(page)
+    await stockist(page).getByRole('button', { name: 'Send enquiry' }).click()
+    await expect(stockist(page).getByText('Something went wrong. Please try again, or email us directly at admin@foodsfromcharis.com.')).toBeVisible()
+    for (const [field, value] of Object.entries(typed)) await expect(stockist(page).getByLabel(field)).toHaveValue(value)
+    await expect(stockist(page).getByRole('button', { name: 'Send enquiry' })).toBeEnabled()
+  })
+}
+
+test('the stockist form will not send until the required fields are filled', async ({ page }) => {
+  const sent: unknown[] = []
+  await page.route('https://api.web3forms.com/submit', async (route) => {
+    sent.push(route.request().postDataJSON())
+    await route.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true}' })
+  })
+  await page.goto('/contact')
+  const form = stockist(page)
+  await form.getByRole('button', { name: 'Send enquiry' }).click()
+  for (const [field, message] of [['Business name', 'Enter your business name'], ['Your name', 'Enter your name'], ['Phone', 'Enter a phone number we can call'], ['Business type', 'Choose your type of business'], ['Town and state', 'Enter your town and state']] as const) {
+    await expect(form.getByLabel(field)).toHaveAttribute('aria-invalid', 'true')
+    await expect(form.getByLabel(field)).toHaveAccessibleDescription(message)
+  }
+  await expect(form.getByLabel('Business name')).toBeFocused()
+  await expect(form.getByLabel('Email')).toHaveAttribute('aria-invalid', 'false')
+  await form.getByLabel('Business name').fill('Ada Mart')
+  await expect(form.getByLabel('Business name')).toHaveAttribute('aria-invalid', 'false')
+  await form.getByLabel('Your name').fill('Ada Test')
+  await form.getByLabel('Phone').fill('08000000000')
+  await form.getByLabel('Business type').selectOption('Shop or store')
+  await form.getByLabel('Town and state').fill('Ikeja, Lagos')
+  await form.getByLabel('Email').fill('not an email')
+  await form.getByRole('button', { name: 'Send enquiry' }).click()
+  await expect(form.getByLabel('Email')).toHaveAccessibleDescription('Enter a valid email address, or leave it empty')
+  await expect(form.getByLabel('Email')).toBeFocused()
+  expect(sent).toEqual([])
+  await form.getByLabel('Email').fill('')
+  await form.getByRole('button', { name: 'Send enquiry' }).click()
+  await expect(form.getByText('Thank you. Our distribution team will contact you soon.')).toBeVisible()
+  expect(sent).toEqual([expect.objectContaining({ subject: 'Stockist enquiry: Ada Mart', business_type: 'Shop or store', email: '', message: '' })])
+})
+
+test('the contact page has no side scroll, and its new controls are large enough with a visible focus', async ({ page }) => {
+  await page.goto('/contact')
+  await page.waitForLoadState('networkidle')
+  await expectNoSideScroll(page)
+  expect(await page.locator('.stockist input, .stockist select, .stockist textarea, .stockist button, .contactUs__distributorLink').evaluateAll((items) => items.filter((e) => e.getBoundingClientRect().height < 44).map((e) => e.outerHTML.slice(0, 60)))).toEqual([])
+  await stockist(page).getByLabel('Business name').focus()
+  expect(await stockist(page).getByLabel('Business name').evaluate((e) => getComputedStyle(e).outlineStyle)).toBe('solid')
 })

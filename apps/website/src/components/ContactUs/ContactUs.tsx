@@ -1,9 +1,11 @@
 import "./ContactUs.css";
 import { BsTelephoneFill } from "react-icons/bs";
-import { MdEmail, MdLocationOn } from "react-icons/md";
+import { MdEmail, MdStorefront } from "react-icons/md";
 import { useState, type SubmitEvent, type ReactElement } from "react";
-import { z } from "zod";
-const WEB3FORMS_ACCESS_KEY = "41f64529-b77b-4187-ba14-99d8ff6dda8a";
+import StockistForm from "./StockistForm";
+import { sendToWeb3Forms } from "./web3forms";
+
+const portal = import.meta.env.DEV ? "http://localhost:5173/register" : "https://distributors.foodsfromcharis.com/register";
 
 export default function ContactUs(): ReactElement {
   const [fullName, setFullName] = useState("");
@@ -16,34 +18,20 @@ export default function ContactUs(): ReactElement {
     e.preventDefault();
     setStatus("sending");
 
-    try {
-      const response = await fetch("https://api.web3forms.com/submit", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-        },
-        body: JSON.stringify({
-          access_key: WEB3FORMS_ACCESS_KEY,
-          name: fullName,
-          email: email,
-          subject: subject || "New message from Charis Foods website",
-          message: message,
-        }),
-      });
+    const sent = await sendToWeb3Forms({
+      name: fullName,
+      email: email,
+      subject: subject || "New message from Charis Foods website",
+      message: message,
+    });
 
-      const result = z.object({ success: z.boolean() }).safeParse(await response.json());
-
-      if (result.success && result.data.success) {
-        setStatus("success");
-        setFullName("");
-        setEmail("");
-        setSubject("");
-        setMessage("");
-      } else {
-        setStatus("error");
-      }
-    } catch {
+    if (sent) {
+      setStatus("success");
+      setFullName("");
+      setEmail("");
+      setSubject("");
+      setMessage("");
+    } else {
       setStatus("error");
     }
   };
@@ -86,13 +74,16 @@ export default function ContactUs(): ReactElement {
         <div className="contactUs__item">
           <div className="contactUs__iconContainer">
             <div className="contactUs__iconBackground"></div>
-            <MdLocationOn />
+            <MdStorefront />
           </div>
-          <span className="contactUs__itemName">Location</span>
+          <span className="contactUs__itemName">Become a distributor</span>
           <div className="contactUs__content">
             <span className="contactUs__itemContentText">
-              Rumuodara, Port Harcourt, Rivers State - Nigeria
+              Sell Charis products in your area
             </span>
+            <a className="contactUs__distributorLink" href={portal}>
+              Become a distributor
+            </a>
           </div>
         </div>
       </div>
@@ -165,6 +156,7 @@ export default function ContactUs(): ReactElement {
           )}
         </form>
       </div>
+      <StockistForm />
     </div>
   );
 }
