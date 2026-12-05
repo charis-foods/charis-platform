@@ -448,5 +448,9 @@ select is(pg_temp.j(format('select public.correct_payout(%L, 1, %L, %L, %L, %L, 
   jsonb_build_array(jsonb_build_object('order_id', (pg_temp.o('e5')).id, 'amount', (pg_temp.row('e5')).share_kobo)), '2026-10-01', 'transfer', null, 'only one was sent')) ->> 'result', 'done', 'a share included by mistake is taken off by a correction');
 select is((pg_temp.row('e5')).share_status || ' ' || (pg_temp.row('e6')).share_status, 'paid_out due', 'the first stays paid out and the other is due again');
 select is((select account_changed_after_call::text from public.distributor_payouts where idempotency_key = md5('pe5')::uuid), 'true', 'a payout to a typed account while one is saved is flagged as changed after the call');
+select is(private.check_credits(gen_random_uuid(), array[row('FT2001', private.ref_key('FT2001'), false, '2026-10-01', 9600000, 100, null, null)::private.credit], null, null, null, null, null) ->> 'result', 'reference_used', 'a distributor payment cannot reuse a supermarket payment''s reference');
+select is(private.check_credits(gen_random_uuid(), array[row('FT2001', private.ref_key('FT2001'), false, '2026-10-01', 9600000, 100, null, null)::private.credit], null, null, null, null, null) -> 'orders' -> 0 ->> 'kind', 'supermarket', 'and it names the supermarket order');
+select is(private.check_credits(gen_random_uuid(), array[row('FTZ3', private.ref_key('FTZ3'), false, '2026-10-01', 2500000, 100, null, null)::private.credit], null, null, null, null, null) ->> 'result', 'reference_used', 'a cancelled supermarket order''s reference is still named');
+select is(private.check_credits(gen_random_uuid(), array[row('FTZ3', private.ref_key('FTZ3'), false, '2026-10-01', 2500000, 2500000, null, null)::private.credit], null, array[(pg_temp.o('z3')).id], 'same transfer, order cancelled', null, null) ->> 'result', null, 'but once confirmed, its refunded amount does not count against the transfer');
 select * from finish();
 rollback;

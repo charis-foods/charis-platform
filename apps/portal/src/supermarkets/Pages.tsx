@@ -4,12 +4,12 @@ import { call, NotAllowed, Refused } from '@charis/shared/lib/call'
 import { isAuthApiError } from '@supabase/supabase-js'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactElement, type SubmitEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import { z } from 'zod'
 import { db } from '../auth/client'
 import { Load } from '../data/Load'
 import { Page } from '../layout/Page'
-import { naira, short, shareWords, shopName, useBranches, usePayoutAccount, usePayoutLines, usePayouts, usePhoneUnconfirmed, useShares, type PayoutAccount } from './data'
+import { naira, short, shareWords, shopName, useBranches, useLinked, usePayoutAccount, usePayoutLines, usePayouts, usePhoneUnconfirmed, useShares, type PayoutAccount } from './data'
 
 const PhoneWaiting = (): ReactElement | null => {
   const unconfirmed = usePhoneUnconfirmed()
@@ -28,10 +28,12 @@ const NoAccount = (): ReactElement | null => {
 }
 
 export const MySupermarkets = (): ReactElement => {
+  const linked = useLinked(true)
   const shares = useShares()
   const branches = useBranches()
   const payouts = usePayouts()
   const [shop, setShop] = useState('')
+  if (linked.data === false) return <Navigate to="/" replace />
   return (
     <Page title="My supermarkets">
       <h1>My supermarkets</h1>
@@ -87,8 +89,10 @@ export const MySupermarkets = (): ReactElement => {
 }
 
 export const MyPayouts = (): ReactElement => {
+  const linked = useLinked(true)
   const payouts = usePayouts()
   const lines = usePayoutLines()
+  if (linked.data === false) return <Navigate to="/" replace />
   return (
     <Page title="Payouts">
       <h1>Payouts</h1>
