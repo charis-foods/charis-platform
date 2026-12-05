@@ -23,11 +23,11 @@ export const DateInput = ({ label, value, change, error, help, disabled = false,
   </Field>
 )
 
-type SelectProps = Readonly<{ label: string; value: string; change: (value: string) => void; options: readonly (readonly [string, string])[]; error?: string | undefined; help?: string | undefined; disabled?: boolean }>
+type SelectProps = Readonly<{ label: string; value: string; change: (value: string) => void; options: readonly (readonly [string, string] | readonly [string, string, boolean])[]; error?: string | undefined; help?: string | undefined; disabled?: boolean }>
 
 export const SelectInput = ({ label, value, change, options, error, help, disabled = false }: SelectProps): ReactElement => (
   <Field label={label} error={error} help={help}>
-    {(props) => <select {...props} disabled={disabled} value={value} onChange={(event) => { change(event.target.value) }}>{options.map(([key, words]) => <option key={key} value={key}>{words}</option>)}</select>}
+    {(props) => <select {...props} disabled={disabled} value={value} onChange={(event) => { change(event.target.value) }}>{options.map(([key, words, off]) => <option key={key} value={key} disabled={off === true}>{words}</option>)}</select>}
   </Field>
 )
 

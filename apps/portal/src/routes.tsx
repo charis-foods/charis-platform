@@ -18,7 +18,9 @@ const orders: Load = () => import('./orders/Orders').then((m) => <m.Orders />)
 const orderDetail: Load = () => import('./orders/OrderDetail').then((m) => <m.OrderDetail />)
 const invoice: Load = () => import('./orders/Invoice').then((m) => <m.Invoice />)
 const pay: Load = () => import('./payments/Pay').then((m) => <m.Pay />)
-const screens = [home, signIn, register, resetPassword, terms, products, cart, profile, orders, orderDetail, invoice, pay] as const
+const mySupermarkets: Load = () => import('./supermarkets/Pages').then((m) => <m.MySupermarkets />)
+const myPayouts: Load = () => import('./supermarkets/Pages').then((m) => <m.MyPayouts />)
+const screens = [mySupermarkets, myPayouts, home, signIn, register, resetPassword, terms, products, cart, profile, orders, orderDetail, invoice, pay] as const
 
 const later = (load: Load): ReactElement => <Later load={load} loading={<Loading />} failed={<ScreenFailed />} />
 
@@ -41,6 +43,8 @@ export const AppRoutes = (): ReactElement => {
         <Route path="/orders/:id" element={<ApprovedOnly>{later(orderDetail)}</ApprovedOnly>} />
         <Route path="/orders/:id/invoice" element={<ApprovedOnly>{later(invoice)}</ApprovedOnly>} />
         <Route path="/orders/:id/pay" element={<ApprovedOnly>{later(pay)}</ApprovedOnly>} />
+        <Route path="/supermarkets" element={<ApprovedOnly>{later(mySupermarkets)}</ApprovedOnly>} />
+        <Route path="/supermarkets/payouts" element={<ApprovedOnly>{later(myPayouts)}</ApprovedOnly>} />
         <Route path="/terms" element={later(terms)} />
         <Route path="*" element={<Page title="Page not found"><h1>Page not found</h1><p>Check the address and try again.</p></Page>} />
       </Routes>

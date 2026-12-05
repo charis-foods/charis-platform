@@ -3,7 +3,7 @@ import { z } from 'zod'
 import type { Database } from './database.types'
 import type { Supabase } from './supabase'
 
-type Functions = Database['public']['Functions']
+export type Functions = Database['public']['Functions']
 
 const detailsSchema = z.record(z.string(), z.string())
 
@@ -43,7 +43,7 @@ const readDetail = (details: string | null | undefined): unknown => {
   }
 }
 
-type Args<F extends keyof Functions> = { readonly [K in keyof Functions[F]['Args']]: Functions[F]['Args'][K] | null }
+export type Args<F extends keyof Functions> = { readonly [K in keyof Functions[F]['Args']]: Functions[F]['Args'][K] | null }
 
 export const call = async <S extends z.ZodType, F extends keyof Functions>(db: Supabase, schema: S, name: F, args: Args<F>): Promise<z.infer<S>> => {
   const open: SupabaseClient = db
@@ -73,6 +73,7 @@ export const actedSchema = z.discriminatedUnion('result', [
   z.object({ result: z.enum(['reference_twice', 'similar_here']), credit: z.number() }),
   z.object({ result: z.enum(['bank_not_ready', 'no_match']), version: z.number().optional() }),
   z.object({ result: z.literal('last_admin') }),
+  z.object({ result: z.literal('forfeit_changed'), forfeit: z.object({ count: z.number(), total_kobo: z.number() }) }),
   z.object({ result: z.literal('outlets_changed'), outlets: z.array(z.object({ id: z.uuid(), name: z.string().nullable(), branch_label: z.string().nullable(), area: z.string().nullable(), town: z.string().nullable() })) }),
 ])
 export type Acted = z.infer<typeof actedSchema>

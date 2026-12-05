@@ -30,22 +30,22 @@ export type Snapshot = z.infer<typeof snapshotSchema>
 
 export type Assets = Readonly<{ regular: Uint8Array; bold: Uint8Array; logo: Uint8Array }>
 
-const naira = new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN' })
-const money = (value: number): string => naira.format(value / 100)
-const day = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Lagos', day: 'numeric', month: 'long', year: 'numeric' })
-const unitWord = { unit: 'Unit', pack: 'Pack', carton: 'Carton' } as const
+export const naira = new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN' })
+export const money = (value: number): string => naira.format(value / 100)
+export const day = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Lagos', day: 'numeric', month: 'long', year: 'numeric' })
+export const unitWord = { unit: 'Unit', pack: 'Pack', carton: 'Carton' } as const
 
-const strong = rgb(0.176, 0.176, 0.176)
-const soft = rgb(0.412, 0.4, 0.4)
-const line = rgb(0.863, 0.863, 0.863)
-const cream = rgb(1, 0.965, 0.839)
+export const strong = rgb(0.176, 0.176, 0.176)
+export const soft = rgb(0.412, 0.4, 0.4)
+export const line = rgb(0.863, 0.863, 0.863)
+export const cream = rgb(1, 0.965, 0.839)
 
-const width = 595.28
-const height = 841.89
-const margin = 48
-const inner = width - margin * 2
+export const width = 595.28
+export const height = 841.89
+export const margin = 48
+export const inner = width - margin * 2
 
-const wrap = (text: string, font: PDFFont, size: number, max: number): readonly string[] => {
+export const wrap = (text: string, font: PDFFont, size: number, max: number): readonly string[] => {
   const lines: string[] = []
   for (const paragraph of text.split(/\r?\n/)) {
     let current = ''

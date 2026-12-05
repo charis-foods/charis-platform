@@ -63,7 +63,7 @@ const useUser = (): string => {
   const account = useAccount()
   return account.state === 'member' ? account.userId : ''
 }
-const useRead = <T>(key: readonly unknown[], read: () => Promise<T>, every?: number): UseQueryResult<T> => {
+export const useRead = <T>(key: readonly unknown[], read: () => Promise<T>, every?: number): UseQueryResult<T> => {
   const user = useUser()
   return useQuery({ queryKey: ['mine', user, ...key], queryFn: read, ...(every === undefined ? {} : { refetchInterval: every }) })
 }
