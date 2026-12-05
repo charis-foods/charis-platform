@@ -64,7 +64,7 @@ Change:
 - Search card: white, 28px radius, `--shadow-card`, 24px 28px padding, max width 960px, centred, overlapping the bottom of the hero by about 64px. On desktop the search field, the town list and Search sit in one row; below 1024px the field takes a row of its own; on phones they stack.
 - Field: label above ("Town, city or state", Nunito 600 16px); input with `1px solid --charis-gold-line` (the site's outlined search style), `--radius-md`, 16px padding, location icon on the left, 18px text.
 - Search button: the site's **pill CTA** (brown pill, 48px yellow circle with a search icon, white Nunito 700 text). On mobile, it drops below the field at full width.
-- "or choose a town" (Decision, owner, 5 December 2026: "why not a dropdown of towns"): a native `<select>` styled as a field. First "All towns", then one group per state with outlets ("Rivers State"), holding "All of Rivers (9)" and each town with outlets and its count ("Port Harcourt (9)"). It shows the place being viewed; choosing "All towns" shows every shop again.
+- "or choose a town" (Decision, owner, 5 December 2026: "why not a dropdown of towns"): a native `<select>` styled as a field. First "All towns", then one group per state with outlets ("Rivers State"), holding "All of Rivers (9)" and each town with outlets and its count ("Port Harcourt (9)"). It shows the place being viewed; for a neighbourhood, a shop name or a place not in the list it shows that search as a greyed first entry ("Trans Amadi", "Shops named 'Kitchen World'"). Choosing "All towns" always shows every shop again.
 - Choosing a suggestion puts its name in the field ("Port Harcourt"), so the field never keeps half-typed letters; choosing from the town list clears the field.
 
 ### 2.2 Type-ahead suggestions
@@ -133,7 +133,7 @@ Buttons are at least 44px high. On mobile both buttons sit side by side at half 
 | Loading | Heading placeholder + 4 grey placeholder cards (`--surface-alt`, gentle pulse; no pulse if the visitor prefers reduced motion) |
 | Town empty, state has outlets | Cream notice panel (`--charis-cream`, `--radius-lg`): "No shops in **Ikeja** yet. Here are 4 in Lagos State." then the state's results |
 | Nothing in town or state | Cream panel with location icon: "We don't have stockists in **Kano** yet." + pill CTA **Contact us** + outlined **Become a distributor** |
-| Place not recognised (no town, state or shop name matches after pressing Search) | Cream panel: "We don't have shops for '**Xyzville**' yet." and "Choose a state, browse the places below, or contact us." + the browse chips + **Contact us** + **Become a distributor**. Never "check the spelling" |
+| Place not recognised (no town, state or shop name matches after pressing Search) | Cream panel: "We don't have shops for '**Xyzville**' yet." and "Choose a town below, or contact us." + chips for the towns that have shops + **Contact us** + **Become a distributor**. Never "check the spelling" |
 | The start of what was typed matches several places with shops ("Ka": Kano, Kaduna), or a place and a published shop name | Heading "Did you mean…?" and one chip per place with its count (towns, then states, then neighbourhoods), each opening that result. Published shops whose name contains the typed text follow the places, up to 3, each opening that shop's name search (Decision, 5 December 2026), so part of a shop name is found by Search as it is by the suggestions. Never "We don't have shops" while there are choices |
 | Same town name in more than one state ("Surulere") | Heading "Which Surulere?" and one chip per state with its count, e.g. `Surulere, Lagos (3)`, each opening `?state=…&town=…`. A town with no shops yet shows `(0)` and opens the fallback or empty state. The towns only: an exact place name is never mixed with shops (the lead's choice, as built; not yet confirmed by the owner). |
 | Filters match nothing | "No shops match these filters." + **Clear filters** button (outlined) that clears both chip rows |
@@ -249,7 +249,7 @@ Simple list with **Move up** / **Move down** buttons, Rename, and Retire (no dra
 
 The snapshot in `docs/phase-2/mockups/` has desktop versions of all nine screens below and phone versions of two (website town results, admin outlet list). The other phone layouts are not drawn: build them from the phone rules in §2.7, §3.1, §3.2, §3.3 and §3.4. Where a mockup differs from this file or the PRD, this file and the PRD win (see the mockups README).
 
-1. Where To Buy: browse (before search)
+1. Where To Buy: all shops (before search)
 2. Type-ahead open
 3. Town results with filters
 4. State results grouped by town

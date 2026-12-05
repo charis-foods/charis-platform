@@ -20,7 +20,7 @@ test('browse to a town and see its shops with working contact links', async ({ p
   outletsDb.outlet(townId, draft)
   await page.goto('/where')
   await expect(page).toHaveTitle('Where To Buy | Charis Foods')
-  await expect(page.getByRole('heading', { level: 2, name: /shops? that sell Charis$/ })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 2, name: /shops? that sells? Charis$/ })).toBeVisible()
   await expect(page.getByRole('heading', { level: 3, name: first })).toBeVisible()
   await expect(page.getByRole('heading', { level: 3, name: draft })).toHaveCount(0)
   await page.getByLabel('or choose a town').selectOption({ label: `${town} (2)` })
@@ -114,12 +114,13 @@ test('suggestions for earlier text are gone while new ones load, and a closed li
 })
 
 test('when places cannot load, the page offers Try again and Contact us', async ({ page }) => {
+  outletsDb.outlet(outletsDb.town('Rivers', unique('Downtown')), unique('Down Shop'), 'published')
   await page.route(/\/rest\/v1\/rpc\/outlet_places\?$/, (route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"boom"}' }))
   await page.goto('/where')
   await expect(page.getByText('We couldn\'t load the towns right now.')).toBeVisible()
   await expect(page.locator('.whereTo__townsError').getByRole('link', { name: 'Contact us' })).toHaveAttribute('href', '/contact')
   await expect(page.locator('.whereTo__townsError').getByRole('button', { name: 'Try again' })).toBeVisible()
-  await expect(page.getByRole('heading', { level: 2, name: /shops? that sell Charis$/ })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 2, name: /shops? that sells? Charis$/ })).toBeVisible()
 })
 
 test('a typed search moves to the place\'s own address', async ({ page }) => {
@@ -147,7 +148,7 @@ test('an empty search asks for a place; an unknown place offers contact and beco
   await expect(page.getByText(`We don't have shops for “${nowhere}” yet.`)).toBeVisible()
   await expect(page.getByRole('link', { name: 'Become a distributor' }).first()).toHaveAttribute('href', 'https://distributors.foodsfromcharis.com/register')
   await expect(page.getByRole('link', { name: 'Contact us' }).first()).toHaveAttribute('href', '/contact')
-  await expect(page.getByText('Choose a state, browse the places below, or contact us.')).toBeVisible()
+  await expect(page.getByText('Choose a town below, or contact us.')).toBeVisible()
   await page.getByRole('button', { name: `${town} (1)` }).click()
   await expect(page.getByRole('heading', { level: 2, name: `1 shop in ${town}, Rivers` })).toBeVisible()
   await expectNoSideScroll(page)
@@ -284,12 +285,14 @@ test('shared name and area addresses open straight away, and Back returns', asyn
   await page.goto(`/where?name=${encodeURIComponent(shop)}`)
   await expect(page.getByRole('heading', { level: 2, name: `1 shop named “${shop}”` })).toBeVisible()
   await page.goto(`/where?area=${slug(area)}`)
+  await expect(page.getByLabel('or choose a town')).toHaveValue('here')
+  await expect(page.getByLabel('or choose a town').locator('option:checked')).toHaveText(area)
   await expect(page.getByRole('heading', { level: 2, name: `1 shop in ${area}` })).toBeVisible()
   await expect(page.getByRole('heading', { level: 3, name: shop })).toBeVisible()
   await page.goBack()
   await expect(page.getByRole('heading', { level: 2, name: `1 shop named “${shop}”` })).toBeVisible()
   await page.goBack()
-  await expect(page.getByRole('heading', { level: 2, name: /shops? that sell Charis$/ })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 2, name: /shops? that sells? Charis$/ })).toBeVisible()
 })
 
 test('choosing a suggestion fills the box with it, the town list follows, and All towns shows every shop again', async ({ page }) => {
@@ -305,13 +308,40 @@ test('choosing a suggestion fills the box with it, the town list follows, and Al
   await expect(page.getByLabel('or choose a town')).toHaveValue(`town:rivers:${slug(town)}`)
   await page.getByLabel('or choose a town').selectOption('')
   await expect(page).toHaveURL(/\/where$/)
-  await expect(page.getByRole('heading', { level: 2, name: /shops? that sell Charis$/ })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 2, name: /shops? that sells? Charis$/ })).toBeVisible()
   await expect(page.getByRole('heading', { level: 3, name: shop })).toBeVisible()
   await expect(box).toHaveValue('')
   await page.goto(`/where?state=rivers&town=${slug(town)}`)
   await page.getByRole('button', { name: 'Show all shops' }).click()
   await expect(page).toHaveURL(/\/where$/)
   await expectNoSideScroll(page)
+})
+
+test('the town list leaves a neighbourhood for all shops, and same-name towns are told apart by state', async ({ page }) => {
+  const twin = unique('Twintown')
+  const [north, south] = [unique('North Shop'), unique('South Shop')]
+  outletsDb.outlet(outletsDb.town('Rivers', twin), north, 'published')
+  outletsDb.outlet(outletsDb.town('Lagos', twin), south, 'published')
+  const area = unique('Leafy Close')
+  outletsDb.set(outletsDb.outlet(outletsDb.town('Rivers', unique('Leaftown')), unique('Leaf Shop'), 'published'), 'area', area)
+  await page.goto(`/where?area=${slug(area)}`)
+  await page.getByLabel('or choose a town').selectOption('')
+  await expect(page).toHaveURL(/\/where$/)
+  await expect(page.getByRole('heading', { level: 3, name: `${twin}, Rivers` })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 3, name: `${twin}, Lagos` })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 3, name: twin, exact: true })).toHaveCount(0)
+  await page.getByRole('combobox', { name: 'Town, city or state' }).fill('P')
+  await page.getByRole('button', { name: 'Search', exact: true }).click()
+  await expect(page.getByText('Type at least 2 letters.')).toBeVisible()
+})
+
+test('one shop on the first view reads "1 shop that sells Charis"', async ({ page }) => {
+  await page.route(/\/rest\/v1\/rpc\/search_outlets\?$/, (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
+    kind: 'all', place: {}, fallback: false, total: 1, type_counts: [], product_counts: [],
+    outlets: [{ name: 'Solo Shop', branch_label: null, type: 'Supermarket', type_slug: 'supermarket', description: null, area: null, address: '1 Solo Road', town: 'Solotown', town_slug: 'solotown', state: 'Rivers', state_slug: 'rivers', phone: null, whatsapp: null, email: null, web_url: null, products: [] }],
+  }) }))
+  await page.goto('/where')
+  await expect(page.getByRole('heading', { level: 2, name: '1 shop that sells Charis' })).toBeVisible()
 })
 
 test('an old link with an empty search and a shop name shows the shop name', async ({ page }) => {
@@ -330,6 +360,9 @@ test('the start of several places asks "Did you mean"', async ({ page }) => {
   await page.goto(`/where?q=${encodeURIComponent(start)}`)
   await expect(page.getByRole('heading', { level: 2, name: 'Did you mean…?' })).toBeVisible()
   await page.getByRole('button', { name: `${south}, Lagos (1)` }).click()
+  await expect(page.getByRole('heading', { level: 2, name: `1 shop in ${south}, Lagos` })).toBeVisible()
+  await expect(page.getByRole('combobox', { name: 'Town, city or state' })).toHaveValue(south)
+  await page.getByRole('button', { name: 'Search', exact: true }).click()
   await expect(page.getByRole('heading', { level: 2, name: `1 shop in ${south}, Lagos` })).toBeVisible()
 })
 

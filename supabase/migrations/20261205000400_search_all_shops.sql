@@ -149,14 +149,14 @@ begin
 
   return jsonb_build_object('kind', kind, 'place', place, 'fallback', fallback, 'total', total,
     'outlets', coalesce((
-      select jsonb_agg(x.j order by x.k1, x.k2a, x.k2b, x.k3, x.k4)
+      select jsonb_agg(x.j order by x.k1, x.k1b, x.k2a, x.k2b, x.k3, x.k4)
       from (
-        select private.public_outlet(o, w, y) as j, lower(w.name) as k1, o.area is null as k2a, lower(o.area) as k2b, lower(o.name) as k3, lower(coalesce(o.branch_label, '')) as k4
+        select private.public_outlet(o, w, y) as j, lower(w.name) as k1, lower(w.state) as k1b, o.area is null as k2a, lower(o.area) as k2b, lower(o.name) as k3, lower(coalesce(o.branch_label, '')) as k4
         from public.outlets o join public.outlet_towns w on w.id = o.town_id join public.outlet_types y on y.id = o.type_id
         where o.id = any (scope) and (search_outlets.type is null or y.slug = search_outlets.type)
           and (product is null or exists (select 1 from public.outlet_products op join public.products p on p.id = op.product_id and p.active
             where op.outlet_id = o.id and op.product_id = search_outlets.product))
-        order by lower(w.name), o.area is null, lower(o.area), lower(o.name), lower(coalesce(o.branch_label, '')), o.id
+        order by lower(w.name), lower(w.state), o.area is null, lower(o.area), lower(o.name), lower(coalesce(o.branch_label, '')), o.id
         limit 200) x), '[]'),
     'type_counts', coalesce((
       select jsonb_agg(jsonb_build_object('slug', x.slug, 'name', x.name, 'count', x.n) order by x.sort_order, lower(x.name))

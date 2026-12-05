@@ -26,7 +26,7 @@ const heading = (result: SearchResult): string => {
   if (result.kind === 'state') return `${count(result.total)} in ${word(p.state)} State`
   if (result.kind === 'area') return `${count(result.total)} in ${word(p.area)}`
   if (result.kind === 'name') return `${count(result.total)} named “${word(p.name)}”`
-  if (result.kind === 'all') return `${count(result.total)} that sell Charis`
+  if (result.kind === 'all') return `${count(result.total)} that ${result.total === 1 ? 'sells' : 'sell'} Charis`
   return ''
 }
 
@@ -94,6 +94,8 @@ function OutletCard({ outlet }: Readonly<{ outlet: Outlet }>): ReactElement {
 type TownGroup = { town: string; state: string; items: Outlet[] }
 
 function Results({ outlets, grouped }: Readonly<{ outlets: readonly Outlet[]; grouped: boolean }>): ReactElement {
+  const statesOf = new Map<string, Set<string>>()
+  for (const o of outlets) statesOf.set(o.town, (statesOf.get(o.town) ?? new Set<string>()).add(o.state))
   if (!grouped) return <ul className="whereTo__cards">{outlets.map((o, i) => <OutletCard key={`${o.name}-${o.address}-${String(i)}`} outlet={o} />)}</ul>
   const towns: TownGroup[] = []
   for (const o of outlets) {
@@ -105,7 +107,7 @@ function Results({ outlets, grouped }: Readonly<{ outlets: readonly Outlet[]; gr
     <>
       {towns.map((t) => (
         <section key={`${t.state}-${t.town}`} className="whereTo__group">
-          <h3 className="whereTo__groupName">{t.town}</h3>
+          <h3 className="whereTo__groupName">{(statesOf.get(t.town)?.size ?? 0) > 1 ? `${t.town}, ${t.state}` : t.town}</h3>
           <ul className="whereTo__cards">{t.items.map((o, i) => <OutletCard key={`${o.name}-${o.address}-${String(i)}`} outlet={o} />)}</ul>
         </section>
       ))}
@@ -200,6 +202,7 @@ export default function WhereTo(): ReactElement {
         if (mine !== latest.current) return
         setResult(r)
         setLoading(false)
+        if (current.q === '') setText(r.kind === 'town' ? word(r.place.town) : r.kind === 'area' ? word(r.place.area) : r.kind === 'name' ? word(r.place.name) : r.kind === 'state' ? `${word(r.place.state)} State` : '')
         document.title = pageTitle(searching ? r : null)
         const next = current.q !== '' ? placeGo(r) : null
         if (next !== null) {
@@ -251,6 +254,7 @@ export default function WhereTo(): ReactElement {
     event.preventDefault()
     const q = text.trim()
     if (q === '') { setField('Type a town, state or shop name.'); input.current?.focus(); return }
+    if (q.length < 2) { setField('Type at least 2 letters.'); input.current?.focus(); return }
     if (showSuggest && chosen !== undefined) { go(chosen.go, chosen.label); return }
     go({ q })
   }
@@ -270,7 +274,10 @@ export default function WhereTo(): ReactElement {
 
   const statesList = browse?.states ?? []
   const townsList = browse?.towns ?? []
-  const townValue = current.town !== '' ? `town:${current.state}:${current.town}` : current.state !== '' ? `state:${current.state}` : ''
+  const listed = new Set(['', ...statesList.map((s) => `state:${s.state_slug}`), ...townsList.map((t) => `town:${t.state_slug}:${t.town_slug}`)])
+  const wanted = current.town !== '' ? `town:${current.state}:${current.town}` : current.state !== '' ? `state:${current.state}` : current.q !== '' || current.name !== '' || current.area !== '' ? 'here' : ''
+  const herePlace = result === null ? '' : result.kind === 'area' ? word(result.place.area) : result.kind === 'name' ? `Shops named “${word(result.place.name)}”` : result.kind === 'town' ? `${word(result.place.town)}, ${word(result.place.state)}` : result.kind === 'state' ? `${word(result.place.state)} State` : word(result.place.text)
+  const townValue = listed.has(wanted) ? wanted : 'here'
   const pickTown = (value: string): void => {
     const [kind, state, town] = value.split(':')
     if (kind === 'town' && state !== undefined && town !== undefined) go({ state, town }, '')
@@ -345,6 +352,7 @@ export default function WhereTo(): ReactElement {
           <div className="whereTo__field whereTo__field--town">
             <label htmlFor="where-town" className="whereTo__label">or choose a town</label>
             <select id="where-town" className="whereTo__select" value={townValue} onChange={(e) => { pickTown(e.target.value) }}>
+              {townValue === 'here' && <option value="here" disabled>{herePlace !== '' ? herePlace : 'This search'}</option>}
               <option value="">All towns</option>
               {statesList.map((s) => (
                 <optgroup key={s.state_slug} label={`${s.state} State`}>
@@ -391,7 +399,7 @@ export default function WhereTo(): ReactElement {
             <div className="whereTo__chips">
               {choices.map((o) => {
                 const label = optionLabel(o)
-                return <Chip key={`${o.kind}-${label}`} pressed={false} onClick={() => { go(optionGo(o), label) }}>{label} ({o.count})</Chip>
+                return <Chip key={`${o.kind}-${label}`} pressed={false} onClick={() => { go(optionGo(o), o.kind === 'town' ? word(o.town) : label) }}>{label} ({o.count})</Chip>
               })}
             </div>
           </section>
@@ -402,7 +410,7 @@ export default function WhereTo(): ReactElement {
             <Missing text={word(result.place.text) !== '' ? word(result.place.text) : text !== '' ? text : titleCase(current.town !== '' ? current.town : current.area !== '' ? current.area : current.state)} />
             {browse !== null && browse.towns.length > 0 && (
               <>
-                <p>Choose a state, browse the places below, or contact us.</p>
+                <p>Choose a town below, or contact us.</p>
                 <div className="whereTo__chips">{browse.towns.map((t) => <Chip key={`${t.state_slug}-${t.town_slug}`} pressed={false} onClick={() => { go({ state: t.state_slug, town: t.town_slug }, t.town) }}>{t.town} ({t.count})</Chip>)}</div>
               </>
             )}
