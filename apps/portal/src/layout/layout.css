@@ -3,7 +3,7 @@
 .strip {
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 8px 20px;
   padding: 8px var(--page-padding-x);
   background: var(--surface-alt);
@@ -59,7 +59,8 @@
   .header-bar { flex-wrap: wrap; }
 }
 @media (max-width: 649px) {
-  .strip-site, .header-nav { display: none; }
+  .header-nav { display: none; }
+  .strip { justify-content: flex-start; }
   .strip-links { gap: 8px 12px; }
   .header-bar { padding: 12px var(--page-padding-x); gap: 12px; }
   .header-brand { gap: 10px; min-width: 0; }

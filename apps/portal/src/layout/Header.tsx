@@ -57,7 +57,6 @@ export const Header = (): ReactElement => {
   return (
     <header className="header">
       <div className="strip">
-        <span className="strip-site">foodsfromcharis.com</span>
         <nav className="strip-links" aria-label="Charis website">
           {website.map(({ label, href }) => <a key={href} href={href}>{label}</a>)}
         </nav>
