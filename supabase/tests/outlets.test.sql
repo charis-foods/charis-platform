@@ -5,6 +5,8 @@ select is((select count(*)::int from public.outlets where status = 'draft'), 11,
 select is((select count(*)::int from public.outlets o where cardinality(public.outlet_problems(o)) = 0), 9, 'nine imported shops pass the publish rules');
 select is((select count(*)::int from public.outlets o where concat_ws(' ', o.name, o.branch_label, o.description, o.area, o.address) ~ ('[' || chr(8211) || chr(8212) || ']')), 0, 'no shop text has a long dash');
 select is((select address from public.outlets where name = 'Chanrais Supermarket'), '13 Port Harcourt-Aba Expressway', 'the Chanrais address uses a short hyphen');
+select is((select e.changes::text from public.outlet_events e join public.outlets o on o.id = e.outlet_id where o.name = 'Chanrais Supermarket' and e.reason like 'Long dashes replaced%'),
+  jsonb_build_object('address', jsonb_build_object('old', '13 Port Harcourt' || chr(8211) || 'Aba Expressway', 'new', '13 Port Harcourt-Aba Expressway'))::text, 'the history records the old and new address');
 select is((select string_agg(concat_ws(' ', o.name, o.branch_label), ',' order by o.name) from public.outlets o where public.outlet_problems(o) = '{address_map_code}'),
   'Maryland Supermarket,Wide Choice Supermarket Rumuepirikom', 'the two map-code shops are refused for their map codes'::text);
 select is((select string_agg(name, ',' order by sort_order) from public.outlet_types), 'Supermarket,Grocery store,Charis distributor,Pharmacy,Open market,Other', 'the starting outlet types');

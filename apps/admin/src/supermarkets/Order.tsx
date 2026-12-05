@@ -67,7 +67,7 @@ const Deliver = ({ o, d }: Readonly<{ o: SmOrder; d: SmOrderDetail }>): ReactEle
         <Reason label="Reason the distributor sees" field="distributor_reason" value={shown} change={setShown} errors={run.errors} />
       </>}
       {run.panel}
-      <Confirm action="Mark delivered" confirm="Yes, delivered" busy={run.busy} check={() => who.trim() !== '' && live.every((l) => Number(qty[l.line_no]) <= l.qty_ordered)}
+      <Confirm action="Mark delivered" confirm="Yes, delivered" busy={run.busy} check={() => live.every((l) => Number(qty[l.line_no]) <= l.qty_ordered)}
         run={() => { run.go(() => send('mark_sm_delivered', { id: o.id, expected_version: o.version, delivered_on: on, received_by: who, quantities: Object.fromEntries(live.map((l) => [String(l.line_no), /^\d+$/.test(qty[l.line_no] ?? '') ? Number(qty[l.line_no]) : -1])), reason: short ? reason : null, distributor_reason: short ? shown : null })) }}>
         <p>{who === '' ? `Delivered on ${shortDate(on)}. Enter who received it.` : `Delivered on ${shortDate(on)} to ${who}.`}</p>
       </Confirm>
