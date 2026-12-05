@@ -1,6 +1,6 @@
 # Where To Buy (Phase 2) — Architecture
 
-**Status:** Draft v4, 4 December 2026. Step 1 (database) built in PR #23; step 2 (admin Outlets screens) built in PR #24; step 3 (website) not built. v4 records PR #24's changes: `outlet_town_live` and the town-correction rule, `move_outlet_type`, the hide-reason list, name locks and the duplicate-confirmation rule. v2 applied the five-reviewer review of PR #21 and the owner's decisions of 4 December 2026 (§10); v3 applies the second review and the owner's later answers that day (distributor links and closing, switched-off products, email and website on the card).
+**Status:** Draft v5, 5 December 2026. Step 1 (database) built in PR #23; step 2 (admin Outlets screens) built in PR #24; step 3 (website page in charis-website PR #1, kept as a draft until §8 step 7; its browser tests and CI job in PR #25) built. v5: the step 3 rows of §9 applied to `docs/ARCHITECTURE.md` v18, and the owner's decisions of 5 December 2026. v4 records PR #24's changes: `outlet_town_live` and the town-correction rule, `move_outlet_type`, the hide-reason list, name locks and the duplicate-confirmation rule. v2 applied the five-reviewer review of PR #21 and the owner's decisions of 4 December 2026 (§10); v3 applies the second review and the owner's later answers that day (distributor links and closing, switched-off products, email and website on the card).
 **Read with:** `docs/ARCHITECTURE.md` (the platform this builds on; every rule there still applies), `docs/phase-2/PRD.md` (what), `docs/phase-2/DESIGN.md` (screens), `docs/phase-2/mockups/` (a snapshot of the design canvas; where it differs from DESIGN.md or the PRD, those win, see the mockups README).
 
 Everything about Phase 2 lives in `docs/phase-2/`. `docs/ARCHITECTURE.md` describes the platform; Section 9 lists what Phase 2 adds to it, and marks which additions were applied with the database (step 1) and which come with the admin screens (step 2) and the website (step 3).
@@ -297,7 +297,7 @@ When Phase 2 is built, these go into `docs/ARCHITECTURE.md` (and the files named
 | Section | Addition | Applied |
 |---|---|---|
 | Intro | A line saying Phase 2 adds the website's Where To Buy page, reading the same database (this file) | step 1 |
-| §2 System context | The diagram below; "How the sites connect" notes the website's Where To Buy page | step 1 (the "How the sites connect" line); step 3 (the diagram) |
+| §2 System context | The diagram below; "How the sites connect" notes the website's Where To Buy page | step 1 (the "How the sites connect" line); step 3 (the diagram; applied in `docs/ARCHITECTURE.md` v18) |
 | §3 Repository layout | `docs/phase-2/`; `apps/admin/src/outlets/`; `tests/e2e/website/` | step 1 |
 | §4.2 Staff admin | The routes in §6 | step 2 (applied) |
 | §5.1 Closing | `close_distributor` gains `hide_linked_outlets`; the close dialog asks (§5, §6) | step 1 |
@@ -307,9 +307,9 @@ When Phase 2 is built, these go into `docs/ARCHITECTURE.md` (and the files named
 | §7 Removing personal data | Also check `outlets` (contact fields of a shop the person runs) and `outlet_events.changes` | step 1 |
 | §7.2 Concurrency and repeats | The lock order in §5 | step 1 |
 | §8 Backups | The post-restore re-check of outlets (§8.2) | step 1 |
-| §11.1 Launch | Step 3 uptime check gains the keyword check (§8.2); step 7's anonymous-call check also allows the two outlet search functions; the failure table gains the Where To Buy row and the abuse stop (§4); the config table gains §8.1, including the CI credential (open owner decision) | step 1 (grants, smoke check, failure row, concurrency); step 3 (uptime keyword, website job and token): not yet applied, waiting for the owner's yes to edit `docs/ARCHITECTURE.md` |
+| §11.1 Launch | Step 3 uptime check gains the keyword check (§8.2); step 7's anonymous-call check also allows the two outlet search functions; the failure table gains the Where To Buy row and the abuse stop (§4); the config table gains §8.1, including the CI credential (open owner decision) | step 1 (grants, smoke check, failure row, concurrency); step 3 (uptime keyword, website job and token) (applied in `docs/ARCHITECTURE.md` v18 with the owner's approval of 5 December 2026) |
 | §11.1 `check:auth` | Its recorded grants gain the two `anon` functions and the admin functions; its recorded settings include `anon`'s statement timeout | step 1 |
-| §12 Testing | The grant matrix and "every table in §6.1 appears in §5.3" check cover the outlet tables; the concurrency list gains §7's cases; `tests/README.md` gains the Phase 2 AC map; a `website` job checks out `charis-website` (§7.1) | step 1 (grant matrix, §6.1/§5.3 check, concurrency, AC map); step 2 (admin journeys); step 3 (browser job and website journeys): not yet applied, waiting for the owner's yes to edit `docs/ARCHITECTURE.md` |
+| §12 Testing | The grant matrix and "every table in §6.1 appears in §5.3" check cover the outlet tables; the concurrency list gains §7's cases; `tests/README.md` gains the Phase 2 AC map; a `website` job checks out `charis-website` (§7.1) | step 1 (grant matrix, §6.1/§5.3 check, concurrency, AC map); step 2 (admin journeys); step 3 (browser job and website journeys) (applied in `docs/ARCHITECTURE.md` v18 with the owner's approval of 5 December 2026) |
 | §13 Build order | Stage 8, Phase 2 (§8 here) | step 1 |
 | §14 Decisions | The table in §10 | step 1 |
 | `CLAUDE.md` | "Read first" points to `docs/phase-2/` | step 1 |
