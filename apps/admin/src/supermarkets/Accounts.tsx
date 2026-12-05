@@ -208,12 +208,12 @@ const Statement = ({ account }: Readonly<{ account: string }>): ReactElement => 
       <Load query={statement}>
         {(s) => (
           <div className="table-wrap">
-            <table className="table">
+            <table className="table sm-table">
               <caption className="visually-hidden">Account statement</caption>
               <thead><tr><th scope="col">Date</th><th scope="col">What</th><th scope="col">Branch</th><th scope="col">Charge</th><th scope="col">Payment</th><th scope="col">Balance</th></tr></thead>
               <tbody>
-                {s.opening_kobo !== null && <tr><td colSpan={5}>Balance brought forward</td><td>{money(s.opening_kobo)}</td></tr>}
-                {s.rows.map((r, n) => <tr key={`${r.at}-${String(n)}`}><td>{lagosDay(r.at)}</td><td>{r.what}</td><td>{r.branch ?? ''}</td><td>{r.charge_kobo === 0 ? '' : money(r.charge_kobo)}</td><td>{r.payment_kobo === 0 ? '' : money(r.payment_kobo)}</td><td>{money(r.balance_kobo)}</td></tr>)}
+                {s.opening_kobo !== null && <tr><td colSpan={5}>Balance brought forward</td><td data-label="Balance">{money(s.opening_kobo)}</td></tr>}
+                {s.rows.map((r, n) => <tr key={`${r.at}-${String(n)}`}><td data-label="Date">{lagosDay(r.at)}</td><td data-label="What">{r.what}</td><td data-label="Branch">{r.branch ?? ''}</td><td data-label="Charge">{r.charge_kobo === 0 ? '' : money(r.charge_kobo)}</td><td data-label="Payment">{r.payment_kobo === 0 ? '' : money(r.payment_kobo)}</td><td data-label="Balance">{money(r.balance_kobo)}</td></tr>)}
               </tbody>
             </table>
           </div>

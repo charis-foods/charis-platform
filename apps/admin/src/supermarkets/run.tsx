@@ -35,9 +35,17 @@ const fieldWords: Readonly<Record<string, string>> = {
   not_active: 'The account is closed.', not_a_branch: 'Choose one of this account\'s branches.', branch_incomplete: 'The shop needs a name, town, street address and phone first.', closed: 'The account is closed.',
 }
 
+const invalidWords: Readonly<Record<string, string>> = {
+  date: 'Pick today or a later date.', delivered_on: 'Not in the future, and not before the order was entered.', received_on: 'Not in the future.', refunded_on: 'Not in the future.',
+  refund_on: 'Not in the future.', paid_on: 'Not in the future.', amount: 'Enter an amount above ₦0.', price_kobo: 'Enter a price above ₦0.', phone: 'Enter a Nigerian phone number, for example 0803 123 4567.',
+  number: 'Enter the 10-digit account number.', qty: 'A whole number, no more than what is left.', period: 'The "to" date cannot be in the future or before "from".',
+}
+
 export const fieldError = (errors: Readonly<Record<string, string>>, field: string): string | undefined => {
   const code = errors[field] ?? Object.entries(errors).find(([key]) => key.startsWith(`${field}.`))?.[1]
-  return code === undefined ? undefined : fieldWords[code] ?? 'Check this.'
+  if (code === undefined) return undefined
+  if (code === 'invalid' && invalidWords[field] !== undefined) return invalidWords[field]
+  return fieldWords[code] ?? 'Check this.'
 }
 
 const ordersSchema = z.array(z.looseObject({ invoice_number: z.string() }))
@@ -49,10 +57,10 @@ const replyWords = (reply: Reply): ReactElement | null => {
     case 'done': return null
     case 'stale': return <div className="panel panel-waiting" role="status">{typeof reply.by === 'string' && typeof reply.at === 'string' ? `Changed by ${reply.by} at ${lagosTime(reply.at)}, reload. ` : 'This changed since you opened it. Reload. '}Nothing was changed.</div>
     case 'duplicate': return <div className="panel panel-waiting" role="status">Another account has the same name or phone. Confirm it is a different business to save. Nothing was saved yet.</div>
-    case 'reference_used': return <div className="panel panel-error" role="alert">This reference is already recorded on {named}. If one transfer paid both, tick "also paid another order", name it and give a reason. Nothing was saved.</div>
+    case 'reference_used': return <div className="panel panel-error" role="alert">This reference is already recorded on {named}. If one transfer paid them all, tick each order below, say why, and record again. Nothing was saved.</div>
     case 'reference_twice': return <div className="panel panel-error" role="alert">This reference is already on this order. Nothing was saved.</div>
     case 'over_credit': return <div className="panel panel-error" role="alert">The parts of this transfer would add up to more than the transfer. Nothing was saved.</div>
-    case 'similar': return <div className="panel panel-waiting" role="status">A transfer for the same amount on the same day is already recorded on {named}. If it is a different transfer, name that order and give a reason. Nothing was saved.</div>
+    case 'similar': return <div className="panel panel-waiting" role="status">A transfer for the same amount on the same day is already recorded on {named}. If this is a different transfer, tick each order below, say why, and record again. Nothing was saved.</div>
     case 'key_reused': return <div className="panel panel-error" role="alert">This was already saved with different details. Reload before trying again.</div>
     case 'forfeit_changed': return <div className="panel panel-waiting" role="status">The shares that would be forfeited changed while you were deciding. Check the new figure and confirm again. Nothing was changed.</div>
     case 'outlets_changed': return <div className="panel panel-waiting" role="status">The shops linked to this account changed. Check again. Nothing was changed.</div>

@@ -528,6 +528,8 @@ begin
   insert into public.distributor_events (distributor_id, type, actor_id, at, data) values (me, 'payout_account_changed', auth.uid(), now_at, jsonb_build_object('version', pa.version));
   perform private.distributor_email(d, 'payout_account_changed', 'payout_account', null, 'Your payout account was changed',
     'The payout bank account on your Charis distributor account was changed on ' || to_char(now_at at time zone 'Africa/Lagos', 'FMDD FMMonth YYYY') || '.'
+    || case when exists (select 1 from public.notification_jobs j where j.distributor_id = d.id and j.about = 'payout_account' and j.status in ('pending', 'failed', 'unknown') and j.replaced_by is null)
+      then ' It was changed more than once.' else '' end
     || E'\n\nIf this wasn''t you, contact Charis now.', '/profile', now_at);
   return jsonb_build_object('result', 'done', 'version', pa.version);
 end
@@ -599,7 +601,7 @@ end
 $$;
 
 create function private.save_payout(d public.distributors, key uuid, hash text, lines jsonb, phone_called text, phone_confirmed boolean,
-  account jsonb, changed boolean, paid_on date, method text, reference text, corrects uuid, correct_reason text, me uuid, now_at timestamptz) returns public.distributor_payouts
+  account jsonb, changed boolean, paid_on date, method text, reference text, corrects uuid, correct_reason text, me uuid, now_at timestamptz, allowed jsonb default null) returns public.distributor_payouts
 language plpgsql security definer set search_path = ''
 as $$
 declare
@@ -615,8 +617,8 @@ begin
   for r in select * from private.read_payout_lines(lines) loop
     select * into o from public.sm_orders x where x.id = r.order_id;
     if o.id is null or o.distributor_id is distinct from d.id then perform private.refuse('lines', 'not_theirs'); end if;
-    if r.amount > 0 and o.written_off_at is not null then perform private.refuse('lines', 'written_off'); end if;
-    if r.amount > 0 and r.amount > private.sm_share(o) - private.sm_paid_out(o.id) then perform private.refuse('lines', 'above_share'); end if;
+    if r.amount > 0 and o.written_off_at is not null and r.amount > coalesce((allowed ->> o.id::text)::bigint, 0) then perform private.refuse('lines', 'written_off'); end if;
+    if r.amount > 0 and r.amount > greatest(private.sm_share(o) - private.sm_paid_out(o.id), coalesce((allowed ->> o.id::text)::bigint, 0)) then perform private.refuse('lines', 'above_share'); end if;
     if r.amount < 0 and -r.amount > -least(private.sm_owed(o), 0) then perform private.refuse('lines', 'above_adjustment'); end if;
     total := total + r.amount;
   end loop;
@@ -709,7 +711,8 @@ begin
   if old.version is distinct from expected_version or old.voided_at is not null then return jsonb_build_object('result', 'stale', 'version', old.version); end if;
   update public.distributor_payouts x set voided_at = now_at, voided_by = me.user_id, void_reason = 'Corrected: ' || why, version = x.version + 1 where x.id = old.id;
   p := private.save_payout(d, gen_random_uuid(), 'correction:' || old.id, lines, old.phone_number_called, old.phone_confirmed, old.account_snapshot,
-    old.account_changed_after_call, paid_on, method, reference, old.id, why, me.user_id, now_at);
+    old.account_changed_after_call, paid_on, method, reference, old.id, why, me.user_id, now_at,
+    (select jsonb_object_agg(l.order_id::text, l.amount_kobo) from public.payout_lines l where l.payout_id = old.id and l.amount_kobo > 0));
   perform private.sm_event(null, null, null, d.id, p.id, 'payout_corrected', 'internal', jsonb_build_object('corrects', old.id, 'reason', why,
     'before_kobo', old.total_kobo, 'after_kobo', p.total_kobo), now_at);
   perform private.payout_email(d, p, 'payout_corrected', now_at);
@@ -764,7 +767,7 @@ as $$
   select public.is_admin() and exists (
     select 1 from public.sm_invoices i join public.sm_orders o on o.id = i.order_id
     where i.id = can_read_sm_invoice.id and i.superseded_at is null and i.pdf_status = 'ready'
-      and (i.bank_snapshot is null or private.account_allowed(i.bank_snapshot) or private.sm_balance(o) >= 0))
+      and (private.sm_balance(o) >= 0 or (i.bank_snapshot is not null and private.account_allowed(i.bank_snapshot))))
 $$;
 
 create function public.can_make_sm_invoice_pdf(id uuid) returns boolean
@@ -823,7 +826,7 @@ begin
     or exists (select 1 from public.sm_credit_moves m where m.to_order_id = o.id and m.voided_at is null);
   days_since := case when o.delivered_on is not null then private.lagos_day(private.clock_now()) - o.delivered_on end;
   distributor_reason := (select x.distributor_reason from public.sm_invoices x where x.order_id = o.id and x.distributor_reason is not null order by x.version_no desc limit 1);
-  bank_ok := i.bank_snapshot is null or private.account_allowed(i.bank_snapshot);
+  bank_ok := case when i.bank_snapshot is null then balance >= 0 else private.account_allowed(i.bank_snapshot) or balance >= 0 end;
   paid_on := (select max(p.paid_on) from public.payout_lines l join public.distributor_payouts p on p.id = l.payout_id where l.order_id = o.id and p.voided_at is null);
 end
 $$;
@@ -919,7 +922,7 @@ create view public.admin_sm_owed with (security_invoker = true) as
   select a.id as account_id, a.name, a.account_ref, a.state, a.phone_e164,
     sum(-m.balance)::bigint as owed_kobo, count(*) as unpaid_count, min(o.delivered_on) as oldest_delivered_on,
     public.sm_today() - min(o.delivered_on) as days_since,
-    array_agg(distinct o.distributor_id) filter (where o.distributor_id is not null) as distributor_ids
+    (select array_agg(distinct b.distributor_id) filter (where b.distributor_id is not null) from public.sm_branches b where b.account_id = a.id) as distributor_ids
   from public.sm_accounts a join public.sm_orders o on o.account_id = a.id cross join lateral public.sm_money(o.id) m
   where (select public.is_admin()) and o.status = 'delivered' and o.written_off_at is null and m.balance < 0
   group by a.id;
@@ -958,7 +961,7 @@ create view public.admin_sm_queue_counts with (security_invoker = true) as
       where i.pdf_status = 'pending' and i.superseded_at is null and i.issued_at <= public.sm_clock() - interval '5 minutes'
     union all
     select 'sm_new_version', count(*), min(i.issued_at) from public.sm_invoices i join public.sm_orders o on o.id = i.order_id cross join lateral public.sm_money(o.id) m
-      where i.superseded_at is null and i.bank_snapshot is not null and o.status <> 'cancelled' and m.balance < 0 and not m.bank_ok
+      where i.superseded_at is null and o.status <> 'cancelled' and m.balance < 0 and not m.bank_ok
     union all
     select 'sm_late_delivery', count(*), min(o.delivery_date::timestamptz) from public.sm_orders o
       where o.status = 'scheduled' and o.delivery_date < public.sm_today()

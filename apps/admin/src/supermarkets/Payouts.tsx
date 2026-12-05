@@ -117,6 +117,7 @@ export const RecordPayout = ({ distributor, row, orders, closed = false }: Reado
   const total = shares + less
   const saved = account.data ?? null
   const [calledMissing, setCalledMissing] = useState(false)
+  const [tickMissing, setTickMissing] = useState(false)
   return (
     <div className="stack">
       <Work title="Payout account">
@@ -155,10 +156,10 @@ export const RecordPayout = ({ distributor, row, orders, closed = false }: Reado
         <SelectInput label="Method" value={method} change={setMethod} options={[['transfer', 'Bank transfer'], ['cash', 'Cash'], ['cheque', 'Cheque']]} />
         <TextInput label="Bank reference" value={reference} change={setReference} />
         <TextInput label="Number you called" type="tel" value={called} change={setCalled} error={calledMissing ? 'Enter the number you called.' : undefined} />
-        <Tick checked={ticked} change={setTicked}>I phoned {row?.business_name ?? 'the distributor'} on {called === '' ? '…' : called} and confirmed this account</Tick>
+        <Tick checked={ticked} change={setTicked} error={tickMissing ? 'Phone them and tick this before recording.' : undefined}>I phoned {row?.business_name ?? 'the distributor'} on {called === '' ? '…' : called} and confirmed this account</Tick>
         {fieldError(run.errors, 'lines') !== undefined && <p className="field-error">{fieldError(run.errors, 'lines')}</p>}
         {run.panel}
-        <Confirm action={`Record payout of ${money(Math.max(total, 0))}`} confirm="Yes, record it" busy={run.busy} check={() => { setCalledMissing(called.trim() === ''); return total > 0 && called.trim() !== '' }}
+        <Confirm action={`Record payout of ${money(Math.max(total, 0))}`} confirm="Yes, record it" busy={run.busy} check={() => { setCalledMissing(called.trim() === ''); setTickMissing(!ticked); return total > 0 && called.trim() !== '' && ticked }}
           run={() => {
             const request = { distributor: distributor, lines: [...chosen.map((o) => o.id), ...adjustments.map((o) => o.id)], total, on, reference }
             run.go(() => send('record_payout', {
