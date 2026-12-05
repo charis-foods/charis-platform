@@ -248,9 +248,9 @@ Also:
 
 ### 7.1 Where the website tests run
 
-The website is a separate repo with no tests of its own. Its journeys live in this repo under `tests/e2e/website/`, as a third Playwright project that serves a production build of `charis-website` from a sibling checkout (`../charis-website`, or the path in `WEBSITE_DIR`) against the local stack. In CI, a `website` job (desktop and 375px) checks out `charis-foods/charis-website` with a read-only deploy key (§8.1), builds it against the CI stack and runs them. Until the website change is released (§8 step 7), the job tests the `where-to-buy` branch (`WEBSITE_REF` in `.github/workflows/tests.yml`); at release it is switched to `main` in the same change.
+The website is a separate repo with no tests of its own. Its journeys live in this repo under `tests/e2e/website/`, as two Playwright projects (`website-desktop` and `website-phone`) that serve a production build of `charis-website` from a checkout of `charis-website` whose path is set in `WEBSITE_DIR` (without it the website projects are left out) against the local stack. Build the website first (`npm ci` then `npm run build` in that checkout, with `REACT_APP_SUPABASE_URL` and `REACT_APP_SUPABASE_ANON_KEY` set to the local stack), because the projects serve its `build/` folder. In CI, a `website` job (desktop and 375px) checks out `charis-foods/charis-website` with a read-only deploy key (§8.1), builds it against the CI stack and runs them. Until the website change is released (§8 step 7), the job tests the `where-to-buy` branch (`WEBSITE_REF` in `.github/workflows/tests.yml`); at release it is switched to `main` in the same change.
 
-Setting up the key is a one-time owner step (Claude Code was not allowed to create credentials):
+Setting up the key is a one-time owner step. Deploy keys are currently disabled for the `charis-foods` organisation, so `gh repo deploy-key add` fails until the owner enables them there, or chooses another read-only credential (owner decision, open):
 
 ```sh
 ssh-keygen -t ed25519 -N "" -C "charis-platform CI read-only" -f website_ci_key
@@ -269,7 +269,7 @@ rm website_ci_key website_ci_key.pub
 | 4 | After Phase 1's production project exists (ARCHITECTURE §11.1): `supabase db push` |
 | 5 | Release the admin app through Phase 1's release flow, so the Outlets screens are live. Before this, the owner accepts or changes each built difference in DESIGN §6.1 (S2-1 onwards) |
 | 6 | Admins check the 11 imported shops in production, tick products and publish the nine that pass. Until step 7 the website still shows the old hard-coded list, so "View on website" does not yet show the change; check with the gate instead. **Gate:** `outlet_places` in production returns Port Harcourt with 9 outlets |
-| 7 | Switch `WEBSITE_REF` in `.github/workflows/tests.yml` to `main` and merge the website PR; release the website change with the two build variables; check `/where` at 375 px and desktop against production. Read the real response header once (`curl -i` on `rpc/outlet_places`: `Cache-Control: public, max-age=300`; a bad argument: no such header), and hide then re-publish one outlet to see each change within 5 minutes |
+| 7 | Before this, the owner has set up `WEBSITE_DEPLOY_KEY` (§7.1) and both Website jobs have run and passed on `where-to-buy` (shown as passed, not skipped). Then merge the website PR (keeping its branch), then switch `WEBSITE_REF` in `.github/workflows/tests.yml` to `main`; release the website change with the two build variables; check `/where` at 375 px and desktop against production. Read the real response header once (`curl -i` on `rpc/outlet_places`: `Cache-Control: public, max-age=300`; a bad argument: no such header), and hide then re-publish one outlet to see each change within 5 minutes |
 | 8 | Extend the uptime check (§8.2) and run `check:auth` |
 
 Phase 2 needs the production database, so it cannot go live before Phase 1's launch. It can be built at any time before then.
@@ -282,7 +282,7 @@ Phase 2 needs the production database, so it cannot go live before Phase 1's lau
 |---|---|---|---|---|
 | `REACT_APP_SUPABASE_URL` | website host's settings | `http://127.0.0.1:54321` in `.env.local` (git-ignored) | the production project's `https://` URL | the build stops |
 | `REACT_APP_SUPABASE_ANON_KEY` | website host's settings | local publishable key in `.env.local` | production publishable key | the build stops |
-| `WEBSITE_DEPLOY_KEY` (CI only) | GitHub secret in `charis-platform`, holding the private half of a **read-only deploy key** added to `charis-foods/charis-website` only (it can read that one repo and nothing else, and does not expire; remove the key on the website repo to revoke it) | not needed (sibling checkout or `WEBSITE_DIR`) | not used | the website job prints a warning "Website tests did not run" and skips, so other work is not blocked; the website PR is not merged until the job has passed |
+| `WEBSITE_DEPLOY_KEY` (CI only) | GitHub secret in `charis-platform`, holding the private half of a **read-only deploy key** added to `charis-foods/charis-website` only (it can read that one repo and nothing else, and does not expire; remove the key on the website repo to revoke it) | not needed (`WEBSITE_DIR`) | not used | the "Website key" job prints a warning "Website tests did not run" and both Website jobs show as **skipped** in the checks list, so other work is not blocked; "All tests" passing does not mean the website was tested. The website PR is not merged until both Website jobs have run and passed (§8 step 7) |
 
 Create React App puts a missing variable into the page as `undefined` without complaint, so a small `prebuild` script in `charis-website` stops the build unless both are set and, outside localhost, the URL starts with `https://`. `.env.example` lists the names only.
 
@@ -307,9 +307,9 @@ When Phase 2 is built, these go into `docs/ARCHITECTURE.md` (and the files named
 | §7 Removing personal data | Also check `outlets` (contact fields of a shop the person runs) and `outlet_events.changes` | step 1 |
 | §7.2 Concurrency and repeats | The lock order in §5 | step 1 |
 | §8 Backups | The post-restore re-check of outlets (§8.2) | step 1 |
-| §11.1 Launch | Step 3 uptime check gains the keyword check (§8.2); step 7's anonymous-call check also allows the two outlet search functions; the failure table gains the Where To Buy row and the abuse stop (§4); the config table gains §8.1, including the CI token | step 1 (grants, smoke check, failure row, concurrency); step 3 (uptime keyword, website job and token) |
+| §11.1 Launch | Step 3 uptime check gains the keyword check (§8.2); step 7's anonymous-call check also allows the two outlet search functions; the failure table gains the Where To Buy row and the abuse stop (§4); the config table gains §8.1, including the CI token | step 1 (grants, smoke check, failure row, concurrency); step 3 (uptime keyword, website job and token): not yet applied, waiting for the owner's yes to edit `docs/ARCHITECTURE.md` |
 | §11.1 `check:auth` | Its recorded grants gain the two `anon` functions and the admin functions; its recorded settings include `anon`'s statement timeout | step 1 |
-| §12 Testing | The grant matrix and "every table in §6.1 appears in §5.3" check cover the outlet tables; the concurrency list gains §7's cases; `tests/README.md` gains the Phase 2 AC map; the browser job checks out `charis-website` (§7.1) | step 1 (grant matrix, §6.1/§5.3 check, concurrency, AC map); step 2 (admin journeys); step 3 (browser job and website journeys) |
+| §12 Testing | The grant matrix and "every table in §6.1 appears in §5.3" check cover the outlet tables; the concurrency list gains §7's cases; `tests/README.md` gains the Phase 2 AC map; a `website` job checks out `charis-website` (§7.1) | step 1 (grant matrix, §6.1/§5.3 check, concurrency, AC map); step 2 (admin journeys); step 3 (browser job and website journeys): not yet applied, waiting for the owner's yes to edit `docs/ARCHITECTURE.md` |
 | §13 Build order | Stage 8, Phase 2 (§8 here) | step 1 |
 | §14 Decisions | The table in §10 | step 1 |
 | `CLAUDE.md` | "Read first" points to `docs/phase-2/` | step 1 |

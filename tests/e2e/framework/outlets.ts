@@ -38,7 +38,14 @@ export const outletsDb = {
     sql(`update public.outlets set ${column} = ${value === null ? 'null' : quoted(value)}${column === 'status' && value !== 'draft' ? ', ever_published = true' : ''}${column === 'status' && value === 'hidden' ? `, hidden_reason = 'Details being checked'` : ''} where id = '${id}'`)
   },
   kind: (id: string, slug: string): void => { sql(`update public.outlets set type_id = (select id from public.outlet_types where slug = ${quoted(slug)}) where id = '${id}'`) },
-  stocks: (id: string, product: string): void => { sql(`insert into public.outlet_products (outlet_id, product_id) select '${id}', p.id from public.products p where p.name = ${quoted(product)}`) },
+  stocks: (id: string, product: string): void => {
+    if (sql(`with added as (insert into public.outlet_products (outlet_id, product_id) select '${id}', p.id from public.products p where p.name = ${quoted(product)} returning 1) select count(*) from added`) !== '1') throw new Error(`No product named ${product}`)
+  },
+  productId: (product: string): string => sql(`select id from public.products where name = ${quoted(product)}`),
+  productOff: (product: string): void => {
+    sql(`update public.products set active = false where name = ${quoted(product)}`)
+    afterTest(() => { sql(`update public.products set active = true where name = ${quoted(product)}`) })
+  },
   contact: (id: string, phone: string, whatsapp: string): void => { sql(`update public.outlets set phone_e164 = ${quoted(phone)}, whatsapp_e164 = ${quoted(whatsapp)} where id = '${id}'`) },
   typeOrder: (): string => sql(`select string_agg(name, ',' order by sort_order, name) from public.outlet_types`),
   townSlug: (id: string): string => sql(`select slug from public.outlet_towns where id = '${id}'`),
