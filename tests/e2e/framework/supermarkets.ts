@@ -47,18 +47,22 @@ export const smDb = {
   figures: (orderId: string): string => sql(`select row(private.sm_total(o.id), private.sm_share(o), private.sm_payment_status(o), private.sm_share_status(o), private.sm_owed(o))::text from public.sm_orders o where o.id = '${orderId}'`),
   payouts: (distributorId: string): string => sql(`select coalesce(string_agg(total_kobo::text, ',' order by recorded_at), '') from public.distributor_payouts where distributor_id = '${distributorId}' and voided_at is null`),
   jobs: (distributorId: string, template: string): string => sql(`select count(*) from public.notification_jobs where distributor_id = '${distributorId}' and template = ${quoted(template)}`),
-  seedOrder: (account: string, outlet: string): string => {
+  seedOrder: (account: string, outlet: string, options: Readonly<{ distributor?: string; delivered?: boolean; paid?: boolean; existing?: boolean }> = {}): string => {
     const id = randomUUID()
+    const distributor = options.distributor === undefined ? 'null' : `'${options.distributor}'`
     sql(`begin;
-      insert into public.sm_accounts (name, billing_mode, contact_name, phone_e164, billing_address, state, created_at, updated_at) values (${quoted(account)}, 'branch', 'Test', '+2348019990000', '1 Road', 'Rivers', now(), now());
-      insert into public.sm_branches (outlet_id, account_id, created_at, updated_at) select '${outlet}', id, now(), now() from public.sm_accounts where name = ${quoted(account)};
-      insert into public.sm_orders (id, account_id, outlet_id, idempotency_key, request_hash, delivery_charge_kobo, distributor_part_kobo, account_snapshot, branch_snapshot, seller_snapshot, entered_by, created_at, updated_at)
-        select '${id}', a.id, '${outlet}', gen_random_uuid(), 'seed', 0, 0, '{}', jsonb_build_object('name', 'Branch'), '{}', (select user_id from public.admins limit 1), now(), now() from public.sm_accounts a where a.name = ${quoted(account)};
-      insert into public.sm_order_lines (order_id, line_no, variant_id, product_name, variant_label, ordering_unit, units_per_ordering_unit, sm_unit_price_kobo, dist_unit_price_kobo, qty_ordered)
-        values ('${id}', 1, '${variants.syrup}', 'Premium Date Fruit Syrup', 'TEST 500 ml', 'carton', 12, 1400000, 1000000, 2);
+      ${options.existing === true ? '' : `insert into public.sm_accounts (name, billing_mode, contact_name, phone_e164, billing_address, state, created_at, updated_at) values (${quoted(account)}, 'branch', 'Test', '+2348019990000', '1 Road', 'Rivers', now(), now());
+      insert into public.sm_branches (outlet_id, account_id, distributor_id, linked_since, created_at, updated_at) select '${outlet}', id, ${distributor}, case when ${distributor} is not null then now() end, now(), now() from public.sm_accounts where name = ${quoted(account)};`}
+      insert into public.sm_orders (id, account_id, outlet_id, distributor_id, idempotency_key, request_hash, delivery_charge_kobo, distributor_part_kobo, account_snapshot, branch_snapshot, seller_snapshot, entered_by, status, delivered_on, received_by, created_at, updated_at)
+        select '${id}', a.id, '${outlet}', ${distributor}, gen_random_uuid(), 'seed', 0, 0, '{}', jsonb_build_object('name', 'Branch'), '{}', (select user_id from public.admins limit 1),
+          ${options.delivered === true ? `'delivered', (now() at time zone 'Africa/Lagos')::date, 'Store keeper'` : `'invoiced', null, null`}, now(), now() from public.sm_accounts a where a.name = ${quoted(account)};
+      insert into public.sm_order_lines (order_id, line_no, variant_id, product_name, variant_label, ordering_unit, units_per_ordering_unit, sm_unit_price_kobo, dist_unit_price_kobo, qty_ordered, qty_delivered)
+        values ('${id}', 1, '${variants.syrup}', 'Premium Date Fruit Syrup', 'TEST 500 ml', 'carton', 12, 1400000, 1000000, 2, ${options.delivered === true ? '2' : 'null'});
       insert into public.sm_invoices (order_id, version_no, issued_at, lines, total_kobo, margin_kobo, received_at_issue_kobo) values ('${id}', 1, now(), '[]', 2800000, 800000, 0);
+      ${options.paid === true ? `insert into public.sm_payments (order_id, method, received_on, amount_kobo, bank_checked, by, at) values ('${id}', 'cash', (now() at time zone 'Africa/Lagos')::date, 2800000, true, (select user_id from public.admins limit 1), now());` : ''}
       commit;`)
     return id
   },
+  shareStatus: (orderId: string): string => sql(`select private.sm_share_status(o) from public.sm_orders o where o.id = '${orderId}'`),
   syrupDistKobo: (): number => Number(sql(`select price_kobo from public.variant_prices where variant_id = '${variants.syrup}'`)),
 }

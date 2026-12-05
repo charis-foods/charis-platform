@@ -132,7 +132,7 @@ const useForfeit = (b: SmBranch): Readonly<{ ready: boolean; count: number; kobo
 
 const BranchForfeit = ({ branch: b }: Readonly<{ branch: SmBranch }>): ReactElement => {
   const f = useForfeit(b)
-  return <p>{f.ready ? forfeitWords(b.distributor_name ?? 'The old distributor', f.count, f.kobo) : 'Checking the unpaid shares on this branch…'}</p>
+  return f.ready && f.count === 0 ? <p>No unpaid shares on this branch are forfeited.</p> : <p>{f.ready ? forfeitWords(b.distributor_name ?? 'The old distributor', f.count, f.kobo) : 'Checking the unpaid shares on this branch…'}</p>
 }
 
 const BranchRow = ({ branch: b }: Readonly<{ branch: SmBranch }>): ReactElement => {
