@@ -1,22 +1,22 @@
 import { execFileSync } from 'node:child_process'
-import { createHmac } from 'node:crypto'
 import { z } from 'zod'
+import { totp } from './totp.ts'
 
-const email = z.email().parse(process.argv[2] ?? 'staff@example.test')
+const email = z.email().regex(/^[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+$/).safeParse(process.argv[2] ?? 'staff@example.test')
 const container = z.string().regex(/^supabase_db_[a-z0-9]+$/).default('supabase_db_charis').parse(process.env['CHARIS_DB_CONTAINER'])
 
-const secret = z.string().regex(/^[A-Z2-7]{16,}$/, `No second code is set up for ${email}`).parse(execFileSync('docker', ['exec', container, 'psql', '-U', 'postgres', '-tAc',
-  `select f.secret from auth.mfa_factors f join auth.users u on u.id = f.user_id where u.email = '${email}' and f.status = 'verified' order by f.created_at desc limit 1`], { encoding: 'utf8' }).trim())
+if (!email.success) {
+  process.stderr.write('Give a staff email, for example: npm run staff:code -- staff-two@example.test\n')
+  process.exit(1)
+}
 
-const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
-let bits = ''
-for (const char of secret) bits += alphabet.indexOf(char).toString(2).padStart(5, '0')
-const key = Buffer.from((bits.match(/.{8}/g) ?? []).map((byte) => parseInt(byte, 2)))
+const secret = execFileSync('docker', ['exec', container, 'psql', '-U', 'postgres', '-tAc',
+  `select f.secret from auth.mfa_factors f join auth.users u on u.id = f.user_id where u.email = '${email.data}' and f.status = 'verified' order by f.created_at desc limit 1`], { encoding: 'utf8' }).trim()
 
-const counter = Buffer.alloc(8)
-counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000)))
-const hash = createHmac('sha1', key).update(counter).digest()
-const offset = (hash[hash.length - 1] ?? 0) & 15
-const code = String((hash.readUInt32BE(offset) & 0x7fffffff) % 1_000_000).padStart(6, '0')
-const left = 30 - Math.floor(Date.now() / 1000) % 30
-process.stdout.write(`${email}: ${code} (good for ${String(left)} more seconds)\n`)
+if (!/^[A-Z2-7]{16,}$/.test(secret)) {
+  process.stderr.write(`No second code is set up for ${email.data}. Run npm run db:secrets, or check the email.\n`)
+  process.exit(1)
+}
+
+const now = Date.now()
+process.stdout.write(`${email.data}: ${totp(secret, now)} (good for ${String(30 - Math.floor(now / 1000) % 30)} more seconds)\n`)
