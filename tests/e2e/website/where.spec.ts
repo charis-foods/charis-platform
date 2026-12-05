@@ -64,6 +64,7 @@ test('suggestions appear while typing and can be chosen with the keyboard', asyn
   await box.fill(town)
   const option = page.getByRole('option', { name: new RegExp(`${town}.*Rivers.*1 shop`) })
   await expect(option).toBeVisible()
+  await expect(option.locator('strong')).toHaveText(town)
   await box.press('ArrowDown')
   await expect(option).toHaveAttribute('aria-selected', 'true')
   await box.press('Escape')
@@ -176,15 +177,17 @@ test('when shops cannot load, the page says so and can try again', async ({ page
   await expect(page.getByRole('heading', { level: 2, name: `1 shop in ${town}, Rivers` })).toBeVisible()
 })
 
-test('a shop still shows in the suggestions when many places match', async ({ page }) => {
+test('a neighbourhood and a shop still show in the suggestions when many towns match', async ({ page }) => {
   const start = `Mny${randomUUID().slice(0, 5)}`
   for (const n of ['A', 'B', 'C', 'D', 'E', 'F', 'G']) outletsDb.outlet(outletsDb.town('Rivers', `${start} ${n}town`), unique('Place Shop'), 'published')
   const shop = `${start} Corner Shop`
-  outletsDb.outlet(outletsDb.town('Rivers', unique('Shoptown')), shop, 'published')
+  const area = `${start} Close`
+  outletsDb.set(outletsDb.outlet(outletsDb.town('Rivers', unique('Shoptown')), shop, 'published'), 'area', area)
   await page.goto('/where')
   await page.getByRole('combobox', { name: 'Town, city or state' }).fill(start)
   const options = page.getByRole('listbox', { name: 'Suggestions' }).getByRole('option')
   await expect(options).toHaveCount(6)
+  await expect(options.nth(4)).toContainText(area)
   await expect(options.last()).toContainText(shop)
   if (isPhone(page)) {
     expect(await options.evaluateAll((rows) => rows.filter((e) => e.getBoundingClientRect().height < 44).map((e) => e.textContent))).toEqual([])
