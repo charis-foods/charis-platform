@@ -1,11 +1,12 @@
 import { isAuthApiError } from '@supabase/supabase-js'
 import type { FieldErrors, ProfileField } from '../lib/rpc'
+import { websiteUrl } from '../links'
 
 export const signInFailed = "We couldn't sign you in. Check your email and password, or contact Charis."
 export const noConnection = "We couldn't reach Charis. Check your connection and try again."
 export const tooMany = 'Too many tries. Wait a minute and try again.'
 export const linkOnItsWay = 'If that address can be used, a link is on its way.'
-export const contactUrl = 'https://foodsfromcharis.com/contact'
+export const contactUrl = `${websiteUrl}/contact`
 
 const passwordWords: Readonly<Record<string, string>> = {
   weak_password: 'Use at least 12 characters.',

@@ -10,7 +10,7 @@ import { FiSearch, FiExternalLink } from 'react-icons/fi'
 import { directions, isRefusedText, phoneShown, places, search, siteName, whatsapp, type Option, type Outlet, type Places, type SearchParams, type SearchResult } from './api'
 import './WhereTo.css'
 
-const portal = 'https://distributors.foodsfromcharis.com/register'
+const portal = import.meta.env.DEV ? 'http://localhost:5173/register' : 'https://distributors.foodsfromcharis.com/register'
 type Key = 'q' | 'state' | 'town' | 'name' | 'area' | 'type' | 'product'
 
 type Go = Readonly<Partial<Record<'q' | 'state' | 'town' | 'name' | 'area', string>>>

@@ -19,6 +19,7 @@
     "test:functions": "vitest run tests/functions",
     "typecheck": "tsc -p tsconfig.json",
     "lint": "eslint .",
+    "dev": "node --experimental-strip-types scripts/dev.ts",
     "dev:portal": "vite apps/portal",
     "dev:admin": "vite apps/admin",
     "dev:website": "vite apps/website",
@@ -27,7 +28,8 @@
     "test:website": "npm run build && playwright test --project=website-desktop --project=website-phone --workers=1",
     "test:shared": "TZ=Africa/Lagos vitest run tests/shared --coverage && TZ=Pacific/Kiritimati vitest run tests/shared/helpers.test.ts && TZ=America/Los_Angeles vitest run tests/shared/helpers.test.ts",
     "db:reset": "node --env-file=.env.local node_modules/supabase/dist/supabase.js db reset && npm run -s db:secrets",
-    "db:secrets": "node --env-file=.env.local scripts/local-secrets.ts"
+    "db:secrets": "node --experimental-strip-types --env-file=.env.local scripts/local-secrets.ts",
+    "staff:code": "node --experimental-strip-types --env-file=.env.local scripts/staff-code.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
