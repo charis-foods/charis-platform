@@ -8,8 +8,8 @@ import { BsFillTelephoneFill, BsWhatsapp, BsEnvelopeFill, BsGlobe2 } from 'react
 import { FiSearch, FiExternalLink } from 'react-icons/fi'
 import { directions, isRefusedText, phoneShown, places, search, siteName, whatsapp, type Option, type Outlet, type Places, type SearchParams, type SearchResult } from './api'
 import './WhereTo.css'
+import { portalRegister } from '../../distributorSignUp'
 
-const portal = import.meta.env.DEV ? 'http://localhost:5173/register' : 'https://distributors.foodsfromcharis.com/register'
 type Key = 'q' | 'state' | 'town' | 'name' | 'area' | 'type' | 'product'
 
 type Go = Readonly<Partial<Record<'q' | 'state' | 'town' | 'name' | 'area', string>>>
@@ -132,7 +132,7 @@ function Missing({ text }: Readonly<{ text: string }>): ReactElement {
       <p>Tell us where you'd like to buy Charis, or sell it yourself in your area.</p>
       <div className="whereTo__noticeActions">
         <Link className="whereTo__pill" to="/contact"><span className="whereTo__pillDot" aria-hidden>→</span>Contact us</Link>
-        <a className="outletCard__button" href={portal}>Become a distributor</a>
+        <a className="outletCard__button" href={portalRegister}>Become a distributor</a>
       </div>
     </div>
   )
@@ -468,7 +468,7 @@ export default function WhereTo(): ReactElement {
         )}
 
         <section className="whereTo__footerNote">
-          <p>Can't find a shop near you? <Link to="/contact">Contact us</Link> · <a href={portal}>Become a distributor</a></p>
+          <p>Can't find a shop near you? <Link to="/contact">Contact us</Link> · <a href={portalRegister}>Become a distributor</a></p>
         </section>
       </div>
     </div>

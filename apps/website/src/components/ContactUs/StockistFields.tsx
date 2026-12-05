@@ -1,5 +1,6 @@
 import type { ReactElement } from "react";
 import { z } from "zod";
+import Field, { FieldError, FieldLabel, describe } from "./Field";
 
 export type StockistField = "businessName" | "yourName" | "phone" | "email" | "businessType" | "townState" | "message";
 export type StockistValues = Readonly<Record<StockistField, string>>;
@@ -52,66 +53,44 @@ type Props = Readonly<{
 }>;
 
 export default function StockistFields({ values, errors, onChange }: Props): ReactElement {
-  const describe = (field: StockistField): Readonly<{ "aria-invalid": boolean; "aria-describedby": string | undefined }> => ({
-    "aria-invalid": errors[field] !== undefined,
-    "aria-describedby": errors[field] !== undefined ? `stockist-${field}-error` : undefined,
-  });
-
-  const error = (field: StockistField): ReactElement | null => {
-    const message = errors[field];
-
-    return message === undefined ? null : <span className="stockist__error" id={`stockist-${field}-error`}>{message}</span>;
-  };
-
-  const text = (field: StockistField, label: string, type: "text" | "tel" | "email", autoComplete: string, optional = false): ReactElement => (
-    <div className="stockist__field">
-      <label htmlFor={`stockist-${field}`}>{label}{optional && <span className="stockist__optional"> (optional)</span>}</label>
-      <input
-        id={`stockist-${field}`}
-        name={field}
-        type={type}
-        autoComplete={autoComplete}
-        value={values[field]}
-        onChange={(e) => { onChange(field, e.target.value) }}
-        {...describe(field)}
-      />
-      {error(field)}
-    </div>
+  const text = (field: StockistField, label: string, type: "text" | "tel" | "email" | "multiline", autoComplete: string, optional = false): ReactElement => (
+    <Field
+      id={`stockist-${field}`}
+      name={field}
+      label={label}
+      type={type}
+      autoComplete={autoComplete}
+      optional={optional}
+      value={values[field]}
+      error={errors[field]}
+      onChange={(value) => { onChange(field, value) }}
+    />
   );
 
   return (
-    <div className="stockist">
-      <div className="stockist__grid">
+    <div className="contact__fields">
+      <div className="contact__grid">
         {text("businessName", "Business name", "text", "organization")}
         {text("yourName", "Your name", "text", "name")}
         {text("phone", "Phone", "tel", "tel")}
         {text("email", "Email", "email", "email", true)}
-        <div className="stockist__field">
-          <label htmlFor="stockist-businessType">Business type</label>
+        <div className="contact__field">
+          <FieldLabel id="stockist-businessType" label="Business type" />
           <select
             id="stockist-businessType"
             name="businessType"
             value={values.businessType}
             onChange={(e) => { onChange("businessType", e.target.value) }}
-            {...describe("businessType")}
+            {...describe("stockist-businessType", errors.businessType)}
           >
             <option value="">Choose one</option>
             {businessTypes.map((type) => <option key={type} value={type}>{type}</option>)}
           </select>
-          {error("businessType")}
+          <FieldError id="stockist-businessType" error={errors.businessType} />
         </div>
         {text("townState", "Town and state", "text", "address-level2")}
       </div>
-      <div className="stockist__field">
-        <label htmlFor="stockist-message">Message<span className="stockist__optional"> (optional)</span></label>
-        <textarea
-          id="stockist-message"
-          name="message"
-          rows={5}
-          value={values.message}
-          onChange={(e) => { onChange("message", e.target.value) }}
-        ></textarea>
-      </div>
+      {text("message", "Message", "multiline", "off", true)}
     </div>
   );
 }

@@ -3,44 +3,51 @@ import { BsTelephoneFill } from "react-icons/bs";
 import { MdArrowForward, MdCheck, MdEmail } from "react-icons/md";
 import { useRef, useState, type SubmitEvent, type ReactElement } from "react";
 import { useSearchParams } from "react-router-dom";
+import { portalRegister } from "../../distributorSignUp";
+import GeneralFields, { checkGeneral, emptyGeneral, firstGeneralError, generalMessage, type GeneralErrors, type GeneralField, type GeneralValues } from "./GeneralFields";
 import StockistFields, { checkStockist, emptyStockist, firstStockistError, stockistMessage, type StockistErrors, type StockistField, type StockistValues } from "./StockistFields";
 import { sendToWeb3Forms } from "./web3forms";
 
-const portal = import.meta.env.DEV ? "http://localhost:5173/register" : "https://distributors.foodsfromcharis.com/register";
-
 type Mode = "general" | "supermarket";
+type Status = Readonly<{ mode: Mode; state: "sending" | "success" | "error" }>;
 
 const modes: readonly Readonly<{ mode: Mode; label: string }>[] = [
   { mode: "general", label: "General" },
   { mode: "supermarket", label: "Supermarket" },
 ];
 
-const modeOf = (type: string | null): Mode => (type === "supermarket" || type === "shop" ? "supermarket" : "general");
+const modeOf = (type: string | null): Mode => (type === "supermarket" ? "supermarket" : "general");
 
 export default function ContactUs(): ReactElement {
   const [searchParams, setSearchParams] = useSearchParams();
   const fromAddress = modeOf(searchParams.get("type"));
   const [mode, setMode] = useState<Mode>(fromAddress);
   const [addressMode, setAddressMode] = useState<Mode>(fromAddress);
-  const [fullName, setFullName] = useState("");
-  const [email, setEmail] = useState("");
-  const [subject, setSubject] = useState("");
-  const [message, setMessage] = useState("");
+  const [general, setGeneral] = useState<GeneralValues>(emptyGeneral);
+  const [generalErrors, setGeneralErrors] = useState<GeneralErrors>({});
   const [stockist, setStockist] = useState<StockistValues>(emptyStockist);
   const [stockistErrors, setStockistErrors] = useState<StockistErrors>({});
-  const [status, setStatus] = useState<"" | "sending" | "success" | "error">("");
+  const [status, setStatus] = useState<Status | null>(null);
   const form = useRef<HTMLFormElement>(null);
+  const sending = status?.state === "sending";
+  const shown = status !== null && status.mode === mode ? status.state : null;
 
-  if (fromAddress !== addressMode) {
+  if (fromAddress !== addressMode && !sending) {
     setAddressMode(fromAddress);
     setMode(fromAddress);
-    setStatus("");
+    setStatus(null);
   }
 
   const switchTo = (next: Mode): void => {
+    if (sending) return;
     setMode(next);
-    setStatus("");
+    setStatus(null);
     setSearchParams(next === "supermarket" ? { type: "supermarket" } : {}, { replace: true });
+  };
+
+  const changeGeneral = (field: GeneralField, value: string): void => {
+    setGeneral((current) => ({ ...current, [field]: value }));
+    setGeneralErrors((current) => ({ ...current, [field]: undefined }));
   };
 
   const changeStockist = (field: StockistField, value: string): void => {
@@ -48,49 +55,45 @@ export default function ContactUs(): ReactElement {
     setStockistErrors((current) => ({ ...current, [field]: undefined }));
   };
 
+  const focus = (name: string): void => {
+    form.current?.querySelector<HTMLElement>(`[name="${name}"]`)?.focus();
+  };
+
+  const send = async (sentFrom: Mode, fields: Readonly<Record<string, string>>, clear: () => void): Promise<void> => {
+    setStatus({ mode: sentFrom, state: "sending" });
+    const sent = await sendToWeb3Forms(fields);
+    if (sent) clear();
+    setStatus({ mode: sentFrom, state: sent ? "success" : "error" });
+  };
+
   const submitGeneral = async (): Promise<void> => {
-    setStatus("sending");
+    const found = checkGeneral(general);
+    setGeneralErrors(found);
+    const first = firstGeneralError(found);
+    if (first !== undefined) {
+      focus(first);
 
-    const sent = await sendToWeb3Forms({
-      name: fullName,
-      email: email,
-      subject: subject || "New message from Charis Foods website",
-      message: message,
-    });
-
-    if (sent) {
-      setStatus("success");
-      setFullName("");
-      setEmail("");
-      setSubject("");
-      setMessage("");
-    } else {
-      setStatus("error");
+      return;
     }
+    await send("general", generalMessage(general), () => { setGeneral(emptyGeneral) });
   };
 
   const submitStockist = async (): Promise<void> => {
-    setStatus("");
     const found = checkStockist(stockist);
     setStockistErrors(found);
     const first = firstStockistError(found);
     if (first !== undefined) {
-      form.current?.querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
+      focus(first);
 
       return;
     }
-    setStatus("sending");
-    const sent = await sendToWeb3Forms(stockistMessage(stockist));
-    if (sent) {
-      setStatus("success");
-      setStockist(emptyStockist);
-    } else {
-      setStatus("error");
-    }
+    await send("supermarket", stockistMessage(stockist), () => { setStockist(emptyStockist) });
   };
 
   const handleSubmit = async (e: SubmitEvent<HTMLFormElement>): Promise<void> => {
     e.preventDefault();
+    if (sending) return;
+    setStatus(null);
     if (mode === "supermarket") await submitStockist();
     else await submitGeneral();
   };
@@ -136,8 +139,8 @@ export default function ContactUs(): ReactElement {
         <span className="contact__formSubHeader">
           and we will get back to you.
         </span>
-        <form className="contact__formForm" ref={form} noValidate={mode === "supermarket"} aria-label="Leave Us Your Info" onSubmit={(e) => { void handleSubmit(e) }}>
-          <fieldset className="contact__switch" disabled={status === "sending"}>
+        <form className="contact__formForm" ref={form} noValidate aria-label="Leave Us Your Info" onSubmit={(e) => { void handleSubmit(e) }}>
+          <fieldset className="contact__switch" disabled={sending}>
             <legend className="contact__visuallyHidden">What is your message about?</legend>
             <div className="contact__switchOptions">
               {modes.map((option) => (
@@ -156,7 +159,7 @@ export default function ContactUs(): ReactElement {
                   </span>
                 </label>
               ))}
-              <a className="contact__switchLink" href={portal}>
+              <a className="contact__switchLink" href={portalRegister}>
                 <span className="contact__switchText">
                   Distributor
                   <MdArrowForward aria-hidden="true" className="contact__switchArrow" />
@@ -165,50 +168,7 @@ export default function ContactUs(): ReactElement {
             </div>
           </fieldset>
           {mode === "general" ? (
-            <>
-              <div className="contact__formRow1">
-                <div className="contact__formRowColumn">
-                  <input
-                    type="text"
-                    value={fullName}
-                    onChange={(e) => { setFullName(e.target.value) }}
-                    placeholder="Full Name"
-                    required
-                  />
-                </div>
-                <div className="contact__formRowColumn">
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => { setEmail(e.target.value) }}
-                    placeholder="Email"
-                    required
-                  />
-                </div>
-              </div>
-              <div className="contact__formRow2">
-                <div className="contact__formRowColumn">
-                  <input
-                    type="text"
-                    placeholder="Subject"
-                    value={subject}
-                    onChange={(e) => { setSubject(e.target.value) }}
-                  />
-                </div>
-              </div>
-              <div className="contact__formRow3">
-                <div className="contact__formRowColumn">
-                  <textarea
-                    cols={30}
-                    rows={10}
-                    placeholder="Message"
-                    value={message}
-                    onChange={(e) => { setMessage(e.target.value) }}
-                    required
-                  ></textarea>
-                </div>
-              </div>
-            </>
+            <GeneralFields values={general} errors={generalErrors} onChange={changeGeneral} />
           ) : (
             <>
               <p className="contact__switchHint">
@@ -220,19 +180,19 @@ export default function ContactUs(): ReactElement {
           <button
             type="submit"
             className="contact__formButton"
-            disabled={status === "sending"}
+            disabled={sending}
           >
-            {status === "sending" ? "Sending..." : mode === "supermarket" ? "Send enquiry" : "Submit"}
+            {sending ? "Sending..." : mode === "supermarket" ? "Send enquiry" : "Submit"}
           </button>
           <div aria-live="polite">
-            {status === "success" && (
+            {shown === "success" && (
               <p className="contact__formStatus contact__formStatusSuccess">
                 {mode === "supermarket"
                   ? "Thank you. We will contact you soon."
                   : "Thanks for reaching out. We will get back to you within 24 hours on working days."}
               </p>
             )}
-            {status === "error" && (
+            {shown === "error" && (
               <p className="contact__formStatus contact__formStatusError">
                 Something went wrong. Please try again, or email us directly at
                 admin@foodsfromcharis.com.
