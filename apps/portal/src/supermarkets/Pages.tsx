@@ -124,6 +124,8 @@ export const PayoutAccountCard = ({ email }: Readonly<{ email: string }>): React
   const client = useQueryClient()
   const account = usePayoutAccount()
   const [bank, setBank] = useState('')
+  const [otherBank, setOtherBank] = useState('')
+  const bankName = bank === 'other' ? otherBank.trim() : bank
   const [name, setName] = useState('')
   const [number, setNumber] = useState('')
   const [password, setPassword] = useState('')
@@ -134,20 +136,20 @@ export const PayoutAccountCard = ({ email }: Readonly<{ email: string }>): React
     mutationFn: async () => {
       const signed = await db.auth.signInWithPassword({ email, password })
       if (signed.error !== null) { if (isAuthApiError(signed.error) && signed.error.code === 'invalid_credentials') return 'wrong_password'; throw signed.error }
-      const reply = await call(db, resultSchema, 'set_payout_account', { bank, name, number, expected_version: saved?.version ?? null })
+      const reply = await call(db, resultSchema, 'set_payout_account', { bank: bankName, name, number, expected_version: saved?.version ?? null })
       return reply.result
     },
     onSuccess: async (result) => {
       if (result === 'wrong_password') { setErrors({ password: 'That is not your password.' }); return }
       setPassword('')
       setAsking(false)
-      if (result === 'done') { setBank(''); setName(''); setNumber('') }
+      if (result === 'done') { setBank(''); setOtherBank(''); setName(''); setNumber('') }
       await client.invalidateQueries()
     },
     onError: (error) => { if (error instanceof Refused) setErrors(error.fields) },
   })
   const check = (): boolean => {
-    const bad = { ...(bank === '' ? { bank: 'Choose your bank.' } : {}), ...(name.trim() === '' ? { name: 'Enter the account name.' } : {}), ...(/^\d{10}$/.test(number.replace(/\s/g, '')) ? {} : { number: 'Enter the 10-digit account number.' }) }
+    const bad = { ...(bank === '' ? { bank: 'Choose your bank.' } : bank === 'other' && otherBank.trim() === '' ? { other: 'Type your bank\'s name.' } : {}), ...(name.trim() === '' ? { name: 'Enter the account name.' } : {}), ...(/^\d{10}$/.test(number.replace(/\s/g, '')) ? {} : { number: 'Enter the 10-digit account number.' }) }
     setErrors(bad)
     return Object.keys(bad).length === 0
   }
@@ -160,14 +162,15 @@ export const PayoutAccountCard = ({ email }: Readonly<{ email: string }>): React
           {a.phone_unconfirmed && <div className="panel panel-waiting" role="status">Charis will keep calling your previous number until our team has checked your new one. We'll email you when it's confirmed.</div>}</>}
       </Load>
       <form className="form" noValidate onSubmit={(event: SubmitEvent) => { event.preventDefault(); if (check()) setAsking(true) }}>
-        <Field label="Bank" error={errors['bank']}>{(props) => <select {...props} value={bank} onChange={(event) => { setBank(event.target.value) }}><option value="">Choose your bank</option>{banks.map((b) => <option key={b} value={b}>{b}</option>)}</select>}</Field>
+        <Field label="Bank" error={errors['bank']}>{(props) => <select {...props} value={bank} onChange={(event) => { setBank(event.target.value) }}><option value="">Choose your bank</option>{banks.map((b) => <option key={b} value={b}>{b}</option>)}<option value="other">Another bank (type its name)</option></select>}</Field>
+        {bank === 'other' && <Field label="Bank name" error={errors['other']}>{(props) => <input {...props} autoComplete="off" value={otherBank} onChange={(event) => { setOtherBank(event.target.value) }} />}</Field>}
         <Field label="Account name" error={errors['name']}>{(props) => <input {...props} autoComplete="off" value={name} onChange={(event) => { setName(event.target.value) }} />}</Field>
         <Field label="Account number (10 digits)" error={errors['number']}>{(props) => <input {...props} inputMode="numeric" autoComplete="off" value={number} onChange={(event) => { setNumber(event.target.value) }} />}</Field>
         <p className="muted">Charis will phone you to confirm this account before paying.</p>
         {!asking && <button type="submit" className="button">{saved === null ? 'Save payout account' : 'Change payout account'}</button>}
         {asking && (
           <div className="confirm" role="group" aria-label="Confirm your payout account">
-            <p>Save {bank}, {name}, account number ending {number.replace(/\s/g, '').slice(-4)}? To protect your money, sign in again first.</p>
+            <p>Save {bankName}, {name}, account number ending {number.replace(/\s/g, '').slice(-4)}? To protect your money, sign in again first.</p>
             <p><Link to="/reset-password">Forgot it? Reset your password</Link></p>
             <Field label="Your password" error={errors['password']}>{(props) => <input {...props} type="password" autoComplete="current-password" value={password} onChange={(event) => { setPassword(event.target.value) }} />}</Field>
             <div className="actions">

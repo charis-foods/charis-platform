@@ -76,7 +76,7 @@ const Deliver = ({ o, d }: Readonly<{ o: SmOrder; d: SmOrderDetail }>): ReactEle
 }
 
 type PaymentForm = Readonly<{ method: 'transfer' | 'cash' | 'cheque'; on: string; amount: string; ref: string; bank: string; chequeBank: string; chequeNumber: string; noRef: boolean; payer: string; line: string; manualReason: string; shared: readonly string[]; alsoReason: string; similar: readonly string[]; similarReason: string; checked: boolean; note: string }>
-const blankPayment: PaymentForm = { method: 'transfer', on: today(), amount: '', ref: '', bank: '', chequeBank: '', chequeNumber: '', noRef: false, payer: '', line: '', manualReason: '', shared: [], alsoReason: '', similar: [], similarReason: '', checked: false, note: '' }
+const blankPayment = (): PaymentForm => ({ method: 'transfer', on: today(), amount: '', ref: '', bank: '', chequeBank: '', chequeNumber: '', noRef: false, payer: '', line: '', manualReason: '', shared: [], alsoReason: '', similar: [], similarReason: '', checked: false, note: '' })
 
 const PaymentFields = ({ f, set, errors }: Readonly<{ f: PaymentForm; set: (f: PaymentForm) => void; errors: Readonly<Record<string, string>> }>): ReactElement => {
   const group = useId()
@@ -147,7 +147,7 @@ const RecordPayment = ({ o }: Readonly<{ o: SmOrder }>): ReactElement => {
   const amount = kobo(f.amount) ?? 0
   const after = -o.balance_kobo - amount
   const words = amount === 0 ? '' : after <= 0 ? `After this: Paid${after < 0 ? `, ${money(-after)} becomes credit` : ''}.${o.distributor_id !== null && o.share_status === 'pending' ? ` ${o.distributor_name ?? 'The distributor'}'s share of ${money(o.share_kobo)} becomes due.` : ''}` : `After this: ${money(after)} still to pay.`
-  const record = (): void => { const a = paymentArgs(f); run.go(() => send('record_sm_payment', { id: o.id, expected_version: o.version, ...a, note: f.note === '' ? null : f.note }), () => { setF(blankPayment) }) }
+  const record = (): void => { const a = paymentArgs(f); run.go(() => send('record_sm_payment', { id: o.id, expected_version: o.version, ...a, note: f.note === '' ? null : f.note }), () => { setF(blankPayment()) }) }
   return (
     <Panel title="Record payment" open={o.status === 'delivered'}>
       <PaymentFields f={f} set={setF} errors={run.errors} />
@@ -164,7 +164,7 @@ const RecordPayment = ({ o }: Readonly<{ o: SmOrder }>): ReactElement => {
 
 const PaymentRow = ({ o, p }: Readonly<{ o: SmOrder; p: SmPayment }>): ReactElement => {
   const name = useNames()
-  const [f, setF] = useState<PaymentForm>({ ...blankPayment, method: p.method, on: p.received_on, amount: String(p.amount_kobo / 100), ref: p.bank_txn_ref ?? '', chequeBank: p.cheque_bank ?? '', chequeNumber: p.cheque_number ?? '',
+  const [f, setF] = useState<PaymentForm>({ ...blankPayment(), method: p.method, on: p.received_on, amount: String(p.amount_kobo / 100), ref: p.bank_txn_ref ?? '', chequeBank: p.cheque_bank ?? '', chequeNumber: p.cheque_number ?? '',
     bank: p.bank_amount_kobo === null || p.bank_amount_kobo === p.amount_kobo ? '' : String(p.bank_amount_kobo / 100), noRef: p.method === 'transfer' && p.bank_txn_ref === null,
     payer: p.manual_payer ?? '', line: p.manual_statement_line ?? '', manualReason: p.manual_reason ?? '', checked: true })
   const [reason, setReason] = useState('')
@@ -325,19 +325,19 @@ const Charge = ({ o }: Readonly<{ o: SmOrder }>): ReactElement => {
   const [part, setPart] = useState(String(o.distributor_part_kobo / 100))
   const [reason, setReason] = useState('')
   const run = useRun('Delivery charge changed.')
-  const zero = (text: string): boolean => /^[\s₦0.,]*$/.test(text)
-  const chargeBad = !zero(charge) && kobo(charge) === null
-  const partBad = o.distributor_id !== null && !zero(part) && kobo(part) === null
+  const zero = (text: string): boolean => /^[\s₦]*0+(?:\.0+)?\s*$/.test(text)
+  const chargeBad = charge.trim() === '' || (!zero(charge) && kobo(charge) === null)
+  const partBad = o.distributor_id !== null && (part.trim() === '' || (!zero(part) && kobo(part) === null))
   const chargeKobo = zero(charge) ? 0 : kobo(charge) ?? 0
   const partKobo = zero(part) ? 0 : kobo(part) ?? 0
   return (
     <Panel title="Change delivery charge">
-      <MoneyInput label="Delivery charge (Charis's cost, not on the invoice)" value={charge} change={setCharge} error={chargeBad ? 'Check this.' : fieldError(run.errors, 'delivery_charge')} />
-      {o.distributor_id !== null && <MoneyInput label="Distributor carries" value={part} change={setPart} error={partBad ? 'Check this.' : fieldError(run.errors, 'distributor_part')} help={`Up to ${money(chargeKobo)} and no more than their margin, ${money(o.margin_kobo)}.`} />}
+      <MoneyInput label="Delivery charge (Charis's cost, not on the invoice)" value={charge} change={setCharge} error={chargeBad ? 'Enter an amount in naira, or 0.' : fieldError(run.errors, 'delivery_charge')} />
+      {o.distributor_id !== null && <MoneyInput label="Distributor carries" value={part} change={setPart} error={partBad ? 'Enter an amount in naira, or 0.' : fieldError(run.errors, 'distributor_part')} help={`Up to ${money(chargeKobo)} and no more than their margin, ${money(o.margin_kobo)}.`} />}
       <Reason value={reason} change={setReason} errors={run.errors} />
       {run.panel}
       <Confirm action="Change delivery charge" confirm="Yes, change it" busy={run.busy} check={() => !chargeBad && !partBad}
-        run={() => { run.go(() => send('set_sm_delivery_charge', { id: o.id, expected_version: o.version, charge: chargeKobo, part: o.distributor_id === null ? 0 : partKobo, reason, distributor_reason: null })) }}>
+        run={() => { if (chargeBad || partBad) return; run.go(() => send('set_sm_delivery_charge', { id: o.id, expected_version: o.version, charge: chargeKobo, part: o.distributor_id === null ? 0 : partKobo, reason, distributor_reason: null })) }}>
         <p>Charge {money(chargeKobo)}{o.distributor_id === null ? '' : `, distributor carries ${money(partKobo)}`}.</p>
       </Confirm>
     </Panel>

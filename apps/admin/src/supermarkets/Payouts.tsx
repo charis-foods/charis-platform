@@ -184,17 +184,24 @@ export const RecordPayout = ({ distributor, row, orders, closed = false }: Reado
   )
 }
 
+const correctionWords: Readonly<Record<string, string>> = {
+  above_share: 'A line is more than that share still unpaid. A share is paid only once.',
+  above_adjustment: 'An adjustment line is larger than what is owed back, or is not an adjustment.',
+  total_not_positive: 'The corrected payout must be above ₦0.',
+}
+
 const PayoutRow = ({ p, orders }: Readonly<{ p: SmPayout; orders: readonly SmOrder[] }>): ReactElement => {
   const [amounts, setAmounts] = useState<Readonly<Record<string, string>>>(Object.fromEntries(p.lines.map((l) => [l.order_id, String(l.amount_kobo / 100)])))
   const [on, setOn] = useState(p.paid_on)
   const [method, setMethod] = useState<string>(p.method)
   const [reference, setReference] = useState(p.reference ?? '')
   const [reason, setReason] = useState('')
+  const [voidReason, setVoidReason] = useState('')
   const [notSent, setNotSent] = useState(false)
   const fix = useRun('Payout corrected.')
   const drop = useRun('Payout voided.')
   const amount = (text: string): number => { const negative = text.trim().startsWith('-'); const v = kobo(text.replace('-', '')) ?? 0; return negative ? -v : v }
-  const unreadable = (text: string): boolean => text.trim() === '' || (!/^[\s₦]*-?0+(?:\.0+)?\s*$/.test(text) && kobo(text.replace('-', '')) === null)
+  const unreadable = (text: string): boolean => text.trim() === '' || text.replace(/^\s*-/, '').includes('-') || (!/^[\s₦]*-?0+(?:\.0+)?\s*$/.test(text) && kobo(text.replace('-', '')) === null)
   const anyBad = p.lines.some((l) => unreadable(amounts[l.order_id] ?? ''))
   const kept = p.lines.map((l) => ({ ...l, amount: amount(amounts[l.order_id] ?? '0') })).filter((l) => l.amount !== 0)
   const removed = p.lines.filter((l) => !kept.some((k) => k.order_id === l.order_id))
@@ -211,19 +218,21 @@ const PayoutRow = ({ p, orders }: Readonly<{ p: SmPayout; orders: readonly SmOrd
           <SelectInput label="Method" value={method} change={setMethod} options={[['transfer', 'Bank transfer'], ['cash', 'Cash'], ['cheque', 'Cheque']]} />
           <TextInput label="Bank reference" value={reference} change={setReference} />
           <TextInput label="Reason" value={reason} change={setReason} error={fieldError(fix.errors, 'reason')} />
+          {fieldError(fix.errors, 'lines') !== undefined && <p className="field-error">{correctionWords[fix.errors['lines'] ?? ''] ?? 'Check the amounts.'}</p>}
           {fix.panel}
+          {kept.length === 0 && !anyBad && <p className="panel panel-waiting" role="status">Every share is set to 0. To take the whole payout off, use Void, and only if the money did not go out.</p>}
           <Confirm action="Correct payout" confirm="Yes, correct it" busy={fix.busy} check={() => !anyBad && kept.length > 0}
             run={() => { if (anyBad || kept.length === 0) return; fix.go(() => send('correct_payout', { id: p.id, expected_version: p.version, lines: kept.map((l) => ({ order_id: l.order_id, amount: l.amount })), paid_on: on, method, reference: reference === '' ? null : reference, reason })) }}>
-            <p>New total {money(newTotal)}.{removed.length > 0 ? ` Taken off: ${removed.map((l) => l.invoice_number).join(', ')} (due again).` : ''} The original stays listed as corrected.</p>
+            <p>New total {money(newTotal)}.{removed.filter((l) => l.amount_kobo > 0).length > 0 ? ` Taken off: ${removed.filter((l) => l.amount_kobo > 0).map((l) => l.invoice_number).join(', ')} (due again).` : ''}{removed.some((l) => l.amount_kobo < 0) ? ` Adjustments left out stay owed and come off a later payout: ${removed.filter((l) => l.amount_kobo < 0).map((l) => l.invoice_number).join(', ')}.` : ''} The original stays listed as corrected.</p>
           </Confirm>
         </div></details>
         <details className="action"><summary>Void</summary><div className="form">
           <p>If the money did go out, do not void: use Correct.</p>
-          <TextInput label="Reason" value={reason} change={setReason} error={fieldError(drop.errors, 'reason')} />
+          <TextInput label="Reason" value={voidReason} change={setVoidReason} error={fieldError(drop.errors, 'reason')} />
           <Tick checked={notSent} change={setNotSent} error={fieldError(drop.errors, 'money_not_sent')}>The money did not go out from the bank</Tick>
           {drop.panel}
           <Confirm action="Void payout" confirm="Yes, void it" destructive busy={drop.busy} check={() => true}
-            run={() => { drop.go(() => send('void_payout', { id: p.id, expected_version: p.version, reason, money_not_sent: notSent })) }}><p>Its shares become due again.</p></Confirm>
+            run={() => { drop.go(() => send('void_payout', { id: p.id, expected_version: p.version, reason: voidReason, money_not_sent: notSent })) }}><p>Its shares become due again.</p></Confirm>
         </div></details>
       </>}
     </li>
