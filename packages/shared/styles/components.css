@@ -229,3 +229,9 @@ legend { padding: 0; font-size: 15px; font-weight: 700; }
   .form-grid { grid-template-columns: minmax(0, 1fr); }
   .form h2, .narrow h2 { font-size: 24px; }
 }
+
+.cards {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+}

@@ -1203,7 +1203,8 @@ begin
     from public.payment_credits c join public.orders o on o.id = c.order_id
     where c.voided_at is null and c.ref_key = key) y;
   if others is null then return null; end if;
-  if key like 'CHQ:%' or exists (select 1 from jsonb_array_elements(others) z where not (z ->> 'order_id')::uuid = any (coalesce(shared_with, '{}')))
+  if key like 'CHQ:%' then return jsonb_build_object('result', 'cheque_used', 'orders', others); end if;
+  if exists (select 1 from jsonb_array_elements(others) z where not (z ->> 'order_id')::uuid = any (coalesce(shared_with, '{}')))
     or coalesce(btrim(shared_reason), '') = '' then
     return jsonb_build_object('result', 'reference_used', 'orders', others);
   end if;
