@@ -2,7 +2,7 @@ import { Badge } from '@charis/shared/components/Badge'
 import { Confirm } from '@charis/shared/components/Confirm'
 import { lagosDay, lagosTime, shortDate, today } from '@charis/shared/lib/dates'
 import { money } from '@charis/shared/lib/money'
-import { useState, type ReactElement, type ReactNode } from 'react'
+import { useEffect, useState, type ReactElement, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { openFile, saveBlob } from '../files'
 import { kobo } from '../ui/check'
@@ -10,7 +10,7 @@ import { DateInput, Facts, MoneyInput, SelectInput, TextInput, Tick } from '../u
 import { useNames } from '../data'
 import { Load } from '../ui/Load'
 import { Page, Work } from '../ui/Page'
-import { branchName, causeWords, deliveryWords, paymentWords, send, shareWords, useSmOrder, useSmOrderDetail, useSmOrders, type Reply, type SmOrder, type SmOrderDetail, type SmPayment } from './data'
+import { branchName, causeWords, phoneShown, deliveryWords, paymentWords, send, shareWords, useSmOrder, useSmOrderDetail, useSmOrders, type Reply, type SmOrder, type SmOrderDetail, type SmPayment } from './data'
 import { LineEditor, linesFor, linesOk, type Line } from './Orders'
 import { fieldError, useRun } from './run'
 import { SmNav } from './SmNav'
@@ -59,7 +59,7 @@ const Deliver = ({ o, d }: Readonly<{ o: SmOrder; d: SmOrderDetail }>): ReactEle
         <caption className="visually-hidden">Quantities delivered</caption>
         <thead><tr><th scope="col">Product</th><th scope="col">Ordered</th><th scope="col">Delivered</th></tr></thead>
         <tbody>{live.map((l) => <tr key={l.line_no}><td data-label="Product">{l.product_name}, {l.variant_label}</td><td data-label="Ordered">{l.qty_ordered}</td>
-          <td data-label="Delivered"><TextInput label={`Delivered: ${l.product_name}`} mode="numeric" value={qty[l.line_no] ?? ''} change={(v) => { setQty({ ...qty, [l.line_no]: v }) }} error={fieldError(run.errors, String(l.line_no))} /></td></tr>)}</tbody>
+          <td data-label="Delivered"><TextInput label={`Delivered: ${l.product_name}`} mode="numeric" value={qty[l.line_no] ?? ''} change={(v) => { setQty({ ...qty, [l.line_no]: v }) }} error={Number(qty[l.line_no]) > l.qty_ordered ? `No more than the ${String(l.qty_ordered)} ordered.` : fieldError(run.errors, String(l.line_no)) === undefined ? undefined : `A whole number from 0 to ${String(l.qty_ordered)}.`} /></td></tr>)}</tbody>
       </table>
       {short && <>
         <div className="panel panel-waiting" role="status">The invoice will change from {money(o.invoice_total_kobo)} to {money(newTotal)}.{o.distributor_id === null ? '' : ` The distributor's share will change from ${money(o.share_kobo)} to ${money(Math.max(0, newMargin - o.distributor_part_kobo))}.`}</div>
@@ -67,7 +67,7 @@ const Deliver = ({ o, d }: Readonly<{ o: SmOrder; d: SmOrderDetail }>): ReactEle
         <Reason label="Reason the distributor sees" field="distributor_reason" value={shown} change={setShown} errors={run.errors} />
       </>}
       {run.panel}
-      <Confirm action="Mark delivered" confirm="Yes, delivered" busy={run.busy} check={() => true}
+      <Confirm action="Mark delivered" confirm="Yes, delivered" busy={run.busy} check={() => live.every((l) => Number(qty[l.line_no]) <= l.qty_ordered)}
         run={() => { run.go(() => send('mark_sm_delivered', { id: o.id, expected_version: o.version, delivered_on: on, received_by: who, quantities: Object.fromEntries(live.map((l) => [String(l.line_no), /^\d+$/.test(qty[l.line_no] ?? '') ? Number(qty[l.line_no]) : -1])), reason: short ? reason : null, distributor_reason: short ? shown : null })) }}>
         <p>Delivered on {shortDate(on)} to {who === '' ? '—' : who}.</p>
       </Confirm>
@@ -142,6 +142,8 @@ const Shared = ({ reply, f, set }: Readonly<{ reply: Reply | null; f: PaymentFor
 const RecordPayment = ({ o }: Readonly<{ o: SmOrder }>): ReactElement => {
   const [f, setF] = useState(blankPayment)
   const run = useRun('Payment recorded.')
+  const stale = run.reply?.result === 'stale'
+  useEffect(() => { if (stale) setF((was) => ({ ...was, amount: '' })) }, [stale])
   const amount = kobo(f.amount) ?? 0
   const after = -o.balance_kobo - amount
   const words = amount === 0 ? '' : after <= 0 ? `After this: Paid${after < 0 ? `, ${money(-after)} becomes credit` : ''}.${o.distributor_id !== null && o.share_status === 'pending' ? ` ${o.distributor_name ?? 'The distributor'}'s share of ${money(o.share_kobo)} becomes due.` : ''}` : `After this: ${money(after)} still to pay.`
@@ -245,6 +247,8 @@ const Refund = ({ o }: Readonly<{ o: SmOrder }>): ReactElement => {
   const [reason, setReason] = useState('')
   const [sent, setSent] = useState(false)
   const run = useRun('Refund recorded.')
+  const stale = run.reply?.result === 'stale'
+  useEffect(() => { if (stale) setAmount('') }, [stale])
   return (
     <Panel title="Refund credit">
       <MoneyInput label="Amount" value={amount} change={setAmount} error={fieldError(run.errors, 'amount')} help={`At most ${money(o.balance_kobo)}.`} />
@@ -436,7 +440,7 @@ const Body = ({ o, d }: Readonly<{ o: SmOrder; d: SmOrderDetail }>): ReactElemen
       <div className="columns">
         <InvoicePanel o={o} d={d} />
         <Work title="Delivery">
-          <Facts rows={[['Delivery date', o.delivery_date === null ? '—' : shortDate(o.delivery_date)], ['Delivered on', o.delivered_on === null ? '—' : shortDate(o.delivered_on)], ['Received by', o.received_by ?? '—'], ['Branch', `${o.branch_address ?? ''} · ${o.branch_phone ?? ''}`]]} />
+          <Facts rows={[['Delivery date', o.delivery_date === null ? '—' : shortDate(o.delivery_date)], ['Delivered on', o.delivered_on === null ? '—' : shortDate(o.delivered_on)], ['Received by', o.received_by ?? '—'], ['Branch', `${o.branch_address ?? ''} · ${phoneShown(o.branch_phone)}`]]} />
         </Work>
       </div>
       <div className="columns">

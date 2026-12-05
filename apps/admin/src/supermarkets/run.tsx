@@ -30,7 +30,7 @@ const fieldWords: Readonly<Record<string, string>> = {
   required: 'Fill this in.', invalid: 'Check this.', above_charge: 'Can\'t be more than the delivery charge.', above_margin: 'Can\'t be more than the distributor\'s margin.',
   no_distributor: 'This branch has no distributor, so their part must be ₦0.', no_price: 'This product has no supermarket price.', twice: 'This product is on the order twice.',
   above_credit: 'More than the credit held.', above_owed: 'More than that order owes.', other_account: 'Only orders of the same account.', not_theirs: 'An order here is not this distributor\'s.',
-  above_share: 'A line is more than the share still unpaid. A share is paid only once.', above_adjustment: 'An adjustment is larger than what is owed back.', total_not_positive: 'The payout must be above ₦0.', written_off: 'A written-off order earns no share, so it cannot be paid.',
+  above_share: 'The shares changed while you were recording (a share is paid only once). The list is refreshed: check it and record again.', above_adjustment: 'The adjustments changed while you were recording. The list is refreshed: check it and record again.', total_not_positive: 'The payout must be above ₦0. The list is refreshed: check it and record again.', written_off: 'A written-off order earns no share, so it cannot be paid.',
   too_many_branches: 'An account with several branches can\'t switch to "each branch pays".', already_a_branch: 'This shop is already a branch of an account.', branch_account_has_one: 'A "branch pays" account has one branch. Make another account.',
   not_active: 'The account is closed.', not_a_branch: 'Choose one of this account\'s branches.', branch_incomplete: 'The shop needs a name, town, street address and phone first.', closed: 'The account is closed.',
 }
@@ -62,7 +62,7 @@ const replyWords = (reply: Reply): ReactElement | null => {
     case 'over_credit': return <div className="panel panel-error" role="alert">The parts of this transfer would add up to more than the transfer. Nothing was saved.</div>
     case 'similar': return <div className="panel panel-waiting" role="status">A transfer for the same amount on the same day is already recorded on {named}. If this is a different transfer, tick each order below, say why, and record again. Nothing was saved.</div>
     case 'key_reused': return <div className="panel panel-error" role="alert">This was already saved with different details. Reload before trying again.</div>
-    case 'forfeit_changed': return <div className="panel panel-waiting" role="status">The shares that would be forfeited changed while you were deciding. Check the new figure and confirm again. Nothing was changed.</div>
+    case 'forfeit_changed': return <div className="panel panel-waiting" role="status">The shares that would be forfeited changed while you were deciding{typeof reply.forfeited_kobo === 'number' ? `: now ${String(reply.forfeited ?? 0)} shares, ${money(reply.forfeited_kobo)}` : ''}. Check the new figure and confirm again. Nothing was changed.</div>
     case 'outlets_changed': return <div className="panel panel-waiting" role="status">The shops linked to this account changed. Check again. Nothing was changed.</div>
     case 'refused': return <div className="panel panel-error" role="alert">Not done:{typeof reply.open_orders === 'number' && reply.open_orders > 0 ? ` ${String(reply.open_orders)} orders not complete.` : ''}{typeof reply.unpaid_shares === 'number' && reply.unpaid_shares > 0 ? ` ${String(reply.unpaid_shares)} shares not yet paid out.` : ''}{typeof reply.credit_kobo === 'number' && reply.credit_kobo > 0 ? ` ${money(reply.credit_kobo)} credit held.` : ''}</div>
     default: return <div className="panel panel-error" role="alert">Not done. Reload and try again.</div>
@@ -78,7 +78,7 @@ export type Run = Readonly<{
   reset: () => void
 }>
 
-export const useRun = (doneWords = 'Saved.'): Run => {
+export const useRun = (doneWords: string | ((reply: Reply) => string) = 'Saved.'): Run => {
   const client = useQueryClient()
   const { show } = useNotice()
   const [busy, setBusy] = useState(false)
@@ -92,9 +92,11 @@ export const useRun = (doneWords = 'Saved.'): Run => {
     show(null)
     void send().then(async (result) => {
       setOutcome(result)
-      if (result.kind === 'reply' && result.reply.result === 'done' && result.reply.replayed !== true) show({ look: 'success', words: doneWords })
+      if (result.kind === 'reply' && result.reply.result === 'done') show(result.reply.replayed === true
+        ? { look: 'success', words: `This order was already saved earlier as ${result.reply.invoice_number ?? 'an invoice'}. No new order was made.` }
+        : { look: 'success', words: typeof doneWords === 'string' ? doneWords : doneWords(result.reply) })
       if (result.kind === 'reply' && ['done', 'stale', 'forfeit_changed'].includes(result.reply.result)) await client.invalidateQueries()
-      if (result.kind === 'stopped') await client.invalidateQueries()
+      if (result.kind === 'stopped' || result.kind === 'refused') await client.invalidateQueries()
       if (result.kind === 'reply' && result.reply.result === 'done') done?.(result.reply)
     }).finally(() => { setBusy(false) })
   }
