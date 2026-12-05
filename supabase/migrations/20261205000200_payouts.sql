@@ -455,7 +455,7 @@ begin
   where x.forfeited_close_event = ev.id;
   get diagnostics restored = row_count;
   for o in select x.* from public.sm_orders x join public.sm_branches b on b.outlet_id = x.outlet_id and b.distributor_id = d.id
-    where x.distributor_id is null and x.status <> 'cancelled' and x.created_at > ev.at
+    where x.distributor_id is null and x.status <> 'cancelled' and x.created_at >= ev.at
       and not exists (select 1 from public.payout_lines l where l.order_id = x.id) order by x.id loop
     part := coalesce(private.whole_number(coalesce(parts, '{}'), o.id::text, 0, 100000000000, false), least(o.delivery_charge_kobo / 2, private.sm_margin(o.id)));
     if part > o.delivery_charge_kobo or part > private.sm_margin(o.id) then perform private.refuse('parts.' || o.id, 'invalid'); end if;
@@ -587,8 +587,10 @@ begin
     if id is null or id = any (seen) then perform private.refuse('lines.' || n || '.order_id', 'invalid'); end if;
     seen := seen || id;
     order_id := id;
-    amount := private.whole_number(x, 'amount', -100000000000, 100000000000, true);
-    if amount = 0 then perform private.refuse('lines.' || n || '.amount', 'invalid'); end if;
+    if jsonb_typeof(x -> 'amount') is distinct from 'number' or (x ->> 'amount') !~ '^-?[0-9]{1,12}$' or (x ->> 'amount')::bigint = 0 then
+      perform private.refuse('lines.' || n || '.amount', 'invalid');
+    end if;
+    amount := (x ->> 'amount')::bigint;
     n := n + 1;
     return next;
   end loop;
@@ -792,6 +794,46 @@ $$;
 revoke all on function public.sm_invoice_for_pdf(uuid), public.finish_sm_invoice_pdf(uuid, text) from public, anon, authenticated;
 grant execute on function public.sm_invoice_for_pdf(uuid), public.finish_sm_invoice_pdf(uuid, text) to service_role;
 
+create function public.sm_money(id uuid, out total bigint, out margin bigint, out received bigint, out balance bigint, out payment_status text,
+  out share bigint, out paid_out bigint, out owed bigint, out share_status text, out cause text, out complete boolean, out money_recorded boolean,
+  out days_since int, out distributor_reason text, out bank_ok boolean, out paid_on date)
+language plpgsql stable security definer set search_path = ''
+as $$
+declare
+  o public.sm_orders;
+  i public.sm_invoices;
+begin
+  select * into o from public.sm_orders x where x.id = sm_money.id;
+  if o.id is null or not (public.is_admin() or (o.distributor_id is not null and o.distributor_id = public.approved_distributor_id())) then return; end if;
+  select * into i from public.sm_invoices x where x.order_id = o.id and x.superseded_at is null;
+  total := private.sm_total(o.id);
+  margin := private.sm_margin(o.id);
+  received := private.sm_received(o.id);
+  balance := private.sm_balance(o);
+  payment_status := private.sm_payment_status(o);
+  share := private.sm_share(o);
+  paid_out := private.sm_paid_out(o.id);
+  owed := private.sm_owed(o);
+  share_status := private.sm_share_status(o);
+  cause := private.sm_cause(o);
+  complete := private.sm_complete(o);
+  money_recorded := exists (select 1 from public.sm_payments p where p.order_id = o.id and p.voided_at is null)
+    or exists (select 1 from public.sm_credit_moves m where m.to_order_id = o.id and m.voided_at is null);
+  days_since := case when o.delivered_on is not null then private.lagos_day(private.clock_now()) - o.delivered_on end;
+  distributor_reason := (select x.distributor_reason from public.sm_invoices x where x.order_id = o.id and x.distributor_reason is not null order by x.version_no desc limit 1);
+  bank_ok := i.bank_snapshot is null or private.account_allowed(i.bank_snapshot);
+  paid_on := (select max(p.paid_on) from public.payout_lines l join public.distributor_payouts p on p.id = l.payout_id where l.order_id = o.id and p.voided_at is null);
+end
+$$;
+
+create function public.sm_today() returns date
+language sql stable security definer set search_path = ''
+as $$ select private.lagos_day(private.clock_now()) $$;
+
+create function public.sm_clock() returns timestamptz
+language sql stable security definer set search_path = ''
+as $$ select private.clock_now() $$;
+
 create view public.admin_sm_orders with (security_invoker = true) as
   select o.id, o.order_number, o.invoice_number, o.account_id, a.name as account_name, a.account_ref, a.state as account_state, o.outlet_id,
     o.branch_snapshot ->> 'name' as branch_name, o.branch_snapshot ->> 'branch_label' as branch_label, o.branch_snapshot ->> 'town' as branch_town,
@@ -799,34 +841,32 @@ create view public.admin_sm_orders with (security_invoker = true) as
     o.distributor_id, d.business_name as distributor_name, d.dealer_ref, d.approval_status as distributor_status,
     o.status, o.delivery_date, o.delivered_on, o.received_by, o.delivery_charge_kobo, o.distributor_part_kobo,
     o.written_off_at, o.written_off_kobo, o.write_off_reason, o.forfeited_closed_at, o.forfeited_unlinked_at,
-    private.sm_total(o.id) as invoice_total_kobo, private.sm_margin(o.id) as margin_kobo, private.sm_received(o.id) as received_kobo,
-    private.sm_balance(o) as balance_kobo, private.sm_payment_status(o) as payment_status, private.sm_share(o) as share_kobo,
-    private.sm_paid_out(o.id) as paid_out_kobo, private.sm_owed(o) as share_owed_kobo, private.sm_share_status(o) as share_status,
-    private.sm_cause(o) as forfeit_cause, private.sm_complete(o) as complete,
-    exists (select 1 from public.sm_payments p where p.order_id = o.id and p.voided_at is null)
-      or exists (select 1 from public.sm_credit_moves m where m.to_order_id = o.id and m.voided_at is null) as money_recorded,
-    case when o.delivered_on is not null then private.lagos_day(private.clock_now()) - o.delivered_on end as days_since_delivery,
+    m.total as invoice_total_kobo, m.margin as margin_kobo, m.received as received_kobo, m.balance as balance_kobo, m.payment_status,
+    m.share as share_kobo, m.paid_out as paid_out_kobo, m.owed as share_owed_kobo, m.share_status, m.cause as forfeit_cause, m.complete,
+    m.money_recorded, m.days_since as days_since_delivery, m.bank_ok,
+    o.delivery_date < public.sm_today() and o.status = 'scheduled' as late,
     o.entered_by, o.created_at, o.updated_at, o.version
   from public.sm_orders o join public.sm_accounts a on a.id = o.account_id left join public.distributors d on d.id = o.distributor_id
+    cross join lateral public.sm_money(o.id) m
   where (select public.is_admin());
 
 create view public.admin_sm_accounts with (security_invoker = true) as
   select a.*, (select count(*) from public.sm_branches b where b.account_id = a.id) as branch_count,
-    coalesce((select sum(greatest(0, -private.sm_balance(o))) from public.sm_orders o where o.account_id = a.id and o.status = 'delivered' and o.written_off_at is null), 0)::bigint as owed_kobo,
-    coalesce((select sum(greatest(0, private.sm_balance(o))) from public.sm_orders o where o.account_id = a.id), 0)::bigint as credit_kobo,
-    coalesce((select sum(private.sm_balance(o)) from public.sm_orders o where o.account_id = a.id), 0)::bigint as balance_kobo,
+    coalesce((select sum(greatest(0, -m.balance)) from public.sm_orders o cross join lateral public.sm_money(o.id) m where o.account_id = a.id and o.status = 'delivered' and o.written_off_at is null), 0)::bigint as owed_kobo,
+    coalesce((select sum(greatest(0, m.balance)) from public.sm_orders o cross join lateral public.sm_money(o.id) m where o.account_id = a.id), 0)::bigint as credit_kobo,
+    coalesce((select sum(m.balance) from public.sm_orders o cross join lateral public.sm_money(o.id) m where o.account_id = a.id), 0)::bigint as balance_kobo,
     (select max(o.created_at) from public.sm_orders o where o.account_id = a.id) as last_order_at,
-    (select count(*) from public.sm_orders o where o.account_id = a.id and not private.sm_complete(o)) as open_orders
+    (select count(*) from public.sm_orders o cross join lateral public.sm_money(o.id) m where o.account_id = a.id and not m.complete) as open_orders
   from public.sm_accounts a where (select public.is_admin());
 
 create view public.admin_sm_branches with (security_invoker = true) as
   select b.outlet_id, b.account_id, b.distributor_id, b.linked_since, b.version, o.name, o.branch_label, o.address, o.phone_e164, o.status as outlet_status,
     t.name as town, t.state, d.business_name as distributor_name, d.approval_status as distributor_status,
     (select count(*) from public.sm_orders x where x.outlet_id = b.outlet_id) as order_count,
-    (select count(*) from public.sm_orders x where x.outlet_id = b.outlet_id and not private.sm_complete(x)) as open_orders,
-    (select count(*) from public.sm_orders x where x.outlet_id = b.outlet_id and private.sm_share_status(x) in ('pending', 'due', 'adjusted')) as unpaid_shares,
-    coalesce((select sum(greatest(0, -private.sm_balance(x))) from public.sm_orders x where x.outlet_id = b.outlet_id and x.status = 'delivered' and x.written_off_at is null), 0)::bigint as owed_kobo,
-    private.sm_branch_problem(o) as problem
+    (select count(*) from public.sm_orders x cross join lateral public.sm_money(x.id) m where x.outlet_id = b.outlet_id and not m.complete) as open_orders,
+    (select count(*) from public.sm_orders x cross join lateral public.sm_money(x.id) m where x.outlet_id = b.outlet_id and m.share_status in ('pending', 'due', 'adjusted')) as unpaid_shares,
+    coalesce((select sum(greatest(0, -m.balance)) from public.sm_orders x cross join lateral public.sm_money(x.id) m where x.outlet_id = b.outlet_id and x.status = 'delivered' and x.written_off_at is null), 0)::bigint as owed_kobo,
+    (o.name is null or o.town_id is null or o.address is null or o.phone_e164 is null) as incomplete
   from public.sm_branches b join public.outlets o on o.id = b.outlet_id left join public.outlet_towns t on t.id = o.town_id
     left join public.distributors d on d.id = b.distributor_id
   where (select public.is_admin());
@@ -834,41 +874,41 @@ create view public.admin_sm_branches with (security_invoker = true) as
 create view public.admin_sm_unlinks with (security_invoker = true) as
   select e.id as event_id, e.outlet_id, e.account_id, e.distributor_id, d.business_name as distributor_name, e.at, e.data ->> 'reason' as reason,
     (select count(*) from public.sm_orders o where o.forfeited_unlink_event = e.id) as forfeited_count,
-    coalesce((select sum(private.sm_share(o) - private.sm_paid_out(o.id)) from public.sm_orders o where o.forfeited_unlink_event = e.id), 0)::bigint as forfeited_kobo
+    coalesce((select sum(m.share - m.paid_out) from public.sm_orders o cross join lateral public.sm_money(o.id) m where o.forfeited_unlink_event = e.id), 0)::bigint as forfeited_kobo
   from public.sm_events e join public.distributors d on d.id = e.distributor_id
   where (select public.is_admin()) and e.type = 'branch_link_changed';
 
 create view public.admin_sm_closes with (security_invoker = true) as
   select e.id as event_id, e.distributor_id, e.at,
     (select count(*) from public.sm_orders o where o.forfeited_close_event = e.id) as forfeited_count,
-    coalesce((select sum(private.sm_share(o) - private.sm_paid_out(o.id)) from public.sm_orders o where o.forfeited_close_event = e.id), 0)::bigint as forfeited_kobo,
+    coalesce((select sum(m.share - m.paid_out) from public.sm_orders o cross join lateral public.sm_money(o.id) m where o.forfeited_close_event = e.id), 0)::bigint as forfeited_kobo,
     (select count(*) from public.sm_orders o join public.sm_branches b on b.outlet_id = o.outlet_id and b.distributor_id = e.distributor_id
-      where o.distributor_id is null and o.status <> 'cancelled' and o.created_at > e.at and not exists (select 1 from public.payout_lines l where l.order_id = o.id)) as orders_meanwhile
+      where o.distributor_id is null and o.status <> 'cancelled' and o.created_at >= e.at and not exists (select 1 from public.payout_lines l where l.order_id = o.id)) as orders_meanwhile
   from public.sm_events e
   where (select public.is_admin()) and e.type = 'shares_forfeited';
 
 create view public.admin_sm_owed with (security_invoker = true) as
   select a.id as account_id, a.name, a.account_ref, a.state, a.phone_e164,
-    sum(-private.sm_balance(o))::bigint as owed_kobo, count(*) as unpaid_count, min(o.delivered_on) as oldest_delivered_on,
-    private.lagos_day(private.clock_now()) - min(o.delivered_on) as days_since,
+    sum(-m.balance)::bigint as owed_kobo, count(*) as unpaid_count, min(o.delivered_on) as oldest_delivered_on,
+    public.sm_today() - min(o.delivered_on) as days_since,
     array_agg(distinct o.distributor_id) filter (where o.distributor_id is not null) as distributor_ids
-  from public.sm_accounts a join public.sm_orders o on o.account_id = a.id
-  where (select public.is_admin()) and o.status = 'delivered' and o.written_off_at is null and private.sm_balance(o) < 0
+  from public.sm_accounts a join public.sm_orders o on o.account_id = a.id cross join lateral public.sm_money(o.id) m
+  where (select public.is_admin()) and o.status = 'delivered' and o.written_off_at is null and m.balance < 0
   group by a.id;
 
 create view public.admin_sm_payouts with (security_invoker = true) as
-  select d.id as distributor_id, d.business_name, d.dealer_ref, d.approval_status, d.phone, d.trusted_phone, d.trusted_phone_set_at,
-    coalesce(sum(greatest(private.sm_owed(o), 0)) filter (where private.sm_share_status(o) = 'due'), 0)::bigint as due_kobo,
-    count(*) filter (where private.sm_share_status(o) = 'due') as due_count,
-    coalesce(sum(private.sm_share(o)) filter (where private.sm_share_status(o) = 'pending'), 0)::bigint as pending_kobo,
-    coalesce(sum(private.sm_owed(o)) filter (where private.sm_owed(o) < 0), 0)::bigint as adjustments_kobo,
-    greatest(coalesce(sum(private.sm_owed(o)) filter (where private.sm_share_status(o) = 'due' or private.sm_owed(o) < 0), 0), 0)::bigint as payable_kobo,
+  select d.id as distributor_id, d.business_name, d.dealer_ref, d.approval_status, d.phone, d.trusted_phone, d.trusted_phone_set_at, d.version as distributor_version,
+    coalesce(sum(greatest(m.owed, 0)) filter (where m.share_status = 'due'), 0)::bigint as due_kobo,
+    count(*) filter (where m.share_status = 'due') as due_count,
+    coalesce(sum(m.share) filter (where m.share_status = 'pending'), 0)::bigint as pending_kobo,
+    coalesce(sum(m.owed) filter (where m.owed < 0), 0)::bigint as adjustments_kobo,
+    greatest(coalesce(sum(m.owed) filter (where m.share_status = 'due' or m.owed < 0), 0), 0)::bigint as payable_kobo,
     (select max(p.paid_on) from public.distributor_payouts p where p.distributor_id = d.id and p.voided_at is null) as last_paid_on,
     (select p.total_kobo from public.distributor_payouts p where p.distributor_id = d.id and p.voided_at is null order by p.recorded_at desc limit 1) as last_total_kobo,
     (select pa.changed_at from public.payout_accounts pa where pa.distributor_id = d.id) as account_changed_at,
     (select max(e.at) from public.distributor_events e where e.distributor_id = d.id and e.type = 'phone_changed') as phone_changed_at,
     (select max(p.recorded_at) from public.distributor_payouts p where p.distributor_id = d.id and p.voided_at is null) as last_recorded_at
-  from public.distributors d join public.sm_orders o on o.distributor_id = d.id
+  from public.distributors d join public.sm_orders o on o.distributor_id = d.id cross join lateral public.sm_money(o.id) m
   where (select public.is_admin())
   group by d.id;
 
@@ -879,34 +919,35 @@ create view public.admin_sm_payout_history with (security_invoker = true) as
 
 create view public.admin_sm_totals with (security_invoker = true) as
   select
-    coalesce((select sum(-private.sm_balance(o)) from public.sm_orders o where o.status = 'delivered' and o.written_off_at is null and private.sm_balance(o) < 0), 0)::bigint as owed_by_supermarkets_kobo,
-    coalesce((select sum(private.sm_owed(o)) from public.sm_orders o where private.sm_share_status(o) = 'due'), 0)::bigint as owed_to_distributors_kobo,
-    (select count(*) from public.sm_orders o where o.status in ('invoiced', 'scheduled') and o.delivery_date between private.lagos_day(private.clock_now()) and private.lagos_day(private.clock_now()) + 6) as to_deliver_this_week
+    coalesce((select sum(-m.balance) from public.sm_orders o cross join lateral public.sm_money(o.id) m where o.status = 'delivered' and o.written_off_at is null and m.balance < 0), 0)::bigint as owed_by_supermarkets_kobo,
+    coalesce((select sum(m.owed) from public.sm_orders o cross join lateral public.sm_money(o.id) m where m.share_status = 'due'), 0)::bigint as owed_to_distributors_kobo,
+    (select count(*) from public.sm_orders o where o.status in ('invoiced', 'scheduled') and o.delivery_date between public.sm_today() and public.sm_today() + 6) as to_deliver_this_week
   where (select public.is_admin());
 
 create view public.admin_sm_queue_counts with (security_invoker = true) as
   select q.queue, q.n, q.oldest from (
     select 'sm_pdf' as queue, count(*) as n, min(i.issued_at) as oldest from public.sm_invoices i
-      where i.pdf_status = 'pending' and i.superseded_at is null and i.issued_at <= private.clock_now() - interval '5 minutes'
+      where i.pdf_status = 'pending' and i.superseded_at is null and i.issued_at <= public.sm_clock() - interval '5 minutes'
     union all
-    select 'sm_new_version', count(*), min(i.issued_at) from public.sm_invoices i join public.sm_orders o on o.id = i.order_id
-      where i.superseded_at is null and i.bank_snapshot is not null and o.status <> 'cancelled' and private.sm_balance(o) < 0 and not private.account_allowed(i.bank_snapshot)
+    select 'sm_new_version', count(*), min(i.issued_at) from public.sm_invoices i join public.sm_orders o on o.id = i.order_id cross join lateral public.sm_money(o.id) m
+      where i.superseded_at is null and i.bank_snapshot is not null and o.status <> 'cancelled' and m.balance < 0 and not m.bank_ok
     union all
     select 'sm_late_delivery', count(*), min(o.delivery_date::timestamptz) from public.sm_orders o
-      where o.status = 'scheduled' and o.delivery_date < private.lagos_day(private.clock_now())
+      where o.status = 'scheduled' and o.delivery_date < public.sm_today()
     union all
-    select 'sm_credit', count(*), min(o.updated_at) from public.sm_orders o where o.status <> 'cancelled' and private.sm_balance(o) > 0
+    select 'sm_credit', count(*), min(o.updated_at) from public.sm_orders o cross join lateral public.sm_money(o.id) m where o.status <> 'cancelled' and m.balance > 0
     union all
     select 'payout_changed', count(*), min(x.at) from (
       select d.id, greatest(pa.changed_at, (select max(e.at) from public.distributor_events e where e.distributor_id = d.id and e.type = 'phone_changed')) as at
       from public.distributors d left join public.payout_accounts pa on pa.distributor_id = d.id
-      where exists (select 1 from public.sm_orders o where o.distributor_id = d.id and private.sm_share_status(o) = 'due')) x
+      where exists (select 1 from public.sm_orders o cross join lateral public.sm_money(o.id) m where o.distributor_id = d.id and m.share_status = 'due')) x
       where x.at > coalesce((select max(p.recorded_at) from public.distributor_payouts p where p.distributor_id = x.id and p.voided_at is null), '-infinity')
     union all
     select 'trusted_phone_missing', count(*), min(d.updated_at) from public.distributors d
-      where d.trusted_phone is null and d.approval_status = 'approved' and exists (select 1 from public.sm_orders o where o.distributor_id = d.id and private.sm_share_status(o) = 'due')
+      where d.trusted_phone is null and d.approval_status = 'approved'
+        and exists (select 1 from public.sm_orders o cross join lateral public.sm_money(o.id) m where o.distributor_id = d.id and m.share_status = 'due')
     union all
-    select 'payout_check_overdue', case when exists (select 1 from public.distributor_payouts) and coalesce((select max(c.done_at) from public.payout_checks c), '-infinity') < private.clock_now() - interval '7 days' then 1 else 0 end,
+    select 'payout_check_overdue', case when exists (select 1 from public.distributor_payouts) and coalesce((select max(c.done_at) from public.payout_checks c), '-infinity') < public.sm_clock() - interval '7 days' then 1 else 0 end,
       (select max(c.done_at) from public.payout_checks c)
   ) q where (select public.is_admin());
 
@@ -952,29 +993,25 @@ begin
       case when e.type = 'written_off' then (e.data ->> 'amount_kobo')::bigint else -(e.data ->> 'amount_kobo')::bigint end
     from public.sm_events e join public.sm_orders o on o.id = e.order_id where o.account_id = account and e.type in ('written_off', 'write_off_undone')
   ), ordered as (
-    select ev.*, sum(paid - charge) over (order by at, what rows unbounded preceding)::bigint as running from ev
+    select ev.*, sum(paid - charge) over (order by at, what, invoice_number, charge, paid rows unbounded preceding)::bigint as running from ev
   )
   select coalesce(jsonb_agg(jsonb_build_object('at', at, 'invoice_number', invoice_number, 'branch', branch, 'what', what, 'charge_kobo', charge, 'payment_kobo', paid,
-    'balance_kobo', running) order by at, what), '[]'),
-    coalesce((select x.running from ordered x where date_from is not null and private.lagos_day(x.at) < date_from order by x.at desc, x.what desc limit 1), 0)
+    'balance_kobo', running) order by at, what, invoice_number, charge, paid), '[]'),
+    coalesce((select x.running from ordered x where date_from is not null and private.lagos_day(x.at) < date_from order by x.at desc, x.what desc, x.invoice_number desc, x.charge desc, x.paid desc limit 1), 0)
   into rows, opening
   from ordered where (date_from is null or private.lagos_day(at) >= date_from) and (date_to is null or private.lagos_day(at) <= date_to);
-  return jsonb_build_object('opening_kobo', case when date_from is not null then opening end, 'rows', rows);
+  return jsonb_build_object('opening_kobo', case when date_from is not null then opening end, 'rows', rows,
+    'closing_kobo', coalesce((select sum(private.sm_balance(o)) from public.sm_orders o where o.account_id = account), 0)::bigint);
 end
 $$;
 
 create view public.my_sm_shares with (security_barrier = true) as
   select o.id as order_id, o.invoice_number, a.name as account_name, o.branch_snapshot ->> 'name' as branch_name, o.branch_snapshot ->> 'branch_label' as branch_label,
     o.branch_snapshot ->> 'town' as town, o.branch_snapshot ->> 'state' as state, o.status as delivery_status, o.delivery_date, o.delivered_on,
-    case private.sm_payment_status(o) when 'overpaid' then 'paid' else private.sm_payment_status(o) end as payment_status,
-    private.sm_total(o.id) as invoice_total_kobo, private.sm_margin(o.id) as margin_kobo,
-    least(o.distributor_part_kobo, private.sm_margin(o.id)) as delivery_part_kobo, o.distributor_part_kobo > private.sm_margin(o.id) as part_limited,
-    private.sm_share(o) as share_kobo, private.sm_owed(o) as owed_kobo, private.sm_paid_out(o.id) as paid_out_kobo,
-    private.sm_share_status(o) as share_status, private.sm_cause(o) as forfeit_cause,
-    (select i.distributor_reason from public.sm_invoices i where i.order_id = o.id and i.distributor_reason is not null order by i.version_no desc limit 1) as distributor_reason,
-    (select max(p.paid_on) from public.payout_lines l join public.distributor_payouts p on p.id = l.payout_id where l.order_id = o.id and p.voided_at is null) as paid_on,
-    o.outlet_id
-  from public.sm_orders o join public.sm_accounts a on a.id = o.account_id
+    case m.payment_status when 'overpaid' then 'paid' else m.payment_status end as payment_status,
+    m.total as invoice_total_kobo, m.margin as margin_kobo, least(o.distributor_part_kobo, m.margin) as delivery_part_kobo, o.distributor_part_kobo > m.margin as part_limited,
+    m.share as share_kobo, m.owed as owed_kobo, m.paid_out as paid_out_kobo, m.share_status, m.cause as forfeit_cause, m.distributor_reason, m.paid_on, o.outlet_id
+  from public.sm_orders o join public.sm_accounts a on a.id = o.account_id cross join lateral public.sm_money(o.id) m
   where o.distributor_id = public.approved_distributor_id();
 
 create view public.my_sm_branches with (security_barrier = true) as
@@ -1027,5 +1064,5 @@ grant execute on function
   public.trust_distributor_phone(uuid, text, text, text, int),
   public.record_payout(uuid, uuid, jsonb, text, boolean, int, jsonb, date, text, text), public.correct_payout(uuid, int, jsonb, date, text, text, text),
   public.void_payout(uuid, int, text, boolean), public.record_payout_check(date, date, int, text),
-  public.can_read_sm_invoice(uuid), public.can_make_sm_invoice_pdf(uuid), public.my_phone_unconfirmed()
+  public.can_read_sm_invoice(uuid), public.can_make_sm_invoice_pdf(uuid), public.my_phone_unconfirmed(), public.sm_money(uuid), public.sm_today(), public.sm_clock()
 to authenticated;
