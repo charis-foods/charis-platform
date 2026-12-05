@@ -4,7 +4,10 @@ import tseslint from 'typescript-eslint'
 
 const apart = (files: string, others: readonly string[]): Config => ({
   files: [files],
-  rules: { 'no-restricted-imports': ['error', { patterns: others.map((other) => ({ regex: `(^|/)${other}(/|$)`, message: 'The apps never import from each other, and the website uses no shared code.' })) }] },
+  rules: {
+    'no-restricted-imports': ['error', { patterns: others.map((other) => ({ regex: `(^|/)${other}(/|$)`, message: 'The apps never import from each other, and the website uses no shared code.' })) }],
+    'no-restricted-syntax': ['error', ...others.map((other) => ({ selector: `ImportExpression > Literal[value=/(^|\\/)${other}(\\/|$)/]`, message: 'The apps never import from each other, and the website uses no shared code.' }))],
+  },
 })
 
 const onlyTypeScript = 'Everything is TypeScript: use .ts or .tsx.'
