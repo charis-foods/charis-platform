@@ -265,7 +265,7 @@ export const AccountPage = (): ReactElement => {
               <div><dt>Charis owes (credit)</dt><dd>{money(a.credit_kobo)}</dd></div>
               <div><dt>Balance</dt><dd>{a.balance_kobo < 0 ? `${a.name} owes ${money(-a.balance_kobo)}` : a.balance_kobo > 0 ? `Charis owes ${money(a.balance_kobo)} (credit)` : 'Nothing owed'}</dd></div>
             </dl>
-            <Facts rows={[['Billing contact', a.contact_name], ['Phone', phoneShown(a.phone_e164)], ['Email', a.email ?? '—'], ['Billing address', `${a.billing_address}, ${a.state}`], ['Internal note (staff only)', a.internal_note ?? '—']]} />
+            <Facts rows={[['Billing contact', a.contact_name], ['Phone', phoneShown(a.phone_e164)], ['Email', a.email ?? 'None'], ['Billing address', `${a.billing_address}, ${a.state}`], ['Internal note (staff only)', a.internal_note ?? 'None']]} />
             <CloseAccount account={a} />
           </Work>
           <div className="tabs" role="group" aria-label="Account sections">

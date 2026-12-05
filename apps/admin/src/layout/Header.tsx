@@ -30,7 +30,7 @@ export const Header = (): ReactElement => {
   return (
     <header>
       <div className="staff-strip">
-        <span className="strip-words"><BiLockAlt size={16} aria-hidden /><span>CHARIS STAFF AREA — distributors can't see this</span></span>
+        <span className="strip-words"><BiLockAlt size={16} aria-hidden /><span>CHARIS STAFF AREA: distributors can't see this</span></span>
         {account.state !== 'signed_out' && <span className="strip-who">{staff && <span>Signed in as {account.name} · Admin</span>}<button type="button" className="strip-out" onClick={account.signOut}>Sign out</button></span>}
       </div>
       {staff
