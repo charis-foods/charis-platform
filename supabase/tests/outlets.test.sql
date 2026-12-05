@@ -254,6 +254,9 @@ select is(pg_temp.search('state => ''lagos'', town => ''surulere''') ->> 'total'
 select is(pg_temp.search('state => ''oyo'', town => ''surulere''') ->> 'total', '0', 'nothing in the town or the state');
 select is(pg_temp.search('state => ''oyo'', town => ''surulere''') ->> 'kind', 'town', 'but the town is still recognised');
 select is(pg_temp.search('q => ''xyzville''') ->> 'kind', 'none', 'an unknown place is not recognised');
+select is(pg_temp.search('') ->> 'kind', 'all', 'a search with no place lists all shops');
+select is(pg_temp.search('') ->> 'total', (select count(*)::text from public.outlets o join public.outlet_towns x on x.id = o.town_id where o.status = 'published' and x.active), 'all shops means every published shop in an active town');
+select is(pg_temp.search('q => ''''') ->> 'kind', 'none', 'an empty typed search is still not a place');
 select is(pg_temp.search('q => ''port harcourt''') ->> 'total', '0', 'drafts never show, even in a known town');
 select is(r ->> 'kind' || ' ' || (r ->> 'total'), 'name 1', 'a shop name is found, published only: ' || q)
 from unnest(array['q => ''mama put''', 'name => ''Mama Put''']) q cross join lateral (select pg_temp.search(q) r) x;
@@ -279,10 +282,16 @@ select is(r ->> 'total' || ' ' || jsonb_array_length(r -> 'outlets'), '200 200',
 insert into public.outlets (id, name, type_id, town_id, address, status, ever_published, created_at, updated_at)
 values (gen_random_uuid(), 'Bulk 201', pg_temp.kind('other'), '00000000-0000-4000-8000-0000000f0003', '201 Bulk Road', 'published', true, now(), now());
 select is(r ->> 'total' || ' ' || jsonb_array_length(r -> 'outlets'), '201 200', '201 are cut to 200 with the true total') from (select pg_temp.search('state => ''oyo'', town => ''surulere''') r) x;
+select is(r ->> 'total' || ' ' || jsonb_array_length(r -> 'outlets'), (select count(*) from public.outlets o join public.outlet_towns x on x.id = o.town_id where o.status = 'published' and x.active)::text || ' 200', 'all shops over 200 are cut to 200 with the true total') from (select pg_temp.search('') r) x;
+select is((select string_agg((e ->> 'town') || '/' || (e ->> 'state'), ',' order by n) from jsonb_array_elements(pg_temp.search('') -> 'outlets') with ordinality t(e, n)),
+  (select string_agg((e ->> 'town') || '/' || (e ->> 'state'), ',' order by lower(e ->> 'town'), lower(e ->> 'state'), n) from jsonb_array_elements(pg_temp.search('') -> 'outlets') with ordinality t(e, n)), 'all shops come in town order, then state');
+select is(r ->> 'kind' || ' ' || (r ->> 'total'), 'all ' || (select count(*) from public.outlets o join public.outlet_towns x on x.id = o.town_id join public.outlet_types y on y.id = o.type_id
+  where o.status = 'published' and x.active and y.slug = 'other')::text, 'a type filter with no place narrows all shops to that type') from (select pg_temp.search('type => ''other''') r) x;
 update public.outlets set status = 'hidden', hidden_reason = 'x' where town_id = '00000000-0000-4000-8000-0000000f0003';
 select is(pg_temp.town('00000000-0000-4000-8000-0000000f0003', 'Oyo', 'Surulere', '{}', false, 1) ->> 'result', 'done', 'a town with no published outlets can be made inactive');
 update public.outlets set status = 'published', hidden_reason = null where town_id = '00000000-0000-4000-8000-0000000f0003';
 select is(pg_temp.search('state => ''oyo'', town => ''surulere''') ->> 'kind', 'none', 'an inactive town is not searchable');
+select is(r ->> 'total' || ' ' || jsonb_array_length(r -> 'outlets'), (select count(*) from public.outlets o join public.outlet_towns x on x.id = o.town_id where o.status = 'published' and x.active)::text || ' ' || (select count(*) from public.outlets o join public.outlet_towns x on x.id = o.town_id where o.status = 'published' and x.active)::text, 'all shops leave out an inactive town') from (select pg_temp.search('') r) x;
 select is(pg_temp.anon('select public.outlet_places()::text') -> 'states', '[{"count": 3, "state": "Lagos", "state_slug": "lagos"}]', 'and its outlets never show');
 
 select is(pg_temp.save('00000000-0000-4000-8000-00000000d008', jsonb_build_object('name', 'Linked Shop', 'type_id', pg_temp.kind('charis-distributor'), 'town_id', '00000000-0000-4000-8000-0000000f0001',
