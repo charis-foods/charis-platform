@@ -1,6 +1,6 @@
 # Supermarket Orders and Distributor Earnings (Phase 3) — Architecture
 
-**Status:** Draft v8, 5 December 2026. Designed, not built. v2–v7 applied six five-reviewer reviews of PR #26 and the owner's answers; v8 simplifies Phase 3 with the owner on 5 December 2026: rare cases are handled by hand, not by the system (§15).
+**Status:** Draft v9, 5 December 2026. Built (PR #27); v9 records the owner's decisions on the build review (§15) and that §14 is applied to `docs/ARCHITECTURE.md` v18. v2–v7 applied six five-reviewer reviews of PR #26 and the owner's answers; v8 simplifies Phase 3 with the owner on 5 December 2026: rare cases are handled by hand, not by the system (§15).
 **Read with:** `docs/ARCHITECTURE.md` (the platform this builds on; every rule there still applies), `docs/phase-2/ARCHITECTURE.md` (outlets, which become supermarket branches), `docs/phase-3/PRD.md` (what), `docs/phase-3/DESIGN.md` (screens), `docs/phase-3/mockups/` (the agreed screens, a snapshot of the canvas).
 
 Everything about Phase 3 lives in `docs/phase-3/`. `docs/ARCHITECTURE.md` is not changed by this document. Section 14 lists what Phase 3 adds to its sections, so whoever builds Phase 3 applies those changes there in the same pull request (CLAUDE.md: "update it in the same change").
@@ -364,7 +364,7 @@ Follows "Releases after launch" in ARCHITECTURE §11.1.
 
 ## 14. Additions to the main architecture
 
-When Phase 3 is built, these go into `docs/ARCHITECTURE.md` in the same pull request.
+When Phase 3 is built, these go into `docs/ARCHITECTURE.md` in the same pull request. **Applied** in `docs/ARCHITECTURE.md` v18, `CLAUDE.md` and `docs/DESIGN.md` with the owner's approval of 5 December 2026.
 
 | Section | Addition |
 |---|---|
@@ -442,6 +442,15 @@ Decided by the owner on 5 December 2026, answering the second review (PRD §11, 
 | No moving, re-pricing or reopening orders; no adding goods after money is recorded; no cancelling after delivery | §6.1 |
 | Orders given back by a restore carry half the delivery charge as the distributor's part, filled in for staff to confirm or change | §6.3 |
 | The Phase 1 two-step confirmation is extended to the Phase 3 money actions (DESIGN §1) | DESIGN §1 |
+
+Decided by the owner on 5 December 2026, on the build review of PR #27 (PRD §11):
+
+| Decision | Where |
+|---|---|
+| After a short delivery or return, the distributor's part counts only up to the new margin; the share is ₦0, "limited to your margin" | §5, PRD §6.6 |
+| Mark delivered is allowed straight from Invoiced and sets the delivery date to the day delivered | §6.1, PRD §6.1 |
+| Adjustments are ticked on the payout screen; staff untick one only to record money already sent without it, and it stays owed | §6.5, PRD §6.7, DESIGN §2.6 |
+| The builder's choices listed in PRD §11 (payout methods, the payout corrected email, tile names, screen-only phone tick, password re-sign-in, payouts never clawed back, the pinned account, cancel and line-change guards, typed-account flag, zero-line correction, "Another bank", one use per cheque) are accepted | PRD §11 |
 
 Choices made in this document, which the owner can change: a cancelled prepaid order refunds in the same step; existing distributors get their trusted number from staff before their first payout; the duplicate-name rule ignores case, spaces and punctuation; "this week" is today to today + 6.
 
