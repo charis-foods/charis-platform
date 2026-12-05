@@ -1,4 +1,4 @@
-import { noConnection } from '@charis/shared/auth/messages'
+import { noConnection, tooMany, tooManyTries } from '@charis/shared/auth/messages'
 import { Field } from '@charis/shared/components/Field'
 import { call, NotAllowed, Refused } from '@charis/shared/lib/call'
 import { isAuthApiError } from '@supabase/supabase-js'
@@ -175,7 +175,7 @@ export const PayoutAccountCard = ({ email }: Readonly<{ email: string }>): React
         {save.data === 'done' && <div className="panel panel-success" role="status">Payout account saved. We've emailed you to confirm the change.</div>}
         {save.data === 'stale' && <div className="panel panel-waiting" role="status">Your payout account was already changed. Check the details above. Nothing was saved.</div>}
         {save.isError && save.error instanceof NotAllowed && <div className="panel panel-error" role="alert">Sign in again to save this. What you typed is kept.</div>}
-        {save.isError && !(save.error instanceof NotAllowed) && !(save.error instanceof Refused) && <div className="panel panel-error" role="alert">{noConnection}</div>}
+        {save.isError && !(save.error instanceof NotAllowed) && !(save.error instanceof Refused) && <div className="panel panel-error" role="alert">{tooManyTries(save.error) ? tooMany : isAuthApiError(save.error) ? 'We couldn\'t sign you in just now. Try again in a few minutes, or reset your password.' : noConnection} What you typed is kept.</div>}
       </form>
     </section>
   )

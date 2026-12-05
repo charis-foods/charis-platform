@@ -699,7 +699,7 @@ begin
 end
 $$;
 
-create function public.set_branch_distributor(outlet_id uuid, distributor_id uuid, reason text, expected_version int) returns jsonb
+create function public.set_branch_distributor(outlet_id uuid, distributor_id uuid, reason text, expected_version int, shown_forfeit_kobo bigint default null) returns jsonb
 language plpgsql security definer set search_path = ''
 as $$
 declare
@@ -711,6 +711,7 @@ declare
   why text := private.sm_reason(reason, 'reason');
   ev bigint;
   forfeited int := 0;
+  forfeited_kobo bigint := 0;
   now_at timestamptz := private.clock_now();
 begin
   select * into peek from public.sm_branches x where x.outlet_id = set_branch_distributor.outlet_id;
@@ -732,20 +733,25 @@ begin
   if set_branch_distributor.distributor_id is not null and (new_d.id is null or new_d.approval_status <> 'approved') then
     perform private.refuse('distributor_id', 'not_approved');
   end if;
-  ev := private.sm_event(b.account_id, null, b.outlet_id, b.distributor_id, null, 'branch_link_changed', 'internal',
-    jsonb_build_object('from', b.distributor_id, 'to', new_d.id, 'reason', why), now_at);
   if b.distributor_id is not null then
     perform 1 from public.sm_orders o where o.outlet_id = b.outlet_id and o.distributor_id = b.distributor_id order by o.id for update;
-    select count(*) into forfeited from public.sm_orders o
+    select count(*), coalesce(sum(private.sm_share(o) - private.sm_paid_out(o.id)), 0) into forfeited, forfeited_kobo from public.sm_orders o
     where o.outlet_id = b.outlet_id and o.distributor_id = b.distributor_id and o.status <> 'cancelled' and o.forfeited_unlinked_at is null
       and o.written_off_at is null and o.forfeited_closed_at is null and private.sm_share(o) > private.sm_paid_out(o.id);
+    if shown_forfeit_kobo is not null and shown_forfeit_kobo <> forfeited_kobo then
+      return jsonb_build_object('result', 'forfeit_changed', 'forfeited', forfeited, 'forfeited_kobo', forfeited_kobo);
+    end if;
+  end if;
+  ev := private.sm_event(b.account_id, null, b.outlet_id, b.distributor_id, null, 'branch_link_changed', 'internal',
+    jsonb_build_object('from', b.distributor_id, 'to', new_d.id, 'reason', why, 'forfeited', forfeited, 'forfeited_kobo', forfeited_kobo), now_at);
+  if b.distributor_id is not null then
     update public.sm_orders o set forfeited_unlinked_at = now_at, forfeited_unlink_event = ev, version = o.version + 1, updated_at = now_at
     where o.outlet_id = b.outlet_id and o.distributor_id = b.distributor_id and o.status <> 'cancelled' and o.forfeited_unlinked_at is null;
   end if;
   update public.sm_branches x set distributor_id = new_d.id, linked_since = case when new_d.id is not null then now_at end,
     version = x.version + 1, updated_at = now_at
   where x.outlet_id = b.outlet_id returning * into b;
-  return jsonb_build_object('result', 'done', 'version', b.version, 'forfeited', forfeited);
+  return jsonb_build_object('result', 'done', 'version', b.version, 'forfeited', forfeited, 'forfeited_kobo', forfeited_kobo);
 end
 $$;
 
@@ -1268,7 +1274,7 @@ begin
     select jsonb_agg(jsonb_build_object('order_id', x.id, 'invoice_number', x.invoice_number)) into look_alike from (
       select s.id, s.invoice_number from public.sm_payments y join public.sm_orders s on s.id = y.order_id
       where y.voided_at is null and y.id is distinct from sm_save_payment.corrects and y.method = 'transfer' and y.received_on = p.received_on and y.bank_amount_kobo = p.bank_amount_kobo
-        and (y.ref_key is null or p.ref_key is null) and y.order_id <> o.id
+        and (y.ref_key is null or p.ref_key is null)
       union
       select s.id, s.invoice_number from public.payment_credits c join public.orders s on s.id = c.order_id
       where c.voided_at is null and c.credit_date = p.received_on and c.bank_amount_kobo = p.bank_amount_kobo and (c.manual or p.ref_key is null)) x;
@@ -1493,7 +1499,7 @@ $$;
 
 grant execute on function
   public.save_sm_account(uuid, jsonb, int, boolean), public.close_sm_account(uuid, int, text), public.reopen_sm_account(uuid, int, text),
-  public.add_sm_branch(uuid, uuid, uuid, int, boolean), public.remove_sm_branch(uuid, int, text), public.set_branch_distributor(uuid, uuid, text, int),
+  public.add_sm_branch(uuid, uuid, uuid, int, boolean), public.remove_sm_branch(uuid, int, text), public.set_branch_distributor(uuid, uuid, text, int, bigint),
   public.set_sm_price(uuid, bigint, int), public.create_sm_order(uuid, uuid, uuid, jsonb, bigint, bigint), public.change_sm_order(uuid, int, jsonb, text),
   public.issue_sm_invoice_copy(uuid, int, text), public.set_sm_delivery_charge(uuid, int, bigint, bigint, text, text), public.set_sm_delivery_date(uuid, int, date, text),
   public.mark_sm_delivered(uuid, int, date, text, jsonb, text, text), public.undo_sm_delivery(uuid, int, text),

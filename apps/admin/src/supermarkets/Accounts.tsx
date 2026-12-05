@@ -124,10 +124,15 @@ const AddBranch = ({ account }: Readonly<{ account: SmAccount }>): ReactElement 
 
 const forfeitWords = (name: string, count: number, kobo: number): string => `${name}'s ${String(count)} unpaid ${count === 1 ? 'share' : 'shares'} on this branch, ${money(kobo)}, ${count === 1 ? 'is' : 'are'} forfeited to Charis. Shares already paid out are not affected.`
 
-const BranchForfeit = ({ branch: b }: Readonly<{ branch: SmBranch }>): ReactElement => {
+const useForfeit = (b: SmBranch): Readonly<{ ready: boolean; count: number; kobo: number }> => {
   const orders = useSmDistributorOrders(b.distributor_id ?? '')
   const unpaid = (orders.data ?? []).filter((o) => o.outlet_id === b.outlet_id && (o.share_status === 'pending' || o.share_status === 'due'))
-  return <p>{orders.isSuccess ? forfeitWords(b.distributor_name ?? 'The old distributor', unpaid.length, unpaid.reduce((sum, o) => sum + o.share_kobo - o.paid_out_kobo, 0)) : 'Checking the unpaid shares on this branch…'}</p>
+  return { ready: b.distributor_id === null || orders.isSuccess, count: unpaid.length, kobo: unpaid.reduce((sum, o) => sum + o.share_kobo - o.paid_out_kobo, 0) }
+}
+
+const BranchForfeit = ({ branch: b }: Readonly<{ branch: SmBranch }>): ReactElement => {
+  const f = useForfeit(b)
+  return <p>{f.ready ? forfeitWords(b.distributor_name ?? 'The old distributor', f.count, f.kobo) : 'Checking the unpaid shares on this branch…'}</p>
 }
 
 const BranchRow = ({ branch: b }: Readonly<{ branch: SmBranch }>): ReactElement => {
@@ -135,7 +140,8 @@ const BranchRow = ({ branch: b }: Readonly<{ branch: SmBranch }>): ReactElement 
   const [to, setTo] = useState(b.distributor_id ?? '')
   const [reason, setReason] = useState('')
   const [removeWhy, setRemoveWhy] = useState('')
-  const link = useRun('Link changed.')
+  const link = useRun((reply) => (reply.forfeited ?? 0) > 0 ? `Link changed. ${String(reply.forfeited)} unpaid ${reply.forfeited === 1 ? 'share' : 'shares'} forfeited, ${money(reply.forfeited_kobo ?? 0)}.` : 'Link changed.')
+  const shownForfeit = useForfeit(b)
   const remove = useRun('Branch removed.')
   const earns = b.distributor_id === null ? 'None' : b.distributor_status === 'approved' ? b.distributor_name : `${b.distributor_name ?? ''}: account closed, link another`
   return (
@@ -151,7 +157,7 @@ const BranchRow = ({ branch: b }: Readonly<{ branch: SmBranch }>): ReactElement 
           <TextInput label="Reason" value={reason} change={setReason} error={fieldError(link.errors, 'reason')} />
           {link.panel}
           <Confirm action="Change link" confirm="Yes, change it" busy={link.busy} check={() => true}
-            run={() => { link.go(() => send('set_branch_distributor', { outlet_id: b.outlet_id, distributor_id: to === '' ? null : to, reason, expected_version: b.version })) }}>
+            run={() => { link.go(() => send('set_branch_distributor', { outlet_id: b.outlet_id, distributor_id: to === '' ? null : to, reason, expected_version: b.version, shown_forfeit_kobo: b.distributor_id === null ? null : shownForfeit.kobo })) }}>
             <p>New orders earn for the distributor you choose.</p>
             {b.distributor_id !== null && to !== b.distributor_id && <BranchForfeit branch={b} />}
           </Confirm>

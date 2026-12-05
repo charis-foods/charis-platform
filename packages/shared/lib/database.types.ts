@@ -3163,7 +3163,7 @@ isOneToOne: false
 { Args: { "bank": string,"expected_version": number,"name": string,"number": string }; Returns: Json
                            },
 "set_branch_distributor":
-{ Args: { "distributor_id": string,"expected_version": number,"outlet_id": string,"reason": string }; Returns: Json
+{ Args: { "distributor_id": string,"expected_version": number,"outlet_id": string,"reason": string,"shown_forfeit_kobo"?: number }; Returns: Json
                            },
 "set_payout_account":
 { Args: { "bank": string,"expected_version": number,"name": string,"number": string }; Returns: Json

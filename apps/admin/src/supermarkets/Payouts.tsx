@@ -102,8 +102,10 @@ const unpaid = (o: SmOrder, closed: boolean): number => (o.share_owed_kobo > 0 ?
 export const RecordPayout = ({ distributor, row, orders, closed = false }: Readonly<{ distributor: string; row: SmPayoutRow | null; orders: readonly SmOrder[]; closed?: boolean }>): ReactElement => {
   const account = useSmPayoutAccount(distributor)
   const due = orders.filter((o) => unpaid(o, closed) > 0)
-  const adjustments = orders.filter((o) => o.share_owed_kobo < 0)
+  const allAdjustments = orders.filter((o) => o.share_owed_kobo < 0)
   const [picked, setPicked] = useState<Pick>({})
+  const [held, setHeld] = useState<Pick>({})
+  const adjustments = allAdjustments.filter((o) => held[o.id] !== true)
   const [on, setOn] = useState(today())
   const [method, setMethod] = useState('transfer')
   const [reference, setReference] = useState('')
@@ -115,6 +117,7 @@ export const RecordPayout = ({ distributor, row, orders, closed = false }: Reado
   const shares = chosen.reduce((sum, o) => sum + unpaid(o, closed), 0)
   const less = adjustments.reduce((sum, o) => sum + o.share_owed_kobo, 0)
   const total = shares + less
+  const tooBig = due.length > 0 && shares + allAdjustments.reduce((sum, o) => sum + o.share_owed_kobo, 0) <= 0
   const saved = account.data ?? null
   const [calledMissing, setCalledMissing] = useState(false)
   const [tickMissing, setTickMissing] = useState(false)
@@ -138,12 +141,14 @@ export const RecordPayout = ({ distributor, row, orders, closed = false }: Reado
         {due.length === 0 ? <p className="muted">Nothing is due.</p> : due.map((o) => (
           <Tick key={o.id} checked={picked[o.id] !== false} change={(v) => { setPicked({ ...picked, [o.id]: v }) }}>{o.invoice_number} · {o.account_name} · invoice {money(o.invoice_total_kobo)} · share {money(unpaid(o, closed))}</Tick>
         ))}
-        {adjustments.length > 0 && <>
+        {allAdjustments.length > 0 && <>
           <h3>Adjustments (always come off the next payout)</h3>
-          <ul className="plain-list">{adjustments.map((o) => <li key={o.id}>{o.invoice_number}: {money(o.share_owed_kobo)}{o.distributor_reason === null ? '' : ` · ${o.distributor_reason}`}</li>)}</ul>
+          {tooBig ? <>
+            <p className="panel panel-waiting" role="status">The adjustments are larger than the shares due, so nothing is paid until more shares are due. If money was already sent for these shares, untick the adjustments to record it: they then wait for a later share.</p>
+            {allAdjustments.map((o) => <Tick key={o.id} checked={held[o.id] !== true} change={(v) => { setHeld({ ...held, [o.id]: !v }) }}>{o.invoice_number}: {money(o.share_owed_kobo)}{o.distributor_reason === null ? '' : ` · ${o.distributor_reason}`}</Tick>)}
+          </> : <ul className="plain-list">{allAdjustments.map((o) => <li key={o.id}>{o.invoice_number}: {money(o.share_owed_kobo)}{o.distributor_reason === null ? '' : ` · ${o.distributor_reason}`}</li>)}</ul>}
         </>}
         <p aria-live="polite"><strong>Payout: {money(shares)}{less < 0 ? ` − ${money(-less)}` : ''} = {money(Math.max(total, 0))}</strong></p>
-        {total <= 0 && adjustments.length > 0 && <p className="panel panel-waiting" role="status">Nothing to pay yet. {money(-less)} of adjustments wait for the next due share.</p>}
         {total > 0 && <CopyButton label={`Copy amount: ${money(total)}`} value={(total / 100).toFixed(2)} />}
       </Work>
       <Work title="Record payout">
@@ -166,7 +171,7 @@ export const RecordPayout = ({ distributor, row, orders, closed = false }: Reado
             run.go(() => send('record_payout', {
               idem_key: keyFor('sm-payout', request), distributor_id: distributor, lines: [...chosen.map((o) => ({ order_id: o.id, amount: unpaid(o, closed) })), ...adjustments.map((o) => ({ order_id: o.id, amount: o.share_owed_kobo }))],
               phone_called: called === '' ? null : called, phone_confirmed: ticked, account_version_paid: saved?.version ?? null, account_typed: saved === null ? typed : null, paid_on: on, method, reference: reference === '' ? null : reference,
-            }), () => { forgetKey('sm-payout'); setPicked({}); setReference(''); setCalled(''); setTicked(false) })
+            }), () => { forgetKey('sm-payout'); setPicked({}); setHeld({}); setReference(''); setCalled(''); setTicked(false) })
           }}>
           <p>{money(total)} sent on {shortDate(on)}.</p>
         </Confirm>

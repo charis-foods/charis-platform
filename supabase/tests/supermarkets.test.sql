@@ -125,6 +125,8 @@ select is(pg_temp.j(format('select public.record_sm_payment(%L, %s, ''transfer''
   (pg_temp.o('x3')).id, pg_temp.v('x3'), '2026-10-02')) ->> 'error', 'ERR invalid_fields {"received_on": "invalid"}', 'tomorrow is refused');
 select is(pg_temp.j(format('select public.record_sm_payment(%L, %s, ''transfer'', %L, 100, null, null, null, null, null, null, null, null, null, null, null, true, null)',
   (pg_temp.o('x3')).id, pg_temp.v('x3'), '2026-10-01')) ->> 'error', 'ERR invalid_fields {"manual_payer": "invalid"}', 'no reference needs the payer, line and reason');
+select is(pg_temp.pay('x3', 777) ->> 'result', 'done', 'a transfer with no reference');
+select is(pg_temp.pay('x3', 777) ->> 'result', 'similar', 'the same date and amount again on the same order needs a reason');
 
 select is(pg_temp.as_person('approved', 'select count(*) from public.my_sm_shares'), '2', 'the distributor sees their orders');
 select is(pg_temp.as_person('approved', format('select share_status || '' '' || share_kobo from public.my_sm_shares where order_id = %L', (pg_temp.o('w1')).id)), 'due 2900000', 'and the due share');
@@ -158,12 +160,19 @@ select is(pg_temp.j(format('select public.cancel_sm_order(%L, %s, %L, null, null
 select is(pg_temp.deliver('w2', '{"1": 5}') ->> 'result', 'done', 'second order delivered');
 select is(pg_temp.pay('w2', 9600000, 'FT2001') ->> 'share_became_due', 'true', 'and paid; its share is due');
 select is(pg_temp.as_staff(format('select row(payable_kobo, due_kobo, adjustments_kobo)::text from public.admin_sm_payouts p where p.distributor_id = %L', (pg_temp.dist('approved')).id)), '(1600000,2000000,-400000)', 'payable is ₦20,000 less the ₦4,000 adjustment');
+select is(pg_temp.payout('pa1', 'approved', jsonb_build_array(jsonb_build_object('order_id', (pg_temp.o('w2')).id, 'amount', 2000000), jsonb_build_object('order_id', (pg_temp.o('w1')).id, 'amount', -400001))) ->> 'error', 'ERR invalid_fields {"lines": "above_adjustment"}', 'an adjustment line above what is owed back is refused');
+select is(pg_temp.payout('pa2', 'approved', jsonb_build_array(jsonb_build_object('order_id', (pg_temp.o('w2')).id, 'amount', -1))) ->> 'error', 'ERR invalid_fields {"lines": "above_adjustment"}', 'a negative line on an order owing nothing back is refused');
 select is(pg_temp.payout('p3', 'approved', jsonb_build_array(jsonb_build_object('order_id', (pg_temp.o('w2')).id, 'amount', 2000000), jsonb_build_object('order_id', (pg_temp.o('w1')).id, 'amount', -400000))) ->> 'total_kobo', '1600000', 'the next payout takes the adjustment off');
 select is((select row(share_status, share_owed_kobo)::text from pg_temp.row('w1')), '(paid_out,0)', 'the adjustment is settled');
 
 select is(pg_temp.j(format('select public.correct_payout(%L, 1, %L, %L, %L, %L, %L)', (select id from public.distributor_payouts where idempotency_key = md5('p3')::uuid),
   jsonb_build_array(jsonb_build_object('order_id', (pg_temp.o('w2')).id, 'amount', 2000000), jsonb_build_object('order_id', (pg_temp.o('w1')).id, 'amount', -400000)), '2026-09-30', 'transfer', 'FT-RIGHT', 'reference typed wrong')) ->> 'result', 'done', 'a payout mistake is corrected');
 select is((select count(*)::int || ' ' || count(*) filter (where voided_at is null) from public.distributor_payouts where distributor_id = (pg_temp.dist('approved')).id), '3 2', 'keeping the original');
+select is(pg_temp.as_person('approved', 'select count(*) || '' '' || string_agg(distinct account_last4, '','') from public.my_payouts'), '2 6789', 'the distributor sees the two live payouts, with the last four digits only');
+select is(pg_temp.as_person('approved', 'select count(*) from information_schema.columns where table_schema = ''public'' and table_name = ''my_payouts'' and column_name like ''%account_number%'''), '0', 'no column holds the full account number');
+select is(pg_temp.as_person('approved', 'select string_agg(amount_kobo || '' '' || coalesce(reason, ''-''), '','' order by amount_kobo) from public.my_payout_lines'), '-400000 Return of 1 carton,2000000 -,2900000 -', 'and the lines of live payouts, with the adjustment reason');
+select is(pg_temp.as_person('other', 'select count(*) || '' '' || (select count(*) from public.my_payout_lines) from public.my_payouts'), '0 0', 'another distributor sees none of them');
+select is(pg_temp.as_person('pending', 'select (select count(*) from public.my_sm_shares) || '' '' || (select count(*) from public.my_payouts) || '' '' || (select count(*) from public.my_payout_lines) || '' '' || (select count(*) from public.my_sm_branches)'), '0 0 0 0', 'a pending distributor sees nothing');
 select is((select reference from public.distributor_payouts where corrects is not null), 'FT-RIGHT', 'with the right reference');
 select is(pg_temp.j(format('select public.void_payout(%L, 1, %L, false)', (select id from public.distributor_payouts where corrects is not null), 'x')) ->> 'error', 'ERR invalid_fields {"money_not_sent": "required"}', 'a void needs the money-not-sent tick');
 
@@ -172,6 +181,7 @@ select is(pg_temp.pay('w3', 2400000, 'FT3001') ->> 'share_became_due', 'true', '
 select is(pg_temp.j(format('select public.admin_sm_forfeit_preview(%L)', (pg_temp.dist('approved')).id)), '{"count": 2, "total_kobo": 1200000}'::jsonb, 'closing would forfeit 2 shares');
 select is(pg_temp.j(format('select public.close_distributor(%L, %s, %L, null, false, null, 1)', (pg_temp.dist('approved')).id, (pg_temp.dist('approved')).version, 'Closed')) ->> 'result', 'forfeit_changed', 'a changed preview is refused');
 select is(pg_temp.j(format('select public.close_distributor(%L, %s, %L, null, false, null, 1200000)', (pg_temp.dist('approved')).id, (pg_temp.dist('approved')).version, 'Closed')) ->> 'result', 'done', 'the distributor is closed');
+select is(pg_temp.as_person('approved', 'select (select count(*) from public.my_sm_shares) || '' '' || (select count(*) from public.my_payouts) || '' '' || (select count(*) from public.my_payout_lines) || '' '' || (select count(*) from public.my_sm_branches)'), '0 0 0 0', 'a closed distributor sees nothing');
 select is((select string_agg(private.sm_share_status(o), ',' order by o.invoice_number) from public.sm_orders o where o.distributor_id = (pg_temp.dist('approved')).id), 'paid_out,forfeited,paid_out,forfeited', 'paid shares stay paid; unpaid ones are forfeited');
 select is(pg_temp.new_order('w4', 'Wide Choice Supermarket', '00000000-0000-4000-8000-0000000000f1', '[{"variant_id": "00000000-0000-4000-8000-000000000b01", "qty": 1}]', 0, 0) ->> 'result', 'done', 'an order while closed');
 select is((pg_temp.o('w4')).distributor_id, null, 'earns no share');
@@ -185,6 +195,7 @@ select is((select row(private.sm_share_status(o), o.distributor_id = (pg_temp.di
 select is((select trusted_phone from public.distributors where id = (pg_temp.dist('approved')).id), '08031234567', 'a reopen does not change the trusted number');
 
 select is(pg_temp.j(format('select public.set_branch_distributor(%L, %L, %L, 1)', '00000000-0000-4000-8000-0000000000f1', (pg_temp.dist('approved')).id, 'same')) ->> 'unchanged', 'true', 'saving the same distributor changes nothing');
+select is(pg_temp.j(format('select public.set_branch_distributor(%L, null, %L, 1, 1)', '00000000-0000-4000-8000-0000000000f1', 'shop sold')) ->> 'result', 'forfeit_changed', 'an unlink is refused if the forfeit figure shown is out of date');
 select is(pg_temp.j(format('select public.set_branch_distributor(%L, null, %L, 1)', '00000000-0000-4000-8000-0000000000f1', 'shop sold')) ->> 'forfeited', '2', 'unlinking forfeits the unpaid shares');
 select is((select string_agg(private.sm_share_status(o), ',' order by o.invoice_number) from public.sm_orders o where o.distributor_id = (pg_temp.dist('approved')).id), 'paid_out,forfeited,paid_out,paid_out,forfeited', 'unpaid ones only');
 select is((select distributor_id from public.outlets where id = '00000000-0000-4000-8000-0000000000f1'), null, 'the Phase 2 outlet link is untouched');

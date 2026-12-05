@@ -199,7 +199,7 @@ export const useStates = (): UseQueryResult<readonly string[]> =>
 
 export const replySchema = z.object({ result: z.string(), id: z.union([z.string(), z.number()]).optional(), orders: z.unknown().optional(), by: z.string().nullable().optional(), at: z.string().nullable().optional(),
   open_orders: z.number().optional(), unpaid_shares: z.number().optional(), credit_kobo: z.number().optional(), invoice_number: z.string().optional(), total_kobo: z.number().optional(),
-  replayed: z.boolean().optional(), entered_at: z.string().optional(), accounts: z.array(z.object({ id: z.uuid(), name: z.string(), account_ref: z.string() })).optional() }).loose()
+  replayed: z.boolean().optional(), forfeited: z.number().optional(), forfeited_kobo: z.number().optional(), entered_at: z.string().optional(), accounts: z.array(z.object({ id: z.uuid(), name: z.string(), account_ref: z.string() })).optional() }).loose()
 export type Reply = z.infer<typeof replySchema>
 export type Outcome =
   | Readonly<{ kind: 'reply'; reply: Reply }>
