@@ -911,6 +911,7 @@ begin
     or exists (select 1 from public.sm_credit_moves m where m.to_order_id = o.id and m.voided_at is null) then
     raise exception 'money_recorded' using errcode = 'P0001';
   end if;
+  if private.sm_paid_out(o.id) <> 0 then raise exception 'paid_out' using errcode = 'P0001'; end if;
   why := private.sm_reason(reason, 'reason');
   select coalesce(max(l.line_no), 0) into n from public.sm_order_lines l where l.order_id = o.id;
   for r in select * from private.sm_read_lines(lines) loop
@@ -1126,6 +1127,7 @@ begin
   if o.version is distinct from expected_version then return private.sm_stale(o); end if;
   if o.status not in ('invoiced', 'scheduled') then raise exception 'wrong_status' using errcode = 'P0001', detail = jsonb_build_object('status', o.status)::text; end if;
   if exists (select 1 from public.sm_credit_moves m where m.to_order_id = o.id and m.voided_at is null) then raise exception 'credit_applied' using errcode = 'P0001'; end if;
+  if exists (select 1 from public.sm_credit_moves m where m.from_order_id = o.id and m.voided_at is null) then raise exception 'credit_used' using errcode = 'P0001'; end if;
   if private.sm_paid_out(o.id) <> 0 then raise exception 'paid_out' using errcode = 'P0001'; end if;
   held := private.sm_received(o.id);
   if held > 0 then
