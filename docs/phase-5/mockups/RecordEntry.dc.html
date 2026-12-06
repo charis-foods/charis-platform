@@ -99,7 +99,7 @@ a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,te
         </sc-if>
         <sc-if value="{{isRepayment}}" hint-placeholder-val="{{ false }}">
           <div class="row">
-            <label class="lab">Loan<select class="fld"><option>Kudi Microfinance, received 3 Nov 2026 (₦4,800,000.00 still owed)</option></select><span class="hint">Only loans that still owe are listed.</span></label>
+            <label class="lab">Loan<select class="fld"><option>Kudi Microfinance, received 3 Nov 2026 (₦4,800,000.00 still owed)</option></select><span class="hint">Voided loans are not listed. On a paid-off loan, only interest can be recorded.</span></label>
             <label class="lab">Interest part (₦)<input class="fld" type="text" inputmode="decimal" value="75,000.00"><span class="hint">From the lender's statement. The rest comes off the loan.</span></label>
           </div>
         </sc-if>
