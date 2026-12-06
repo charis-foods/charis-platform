@@ -11,6 +11,8 @@
     margin-top: 80px;
     flex-shrink: 0;
     cursor: pointer;
+    color: inherit;
+    text-decoration: none;
   }
   
   .productsScrollerCard:hover {
@@ -89,3 +91,7 @@
 
   }
   
+.productsScrollerCard:focus-visible {
+  outline: 2px solid #4d4637;
+  outline-offset: 3px;
+}

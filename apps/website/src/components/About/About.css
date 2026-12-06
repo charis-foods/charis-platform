@@ -71,6 +71,12 @@
     padding: 10px;
     width: fit-content;
     cursor: pointer;
+    text-decoration: none;
+}
+
+.about__button:focus-visible {
+    outline: 2px solid #4d4637;
+    outline-offset: 3px;
 }
 
 .about__buttonIconContainer{

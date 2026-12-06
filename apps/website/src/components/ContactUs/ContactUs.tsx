@@ -6,6 +6,7 @@ import { useSearchParams } from "react-router-dom";
 import { portalRegister } from "../../distributorSignUp";
 import GeneralFields, { checkGeneral, emptyGeneral, firstGeneralError, generalMessage, type GeneralErrors, type GeneralField, type GeneralValues } from "./GeneralFields";
 import StockistFields, { checkStockist, emptyStockist, firstStockistError, stockistMessage, type StockistErrors, type StockistField, type StockistValues } from "./StockistFields";
+import { forgetSent, readKept, writeKept } from "./kept";
 import { sendToWeb3Forms } from "./web3forms";
 
 type Mode = "general" | "supermarket";
@@ -23,13 +24,15 @@ export default function ContactUs(): ReactElement {
   const fromAddress = modeOf(searchParams.get("type"));
   const [mode, setMode] = useState<Mode>(fromAddress);
   const [addressMode, setAddressMode] = useState<Mode>(fromAddress);
-  const [general, setGeneral] = useState<GeneralValues>(emptyGeneral);
+  const [kept] = useState(readKept);
+  const [general, setGeneral] = useState<GeneralValues>(kept.general);
   const [generalErrors, setGeneralErrors] = useState<GeneralErrors>({});
-  const [stockist, setStockist] = useState<StockistValues>(emptyStockist);
+  const [stockist, setStockist] = useState<StockistValues>(kept.stockist);
   const [stockistErrors, setStockistErrors] = useState<StockistErrors>({});
   const [status, setStatus] = useState<Status | null>(null);
   const [held, setHeld] = useState(false);
   const form = useRef<HTMLFormElement>(null);
+  const statusMessage = useRef<HTMLParagraphElement>(null);
   const sending = status?.state === "sending";
   const shown = status !== null && status.mode === mode ? status.state : null;
 
@@ -48,6 +51,14 @@ export default function ContactUs(): ReactElement {
   useEffect(() => {
     if (held && !sending) setSearchParams(addressMode === "supermarket" ? { type: "supermarket" } : {}, { replace: true });
   }, [held, sending, addressMode, setSearchParams]);
+
+  useEffect(() => {
+    if (status?.state === "success" || status?.state === "error") statusMessage.current?.focus();
+  }, [status]);
+
+  useEffect(() => {
+    writeKept({ general, stockist });
+  }, [general, stockist]);
 
   const switchTo = (next: Mode): void => {
     if (sending) return;
@@ -73,7 +84,10 @@ export default function ContactUs(): ReactElement {
   const send = async (sentFrom: Mode, fields: Readonly<Record<string, string>>, clear: () => void): Promise<void> => {
     setStatus({ mode: sentFrom, state: "sending" });
     const sent = await sendToWeb3Forms(fields);
-    if (sent) clear();
+    if (sent) {
+      forgetSent(sentFrom === "general" ? "general" : "stockist");
+      clear();
+    }
     setStatus({ mode: sentFrom, state: sent ? "success" : "error" });
   };
 
@@ -124,9 +138,9 @@ export default function ContactUs(): ReactElement {
             <span className="contactUs__itemContentText">
               Give us a call on anything
             </span>
-            <span className="contactUs__itemContentText contactUs__itemContentText2">
+            <a className="contactUs__itemContentText contactUs__itemContentText2 contactUs__itemLink" href="tel:+2347038736024">
               +234 703 873 6024
-            </span>
+            </a>
           </div>
         </div>
         <div className="contactUs__item">
@@ -139,9 +153,9 @@ export default function ContactUs(): ReactElement {
             <span className="contactUs__itemContentText">
               We usually respond within 24 hours on working days
             </span>
-            <span className="contactUs__itemContentText contactUs__itemContentText2">
+            <a className="contactUs__itemContentText contactUs__itemContentText2 contactUs__itemLink" href="mailto:admin@foodsfromcharis.com">
               admin@foodsfromcharis.com
-            </span>
+            </a>
           </div>
         </div>
       </div>
@@ -183,16 +197,20 @@ export default function ContactUs(): ReactElement {
               </a>
             </div>
           </fieldset>
-          {mode === "general" ? (
-            <GeneralFields values={general} errors={generalErrors} onChange={changeGeneral} />
-          ) : (
-            <>
-              <p className="contact__switchHint">
-                Stock Charis products. Tell us about your business and we will contact you.
-              </p>
-              <StockistFields values={stockist} errors={stockistErrors} onChange={changeStockist} />
-            </>
-          )}
+          <p className="contact__required">All fields are required unless marked optional.</p>
+          <fieldset className="contact__entry" disabled={sending}>
+            <legend className="contact__visuallyHidden">Your message</legend>
+            {mode === "general" ? (
+              <GeneralFields values={general} errors={generalErrors} onChange={changeGeneral} />
+            ) : (
+              <>
+                <p className="contact__switchHint">
+                  Stock Charis products. Tell us about your business and we will contact you.
+                </p>
+                <StockistFields values={stockist} errors={stockistErrors} onChange={changeStockist} />
+              </>
+            )}
+          </fieldset>
           <button
             type="submit"
             className="contact__formButton"
@@ -202,14 +220,14 @@ export default function ContactUs(): ReactElement {
           </button>
           <div aria-live="polite">
             {shown === "success" && (
-              <p className="contact__formStatus contact__formStatusSuccess">
+              <p className="contact__formStatus contact__formStatusSuccess" ref={statusMessage} tabIndex={-1}>
                 {mode === "supermarket"
                   ? "Thank you. We will contact you soon."
                   : "Thanks for reaching out. We will get back to you within 24 hours on working days."}
               </p>
             )}
             {shown === "error" && (
-              <p className="contact__formStatus contact__formStatusError">
+              <p className="contact__formStatus contact__formStatusError" ref={statusMessage} tabIndex={-1}>
                 Something went wrong. Please try again, or email us directly at
                 admin@foodsfromcharis.com.
               </p>

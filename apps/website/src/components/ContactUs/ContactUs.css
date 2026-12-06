@@ -91,6 +91,12 @@
   opacity: 0.8;
 }
 
+.contactUs__itemLink {
+  min-height: 56px;
+  justify-content: center;
+  text-decoration: underline;
+}
+
 .contactUs__itemName {
   margin-top: 30px;
 }
@@ -215,7 +221,9 @@
   color: #8e1b1b;
 }
 
+.contactUs__itemLink:focus-visible,
 .contact__switchLink:focus-visible,
+.contact__formStatus:focus-visible,
 .contact__formButton:focus-visible,
 .contact__fields input:focus-visible,
 .contact__fields select:focus-visible,
@@ -322,6 +330,14 @@
   text-underline-offset: 3px;
 }
 
+.contact__required {
+  margin: 0 0 10px;
+  font-family: "Inter";
+  font-size: 14px;
+  color: #000000;
+  opacity: 0.8;
+}
+
 .contact__switchHint {
   margin: 0 0 6px;
   font-family: "Inter";
@@ -339,6 +355,20 @@
 .contact__formButton:disabled {
   cursor: wait;
   opacity: 0.8;
+}
+
+.contact__entry {
+  border: none;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.contact__entry:disabled input,
+.contact__entry:disabled select,
+.contact__entry:disabled textarea {
+  opacity: 0.7;
+  cursor: not-allowed;
 }
 
 .contact__fields {
