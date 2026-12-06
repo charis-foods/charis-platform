@@ -48,6 +48,7 @@ A spec asks for `portal` (the distributor app on its page), `admin` (the staff a
 | AC-10.4 | `catalogue.test.sql`, `orders.test.sql`, `auth/concurrency`, `e2e/scenarios` (bank account changes) |
 | AC-10.5 | Bank lock, owner contact, lost PDF, enrolment, activation and removal notices: `settings.test.sql`, `catalogue.test.sql`, `orders.test.sql`, `auth/admins`, `e2e/scenarios/staff-access/second-code` |
 | PRD §10 settings and history | `catalogue.test.sql`, `staff_actions.test.sql`, `e2e/scenarios/staff-work` |
+| Phase 3 FR-31, one price screen (owner, 6 December 2026) | `e2e/admin/prices.spec.ts` (both prices side by side with the unit; the margin and the "Distributors earn nothing on this product." warning below, at and above the distributor price; saving one price keeps what was typed in the other; both histories; each price refused when another admin saved first, then saved again; the old `/supermarkets/prices` address; no side scroll at 375 px), `e2e/scenarios/settings/products.spec.ts` (Products links to Prices; a size cannot be made available before it has a distributor price) |
 | DASH-01, 06, 07 | `delivery.test.sql`, `shared/helpers`, `e2e/scenarios/staff-work` |
 | DASH-02 to 05 | `e2e/scenarios/staff-work`, `effects.test.sql`, `payments.test.sql` |
 | NOT-01 to 04 | `delivery.test.sql`, `effects.test.sql` (only the latest email per order can be sent), `staff_actions.test.sql`, `functions/send_notifications`, `e2e/scenarios/staff-work` (`latest-email.spec.ts`, `notifications.spec.ts`) |

@@ -2,24 +2,24 @@ import { Badge } from '@charis/shared/components/Badge'
 import { Confirm } from '@charis/shared/components/Confirm'
 import { actedSchema, call, type Act } from '@charis/shared/lib/call'
 import { lagosTime } from '@charis/shared/lib/dates'
-import { money, parseNaira } from '@charis/shared/lib/money'
+import { parseNaira } from '@charis/shared/lib/money'
 import { unitSchema } from '@charis/shared/lib/status'
 import { useMutation } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type ReactElement } from 'react'
-import { Navigate, NavLink, useParams } from 'react-router-dom'
+import { Link, Navigate, NavLink, useParams } from 'react-router-dom'
 import { useAccount } from '../auth/account'
 import { db, projectUrl } from '../auth/client'
 import { acts, useAdmins, useBankReady, useHistory, useNames, usePlaces, useProducts, useSettings, useZones, type Product, type Settings as Saved, type Zone } from '../data'
 import { needed, say } from '../ui/check'
 import { AreaInput, Facts, MoneyInput, SelectInput, TextInput, Tick } from '../ui/Inputs'
 import { Load } from '../ui/Load'
-import { SupermarketPrice } from '../supermarkets/Prices'
 import { Page, Work } from '../ui/Page'
 import { useNotice } from '../ui/notice'
 import { useAction } from '../ui/useAction'
 import { historyRow, type HistoryChange, type HistoryNames } from './history'
+import { Prices } from './Prices'
 
-const sections = [['general', 'General'], ['bank', 'Bank account'], ['products', 'Products'], ['zones', 'Delivery zones'], ['places', 'Places'], ['admins', 'Admins'], ['history', 'Change history']] as const
+const sections = [['general', 'General'], ['bank', 'Bank account'], ['products', 'Products'], ['prices', 'Prices'], ['zones', 'Delivery zones'], ['places', 'Places'], ['admins', 'Admins'], ['history', 'Change history']] as const
 
 const naira = (kobo: number | null): string => (kobo === null ? '' : `${String(Math.floor(kobo / 100))}${kobo % 100 === 0 ? '' : `.${String(kobo % 100).padStart(2, '0')}`}`)
 const whole = (text: string): number | null => (/^\d{1,6}$/.test(text.trim()) && Number(text) > 0 ? Number(text) : null)
@@ -89,15 +89,11 @@ const reloaded = 'Another admin changed this while you had it open. Their values
 
 const VariantForm = ({ productId, variant, zones, done }: Readonly<{ productId: string; variant: Variant | null; zones: readonly Zone[]; done?: () => void }>): ReactElement => {
   const [v, setV] = useState(rulesOf(variant))
-  const [price, setPrice] = useState(naira(variant?.variant_prices?.price_kobo ?? null))
   const [ruleVersion, setRuleVersion] = useState(variant?.version ?? null)
-  const [priceVersion, setPriceVersion] = useState(variant?.variant_prices?.version ?? null)
   const action = useAction((acted) => { if (typeof acted.version === 'number') setRuleVersion(acted.version); done?.() })
-  const priceAction = useAction((acted) => { if (typeof acted.version === 'number') setPriceVersion(acted.version) })
   const restrict = useAction()
   const { show } = useNotice()
   const handledRules = useRef<unknown>(null)
-  const handledPrice = useRef<unknown>(null)
   useEffect(() => {
     if (variant === null) return
     if (action.result?.result === 'stale' && handledRules.current !== action.result) {
@@ -106,13 +102,7 @@ const VariantForm = ({ productId, variant, zones, done }: Readonly<{ productId: 
       setRuleVersion(variant.version)
       show({ look: 'waiting', words: reloaded })
     }
-    if (priceAction.result?.result === 'stale' && handledPrice.current !== priceAction.result) {
-      handledPrice.current = priceAction.result
-      setPrice(naira(variant.variant_prices?.price_kobo ?? null))
-      setPriceVersion(variant.variant_prices?.version ?? null)
-      show({ look: 'waiting', words: reloaded })
-    }
-  }, [action.result, priceAction.result, variant, show])
+  }, [action.result, variant, show])
   const set = (changes: Partial<typeof v>): void => { setV((now) => ({ ...now, ...changes })) }
   const e = action.errors
   const save = (): void => {
@@ -122,11 +112,6 @@ const VariantForm = ({ productId, variant, zones, done }: Readonly<{ productId: 
     const fields = { label: v.label, ordering_unit: unitSchema.safeParse(v.unit).data ?? null, units_per_ordering_unit: whole(v.units), min_qty: whole(v.min), qty_increment: whole(v.step), available: v.available }
     const act: Act = (client) => variant === null ? call(client, actedSchema, 'create_variant', { product_id: productId, fields }) : call(client, actedSchema, 'update_variant', { id: variant.id, fields, expected_version: ruleVersion })
     action.run(act)
-  }
-  const savePrice = (): void => {
-    const value = parseNaira(price)
-    if (variant === null || value === null || value === 0) { priceAction.setErrors({ price_kobo: 'invalid' }); return }
-    priceAction.run((client) => call(client, actedSchema, 'update_price', { variant_id: variant.id, price_kobo: value, expected_version: priceVersion }))
   }
   return (
     <fieldset className="credit">
@@ -145,12 +130,7 @@ const VariantForm = ({ productId, variant, zones, done }: Readonly<{ productId: 
       <button type="button" className="button button-start" disabled={action.busy} onClick={save}>{variant === null ? 'Add variant' : `Save ordering rules for ${variant.label}`}</button>
       {variant !== null && (
         <>
-          <h3>Distributor price</h3>
-          {priceAction.notice}
-          <MoneyInput label={`Distributor price for ${variant.label} (₦)`} value={price} change={setPrice} error={say(priceAction.errors, 'price_kobo', 'Enter the price in naira')} help={variant.variant_prices === null ? 'No distributor price yet. Distributors see this price.' : `Now ${money(variant.variant_prices.price_kobo)}. Distributors see this price.`} />
-          <button type="button" className="button button-secondary button-start" disabled={priceAction.busy} onClick={savePrice}>Save distributor price for {variant.label}</button>
-          <h3>Supermarket price</h3>
-          <SupermarketPrice variantId={variant.id} label={variant.label} distKobo={variant.variant_prices?.price_kobo ?? null} />
+          <p className="muted">The distributor and supermarket prices are set in <Link to="/settings/prices">Prices</Link>.</p>
           {zones.length > 0 && (
             <fieldset disabled={restrict.busy}>
               <legend>Cannot be delivered to (saved when ticked)</legend>
@@ -210,7 +190,7 @@ const Products = (): ReactElement => {
     <Load query={products}>
       {(list) => (
         <>
-          <p className="muted">A variant cannot be made available without a unit, units in each, minimum, step and price.</p>
+          <p className="muted">A variant cannot be made available without a unit, units in each, minimum, step and a distributor price. Set prices in <Link to="/settings/prices">Prices</Link>.</p>
           {list.map((p) => <Work key={p.id}><details className="action"><summary>{p.name} · {p.category} {p.active ? '' : '(hidden)'}</summary><ProductForm key={p.version} product={p} zones={zones.data ?? []} /></details></Work>)}
           <Work title="Add product"><ProductForm key={`new-${String(list.length)}`} product={null} zones={[]} /></Work>
         </>
@@ -381,6 +361,7 @@ export const Settings = (): ReactElement => {
   const inner = (): ReactElement => {
     switch (section) {
       case 'products': return <Products />
+      case 'prices': return <Prices />
       case 'zones': return <Zones />
       case 'places': return <Places />
       case 'admins': return <Admins />
