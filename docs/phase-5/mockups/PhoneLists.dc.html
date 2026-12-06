@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Business records on a phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;900&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#4D4637}a:hover{color:#2D2D2D}
+a:focus-visible,button:focus-visible,select:focus-visible{outline:2px solid #4D4637;outline-offset:3px}
+.fld{min-height:44px;border:1px solid #696666;border-radius:15px;padding:0 14px;font-size:16px;font-family:inherit;background:#FFFFFF;color:#2D2D2D;width:100%;box-sizing:border-box}
+.card{background:#FFFFFF;border:1px solid #DCDCDC;border-radius:20px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:700}
+.sub{font-size:13px;color:#696666;font-weight:600}
+.badge{display:inline-flex;align-items:center;gap:6px;border-radius:100px;padding:2px 10px;font-weight:700;font-size:13px;border:1px solid;white-space:nowrap;align-self:flex-start}
+.b-done{background:#2E7D32;color:#FFFFFF;border-color:#2E7D32}
+.b-await{background:#F8F8F8;color:#2D2D2D;border-color:#9A9A9A}
+.b-ok{background:#E9F4EA;color:#2E7D32;border-color:#2E7D32}
+.tab{flex:1 1 0;min-height:44px;border-radius:100px;border:1px solid #696666;background:#FFFFFF;color:#2D2D2D;font-weight:700;font-size:15px;font-family:inherit}
+.tab.on{background:#4D4637;border-color:#4D4637;color:#FFFFFF}
+.btn2{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:15px;background:#FFFFFF;color:#4D4637;font-weight:600;border:1px solid #4D4637;font-size:16px;font-family:inherit;text-decoration:none}
+</style>
+</helmet>
+<div style="width: 375px; min-height: 1300px; box-sizing: border-box; font-family: Nunito, system-ui, sans-serif; color: #2D2D2D; background: #F8F8F8">
+  <div style="background: #FFD336; padding: 8px 20px; font-size: 13px; font-weight: 700">CHARIS STAFF AREA: distributors can't see this</div>
+  <header style="background: #4D4637; display: flex; align-items: center; gap: 12px; padding: 12px 20px">
+    <span style="display: inline-flex; background: #FFFFFF; border-radius: 15px; padding: 3px 8px"><img src="/_blob/da42854f7edb444171cf3ef7cef78f0d" alt="Charis" style="height: 36px; width: auto"></span>
+    <span style="flex: 1"></span>
+    <button type="button" aria-label="Menu" style="min-width: 44px; min-height: 44px; border-radius: 15px; background: transparent; border: 1px solid #FFFFFF; color: #FFFFFF; display: inline-flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  </header>
+  <div style="padding: 16px 20px 0">
+    <label style="display: flex; flex-direction: column; gap: 6px; font-weight: 700; font-size: 14px">Business records
+      <select class="fld" onChange="{{pick}}">
+        <option value="report">Monthly report</option>
+        <option value="entries">Entries</option>
+        <option value="loans">Loans</option>
+        <option value="year">Reports: year at a glance</option>
+      </select>
+    </label>
+  </div>
+
+  <main style="padding: 16px 20px 28px; display: flex; flex-direction: column; gap: 12px">
+    <sc-if value="{{isReport}}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; flex-direction: column; gap: 12px">
+        <h1 style="margin: 0; font-size: 28px; font-weight: 900">Monthly report</h1>
+        <div class="row"><strong>November 2026</strong><span class="badge b-done">Locked</span></div>
+        <div role="group" aria-label="View" style="display: flex; gap: 8px">
+          <button type="button" class="{{pCls}}" aria-pressed="{{isProfit}}" onClick="{{showProfit}}">Profit</button>
+          <button type="button" class="{{cCls}}" aria-pressed="{{isCash}}" onClick="{{showCash}}">Cash</button>
+        </div>
+        <sc-if value="{{isProfit}}" hint-placeholder-val="{{ true }}">
+          <div style="display: flex; flex-direction: column; gap: 10px">
+            <div class="card" style="border-color: #C62828"><span class="sub" style="color: #C62828">Loss for the month</span><span class="num" style="font-size: 26px; font-weight: 900; color: #C62828">₦2,051,500.00</span><span class="sub">Includes ₦3,600,000.00 of machinery</span></div>
+            <a class="card" href="#" style="text-decoration: none; color: inherit"><div class="row"><span>Income</span><span class="num">₦6,920,000.00</span></div><span class="sub">Sales ₦6,770,000.00 · other ₦150,000.00</span></a>
+            <a class="card" href="#" style="text-decoration: none; color: inherit"><div class="row"><span>Making the goods</span><span class="num">₦2,260,000.00</span></div><span class="sub">Ingredients ₦1,840,000.00 · packaging ₦420,000.00</span></a>
+            <a class="card" href="#" style="text-decoration: none; color: inherit"><div class="row"><span>People</span><span class="num">₦1,470,000.00</span></div></a>
+            <a class="card" href="#" style="text-decoration: none; color: inherit"><div class="row"><span>Delivery and logistics</span><span class="num">₦635,000.00</span></div></a>
+            <a class="card" href="#" style="text-decoration: none; color: inherit"><div class="row"><span>Premises</span><span class="num">₦630,000.00</span></div></a>
+            <a class="card" href="#" style="text-decoration: none; color: inherit"><div class="row"><span>Machinery and equipment</span><span class="num">₦3,600,000.00</span></div></a>
+            <a class="card" href="#" style="text-decoration: none; color: inherit"><div class="row"><span>Running the business</span><span class="num">₦115,500.00</span></div></a>
+            <a class="card" href="#" style="text-decoration: none; color: inherit"><div class="row"><span>Distributor payouts</span><span class="num">₦186,000.00</span></div></a>
+            <a class="card" href="#" style="text-decoration: none; color: inherit"><div class="row"><span>Loan interest</span><span class="num">₦75,000.00</span></div></a>
+          </div>
+        </sc-if>
+        <sc-if value="{{isCash}}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; flex-direction: column; gap: 10px">
+            <div class="card" style="border-color: #2E7D32"><span class="sub" style="color: #2E7D32">More in than out</span><span class="num" style="font-size: 26px; font-weight: 900; color: #2E7D32">₦2,748,500.00</span></div>
+            <div class="card"><div class="row"><span>Money in</span><span class="num">₦11,920,000.00</span></div><span class="sub">Includes a ₦5,000,000.00 loan</span></div>
+            <div class="card"><div class="row"><span>Money out</span><span class="num">₦9,171,500.00</span></div><span class="sub">Includes loan repayments in full</span></div>
+          </div>
+        </sc-if>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{isEntries}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <h1 style="margin: 0; font-size: 28px; font-weight: 900">Entries</h1>
+        <a class="btn2" href="PhoneRecord.dc.html" style="background: #4D4637; color: #FFFFFF">+ Record</a>
+        <span class="sub">November 2026 · 64 entries</span>
+        <a class="card" href="EntryDetail.dc.html" style="text-decoration: none; color: inherit"><div class="row"><span class="sub">30 Nov · Transfer</span><span class="num">−₦300,000.00</span></div><strong>Salary, November</strong><span class="sub">People › Salaries and wages · Ngozi A.</span></a>
+        <a class="card" href="EntryDetail.dc.html" style="text-decoration: none; color: inherit"><div class="row"><span class="sub">28 Nov · Transfer</span><span class="num">−₦275,000.00</span></div><strong>Loan repayment</strong><span class="sub">₦200,000.00 off the loan, ₦75,000.00 interest</span></a>
+        <a class="card" href="EntryDetail.dc.html" style="text-decoration: none; color: inherit"><div class="row"><span class="sub">25 Nov · Transfer</span><span class="num" style="color: #2E7D32">+₦150,000.00</span></div><strong>Sold the old sealer</strong><span class="sub">Other income · Bright Packaging Ltd</span></a>
+        <a class="card" href="EntryDetail.dc.html" style="text-decoration: none; color: inherit"><div class="row"><span class="sub">14 Nov · Transfer</span><span class="num">−₦3,600,000.00</span></div><strong>Sachet filling machine</strong><span class="sub">Machinery and equipment › Machines</span></a>
+        <a class="btn2" href="#">Show more</a>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{isLoans}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <h1 style="margin: 0; font-size: 28px; font-weight: 900">Loans</h1>
+        <div class="card" style="background: #FFF6D6; border-color: #C99F0A"><span class="sub" style="color: #2D2D2D">Still owed in total</span><span class="num" style="font-size: 24px">₦4,800,000.00</span></div>
+        <a class="card" href="Loans.dc.html" style="text-decoration: none; color: inherit"><div class="row"><strong>Kudi Microfinance</strong><span class="badge b-await">Being repaid</span></div><span class="sub">Received ₦5,000,000.00 on 3 Nov 2026</span><div class="row"><span>Still owed</span><span class="num">₦4,800,000.00</span></div><span class="sub">Repaid ₦200,000.00 · interest ₦75,000.00</span></a>
+        <a class="card" href="Loans.dc.html" style="text-decoration: none; color: inherit"><div class="row"><strong>Family loan, Mrs Okafor</strong><span class="badge b-ok">Paid off</span></div><span class="sub">Received ₦1,000,000.00 on 10 Jun 2026</span></a>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{isYear}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <h1 style="margin: 0; font-size: 28px; font-weight: 900">Year at a glance</h1>
+        <div class="card"><div class="row"><strong>2026 so far</strong><span class="num" style="color: #2E7D32">Profit ₦246,500.00</span></div><span class="sub">Income ₦32,020,000.00 · spending ₦31,773,500.00</span></div>
+        <sc-for list="{{months}}" as="m" hint-placeholder-count="6">
+          <a class="card" href="Main.dc.html" style="text-decoration: none; color: inherit"><div class="row"><strong>{{m.name}}</strong><span class="num" style="color: {{m.color}}">{{m.result}}</span></div><span class="sub">Income {{m.income}} · spending {{m.spend}} · {{m.status}}</span></a>
+        </sc-for>
+      </div>
+    </sc-if>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":375,"height":1300}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { screen: 'report', view: 'profit' };
+  }
+  renderVals() {
+    const s = this.state.screen;
+    const profit = this.state.view === 'profit';
+    const m = (name, income, spend, result, loss, status) => ({ name: name, income: income, spend: spend, result: result, color: loss ? '#C62828' : '#2E7D32', status: status });
+    return {
+      pick: (e) => this.setState({ screen: e.target.value }),
+      isReport: s === 'report',
+      isEntries: s === 'entries',
+      isLoans: s === 'loans',
+      isYear: s === 'year',
+      isProfit: profit,
+      isCash: !profit,
+      pCls: profit ? 'tab on' : 'tab',
+      cCls: profit ? 'tab' : 'tab on',
+      showProfit: () => this.setState({ view: 'profit' }),
+      showCash: () => this.setState({ view: 'cash' }),
+      months: [
+        m('December (so far)', '₦1,240,000.00', '₦1,602,000.00', 'Loss ₦362,000.00', true, 'Open'),
+        m('November', '₦6,920,000.00', '₦8,971,500.00', 'Loss ₦2,051,500.00', true, 'Locked'),
+        m('October', '₦6,450,000.00', '₦5,710,000.00', 'Profit ₦740,000.00', false, 'Locked'),
+        m('September', '₦6,120,000.00', '₦5,390,000.00', 'Profit ₦730,000.00', false, 'Locked'),
+        m('August', '₦5,880,000.00', '₦5,120,000.00', 'Profit ₦760,000.00', false, 'Locked'),
+        m('July', '₦5,410,000.00', '₦4,980,000.00', 'Profit ₦430,000.00', false, 'Locked')
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

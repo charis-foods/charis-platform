@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Business records: record an entry</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;900&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#4D4637}a:hover{color:#2D2D2D}
+a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #4D4637;outline-offset:3px}
+.bar a:focus-visible{outline-color:#FFFFFF}
+.topl{color:#FFFFFF;font-weight:600;text-decoration:none;padding:6px 0;border-bottom:3px solid transparent}
+.topl.on{border-bottom-color:#FFD336}
+.sn{display:flex;align-items:center;min-height:44px;padding:0 16px;border-radius:15px;color:#2D2D2D;text-decoration:none;font-weight:600}
+.sn.on{background:#FFF6D6;color:#4D4637;font-weight:700}
+.panel{background:#FFFFFF;border:1px solid #DCDCDC;border-radius:40px;padding:24px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;border-radius:15px;background:#4D4637;color:#FFFFFF;font-weight:600;text-decoration:none;border:1px solid #4D4637;cursor:pointer;font-size:16px;font-family:inherit}
+.btn2{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;border-radius:15px;background:#FFFFFF;color:#4D4637;font-weight:600;text-decoration:none;border:1px solid #4D4637;cursor:pointer;font-size:16px;font-family:inherit}
+.pill{min-height:44px;padding:0 18px;border-radius:100px;border:1px solid #696666;background:#FFFFFF;color:#2D2D2D;font-weight:700;font-size:15px;font-family:inherit;cursor:pointer}
+.pill.on{background:#4D4637;border:1px solid #4D4637;color:#FFFFFF}
+.lab{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:15px;flex:1 1 220px}
+.fld{min-height:44px;border:1px solid #696666;border-radius:15px;padding:0 14px;font-size:16px;font-family:inherit;background:#FFFFFF;color:#2D2D2D}
+.hint{font-weight:400;font-size:14px;color:#696666}
+.row{display:flex;flex-wrap:wrap;gap:16px}
+.pick{position:relative;border:2px dashed #696666;background:rgba(255,246,214,0.3);border-radius:20px;padding:18px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;font-weight:700;color:#4D4637}
+.pick:focus-within{outline:2px solid #4D4637;outline-offset:3px}
+.pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.frow{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;border:1px solid #DCDCDC;border-radius:15px;padding:8px 12px}
+.frow .st{font-weight:700;font-size:14px}
+</style>
+</helmet>
+<div style="font-family: Nunito, system-ui, sans-serif; color: #2D2D2D; background: #F8F8F8; min-height: 1500px">
+  <div style="background: #FFD336; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 8px 6%; font-size: 14px; font-weight: 700">
+    <span style="letter-spacing: 0.06em">CHARIS STAFF AREA: distributors can't see this</span>
+    <span style="flex: 1"></span><span>Signed in as Ada O.</span><a href="#" style="color: #2D2D2D">Sign out</a>
+  </div>
+  <header class="bar" style="background: #4D4637; display: flex; flex-wrap: wrap; align-items: center; gap: 18px 22px; padding: 14px 6%">
+    <span style="display: inline-flex; background: #FFFFFF; border-radius: 15px; padding: 4px 10px"><img src="/_blob/da42854f7edb444171cf3ef7cef78f0d" alt="Charis" style="height: 48px; width: auto"></span>
+    <span style="background: #FFD336; color: #2D2D2D; font-weight: 700; font-size: 13px; border-radius: 100px; padding: 4px 12px">Staff admin</span>
+    <nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 8px 20px">
+      <a class="topl" href="#">Queues</a><a class="topl" href="#">Applications</a><a class="topl" href="#">Distributors</a><a class="topl" href="#">Orders</a><a class="topl" href="#">Outlets</a><a class="topl" href="#">Supermarkets</a><a class="topl on" href="Main.dc.html" aria-current="page">Business records</a><a class="topl" href="#">Notifications</a><a class="topl" href="#">Settings</a>
+    </nav>
+  </header>
+
+  <div style="display: flex; flex-wrap: wrap; gap: 24px; padding: 28px 6%; align-items: flex-start">
+    <nav aria-label="Business records" class="panel" style="flex: 1 1 220px; max-width: 260px; padding: 14px; display: flex; flex-direction: column; gap: 4px">
+      <a class="sn" href="Main.dc.html">Monthly report</a>
+      <a class="sn on" href="Entries.dc.html" aria-current="page">Entries</a>
+      <a class="sn" href="Salaries.dc.html">Salaries</a>
+      <a class="sn" href="Loans.dc.html">Loans</a>
+      <a class="sn" href="Reports.dc.html">Reports</a>
+      <a class="sn" href="Months.dc.html">Months</a>
+      <a class="sn" href="Categories.dc.html">Categories and payees</a>
+    </nav>
+
+    <main style="flex: 999 1 640px; min-width: 0; max-width: 900px; display: flex; flex-direction: column; gap: 20px">
+      <div>
+        <a href="Entries.dc.html" style="font-weight: 700">‹ Entries</a>
+        <h1 style="margin: 8px 0 0; font-size: 34px; font-weight: 900">Record an entry</h1>
+        <p style="margin: 4px 0 0; color: #696666">Record money after it has moved. Salaries are recorded on <a href="Salaries.dc.html">Salaries</a>, and a new loan on <a href="Loans.dc.html">Loans</a>.</p>
+      </div>
+
+      <form class="panel" style="display: flex; flex-direction: column; gap: 22px" aria-label="Record an entry">
+        <fieldset style="border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px">
+          <legend style="font-weight: 700; font-size: 15px; padding: 0 0 10px">What is it?</legend>
+          <div class="row" style="gap: 10px">
+            <sc-for list="{{kinds}}" as="k" hint-placeholder-count="5">
+              <button type="button" class="{{k.cls}}" aria-pressed="{{k.on}}" onClick="{{k.pick}}">{{k.label}}</button>
+            </sc-for>
+          </div>
+        </fieldset>
+
+        <div class="row">
+          <label class="lab">Date paid<input class="fld" type="date" value="2026-12-05" max="2026-12-06"><span class="hint">Not later than today</span></label>
+          <label class="lab">Amount (₦)<input class="fld" type="text" inputmode="decimal" value="95,000.00"></label>
+        </div>
+
+        <sc-if value="{{showCategory}}" hint-placeholder-val="{{ true }}">
+          <div class="row">
+            <label class="lab">Category
+              <select class="fld" onChange="{{pickCategory}}">
+                <sc-for list="{{categories}}" as="c" hint-placeholder-count="6">
+                  <option value="{{c.value}}">{{c.label}}</option>
+                </sc-for>
+              </select>
+              <span class="hint">{{categoryHint}}</span>
+            </label>
+            <label class="lab">{{payeeLabel}}<input class="fld" type="text" value="Filling station, Trans-Amadi"><span class="hint">Pick one or type a new name; a new name is added when you save. Optional for small cash spends.</span></label>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{isOwner}}" hint-placeholder-val="{{ false }}">
+          <p style="margin: 0; color: #696666">Owner money has no category. It shows in the cash view only.</p>
+        </sc-if>
+        <sc-if value="{{isRepayment}}" hint-placeholder-val="{{ false }}">
+          <div class="row">
+            <label class="lab">Loan<select class="fld"><option>Kudi Microfinance, received 3 Nov 2026 (₦4,800,000.00 still owed)</option></select><span class="hint">Voided loans are not listed. On a paid-off loan, only interest can be recorded.</span></label>
+            <label class="lab">Interest part (₦)<input class="fld" type="text" inputmode="decimal" value="75,000.00"><span class="hint">From the lender's statement. The rest comes off the loan.</span></label>
+          </div>
+        </sc-if>
+
+        <fieldset style="border: 0; padding: 0; margin: 0">
+          <legend style="font-weight: 700; font-size: 15px; padding: 0 0 10px">How was it paid?</legend>
+          <div class="row" style="gap: 10px">
+            <label class="pill" style="display: inline-flex; align-items: center; gap: 8px"><input type="radio" name="m" style="width: 18px; height: 18px">Cash</label>
+            <label class="pill" style="display: inline-flex; align-items: center; gap: 8px"><input type="radio" name="m" style="width: 18px; height: 18px">Transfer</label>
+            <label class="pill" style="display: inline-flex; align-items: center; gap: 8px"><input type="radio" name="m" style="width: 18px; height: 18px">POS</label>
+            <label class="pill" style="display: inline-flex; align-items: center; gap: 8px"><input type="radio" name="m" style="width: 18px; height: 18px">Cheque</label>
+          </div>
+        </fieldset>
+
+        <div class="row">
+          <label class="lab">Reference (optional)<input class="fld" type="text" value=""></label>
+        </div>
+
+        <label class="lab">{{noteLabel}}
+          <textarea class="fld" rows="3" style="padding: 12px 14px; min-height: 90px">Diesel for the generator, 120 litres</textarea>
+          <sc-if value="{{noteNeeded}}" hint-placeholder-val="{{ false }}">
+            <span style="color: #C62828; font-weight: 700; font-size: 14px">Say what this was. "Other" always needs a note.</span>
+          </sc-if>
+        </label>
+
+        <div style="display: flex; flex-direction: column; gap: 10px">
+          <span style="font-weight: 700; font-size: 15px">Receipts (up to 3: JPG, PNG or PDF, 10 MB each)</span>
+          <label class="pick">Choose files or take a photo<span style="font-weight: 400; font-size: 14px; color: #696666">Your phone offers the camera, photos or files</span><input type="file" multiple accept="image/jpeg,image/png,application/pdf"></label>
+          <div class="frow"><span style="flex: 1 1 160px; font-weight: 600">receipt-diesel.jpg</span><span style="color: #696666; font-size: 14px">1.8 MB</span><span class="st" style="color: #2E7D32">Uploaded</span><button type="button" class="btn2" style="min-height: 44px">Remove</button></div>
+          <div class="frow"><span style="flex: 1 1 160px; font-weight: 600">pump-reading.heic</span><span style="color: #696666; font-size: 14px">3.2 MB</span><span class="st" style="color: #C62828">pump-reading.heic couldn&#39;t be added. Use PDF, JPG or PNG. On an iPhone, take a screenshot of the receipt and choose that.</span><button type="button" class="btn2" style="min-height: 44px">Remove</button></div>
+        </div>
+
+        <div style="border-top: 1px solid #F0F0F0; padding-top: 18px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+          <button type="button" class="btn">Save entry</button>
+          <a class="btn2" href="Entries.dc.html">Go back</a>
+          <span style="color: #696666; font-size: 14px">Pick a date in a locked month and the locked message appears here, with Save off until the date changes.</span>
+        </div>
+      </form>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1500}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { kind: 'expense', category: 'power' };
+  }
+  renderVals() {
+    const kind = this.state.kind;
+    const list = [
+      ['expense', 'Expense'],
+      ['other_income', 'Other income'],
+      ['loan_repayment', 'Loan repayment'],
+      ['owner_in', 'Owner money in'],
+      ['owner_out', 'Owner money out']
+    ];
+    const kinds = list.map(([id, label]) => ({
+      label: label,
+      on: kind === id,
+      cls: kind === id ? 'pill on' : 'pill',
+      pick: () => this.setState({ kind: id, category: id === 'other_income' ? 'sale' : 'power' })
+    }));
+    const expenseCats = [
+      ['power', 'Premises › Power and diesel'],
+      ['fuel', 'Delivery and logistics › Fuel'],
+      ['drivers', 'Delivery and logistics › Drivers and transport hire'],
+      ['ingredients', 'Making the goods › Ingredients and raw materials'],
+      ['machines', 'Machinery and equipment › Machines'],
+      ['other', 'Running the business › Other']
+    ];
+    const incomeCats = [
+      ['sale', 'Other income › Sale of old equipment'],
+      ['grant', 'Other income › Grants'],
+      ['other', 'Other income › Other']
+    ];
+    const cats = (kind === 'other_income' ? incomeCats : expenseCats).map(([value, label]) => ({ value: value, label: label }));
+    const isOther = this.state.category === 'other';
+    return {
+      kinds: kinds,
+      categories: cats,
+      showCategory: kind === 'expense' || kind === 'other_income',
+      isRepayment: kind === 'loan_repayment',
+      isOwner: kind === 'owner_in' || kind === 'owner_out',
+      pickCategory: (e) => this.setState({ category: e.target.value }),
+      categoryHint: this.state.category === 'machines' ? 'Counted in full in the month it is paid.' : 'Choose "Other" in a group when nothing fits.',
+      payeeLabel: kind === 'other_income' ? 'Received from' : 'Paid to',
+      noteLabel: isOther ? 'Note (needed for Other)' : 'Note',
+      noteNeeded: isOther
+    };
+  }
+}
+</script>
+</body>
+</html>
