@@ -206,9 +206,9 @@ test.each(['net', 'vault', 'auth', 'private'])('the %s area cannot be reached th
   expect((await call(errorSchema, { path: '/rest/v1/rpc/http_post', token, profile: area })).data.code).toBe('PGRST106')
 })
 
-test.each(['claim_notification_job', 'finish_notification_job'] as const)('people cannot call %s', async (name) => {
+test.each(['claim_notification_job', 'recheck_notification_job', 'finish_notification_job'] as const)('people cannot call %s', async (name) => {
   const { token } = await newToken()
-  const body = name === 'claim_notification_job' ? { job_id: randomUUID() } : { job_id: randomUUID(), outcome: 'sent', error: '' }
+  const body = name !== 'finish_notification_job' ? { job_id: randomUUID() } : { job_id: randomUUID(), outcome: 'sent', error: '' }
   expect((await call(errorSchema, { path: `/rest/v1/rpc/${name}`, token, body })).data.code).toBe('42501')
   expect((await call(errorSchema, { path: `/rest/v1/rpc/${name}`, body })).data.code).toBe('42501')
 })
