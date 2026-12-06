@@ -165,7 +165,7 @@ Two columns on desktop, form left about 60%, **live preview** right (the box's m
 
 Form, in order:
 1. **Main question** (text field, counter "84 / 120").
-2. **Other ways people ask** (one per line in a text area, help "Up to 10, one per line, for example: become distributor, how to join").
+2. **Other ways people ask** (one per line in a text area, help "Up to 10, one per line. For example, on two lines: become a distributor / how to join" (a comma does not split phrases)).
 3. **Answer** (text area, counter "/ 600", help "Plain text. No prices, no phone or bank numbers (write dates with the month as a word). Use the buttons below for links.").
 4. **Buttons** (two selects, each with "None" and the fixed list from PRD FR-45).
 5. **Topic** (select).
@@ -179,7 +179,7 @@ Errors beside the field, as everywhere: "Write the main question", "Don't put pr
 
 - Empty states: the answers list with no match for its filters shows "No answers match.", and this list with nothing kept shows "No questions waiting." Write an answer on a row that has gone shows "That question has already been cleared." and returns to the list.
 - Table: What visitors typed, Times asked, Last asked; sorted by times asked, most first, then newest last asked; the 500 most asked show, with "Showing the 500 most asked" when more are kept. Only texts first asked in the last 90 days show.
-- Each row: **Write an answer** (opens Add answer with the text in Main question, cut to 120 characters; saving removes the row) and **Dismiss** (a plain text link, set apart from the Write an answer button). Above the table, **Dismiss all** with a choice of All, Older than 1 day, Older than 7 days or Older than 30 days (Older than 30 days chosen to start with), and a confirm that names the choice ("Dismiss every question last asked more than 7 days ago? This can't be undone.", or "Dismiss every question in the list? This can't be undone." for All), then "Dismissed {n} questions." with the number the function returns.
+- Each row: **Write an answer** (opens Add answer with the text in Main question, cut to 120 characters; saving removes the row) and **Dismiss** (a plain text link, set apart from the Write an answer button). Above the table, **Dismiss all** with a choice of All, Older than 1 day, Older than 7 days or Older than 30 days (Older than 30 days chosen to start with), and a confirm that names the choice ("Dismiss every question last asked 7 days ago or more? This can't be undone.", or "Dismiss every question in the list? This can't be undone." for All), then "Dismissed {n} questions." with the number the function returns.
 - A note at the top: "Hidden after 90 days and then deleted. Only the typed words are kept, nothing about the visitor." and the count "{n} of 5,000 kept". When 5,000 are kept, a yellow notice: "The list is full, so new questions aren't being kept. Dismiss old ones to make room."
 
 ## 5. Accessibility checklist for this phase
