@@ -16,7 +16,6 @@ const env = z.object({
   CHARIS_SUPABASE_WORKDIR: z.string().min(1).optional(),
 }).parse(process.env)
 
-const fresh = process.argv.includes('--fresh')
 const workdir = env.CHARIS_SUPABASE_WORKDIR ?? '.'
 const project = z.string().regex(/^[a-z0-9]+$/).parse(/^project_id = "([^"]*)"/m.exec(readFileSync(join(workdir, 'supabase', 'config.toml'), 'utf8'))?.[1])
 if (env.CHARIS_DB_CONTAINER !== `supabase_db_${project}`) {
@@ -30,12 +29,10 @@ const quoted = (text: string): string => `'${text.replaceAll("'", "''")}'`
 const num = (statement: string): number => z.coerce.number().int().parse(sql(statement))
 const id = (statement: string): string => z.uuid().parse(sql(statement))
 
-if (fresh) {
-  process.stdout.write(`Deleting everything in ${env.CHARIS_DB_CONTAINER} and rebuilding it from the migrations and seed\n`)
-  supabase(['db', 'reset'], 'inherit')
-  execFileSync('node', ['--experimental-strip-types', '--no-warnings', 'scripts/local-secrets.ts'], { stdio: 'inherit' })
-  if (project !== 'charis') sql(`select vault.update_secret(id, replace(decrypted_secret, 'supabase_kong_charis:', 'supabase_kong_${project}:')) from vault.decrypted_secrets where decrypted_secret like '%supabase_kong_charis:%'`)
-}
+process.stdout.write(`Deleting everything in ${env.CHARIS_DB_CONTAINER} and rebuilding it from the migrations and seed\n`)
+supabase(['db', 'reset'], 'inherit')
+execFileSync('node', ['--experimental-strip-types', '--no-warnings', 'scripts/local-secrets.ts'], { stdio: 'inherit' })
+if (project !== 'charis') sql(`select vault.update_secret(id, replace(decrypted_secret, 'supabase_kong_charis:', 'supabase_kong_${project}:')) from vault.decrypted_secrets where decrypted_secret like '%supabase_kong_charis:%'`)
 
 const status = z.object({ API_URL: localUrl, PUBLISHABLE_KEY: z.string().startsWith('sb_publishable_'), SECRET_KEY: z.string().startsWith('sb_secret_') }).parse(JSON.parse(supabase(['status', '-o', 'json'], 'pipe')))
 
@@ -361,13 +358,6 @@ const check = (): void => {
 }
 
 const main = async (): Promise<void> => {
-  if (num(`select count(*) from auth.users where email = 'staff@example.test'`) !== 1) throw new Error('The seeded local database was not found. Run npm run db:fresh.')
-  if (num(`select count(*) from auth.users where email like '%@world.test'`) > 0) throw new Error('The test world is already loaded. Run npm run db:fresh to start again.')
-  const other = num(`select (select count(*) from public.orders) + (select count(*) from public.sm_orders) + (select count(*) from public.sm_accounts) + (select count(*) from public.distributor_payouts)
-    + (select count(*) from public.variant_sm_prices) + (select count(*) from public.payout_accounts) + (select count(*) from public.outlets where status <> 'draft')
-    + (select count(*) from public.outlet_events where actor_id is not null)
-    + (select count(*) from public.distributors where email not in ('approved@example.test', 'pending@example.test', 'declined@example.test', 'closed@example.test'))`)
-  if (other > 0) throw new Error(`${env.CHARIS_DB_CONTAINER} already has other data (orders, supermarket orders, payouts, payout accounts, distributors, or shops added, edited or published by staff). The test world only loads into a freshly reset database, so it never changes data you are testing with. To wipe this database and load the world, run npm run db:fresh.`)
   process.stdout.write(`Loading the test world into ${env.CHARIS_DB_CONTAINER} (${status.API_URL})\n`)
   const staff = await staffSignIn('staff@example.test')
   step(`${String(await publishShops(staff))} shops published on Where To Buy`)
