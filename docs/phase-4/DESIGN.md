@@ -19,6 +19,7 @@ Every colour and size below is a `docs/DESIGN.md` token unless it is listed in Â
   | Buttons and button-links: Become a distributor, Distributor sign in, Contact us about stocking Charis, Call or message Charis, Find shops on Where To Buy, Get directions | `fade-up` |
   | Text that is a design element: the yellow numbered step circles, the yellow icon circles on the cards, the round "or", the Charis logo on each Where To Buy shop card | `zoom-in` (grows gently from 60% and fades in) |
   | Design boxes made of words: the "How you earn" formula card, the "Do one, or do both" pill | `fade-up` |
+  | The four "How supplying works" steps on For supermarkets, each as a whole (number and words together) | `fade-up`, 100ms apart (owner, 6 December 2026: "this can scroll in How supplying works") |
 
   **Never animated:** headings, paragraphs, step text, question rows, card text, shop names and addresses, the search box, filter chips, the header, menu, footer and the Ask Charis button. Each animated item plays as it comes into view (10% showing) and again when the visitor scrolls back down to it (AOS `once: false`), 700ms, ease, with no staggered delays. Uses the site's existing AOS (`useAos()`); no new library. Reduced motion turns it off.
 - Section titles as on About Us: Nunito 700 40px `--text-strong`, no bar under them (30px on phones).

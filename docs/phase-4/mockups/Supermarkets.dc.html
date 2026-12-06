@@ -17,6 +17,9 @@ a:focus-visible,button:focus-visible{outline:2px solid #4D4637;outline-offset:2p
 [data-aos="fade-up"]{transform:translateY(30px)}
 [data-aos="zoom-in"]{transform:scale(.6)}
 [data-aos].aos-in{opacity:1;transform:none}
+[data-aos="fade-up"][data-aos-delay="100"].aos-in{transition-delay:.1s}
+[data-aos="fade-up"][data-aos-delay="200"].aos-in{transition-delay:.2s}
+[data-aos="fade-up"][data-aos-delay="300"].aos-in{transition-delay:.3s}
 @media (prefers-reduced-motion: reduce){[data-aos]{opacity:1;transform:none;transition:none}}
 </style>
 </helmet>
@@ -58,10 +61,10 @@ a:focus-visible,button:focus-visible{outline:2px solid #4D4637;outline-offset:2p
     <section aria-labelledby="how">
       <h2 id="how" style="margin: 0 0 24px; font-size: 40px; font-weight: 700">How supplying works</h2>
       <ol style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px">
-        <li style="display: flex; flex-direction: column; gap: 10px"><span data-aos="zoom-in" style="width: 40px; height: 40px; border-radius: 50%; background: #FFD336; display: inline-flex; align-items: center; justify-content: center; font-weight: 900">1</span><h3 style="margin: 0; font-size: 20px">Tell us about your store</h3><p style="margin: 0; color: #696666; line-height: 1.6">Use the Supermarket form on our Contact page.</p></li>
-        <li style="display: flex; flex-direction: column; gap: 10px"><span data-aos="zoom-in" style="width: 40px; height: 40px; border-radius: 50%; background: #FFD336; display: inline-flex; align-items: center; justify-content: center; font-weight: 900">2</span><h3 style="margin: 0; font-size: 20px">We call you</h3><p style="margin: 0; color: #696666; line-height: 1.6">We agree products, quantities and payment terms with you.</p></li>
-        <li style="display: flex; flex-direction: column; gap: 10px"><span data-aos="zoom-in" style="width: 40px; height: 40px; border-radius: 50%; background: #FFD336; display: inline-flex; align-items: center; justify-content: center; font-weight: 900">3</span><h3 style="margin: 0; font-size: 20px">We deliver</h3><p style="margin: 0; color: #696666; line-height: 1.6">Straight to your branch, with an invoice.</p></li>
-        <li style="display: flex; flex-direction: column; gap: 10px"><span data-aos="zoom-in" style="width: 40px; height: 40px; border-radius: 50%; background: #FFD336; display: inline-flex; align-items: center; justify-content: center; font-weight: 900">4</span><h3 style="margin: 0; font-size: 20px">You pay</h3><p style="margin: 0; color: #696666; line-height: 1.6">By bank transfer, cash or cheque.</p></li>
+        <li data-aos="fade-up" style="display: flex; flex-direction: column; gap: 10px"><span style="width: 40px; height: 40px; border-radius: 50%; background: #FFD336; display: inline-flex; align-items: center; justify-content: center; font-weight: 900">1</span><h3 style="margin: 0; font-size: 20px">Tell us about your store</h3><p style="margin: 0; color: #696666; line-height: 1.6">Use the Supermarket form on our Contact page.</p></li>
+        <li data-aos="fade-up" data-aos-delay="100" style="display: flex; flex-direction: column; gap: 10px"><span style="width: 40px; height: 40px; border-radius: 50%; background: #FFD336; display: inline-flex; align-items: center; justify-content: center; font-weight: 900">2</span><h3 style="margin: 0; font-size: 20px">We call you</h3><p style="margin: 0; color: #696666; line-height: 1.6">We agree products, quantities and payment terms with you.</p></li>
+        <li data-aos="fade-up" data-aos-delay="200" style="display: flex; flex-direction: column; gap: 10px"><span style="width: 40px; height: 40px; border-radius: 50%; background: #FFD336; display: inline-flex; align-items: center; justify-content: center; font-weight: 900">3</span><h3 style="margin: 0; font-size: 20px">We deliver</h3><p style="margin: 0; color: #696666; line-height: 1.6">Straight to your branch, with an invoice.</p></li>
+        <li data-aos="fade-up" data-aos-delay="300" style="display: flex; flex-direction: column; gap: 10px"><span style="width: 40px; height: 40px; border-radius: 50%; background: #FFD336; display: inline-flex; align-items: center; justify-content: center; font-weight: 900">4</span><h3 style="margin: 0; font-size: 20px">You pay</h3><p style="margin: 0; color: #696666; line-height: 1.6">By bank transfer, cash or cheque.</p></li>
       </ol>
     </section>
 
