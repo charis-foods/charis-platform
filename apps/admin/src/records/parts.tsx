@@ -129,6 +129,29 @@ export const SendAgain = ({ sender, words, onAnswer }: Readonly<{ sender: Sender
   </div>
 )
 
+export type Base = Readonly<{ version: number; key: string; stale: boolean; answer: (reply: Reply | null) => void }>
+export const useBase = (current: number): Base => {
+  const [version, setVersion] = useState(current)
+  const [after, setAfter] = useState<number | null>(null)
+  const [stale, setStale] = useState(false)
+  const [key, setKey] = useState(() => crypto.randomUUID())
+  useEffect(() => {
+    if (after !== null && current > after) {
+      setVersion(current)
+      setAfter(null)
+    }
+  }, [current, after])
+  return {
+    version, key, stale,
+    answer: (reply) => {
+      if (reply === null) return
+      setKey(crypto.randomUUID())
+      if (reply.result === 'done' || reply.result === 'already_recorded') setAfter(version)
+      if (reply.result === 'stale') setStale(true)
+    },
+  }
+}
+
 export const Reason = ({ label, value, change, error }: Readonly<{ label: string; value: string; change: (value: string) => void; error: string | undefined }>): ReactElement => (
   <AreaInput label={label} value={value} change={change} error={error} />
 )
@@ -261,13 +284,14 @@ export const SavedFiles = ({ files, blocked, onRemove, busy }: Readonly<{ files:
   const [opening, setOpening] = useState<string | null>(null)
   const [failed, setFailed] = useState<string | null>(null)
   const [shown, setShown] = useState<Readonly<Record<string, string>>>({})
-  useEffect(() => () => { Object.values(shown).forEach((url) => { URL.revokeObjectURL(url) }) }, [shown])
+  const opened = useRef<string[]>([])
+  useEffect(() => () => { opened.current.forEach((url) => { URL.revokeObjectURL(url) }) }, [])
   const [reasons, setReasons] = useState<Readonly<Record<string, string>>>({})
   const [errors, setErrors] = useState<Readonly<Record<string, string | undefined>>>({})
   const open = (f: RecordFile): void => {
     setOpening(f.id)
     setFailed(null)
-    openFile('get-record-file', { id: f.id }).then((blob) => { setShown((now) => ({ ...now, [f.id]: URL.createObjectURL(blob) })) }, () => { setFailed(f.id) }).finally(() => { setOpening(null) })
+    openFile('get-record-file', { id: f.id }).then((blob) => { const url = URL.createObjectURL(blob); opened.current.push(url); setShown((now) => ({ ...now, [f.id]: url })) }, () => { setFailed(f.id) }).finally(() => { setOpening(null) })
   }
   if (files.length === 0) return <p className="muted">No receipts.</p>
   return (

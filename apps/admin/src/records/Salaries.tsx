@@ -7,7 +7,7 @@ import { Load } from '../ui/Load'
 import { DateInput, MoneyInput, SelectInput, TextInput } from '../ui/Inputs'
 import { useSheet, useStaff, type Method, type Reply, type Sheet, type Staff } from './data'
 import { useLocked } from './EntryForm'
-import { addMonths, firstDay, HistoryList, historyRows, monthOptions, useFirstMonth, useNames, Pills, RecordsPage, ReplyPanel, SendAgain, thisMonth } from './parts'
+import { firstDay, HistoryList, historyRows, monthOptions, useFirstMonth, useNames, Pills, RecordsPage, ReplyPanel, SendAgain, thisMonth } from './parts'
 import { useSender } from './requests'
 import { futureDate, lockedWords, methodWords, monthWords, pickDate, pickMethod, salariesSaved, salaryCount, sayWhy, tooLong, typeAmount, typeName } from './words'
 
@@ -128,7 +128,7 @@ const StaffForm = ({ person, done }: Readonly<{ person: Staff | null; done: () =
   const [errors, setErrors] = useState<Readonly<Record<string, string>>>({})
   const [version] = useState(person?.version ?? null)
   const payChanged = person !== null && parseNaira(pay) !== person.usual_pay_kobo
-  const months = [...monthOptions(addMonths(thisMonth(), -239), person?.started_on.slice(0, 7) ?? null)].reverse()
+  const months = [...monthOptions('2000-01')].reverse()
   const submit = (event: SubmitEvent<HTMLFormElement>): void => {
     event.preventDefault()
     const found: Record<string, string> = {}
@@ -208,9 +208,11 @@ export const Salaries = (): ReactElement => {
   const [month, setMonth] = useState(thisMonth())
   const [paidOn, setPaidOn] = useState('')
   const [method, setMethod] = useState<Method | ''>('')
-  const first = useFirstMonth()
-  const sheet = useSheet(firstDay(month))
+  const firstMoney = useFirstMonth()
   const staff = useStaff()
+  const earliest = (staff.data ?? []).reduce((low, s) => (s.started_on.slice(0, 7) < low ? s.started_on.slice(0, 7) : low), firstMoney)
+  const first = earliest
+  const sheet = useSheet(firstDay(month))
   return (
     <RecordsPage title="Salaries">
       <section className="work-panel">

@@ -4,6 +4,7 @@ import type { Page } from '@playwright/test'
 import { staffTwo } from '../framework/data'
 import { expect, test } from '../framework/fixtures'
 import { expectNoSideScroll, isPhone } from '../framework/layout'
+import { people } from '../framework/people'
 import { pastYear, recordsDb } from '../framework/records'
 import { step } from '../framework/step'
 
@@ -139,6 +140,10 @@ test('a month is locked in two steps, new and saved records say so before anythi
       await expect(card.getByText(/^Last locked by Test Staff, /)).toBeVisible()
       await expectNoSideScroll(admin.page)
       expect(recordsDb.monthLocked(month)).toBe('true')
+      const monthsCsv = admin.page.waitForEvent('download')
+      await admin.page.getByRole('button', { name: 'Download CSV' }).first().click()
+      const monthRows = readFileSync(await (await monthsCsv).path(), 'utf8').split('\r\n')
+      expect(monthRows.some((row) => row.startsWith(`"${month}","Locked","Test Staff"`))).toBe(true)
     })
     await step('A new entry dated in the month shows the locked panel and Save is off', async () => {
       await admin.goto('/records/entries/new')
@@ -295,6 +300,24 @@ test('a report figure opens Entries with a Counted total equal to the figure, an
     await admin.goto(`/records?month=${month}`)
     await admin.page.getByRole('button', { name: 'Cash in and out' }).click()
     await expect(admin.page.getByText('More out than in: ₦2,500.00').first()).toBeVisible()
+    await admin.goto('/records/reports')
+    await admin.page.getByLabel('Year').selectOption(year)
+    const yearCsv = admin.page.waitForEvent('download')
+    await admin.page.getByRole('button', { name: 'Download CSV' }).first().click()
+    expect(readFileSync(await (await yearCsv).path(), 'utf8').split('\r\n')).toContain(`"${month}",0.00,2500.00,-2500.00,"Loss",-2500.00,"Open"`)
+    await admin.page.getByLabel('From').fill(`${month}-01`)
+    await admin.page.getByLabel('To').fill(`${month}-30`)
+    await expect(admin.page.getByText('Delivery and logistics › Fuel')).toBeVisible()
+    const categoryCsv = admin.page.waitForEvent('download')
+    await admin.page.getByRole('button', { name: 'Download CSV' }).nth(1).click()
+    expect(readFileSync(await (await categoryCsv).path(), 'utf8').split('\r\n')).toContain('"Delivery and logistics","Fuel",2500.00,"100.0"')
+    for (const [path, header] of [[`/records/sales?kind=distributor&month=${month}`, '"Date","Kind","Order","From","Counted"'], [`/records/payouts?month=${month}`, '"Date","Distributor","Line","Counted"']] as const) {
+      await admin.goto(path)
+      const linesCsv = admin.page.waitForEvent('download')
+      await admin.page.getByRole('button', { name: 'Download CSV' }).click()
+      expect(readFileSync(await (await linesCsv).path(), 'utf8').replace(/^\uFEFF/, '').split('\r\n')).toEqual([header])
+      await expectNoSideScroll(admin.page)
+    }
   } finally {
     recordsDb.clean(year, [payee])
   }
@@ -310,8 +333,16 @@ test('a loan with a repayment: the loan page tiles and the repayment form opened
     await admin.page.getByLabel('Date received').fill(`${year}-07-01`)
     await admin.page.getByLabel('Amount borrowed (₦)').fill('100000')
     await pill(admin.page, 'How was it received?', 'Transfer')
-    await admin.page.getByRole('button', { name: 'Save loan' }).click()
+    await admin.page.getByRole('button', { name: 'Save loan' }).dblclick()
     await expect(admin.page.getByRole('heading', { level: 1, name: `Loan from ${lender}` })).toBeVisible()
+    expect(recordsDb.loans(lender)).toBe('1')
+    await admin.page.getByLabel(/^Add files/).setInputFiles({ name: 'agreement.png', mimeType: 'image/png', buffer: png })
+    await expect(admin.page.getByText('Uploaded', { exact: true })).toBeVisible()
+    await admin.page.getByRole('button', { name: 'Add to this loan' }).click()
+    await expect(admin.page.getByRole('button', { name: /^Receipt 1 \(PNG/ })).toBeVisible()
+    await admin.page.getByLabel('Why remove it? (needed)').fill('Wrong page of the agreement')
+    await admin.confirm('Remove', 'Yes, remove it')
+    await expect(admin.page.getByText('No receipts.')).toBeVisible()
     await expect(admin.page.locator('.tile', { hasText: 'Still owed' }).getByText('₦100,000.00')).toBeVisible()
     await admin.page.getByRole('link', { name: '+ Record a repayment' }).click()
     await expect(admin.page.getByLabel('Loan', { exact: true })).toHaveValue(/.+/)
@@ -330,6 +361,10 @@ test('a loan with a repayment: the loan page tiles and the repayment form opened
     await admin.goto('/records/loans')
     await expect(admin.page.getByRole('link', { name: lender })).toBeVisible()
     await expectNoSideScroll(admin.page)
+    const loansCsv = admin.page.waitForEvent('download')
+    await admin.page.getByRole('button', { name: 'Download CSV' }).click()
+    const loanRows = readFileSync(await (await loansCsv).path(), 'utf8').split('\r\n')
+    expect(loanRows).toContain(`"${lender}","${year}-07-01",100000.00,10000.00,1000.00,90000.00,"Being repaid"`)
   } finally {
     recordsDb.clean(year, [lender])
   }
@@ -416,10 +451,23 @@ test('a reply lost after the save shows Send it again, which records once, and t
   }
 })
 
-test('a signed-out visitor cannot open Business records', async ({ page }) => {
-  await page.goto('/records')
-  await expect(page.getByRole('heading', { level: 1 })).not.toHaveText('Monthly report')
-  await expect(page.getByText('Monthly report')).toHaveCount(0)
+test('a signed-out visitor and a distributor cannot open Business records', async ({ page }) => {
+  const sections = ['/records', '/records/entries', '/records/entries/new', '/records/salaries', '/records/loans', '/records/loans/new', '/records/reports', '/records/months', '/records/settings', '/records/sales?kind=distributor', '/records/payouts']
+  for (const path of sections) {
+    await page.goto(path)
+    await expect(page.getByLabel('Email')).toBeVisible()
+    await expect(page.getByText('Monthly report')).toHaveCount(0)
+  }
+  const who = await people.distributor()
+  await page.getByLabel('Email').fill(who.email)
+  await page.getByLabel('Password').fill(who.password)
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible()
+  for (const path of sections) {
+    await page.goto(path)
+    await expect(page.getByLabel('Email')).toBeVisible()
+    await expect(page.getByText('Monthly report')).toHaveCount(0)
+  }
 })
 
 test('Reports and Months fit a phone', async ({ admin }) => {
@@ -430,4 +478,108 @@ test('Reports and Months fit a phone', async ({ admin }) => {
     await expect(admin.page.getByRole('status').filter({ hasText: 'Loading' })).toHaveCount(0)
     await expectNoSideScroll(admin.page)
   }
+})
+
+test('Entries lists 25 rows, then Show more, and its CSV holds every matching row', async ({ admin }) => {
+  const year = pastYear()
+  const month = `${year}-11`
+  const note = unique('E2E seeded top-up')
+  try {
+    recordsDb.seedOwnerMoney(month, 26, note)
+    await admin.as()
+    await admin.goto(`/records/entries?month=${month}`)
+    await expect(admin.page.locator('.sm-totals > div', { has: admin.page.getByText('In', { exact: true }) }).getByText('₦26.00')).toBeVisible()
+    await expect(admin.page.getByRole('link', { name: new RegExp(`^${note}`) })).toHaveCount(25)
+    await admin.page.getByRole('button', { name: 'Show more' }).click()
+    await expect(admin.page.getByRole('link', { name: new RegExp(`^${note}`) })).toHaveCount(26)
+    const csv = admin.page.waitForEvent('download')
+    await admin.page.getByRole('button', { name: 'Download CSV' }).click()
+    const rows = readFileSync(await (await csv).path(), 'utf8').split('\r\n')
+    expect(rows).toHaveLength(27)
+    expect(rows.filter((r) => r.includes(',1.00,'))).toHaveLength(26)
+    await expectNoSideScroll(admin.page)
+  } finally {
+    recordsDb.clean(year)
+  }
+})
+
+test('a loan received in a locked month: Edit and Void are off, a repayment in an open month saves, one in the locked month is stopped', async ({ admin }) => {
+  const year = pastYear()
+  const lender = unique('E2E Locked Lender')
+  try {
+    await admin.as()
+    await admin.goto('/records/loans/new')
+    await admin.page.getByLabel('Lender').fill(lender)
+    await admin.page.getByLabel('Date received').fill(`${year}-02-01`)
+    await admin.page.getByLabel('Amount borrowed (₦)').fill('5000')
+    await pill(admin.page, 'How was it received?', 'Cash')
+    await admin.page.getByRole('button', { name: 'Save loan' }).click()
+    await expect(admin.page.getByRole('heading', { level: 1, name: `Loan from ${lender}` })).toBeVisible()
+    const loanUrl = admin.page.url()
+    await admin.goto('/records/months')
+    const card = admin.page.locator('li.month-card', { has: admin.page.getByRole('heading', { name: monthName(`${year}-02`) }) })
+    await card.getByRole('button', { name: 'Lock', exact: true }).click()
+    await card.getByRole('button', { name: `Yes, lock ${monthName(`${year}-02`)}` }).click()
+    await expect(card.getByText('is locked.', { exact: false }).first()).toBeVisible()
+    await admin.page.goto(loanUrl)
+    await expect(admin.page.getByText(`${monthName(`${year}-02`)} is locked. Reopen it on Months to change this loan or its receipts.`)).toBeVisible()
+    await expect(admin.page.getByRole('button', { name: 'Edit loan' })).toBeDisabled()
+    await expect(admin.page.getByText('Repayments dated in an open month can still be recorded.')).toBeVisible()
+    await admin.page.getByRole('link', { name: '+ Record a repayment' }).click()
+    await admin.page.getByLabel('Date paid').fill(`${year}-02-20`)
+    await expect(admin.page.getByText(`${monthName(`${year}-02`)} is locked. Reopen it on Months to record anything dated in it.`)).toBeVisible()
+    await expect(admin.page.getByRole('button', { name: 'Save entry' })).toBeDisabled()
+    await admin.page.getByLabel('Date paid').fill(`${year}-03-02`)
+    await admin.page.getByLabel('Amount (₦)').fill('1000')
+    await admin.page.getByLabel('Interest part (₦, needed)').fill('0')
+    await pill(admin.page, 'How was it paid?', 'Cash')
+    await admin.page.getByRole('button', { name: 'Save entry' }).click()
+    await expect(admin.page.getByText('Saved: ₦1,000.00', { exact: false })).toBeVisible()
+  } finally {
+    recordsDb.clean(year, [lender])
+  }
+})
+
+test('a salary whose salary month is locked says so, and Save salaries clicked twice records once', async ({ admin }) => {
+  const year = pastYear()
+  const name = unique('E2E Driver')
+  const month = `${year}-03`
+  try {
+    await admin.as()
+    await admin.goto('/records/salaries')
+    await admin.page.getByRole('button', { name: '+ Add a person' }).click()
+    await admin.page.getByLabel('Name').fill(name)
+    await admin.page.getByLabel('Usual monthly pay (₦)').fill('30000')
+    await admin.page.getByLabel('Started (month)').selectOption(`${year}-01`)
+    await admin.page.getByRole('button', { name: 'Add to the pay list' }).click()
+    await expect(admin.page.locator('main').getByText(name, { exact: true }).first()).toBeVisible()
+    await admin.page.getByLabel('Salary month').selectOption(month)
+    await admin.page.getByRole('checkbox', { name: new RegExp(name) }).check()
+    await admin.page.getByLabel('Date paid').fill(`${year}-04-02`)
+    await pill(admin.page, 'How was it paid?', 'Transfer')
+    await admin.page.getByRole('button', { name: 'Save 1 salary entry' }).dblclick()
+    await expect(admin.page.getByText('Saved: 1 salary, total ₦30,000.00.')).toBeVisible()
+    expect(recordsDb.staffEntries(name)).toBe('1')
+    await admin.goto('/records/months')
+    const card = admin.page.locator('li.month-card', { has: admin.page.getByRole('heading', { name: monthName(month) }) })
+    await card.getByRole('button', { name: 'Lock', exact: true }).click()
+    await card.getByRole('button', { name: `Yes, lock ${monthName(month)}` }).click()
+    await expect(card.getByText('is locked.', { exact: false }).first()).toBeVisible()
+    await admin.goto(`/records/entries?kind=salary&salary_month=${month}`)
+    await admin.page.getByRole('link', { name: `Salary, ${monthName(month)}` }).click()
+    await expect(admin.page.getByText(`${monthName(month)} is locked. Reopen it on Months to change this entry or its receipts.`)).toBeVisible()
+    await expect(admin.page.getByRole('button', { name: 'Edit' })).toBeDisabled()
+  } finally {
+    recordsDb.clean(year, [name])
+  }
+})
+
+test.describe('in a browser far from Lagos', () => {
+  test.use({ timezoneId: 'Pacific/Kiritimati' })
+  test('the date fields stop at today in Lagos', async ({ admin }) => {
+    await admin.as()
+    await admin.goto('/records/entries/new')
+    const lagos = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
+    await expect(admin.page.getByLabel('Date paid')).toHaveAttribute('max', lagos)
+  })
 })

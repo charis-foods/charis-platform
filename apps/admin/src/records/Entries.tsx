@@ -7,7 +7,7 @@ import { Load } from '../ui/Load'
 import { SelectInput, TextInput, Tick } from '../ui/Inputs'
 import { allEntries, figureSchema, kindSchema, kinds, useEntries, useEntry, useSettings, type Entry, type EntryDetail, type EntryFilters, type Figure } from './data'
 import { useLocked } from './EntryForm'
-import { Amount, changes, downloadCsv, HistoryList, isMonth, SendAgain, useFirstMonth, useNames, LockedPanel, monthOptions, Reason, ReceiptPicker, RecordsPage, ReplyPanel, reasonError, SavedFiles, saveBlocked, thisMonth, useReceipts, VoidedBadge, type HistoryRow } from './parts'
+import { Amount, changes, useBase, downloadCsv, HistoryList, isMonth, SendAgain, useFirstMonth, useNames, LockedPanel, monthOptions, Reason, ReceiptPicker, RecordsPage, ReplyPanel, reasonError, SavedFiles, saveBlocked, thisMonth, useReceipts, VoidedBadge, type HistoryRow } from './parts'
 import { useSender } from './requests'
 import { kindWords, methodWords, monthWords, nothingMatches, voidedWords, what } from './words'
 
@@ -109,8 +109,9 @@ export const Entries = (): ReactElement => {
 const Detail = ({ e }: Readonly<{ e: EntryDetail }>): ReactElement => {
   const locked = useLocked()
   const lockedMonth = locked(e.paid_on) ?? (e.salary_month === null ? null : locked(e.salary_month))
-  const blocked = e.voided || lockedMonth !== null || e.kind === 'loan_received'
   const sender = useSender('entry-change', e.id)
+  const base = useBase(e.version)
+  const blocked = e.voided || lockedMonth !== null || e.kind === 'loan_received' || base.stale
   const [key, setKey] = useState(() => crypto.randomUUID())
   const receipts = useReceipts(key, 3 - e.files.length)
   const [reason, setReason] = useState('')
@@ -123,7 +124,7 @@ const Detail = ({ e }: Readonly<{ e: EntryDetail }>): ReactElement => {
     ...e.versions.map((v) => ({ key: `v${String(v.version)}`, action: v.action, by: v.by, at: v.at, reason: v.reason, detail: v.action === 'edited' ? changes(before.get(v.version) ?? null, v.row, names) : undefined })),
     ...e.file_history.map((h, n) => ({ key: `f${String(n)}`, action: h.action, by: h.by, at: h.at, reason: h.reason })),
   ].sort((a, b) => b.at.localeCompare(a.at))
-  const addFiles = (): void => { void sender.send('br_add_files', key, { entry_id: e.id, loan_id: null, expected_version: e.version, paths: receipts.paths }).then((r) => { if (r?.result === 'done') receipts.reset(); fresh() }) }
+  const addFiles = (): void => { void sender.send('br_add_files', key, { entry_id: e.id, loan_id: null, expected_version: base.version, paths: receipts.paths }).then((r) => { base.answer(r); if (r?.result === 'done') receipts.reset(); fresh() }) }
   const block = saveBlocked(receipts)
   return (
     <>
@@ -131,7 +132,7 @@ const Detail = ({ e }: Readonly<{ e: EntryDetail }>): ReactElement => {
       {lockedMonth !== null && <LockedPanel month={lockedMonth} what="entry" />}
       {e.kind === 'loan_received' && <div className="panel panel-neutral" role="status">Change this on the loan. <Link to={`/records/loans/${e.loan_id ?? ''}`}>Open the loan</Link></div>}
       <ReplyPanel sender={sender} context={{ locked: 'entry' }} />
-      {sender.waiting !== null && sender.reply === null && <SendAgain sender={sender} words={<p>A change to this entry</p>} />}
+      {sender.waiting !== null && sender.reply === null && <SendAgain sender={sender} onAnswer={base.answer} words={<p>A change to this entry</p>} />}
       <section className="work-panel">
         <dl className="facts">
           <dt>Kind</dt><dd>{kindWords[e.kind]}</dd>
@@ -149,7 +150,7 @@ const Detail = ({ e }: Readonly<{ e: EntryDetail }>): ReactElement => {
       </section>
       <section className="work-panel">
         <h2>Receipts</h2>
-        <SavedFiles files={e.files} blocked={blocked} busy={sender.busy} onRemove={(f, why) => { void sender.send('br_remove_file', crypto.randomUUID(), { file_id: f.id, expected_version: e.version, reason: why }) }} />
+        <SavedFiles files={e.files} blocked={blocked} busy={sender.busy} onRemove={(f, why) => { void sender.send('br_remove_file', base.key, { file_id: f.id, expected_version: base.version, reason: why }).then(base.answer) }} />
         <ReceiptPicker receipts={receipts} disabled={blocked} />
         {receipts.items.length > 0 && <div className="actions"><button type="button" className="button" disabled={sender.busy || block !== undefined || receipts.paths.length === 0} onClick={addFiles}>Add to this entry</button>{block !== undefined && <span className="field-help">{block}</span>}</div>}
       </section>
@@ -162,7 +163,7 @@ const Detail = ({ e }: Readonly<{ e: EntryDetail }>): ReactElement => {
           <Reason label="Why void it? (needed)" value={reason} change={setReason} error={reasonErr} />
           <Confirm action="Void" confirm="Yes, void it" destructive busy={sender.busy} disabled={blocked}
             check={() => { const err = reasonError(reason); setReasonErr(err); return err === undefined }}
-            run={() => { void sender.send('br_void_entry', crypto.randomUUID(), { entry_id: e.id, expected_version: e.version, reason: reason.trim() }) }}>
+            run={() => { void sender.send('br_void_entry', base.key, { entry_id: e.id, expected_version: base.version, reason: reason.trim() }).then(base.answer) }}>
             <p>Void {money(e.amount_kobo)} for {what(e)}?</p>
           </Confirm>
         </section>

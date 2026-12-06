@@ -1,9 +1,8 @@
-import { randomInt } from 'node:crypto'
+import { test } from '@playwright/test'
 import { sql } from '../../auth/local'
 
-const years = Array.from({ length: 19 }, (_, n) => String(2001 + n)).map((y) => [randomInt(1000), y] as const).sort((a, b) => a[0] - b[0]).map(([, y]) => y)
 let next = 0
-export const pastYear = (): string => years[next++ % years.length] ?? '2001'
+export const pastYear = (): string => String(2001 + ((test.info().workerIndex * 7 + next++) % 19))
 
 export const recordsDb = {
   clean: (year: string, names: readonly string[] = []): void => {
@@ -33,5 +32,12 @@ export const recordsDb = {
   dropFileObject: (note: string): void => {
     sql(`begin; set local storage.allow_delete_query = 'true'; delete from storage.objects where bucket_id = 'records' and name in (select f.storage_path from public.br_files f join public.br_entries e on e.id = f.entry_id where e.note = '${note.replace(/'/g, "''")}'); commit;`)
   },
+  seedOwnerMoney: (month: string, count: number, note: string): void => {
+    sql(`insert into public.br_entries (request_key, kind, direction, paid_on, amount_kobo, method, note, created_by, created_at)
+      select gen_random_uuid(), 'owner_in', 'in', '${month}-01'::date + (n % 28), 100, 'cash', '${note} ' || n, a.user_id, now() - make_interval(secs => n)
+      from generate_series(1, ${String(count)}) n, (select user_id from public.admins where email = 'staff@example.test') a`)
+  },
+  loans: (lender: string): string => sql(`select count(*) from public.br_loans l join public.br_payees p on p.id = l.lender_payee_id where p.name = '${lender.replace(/'/g, "''")}'`),
+  staffEntries: (name: string): string => sql(`select count(*) from public.br_entries e join public.br_staff s on s.id = e.staff_id join public.br_payees p on p.id = s.payee_id where p.name = '${name.replace(/'/g, "''")}'`),
   monthLocked: (month: string): string => sql(`select coalesce((select locked::text from public.br_months where month = '${month}-01'), 'none')`),
 }

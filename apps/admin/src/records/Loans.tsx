@@ -9,7 +9,7 @@ import { useNotice } from '../ui/notice'
 import { useLoan, useLoans, useSettings, type LoanDetail, type Method, type Reply } from './data'
 import { useLocked } from './EntryForm'
 import {
-  Amount, arriveWith, downloadCsv, HistoryList, loanWords, useNames, historyRows, LoanBadge, LockedPanel, Pills, Reason, ReceiptPicker, RecordsPage, ReplyPanel, reasonError, SavedFiles, saveBlocked, SearchPayee, SendAgain, useReceipts, VoidedBadge,
+  Amount, arriveWith, useBase, downloadCsv, HistoryList, loanWords, useNames, historyRows, LoanBadge, LockedPanel, Pills, Reason, ReceiptPicker, RecordsPage, ReplyPanel, reasonError, SavedFiles, saveBlocked, SearchPayee, SendAgain, useReceipts, VoidedBadge,
 } from './parts'
 import { useSender } from './requests'
 import { fileProblemWords, futureDate, lenderLocked, loanVoidedWords, methodWords, pickDate, pickMethod, savedWords, sayWhy, tooLong, typeAmount, what } from './words'
@@ -148,6 +148,7 @@ const LoanBody = ({ l }: Readonly<{ l: LoanDetail }>): ReactElement => {
   const locked = useLocked()
   const { lenders, staff } = useLenders()
   const sender = useSender('loan-change', l.id)
+  const base = useBase(l.version)
   const names = useNames()
   const [editing, setEditing] = useState(false)
   const [reason, setReason] = useState('')
@@ -156,14 +157,14 @@ const LoanBody = ({ l }: Readonly<{ l: LoanDetail }>): ReactElement => {
   const receipts = useReceipts(key, 3 - l.files.length)
   const lockedMonth = locked(l.received_on)
   const live = l.repayments.filter((r) => !r.voided)
-  const blocked = l.voided || lockedMonth !== null
+  const blocked = l.voided || lockedMonth !== null || base.stale
   const block = saveBlocked(receipts)
   return (
     <>
       {l.voided && <div className="panel panel-cancelled" role="status"><VoidedBadge /> {l.void_reason}</div>}
       {lockedMonth !== null && <><LockedPanel month={lockedMonth} what="loan" /><p className="muted">Repayments dated in an open month can still be recorded.</p></>}
       <ReplyPanel sender={sender} context={{ locked: 'loan', voidLoan: true }} />
-      {sender.waiting !== null && sender.reply === null && <SendAgain sender={sender} words={<p>A change to this loan</p>} />}
+      {sender.waiting !== null && sender.reply === null && <SendAgain sender={sender} onAnswer={base.answer} words={<p>A change to this loan</p>} />}
       <div className="tiles">
         <div className="tile"><span className="tile-label">Received</span><span className="tile-count">{money(l.amount_kobo)}</span></div>
         <div className="tile"><span className="tile-label">Principal repaid</span><span className="tile-count">{money(l.principal_repaid_kobo)}</span></div>
@@ -204,9 +205,9 @@ const LoanBody = ({ l }: Readonly<{ l: LoanDetail }>): ReactElement => {
       </section>
       <section className="work-panel">
         <h2>Agreement files</h2>
-        <SavedFiles files={l.files} blocked={blocked} busy={sender.busy} onRemove={(f, why) => { void sender.send('br_remove_file', crypto.randomUUID(), { file_id: f.id, expected_version: l.version, reason: why }) }} />
+        <SavedFiles files={l.files} blocked={blocked} busy={sender.busy} onRemove={(f, why) => { void sender.send('br_remove_file', base.key, { file_id: f.id, expected_version: base.version, reason: why }).then(base.answer) }} />
         <ReceiptPicker receipts={receipts} disabled={blocked} label="Add files (up to 3 in all, PDF, JPG or PNG, 10 MB each)" />
-        {receipts.items.length > 0 && <div className="actions"><button type="button" className="button" disabled={sender.busy || block !== undefined || receipts.paths.length === 0} onClick={() => { void sender.send('br_add_files', key, { entry_id: null, loan_id: l.id, expected_version: l.version, paths: receipts.paths }).then((r) => { if (r?.result === 'done') receipts.reset(); setKey(crypto.randomUUID()) }) }}>Add to this loan</button>{block !== undefined && <span className="field-help">{block}</span>}</div>}
+        {receipts.items.length > 0 && <div className="actions"><button type="button" className="button" disabled={sender.busy || block !== undefined || receipts.paths.length === 0} onClick={() => { void sender.send('br_add_files', key, { entry_id: null, loan_id: l.id, expected_version: base.version, paths: receipts.paths }).then((r) => { base.answer(r); if (r?.result === 'done') receipts.reset(); setKey(crypto.randomUUID()) }) }}>Add to this loan</button>{block !== undefined && <span className="field-help">{block}</span>}</div>}
       </section>
       <section className="work-panel">
         <h2>Void loan</h2>
@@ -216,7 +217,7 @@ const LoanBody = ({ l }: Readonly<{ l: LoanDetail }>): ReactElement => {
             <Reason label="Why void it? (needed)" value={reason} change={setReason} error={reasonErr} />
             <Confirm action="Void loan" confirm="Yes, void it" destructive busy={sender.busy} disabled={blocked}
               check={() => { const e = reasonError(reason); setReasonErr(e); return e === undefined }}
-              run={() => { void sender.send('br_void_loan', crypto.randomUUID(), { loan_id: l.id, expected_version: l.version, reason: reason.trim() }) }}>
+              run={() => { void sender.send('br_void_loan', base.key, { loan_id: l.id, expected_version: base.version, reason: reason.trim() }).then(base.answer) }}>
               <p>Void the loan of {money(l.amount_kobo)} from {l.lender}?</p>
             </Confirm>
           </>

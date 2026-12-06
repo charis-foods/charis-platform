@@ -3,7 +3,7 @@ import { useState, type ReactElement, type SubmitEvent } from 'react'
 import { Load } from '../ui/Load'
 import { SelectInput, TextInput } from '../ui/Inputs'
 import { useHistory, useSettings, type Category, type Group, type Payee, type PayeeKind } from './data'
-import { HistoryList, historyRows, OnBadge, RecordsPage, ReplyPanel, SendAgain, useNames } from './parts'
+import { HistoryList, historyRows, OnBadge, useBase, RecordsPage, ReplyPanel, SendAgain, useNames } from './parts'
 import { useSender } from './requests'
 import { tooLong, typeName } from './words'
 
@@ -20,14 +20,15 @@ const nameError = (name: string, max: number): string | undefined => (name.trim(
 
 const CategoryRow = ({ c }: Readonly<{ c: Category }>): ReactElement => {
   const sender = useSender('category', c.id)
+  const base = useBase(c.version)
   const [renaming, setRenaming] = useState(false)
   const [name, setName] = useState(c.name)
   const [error, setError] = useState<string | undefined>(undefined)
   const [history, setHistory] = useState(false)
-  const [base, setBase] = useState<number | null>(null)
   const save = (changes: Readonly<{ name?: string; active?: boolean }>): void => {
-    void sender.send('br_save_category', crypto.randomUUID(), { category_id: c.id, group_id: null, name: changes.name ?? c.name, active: changes.active ?? null, expected_version: changes.name === undefined ? c.version : base ?? c.version }).then((r) => {
-      if (r?.result === 'done') { setRenaming(false); setBase(null) }
+    void sender.send('br_save_category', crypto.randomUUID(), { category_id: c.id, group_id: null, name: changes.name ?? c.name, active: changes.active ?? null, expected_version: base.version }).then((r) => {
+      base.answer(r)
+      if (r?.result === 'done') setRenaming(false)
       if (r?.result === 'duplicate') setError(`"${changes.name ?? c.name}" is already there.`)
     })
   }
@@ -40,8 +41,8 @@ const CategoryRow = ({ c }: Readonly<{ c: Category }>): ReactElement => {
       <ReplyPanel sender={sender} context={{ locked: 'entry' }} />
       {sender.waiting !== null && sender.reply === null && <SendAgain sender={sender} words={<p>A change here</p>} />}
       <div className="actions">
-        <button type="button" className="button button-secondary" onClick={() => { setBase(renaming ? null : c.version); setRenaming(!renaming) }}>Rename</button>
-        {c.system === null && <button type="button" className="button button-secondary" disabled={sender.busy} onClick={() => { save({ active: !c.active }) }}>{c.active ? 'Switch off' : 'Switch on'}</button>}
+        <button type="button" className="button button-secondary" onClick={() => { setRenaming(!renaming) }}>Rename</button>
+        {c.system === null && <button type="button" className="button button-secondary" disabled={sender.busy || base.stale} onClick={() => { save({ active: !c.active }) }}>{c.active ? 'Switch off' : 'Switch on'}</button>}
         <button type="button" className="link-button" onClick={() => { setHistory(!history) }}>History</button>
       </div>
       {renaming && (
@@ -83,14 +84,15 @@ const GroupBox = ({ g }: Readonly<{ g: Group }>): ReactElement => {
 
 const PayeeRow = ({ p }: Readonly<{ p: Payee }>): ReactElement => {
   const sender = useSender('payee', p.id)
+  const base = useBase(p.version)
   const [renaming, setRenaming] = useState(false)
   const [name, setName] = useState(p.name)
   const [error, setError] = useState<string | undefined>(undefined)
   const [history, setHistory] = useState(false)
-  const [base, setBase] = useState<number | null>(null)
   const save = (changes: Readonly<{ name?: string; kind?: PayeeKind; active?: boolean }>): void => {
-    void sender.send('br_save_payee', crypto.randomUUID(), { payee_id: p.id, name: changes.name ?? p.name, kind: changes.kind ?? p.kind, note: p.note, active: changes.active ?? null, expected_version: changes.name === undefined ? p.version : base ?? p.version }).then((r) => {
-      if (r?.result === 'done') { setRenaming(false); setBase(null) }
+    void sender.send('br_save_payee', crypto.randomUUID(), { payee_id: p.id, name: changes.name ?? p.name, kind: changes.kind ?? p.kind, note: p.note, active: changes.active ?? null, expected_version: base.version }).then((r) => {
+      base.answer(r)
+      if (r?.result === 'done') setRenaming(false)
       if (r?.result === 'duplicate') setError(`"${changes.name ?? p.name}" is already there.`)
     })
   }
@@ -100,7 +102,6 @@ const PayeeRow = ({ p }: Readonly<{ p: Payee }>): ReactElement => {
         <strong>{p.name}</strong>
         <ReplyPanel sender={sender} context={{ locked: 'entry' }} />
         {sender.waiting !== null && sender.reply === null && <SendAgain sender={sender} words={<p>A change to {p.name}</p>} />}
-      {sender.waiting !== null && sender.reply === null && <SendAgain sender={sender} words={<p>A change here</p>} />}
         {renaming && (
           <form className="inline-add" noValidate onSubmit={(event: SubmitEvent<HTMLFormElement>) => { event.preventDefault(); const e = nameError(name, 120); setError(e); if (e === undefined) save({ name: name.trim() }) }}>
             <TextInput label="New name" value={name} change={setName} error={error} />
@@ -117,8 +118,8 @@ const PayeeRow = ({ p }: Readonly<{ p: Payee }>): ReactElement => {
       <td data-label="Actions">
         {p.kind !== 'staff' && (
           <div className="actions">
-            <button type="button" className="button button-secondary" onClick={() => { setBase(renaming ? null : p.version); setRenaming(!renaming) }}>Rename</button>
-            <button type="button" className="button button-secondary" disabled={sender.busy} onClick={() => { save({ active: !p.active }) }}>{p.active ? 'Switch off' : 'Switch on'}</button>
+            <button type="button" className="button button-secondary" onClick={() => { setRenaming(!renaming) }}>Rename</button>
+            <button type="button" className="button button-secondary" disabled={sender.busy || base.stale} onClick={() => { save({ active: !p.active }) }}>{p.active ? 'Switch off' : 'Switch on'}</button>
           </div>
         )}
         <button type="button" className="link-button" onClick={() => { setHistory(!history) }}>History</button>
