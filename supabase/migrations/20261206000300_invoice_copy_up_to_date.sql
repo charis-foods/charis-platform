@@ -91,7 +91,8 @@ as $$
     select 1 from public.sm_invoices i join public.sm_orders o on o.id = i.order_id
     where i.id = can_read_sm_invoice.id and i.superseded_at is null and i.pdf_status = 'ready'
       and (private.sm_balance(o) >= 0 or (i.bank_snapshot is not null and private.account_allowed(i.bank_snapshot)))
-      and (o.status = 'cancelled' or o.written_off_at is not null or i.cancelled or i.received_at_issue_kobo = private.sm_received(o.id)))
+      and o.written_off_at is null
+      and (o.status = 'cancelled' or i.cancelled or i.received_at_issue_kobo = private.sm_received(o.id)))
 $$;
 
 create or replace function public.sm_invoice_for_pdf(id uuid) returns jsonb
@@ -132,7 +133,7 @@ begin
   if not public.is_admin() then raise exception 'not_allowed' using errcode = '42501'; end if;
   with ev as (
     select i.issued_at as at, o.invoice_number, o.branch_snapshot ->> 'name' as branch, o.branch_snapshot ->> 'branch_label' as branch_label,
-      case when i.cancelled then 'Invoice ' || o.invoice_number || ' cancelled (₦0 version)' when i.version_no = 1 then 'Invoice ' || o.invoice_number
+      case when i.cancelled then 'Invoice ' || o.invoice_number || ' cancelled, nothing owed' when i.version_no = 1 then 'Invoice ' || o.invoice_number
         else 'Invoice ' || o.invoice_number || ' revised (version ' || i.version_no || ')' end as what,
       null::text as reference,
       i.total_kobo - coalesce(lag(i.total_kobo) over (partition by i.order_id order by i.version_no), 0) as charge, 0::bigint as paid
@@ -193,6 +194,7 @@ begin
   if i.id is null then raise exception 'not_found' using errcode = 'P0001'; end if;
   if i.superseded_at is not null or i.pdf_status <> 'ready' then raise exception 'wrong_status' using errcode = 'P0001', detail = jsonb_build_object('pdf_status', case when i.superseded_at is not null then 'replaced' else i.pdf_status end)::text; end if;
   select * into o from public.sm_orders x where x.id = i.order_id;
+  if o.written_off_at is not null then raise exception 'written_off' using errcode = 'P0001'; end if;
   perform private.sm_event(o.account_id, o.id, null, null, null, 'invoice_pdf_remake_asked', 'internal', jsonb_build_object('reason', why, 'version_no', i.version_no, 'sha256', i.pdf_sha256), now_at);
   perform private.call_function('invoice_pdf_url', jsonb_build_object('kind', 'supermarket', 'id', i.id, 'action', 'remake'));
   return jsonb_build_object('result', 'done', 'id', i.id);

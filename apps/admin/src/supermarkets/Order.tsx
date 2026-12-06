@@ -368,12 +368,12 @@ const InvoicePanel = ({ o, d }: Readonly<{ o: SmOrder; d: SmOrderDetail }>): Rea
   const [problem, setProblem] = useState('')
   const copy = useRun('Updated copy issued.')
   const [reason, setReason] = useState('')
-  const remake = useRun('Asked for the PDF to be made again. Try Download PDF in a minute.')
+  const remake = useRun('Asked for the PDF to be made again. Try Download PDF in a minute. If Download still fails after a few minutes, press Make the PDF again.')
   const [lost, setLost] = useState('')
   const download = (): void => {
     if (current === undefined) return
     setProblem('')
-    openFile('invoice-pdf', { id: current.id, action: 'download', kind: 'supermarket' }).then((blob) => { saveBlob(blob, `${o.invoice_number}-v${String(current.version_no)}.pdf`) }, () => { setProblem('The PDF could not be downloaded. Try again in a minute.') })
+    openFile('invoice-pdf', { id: current.id, action: 'download', kind: 'supermarket' }).then((blob) => { saveBlob(blob, `${o.invoice_number}-v${String(current.version_no)}.pdf`) }, (error: unknown) => { setProblem(error instanceof Error && error.message.endsWith(' 404') ? 'This PDF file is missing. Use PDF file missing below to make it again.' : 'The PDF could not be downloaded. Try again in a minute.') })
   }
   const retry = (): void => {
     if (current === undefined) return
@@ -382,7 +382,9 @@ const InvoicePanel = ({ o, d }: Readonly<{ o: SmOrder; d: SmOrderDetail }>): Rea
   return (
     <Work title="Invoice">
       {current !== undefined && <p>Version {current.version_no} · {money(current.total_kobo)} · issued {lagosTime(current.issued_at)}{current.cancelled ? ' · Cancelled' : ''}</p>}
-      {current?.pdf_status === 'ready' && (o.bank_ok || o.balance_kobo >= 0) && !stale
+      {current?.pdf_status === 'ready' && o.written_off_at !== null
+        ? <p className="panel panel-waiting">This order's debt is written off, so no invoice copy can be sent. Undo the write-off to send one.</p>
+        : current?.pdf_status === 'ready' && (o.bank_ok || o.balance_kobo >= 0) && !stale
         ? <button type="button" className="button button-secondary" onClick={download}>Download PDF</button>
         : current?.pdf_status === 'ready' ? <p className="panel panel-waiting">{stale ? `Issue an updated copy before sending: this one shows ${money(current.received_at_issue_kobo)} received, and ${money(o.received_kobo)} has been received now.` : 'Issue an updated copy before sending: the bank account on this one is no longer used.'}</p>
           : <><p className="muted">The PDF is being made.</p><button type="button" className="button button-secondary" onClick={retry}>Retry</button></>}
@@ -392,7 +394,7 @@ const InvoicePanel = ({ o, d }: Readonly<{ o: SmOrder; d: SmOrderDetail }>): Rea
         {copy.panel}
         <Confirm action="Issue updated copy" confirm="Yes, issue it" busy={copy.busy} check={() => true} run={() => { copy.go(() => send('issue_sm_invoice_copy', { id: o.id, expected_version: o.version, reason })) }}><p>Same lines, a new version that shows what has been received.</p></Confirm>
       </Panel>}
-      {current?.pdf_status === 'ready' && <Panel title="PDF file missing">
+      {current?.pdf_status === 'ready' && o.written_off_at === null && <Panel title="PDF file missing">
         <Reason value={lost} change={setLost} errors={remake.errors} />
         {remake.panel}
         <Confirm action="Make the PDF again" confirm="Yes, make it again" busy={remake.busy} check={() => true} run={() => { remake.go(() => send('remake_sm_invoice_pdf', { id: current.id, reason: lost })) }}><p>Use this only when Download PDF fails because the file is lost, for example after a restore. The PDF is made again from this version's saved details. A file that is still there is never replaced.</p></Confirm>

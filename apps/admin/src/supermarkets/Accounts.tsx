@@ -206,13 +206,14 @@ const Unlinks = ({ account }: Readonly<{ account: string }>): ReactElement | nul
 }
 
 const balanceWords = (k: number): string => (k < 0 ? `${money(-k)} owed` : k > 0 ? `${money(k)} credit` : money(0))
+const chargeWords = (k: number): string => (k === 0 ? '' : k < 0 ? `Credit ${money(-k)}` : money(k))
 
 const csvCell = (value: string): string => `"${value.replace(/"/g, '""')}"`
 
 const statementCsv = (s: SmStatement): string => [
   ['Date', 'What', 'Invoice', 'Branch', 'Reference', 'Charge', 'Payment', 'Balance'],
   ...(s.opening_kobo === null ? [] : [['', 'Balance brought forward', '', '', '', '', '', balanceWords(s.opening_kobo)]]),
-  ...s.rows.map((r) => [lagosDay(r.at), r.what, r.invoice_number, r.branch_label ?? r.branch ?? '', r.reference ?? '', r.charge_kobo === 0 ? '' : money(r.charge_kobo), r.payment_kobo === 0 ? '' : money(r.payment_kobo), balanceWords(r.balance_kobo)]),
+  ...s.rows.map((r) => [lagosDay(r.at), r.what, r.invoice_number, r.branch_label ?? r.branch ?? '', r.reference ?? '', chargeWords(r.charge_kobo), r.payment_kobo === 0 ? '' : money(r.payment_kobo), balanceWords(r.balance_kobo)]),
 ].map((row) => row.map(csvCell).join(',')).join('\r\n')
 
 const Statement = ({ account: a }: Readonly<{ account: SmAccount }>): ReactElement => {
@@ -234,13 +235,13 @@ const Statement = ({ account: a }: Readonly<{ account: SmAccount }>): ReactEleme
               <h2>Statement for {a.name}</h2>
               <p>Account reference {a.account_ref} · {period} · Printed {shortDate(today())}</p>
             </div>
-            <div className="table-wrap">
+            <div className="table-wrap table-box" tabIndex={0} role="region" aria-label="Statement table">
               <table className="table sm-table">
                 <caption className="visually-hidden">Account statement</caption>
                 <thead><tr><th scope="col">Date</th><th scope="col">What</th><th scope="col">Invoice</th><th scope="col">Branch</th><th scope="col">Reference</th><th scope="col">Charge</th><th scope="col">Payment</th><th scope="col">Balance</th></tr></thead>
                 <tbody>
                   {s.opening_kobo !== null && <tr><td colSpan={7}>Balance brought forward</td><td data-label="Balance">{balanceWords(s.opening_kobo)}</td></tr>}
-                  {s.rows.map((r, n) => <tr key={`${r.at}-${String(n)}`}><td data-label="Date">{lagosDay(r.at)}</td><td data-label="What">{r.what}</td><td data-label="Invoice">{r.invoice_number}</td><td data-label="Branch">{r.branch_label ?? r.branch ?? ''}</td><td data-label="Reference">{r.reference ?? ''}</td><td data-label="Charge">{r.charge_kobo === 0 ? '' : money(r.charge_kobo)}</td><td data-label="Payment">{r.payment_kobo === 0 ? '' : money(r.payment_kobo)}</td><td data-label="Balance">{balanceWords(r.balance_kobo)}</td></tr>)}
+                  {s.rows.map((r, n) => <tr key={`${r.at}-${String(n)}`}><td data-label="Date">{lagosDay(r.at)}</td><td data-label="What">{r.what}</td><td data-label="Invoice">{r.invoice_number}</td><td data-label="Branch">{r.branch_label ?? r.branch ?? ''}</td><td data-label="Reference">{r.reference ?? ''}</td><td data-label="Charge">{chargeWords(r.charge_kobo)}</td><td data-label="Payment">{r.payment_kobo === 0 ? '' : money(r.payment_kobo)}</td><td data-label="Balance">{balanceWords(r.balance_kobo)}</td></tr>)}
                 </tbody>
               </table>
             </div>

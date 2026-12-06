@@ -65,6 +65,41 @@ select is((select row(version_no, received_at_issue_kobo, bank_snapshot is null)
 select ok(pg_temp.ready('c1'), 'and is made');
 select is(pg_temp.readable('c1'), 'true', 'and can be downloaded');
 
+select is(pg_temp.new_order('c6', 1) ->> 'result', 'done', 'QA-2: an unpaid order');
+select ok(pg_temp.ready('c6'), 'its copy with the bank account is made');
+select is(pg_temp.readable('c6'), 'true', 'and can be downloaded');
+select pg_temp.lock('9999999999');
+select is((pg_temp.set_account('9999999999'))::jsonb ->> 'result', 'done', 'Charis changes its bank account');
+select is(pg_temp.stale('c6'), 'bank', 'QA-2: the unpaid copy is listed because its bank account is no longer used');
+select is(pg_temp.readable('c6'), 'false', 'and cannot be downloaded');
+select is(pg_temp.queue(), '1', 'and it is the one order in the queue');
+select is(pg_temp.readable('c1'), 'true', 'QA-2: a paid copy with no bank account stays downloadable');
+select is(pg_temp.stale('c1'), null, 'and is not listed');
+select is(pg_temp.copy('c6') ->> 'result', 'done', 'a new copy is issued');
+select is((pg_temp.cur('c6')).bank_snapshot ->> 'account_number', '9999999999', 'with the new account');
+select ok(pg_temp.ready('c6'), 'and made');
+select is(pg_temp.readable('c6'), 'true', 'QA-2: the new copy can be downloaded');
+select is(pg_temp.stale('c6'), null, 'and the order leaves the list');
+select is(pg_temp.queue(), '0', 'the queue is empty again');
+
+select is(pg_temp.j(format('select public.mark_sm_delivered(%L, %s, %L, %L, %L, null, null)', (pg_temp.o('c6')).id, pg_temp.v('c6'), '2026-10-01', 'Store keeper', '{"1": 1}')) ->> 'result', 'done', 'item 1 (written off): the order is delivered in full');
+select is(pg_temp.j(format('select public.write_off_sm_order(%L, %s, %L)', (pg_temp.o('c6')).id, pg_temp.v('c6'), 'gone')) ->> 'result', 'done', 'and written off');
+select is(pg_temp.readable('c6'), 'false', 'item 1: a written-off order''s copy cannot be downloaded');
+select is(pg_temp.stale('c6'), null, 'and is not listed for a new copy, which cannot be issued');
+select is(pg_temp.j(format('select public.remake_sm_invoice_pdf(%L, %L)', (pg_temp.cur('c6')).id, 'file lost')) ->> 'error', 'ERR written_off', 'item 1: a remake on a written-off order is refused');
+select is(pg_temp.j(format('select public.undo_sm_write_off(%L, %s, %L)', (pg_temp.o('c6')).id, pg_temp.v('c6'), 'they will pay')) ->> 'result', 'done', 'the write-off is undone');
+select is(pg_temp.readable('c6'), 'true', 'item 1: the copy can be downloaded again, its money and bank being current');
+select pg_temp.lock();
+select pg_temp.set_account();
+select is(pg_temp.stale('c6'), 'bank', 'Charis changes the account back, so the copy is out of date again');
+select is(pg_temp.j(format('select public.write_off_sm_order(%L, %s, %L)', (pg_temp.o('c6')).id, pg_temp.v('c6'), 'gone again')) ->> 'result', 'done', 'item 1: written off after a bank change');
+select is(pg_temp.readable('c6'), 'false', 'the copy is not downloadable');
+select is(pg_temp.j(format('select public.undo_sm_write_off(%L, %s, %L)', (pg_temp.o('c6')).id, pg_temp.v('c6'), 'they will pay')) ->> 'result', 'done', 'undone');
+select is(pg_temp.readable('c6'), 'false', 'item 1: still not downloadable, because its bank account is out of date');
+select is(pg_temp.copy('c6') ->> 'result', 'done', 'a new copy is issued');
+select ok(pg_temp.ready('c6'), 'and made');
+select is(pg_temp.readable('c6'), 'true', 'and that one can be downloaded');
+
 select is(pg_temp.as_staff(format('select public.sm_invoice_for_pdf(%L)', (pg_temp.cur('c1')).id)), 'ERR permission denied for function sm_invoice_for_pdf', 'staff cannot read the PDF data directly');
 select is((public.sm_invoice_for_pdf((pg_temp.cur('c1')).id) ->> 'first_issued_at')::timestamptz, (select issued_at from public.sm_invoices where order_id = (pg_temp.o('c1')).id and version_no = 1), 'item 10: the PDF data has the first issue date');
 select is(((public.sm_invoice_for_pdf((pg_temp.cur('c1')).id) -> 'previous') - 'issued_at'::text) - 'lines'::text,
@@ -99,7 +134,9 @@ select is((select x ->> 'delivered_on' from public.sm_invoice_for_pdf((pg_temp.c
 select is(pg_temp.new_order('c5', 1) ->> 'result', 'done', 'B04: an order delivered short');
 select is(pg_temp.j(format('select public.mark_sm_delivered(%L, %s, %L, %L, %L, %L, %L)', (pg_temp.o('c5')).id, pg_temp.v('c5'), '2026-10-01', 'Store keeper', '{"1": 0}', 'none came', 'none came')) ->> 'result', 'done', 'which issues a new version');
 select is((pg_temp.cur('c5')).delivered_on_at_issue, '2026-10-01'::date, 'that version records the delivery date');
+select pg_temp.at('2026-10-01T13:01:00Z');
 select is(pg_temp.j(format('select public.undo_sm_delivery(%L, %s, %L)', (pg_temp.o('c5')).id, pg_temp.v('c5'), 'wrong order')) ->> 'result', 'done', 'the delivery is undone, with another version');
+select pg_temp.at('2026-10-01T13:00:00Z');
 select is((select x -> 'delivered_on' from public.sm_invoice_for_pdf((pg_temp.cur('c5')).id) x), 'null'::jsonb, 'and that version shows no delivery date');
 select is((select x ->> 'delivered_on' from public.sm_invoice_for_pdf((select id from public.sm_invoices where order_id = (pg_temp.o('c5')).id and version_no = 2)) x), '2026-10-01', 'while the delivered version keeps its date');
 
@@ -126,11 +163,19 @@ select ok(pg_temp.ready('c3'), 'and its cancelled version is made');
 select is(pg_temp.j(format('select public.remake_sm_invoice_pdf(%L, %L)', (pg_temp.cur('c3')).id, 'file lost')) ->> 'result', 'done', 'S12: a cancelled order''s current PDF can be remade');
 select is(pg_temp.j(format('select public.remake_sm_invoice_pdf(%L, %L)', (pg_temp.cur('c4')).id, 'file lost')) ->> 'error', 'ERR wrong_status {"pdf_status": "pending"}', 'a written-off order''s pending PDF is still refused');
 select ok(public.finish_sm_invoice_pdf((pg_temp.cur('c4')).id, repeat('c', 64)), 'once made');
-select is(pg_temp.j(format('select public.remake_sm_invoice_pdf(%L, %L)', (pg_temp.cur('c4')).id, 'file lost')) ->> 'result', 'done', 'S12: a written-off order''s PDF can be remade');
+select is(pg_temp.j(format('select public.remake_sm_invoice_pdf(%L, %L)', (pg_temp.cur('c4')).id, 'file lost')) ->> 'error', 'ERR written_off', 'item 1: a written-off order''s PDF is not remade');
+select is(pg_temp.readable('c4'), 'false', 'and cannot be downloaded');
 select is(pg_temp.as_staff(format('select public.finish_sm_invoice_remake(%L, %L)', (pg_temp.cur('c1')).id, repeat('d', 64))), 'ERR permission denied for function finish_sm_invoice_remake', 'staff cannot set the fingerprint');
 select ok(public.finish_sm_invoice_remake((pg_temp.cur('c1')).id, (pg_temp.cur('c1')).pdf_sha256), 'the function reports the remade file');
 select is((select e.data ->> 'same_file' from public.sm_events e where e.order_id = (pg_temp.o('c1')).id and e.type = 'invoice_pdf_remade'), 'true', 'and records that it matches');
 select is(public.finish_sm_invoice_remake((pg_temp.cur('c4')).id, 'nothex'), false, 'a bad fingerprint is refused');
+
+alter table public.sm_invoices disable trigger keep_fixed;
+update public.sm_invoices set delivered_on_at_issue = null, written_off_at_issue_kobo = null where order_id = (pg_temp.o('c5')).id;
+alter table public.sm_invoices enable trigger keep_fixed;
+select is((select x ->> 'delivered_on' from public.sm_invoice_for_pdf((select id from public.sm_invoices where order_id = (pg_temp.o('c5')).id and version_no = 2)) x), '2026-10-01', 'QA-4: an older row with no at-issue values takes the delivery date from the events before it was issued');
+select is((select x -> 'delivered_on' from public.sm_invoice_for_pdf((pg_temp.cur('c5')).id) x), 'null'::jsonb, 'and the version after the undo has none');
+select is((select x ->> 'due_kobo' from public.sm_invoice_for_pdf((pg_temp.cur('c5')).id) x), '2400000', 'QA-4: with no at-issue write-off it counts none, so the amount due is the total less what was received');
 
 select * from finish();
 rollback;
