@@ -223,9 +223,9 @@ One screen, the writing template:
 - **AC-67.2:** The address is fixed from the first publish; the first publish date never changes.
 - **AC-67.3:** Each action writes exactly one history line; a refused action writes none; edit lines hold before and after.
 - **AC-67.4:** By two different admins, or with different fields: two saves of the same version end as one saved and one stale; two publishes at once end as one Live and one stale.
+- **AC-67.5:** Every confirm says "within about 10 minutes" where shown above.
 - **AC-67.6:** A repeat by the same person with nothing different (Save, Publish or Take down pressed again after it worked) ends as done, with no second history line.
 - **AC-67.7:** Any action on a deleted draft, including saving a new post with its id, answers "This post is already deleted." and changes nothing.
-- **AC-67.5:** Every confirm says "within about 10 minutes" where shown above.
 
 ### FR-68: My blog profile (`/blog/profile`)
 
