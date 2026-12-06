@@ -145,5 +145,51 @@ select is(pg_temp.j(format('select public.write_off_sm_order(%L, %s, %L)', (pg_t
 select is((select private.sm_balance(o) from pg_temp.o('d5') o), 0::bigint, 'nothing owed after the write-off');
 select is(pg_temp.receipt('d5'), 'false', 'receipt: refused for a written-off order');
 
+create function pg_temp.pay_on(n text, amount bigint, ref text, method text, on_day date) returns jsonb language sql as $$
+  select pg_temp.j(format('select public.record_sm_payment(%L, %s, %L, %L, %s, %L, null, %L, %L, null, null, null, null, null, null, null, true, null)',
+    (pg_temp.o(n)).id, pg_temp.v(n), method, on_day, amount, case when method = 'transfer' then ref end,
+    case when method = 'cheque' then 'GTBank' end, case when method = 'cheque' then ref end))
+$$;
+create function pg_temp.rows(n text) returns jsonb language sql as $$ select x -> 'payments' from public.sm_receipt_for_pdf((pg_temp.o(n)).id) x $$;
+create function pg_temp.move_id(from_n text) returns uuid language sql as $$ select m.id from public.sm_credit_moves m where m.from_order_id = (pg_temp.o(from_n)).id and m.voided_at is null $$;
+
+select is(pg_temp.j(format('select public.void_sm_refund(%L, %s, %L)', (select r.id from public.sm_refunds r where r.order_id = (pg_temp.o('d3')).id), pg_temp.v('d3'), 'recorded by mistake')) ->> 'result', 'done', 'QA-1c: the refund on d3 is voided');
+select is(pg_temp.receipt('d3'), 'false', 'QA-1c: still refused while d3 is overpaid again');
+select is(pg_temp.new_order('d6', 1) ->> 'result', 'done', 'QA-1: another order of the account, ₦24,000');
+select is(pg_temp.j(format('select public.move_sm_credit(%L, %s, %L, %s, 600000, %L)', (pg_temp.o('d3')).id, pg_temp.v('d3'), (pg_temp.o('d6')).id, pg_temp.v('d6'), 'use the credit')) ->> 'result', 'done', 'QA-1a: d3''s ₦6,000 credit is moved to d6');
+select is((select private.sm_balance(o) from pg_temp.o('d3') o), 0::bigint, 'QA-1a: d3 owes nothing and holds no credit');
+select is(pg_temp.receipt('d3'), 'false', 'QA-1a: a paid order with credit moved out gets no receipt');
+select is(pg_temp.pay('d6', 1800000, 'FT-D6') ->> 'payment_status', 'paid', 'QA-1b: d6 is paid with ₦18,000 and the ₦6,000 credit');
+select is(pg_temp.receipt('d6'), 'true', 'QA-1b: d6 gets a receipt');
+select is((select jsonb_build_object('paid', x -> 'paid_kobo', 'total', x -> 'total_kobo') from public.sm_receipt_for_pdf((pg_temp.o('d6')).id) x), '{"paid": 2400000, "total": 2400000}'::jsonb, 'QA-1b: paid equals the total');
+select is((select r from jsonb_array_elements(pg_temp.rows('d6')) r where r ->> 'method' = 'credit'),
+  jsonb_build_object('on', '2026-10-01', 'method', 'credit', 'reference', (pg_temp.o('d3')).invoice_number, 'amount_kobo', 600000), 'QA-1b: the credit row names the source invoice and the amount');
+select is(jsonb_array_length(pg_temp.rows('d6')), 2, 'QA-1b: one credit row and one payment row');
+select is(pg_temp.j(format('select public.void_sm_credit_move(%L, %s, %s, %L)', pg_temp.move_id('d3'), pg_temp.v('d3'), pg_temp.v('d6'), 'moved by mistake')) ->> 'result', 'done', 'the credit move is undone');
+select is(pg_temp.receipt('d6'), 'false', 'd6 is part paid again, so no receipt');
+select is(pg_temp.j(format('select public.void_sm_payment(%L, %s, %L)', (select p.id from public.sm_payments p where p.order_id = (pg_temp.o('d3')).id and p.voided_at is null), pg_temp.v('d3'), 'wrong amount')) ->> 'result', 'done', 'QA-1c: the overpayment on d3 is removed');
+select is(pg_temp.pay('d3', 2400000, 'FT-D3B') ->> 'payment_status', 'paid', 'QA-1c: d3 is paid exactly');
+select is(pg_temp.receipt('d3'), 'true', 'QA-1c: with its refund voided and nothing moved out, d3 gets a receipt again');
+
+select is(pg_temp.j(format('select public.void_sm_payment(%L, %s, %L)', (select p.id from public.sm_payments p where p.order_id = (pg_temp.o('d1')).id and p.bank_txn_ref = 'FT-D1B'), pg_temp.v('d1'), 'bounced')) ->> 'result', 'done', 'QA-1d: a payment on d1 is voided');
+select is(pg_temp.receipt('d1'), 'false', 'QA-1d: the receipt is refused');
+select is((select public.sm_receipt_for_pdf((pg_temp.o('d1')).id)), null, 'QA-1d: and no receipt data');
+select is(pg_temp.pay('d1', 3800000, 'FT-D1C') ->> 'payment_status', 'paid', 'QA-1d: the money arrives again');
+select is((select string_agg(r ->> 'reference', ',' order by r ->> 'reference') from jsonb_array_elements(pg_temp.rows('d1')) r), 'FT-D1,FT-D1C', 'QA-1d: the voided payment is not on the receipt');
+
+select is(pg_temp.new_order('d7', 1) ->> 'result', 'done', 'QA-2a: an order, ₦24,000');
+select is(pg_temp.pay_on('d7', 1200000, 'FT-D7A', 'transfer', '2026-10-01') ->> 'payment_status', 'part_paid', 'QA-2a: half paid on 1 October');
+select is(pg_temp.pay_on('d7', 1200000, 'FT-D7B', 'transfer', '2026-09-20') ->> 'payment_status', 'paid', 'QA-2a: the rest recorded later, dated 20 September');
+select is((select x ->> 'paid_in_full_on' from public.sm_receipt_for_pdf((pg_temp.o('d7')).id) x), '2026-10-01', 'QA-2a: paid in full on the latest payment date counted');
+select is((select string_agg(r.value ->> 'on', ',' order by r.ordinality) from jsonb_array_elements(pg_temp.rows('d7')) with ordinality r), '2026-09-20,2026-10-01', 'QA-2a: rows run in date order');
+
+select is(pg_temp.new_order('d8', 1) ->> 'result', 'done', 'QA-2b: an order, ₦24,000');
+select is(pg_temp.pay_on('d8', 1200000, null, 'cash', '2026-10-01') ->> 'payment_status', 'part_paid', 'QA-2b: half in cash');
+insert into public.sm_payments (order_id, method, received_on, amount_kobo, cheque_bank, cheque_number, ref_key, bank_checked, by, at)
+  values ((pg_temp.o('d8')).id, 'cheque', '2026-10-01', 1200000, '', '', 'blank-cheque', true, pg_temp.person('staff'), now());
+select is(pg_temp.receipt('d8'), 'true', 'QA-2b: paid with cash and a cheque saved with no bank or number');
+select is((select string_agg(r ->> 'method' || ':' || coalesce(r ->> 'reference', 'null'), ',' order by r ->> 'method') from jsonb_array_elements(pg_temp.rows('d8')) r), 'cash:null,cheque:null', 'QA-2c: cash and a blank cheque give no reference, never an empty one, so the PDF prints None');
+select is(pg_temp.rows('d1') -> 0 ->> 'reference', 'FT-D1', 'QA-2b: a transfer gives its bank reference');
+
 select * from finish();
 rollback;

@@ -55,7 +55,7 @@ const LpoAction = ({ o }: Readonly<{ o: SmOrder }>): ReactElement => {
   )
 }
 
-const linesSeen =(lines: SmOrderDetail['lines']): string => lines.map((l) => `${String(l.line_no)}:${l.variant_id}:${String(l.qty_ordered)}`).join(',')
+const linesSeen = (lines: SmOrderDetail['lines']): string => lines.map((l) => `${String(l.line_no)}:${l.variant_id}:${String(l.qty_ordered)}`).join(',')
 
 const Deliver = ({ o, d }: Readonly<{ o: SmOrder; d: SmOrderDetail }>): ReactElement => {
   const live = d.lines.filter((l) => !l.removed)

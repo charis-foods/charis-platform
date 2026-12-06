@@ -208,7 +208,7 @@ as $$
       select coalesce(jsonb_agg(jsonb_build_object('on', x.on_day, 'method', x.method, 'reference', x.reference, 'amount_kobo', x.amount) order by x.on_day, x.at), '[]') as rows, max(x.on_day) as last
       from (
         select y.received_on as on_day, y.at, y.method,
-          case y.method when 'transfer' then nullif(btrim(y.bank_txn_ref), '') when 'cheque' then btrim(coalesce(y.cheque_bank, '') || ' ' || coalesce(y.cheque_number, '')) end as reference,
+          case y.method when 'transfer' then nullif(btrim(y.bank_txn_ref), '') when 'cheque' then nullif(btrim(coalesce(y.cheque_bank, '') || ' ' || coalesce(y.cheque_number, '')), '') end as reference,
           y.amount_kobo as amount
         from public.sm_payments y where y.order_id = o.id and y.voided_at is null
         union all
