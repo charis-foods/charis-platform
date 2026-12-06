@@ -84,7 +84,7 @@ select is(pg_temp.payout('s1', 'approved', pg_temp.line('d1', 400000)) ->> 'resu
 select is(private.job_still_true(pg_temp.last('approved', 'share_due')), false, 'item 24: an email stating more than is now due is not sent');
 select is(pg_temp.mails('approved', 'share_due'), 2, 'paying out sends no share email');
 select is(pg_temp.j(format('select public.void_payout_outcome(%L, %s, %L, ''not_received'')', (pg_temp.p('s1')).id, (pg_temp.p('s1')).version, 'never sent')) ->> 'result', 'done', 'the payout is voided, so d1 is due again');
-select is(pg_temp.mails('approved', 'share_due'), 2, 'a share already emailed once is not emailed again; the void email covers it');
+select is(pg_temp.mails('approved', 'share_due'), 2, 'the net is back to what the last email stated, so no new email is queued');
 update public.distributors set approval_status = 'closed' where email = 'other@pgtap.test';
 select is(pg_temp.j(format('select public.add_sm_branch(%L, %L, %L, 1, false)', (select id from public.sm_accounts), '00000000-0000-4000-8000-0000000000f2', (pg_temp.dist('other')).id)) ->> 'error' is not null
   or pg_temp.mails('other', 'branch_linked') = 1, true, 'a distributor who is not approved is never sent a link email');

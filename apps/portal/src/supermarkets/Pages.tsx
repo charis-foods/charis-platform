@@ -149,7 +149,7 @@ export const MyPayouts = (): ReactElement => {
               <strong>{p.part_settled ? naira(p.total_kobo) : <s>{naira(p.total_kobo)}</s>} · {short(p.paid_on)} · <Badge words="Voided" look="cancelled" /></strong>
               <span>{p.reference ?? 'No reference'} · {paidBy(p)}</span>
               <span>Reason: {p.void_reason ?? 'Not given'}</span>
-              {p.part_settled && <span>{naira(p.settled_kobo)} of this is still settled outside the site (listed above), so only the rest is shown again under My supermarkets.</span>}
+              {p.part_settled && <span>{p.settled_kobo > 0 ? `${naira(p.settled_kobo)} of this is` : 'Part of this payout is'} still settled outside the site (listed above), so only the rest is shown again under My supermarkets.</span>}
             </li>
           ))}
         </ul>

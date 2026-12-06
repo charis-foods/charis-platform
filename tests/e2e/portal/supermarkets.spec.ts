@@ -95,6 +95,7 @@ test('#41: a partly settled void shows its total plainly, how much is still sett
   await portal.signIn.as(who)
   await portal.page.route(/\/rest\/v1\/my_voided_payouts/, (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([
     { id: randomUUID(), paid_on: '2026-12-01', total_kobo: 1600000, method: 'transfer', reference: 'REF-1', bank_name: 'GTBank', account_last4: '6789', voided_at: '2026-12-02T10:00:00+00:00', void_reason: 'Recorded twice', part_settled: true, settled_kobo: 800000 },
+    { id: randomUUID(), paid_on: '2026-12-01', total_kobo: 300000, method: 'cash', reference: null, bank_name: null, account_last4: null, voided_at: '2026-12-02T10:00:00+00:00', void_reason: 'Only the adjustment kept', part_settled: true, settled_kobo: 0 },
     { id: randomUUID(), paid_on: '2026-12-01', total_kobo: 500000, method: 'cash', reference: null, bank_name: null, account_last4: null, voided_at: '2026-12-02T10:00:00+00:00', void_reason: 'Bounced', part_settled: false, settled_kobo: 0 },
   ]) }))
   await portal.goto('/supermarkets/payouts')
@@ -103,6 +104,9 @@ test('#41: a partly settled void shows its total plainly, how much is still sett
   await expect(part).toContainText('₦16,000.00')
   await expect(part).toContainText('₦8,000.00 of this is still settled outside the site (listed above), so only the rest is shown again under My supermarkets.')
   await expect(part).not.toContainText('due to you again')
+  const plain = portal.page.locator('li.card', { hasText: 'Only the adjustment kept' })
+  await expect(plain).toContainText('Part of this payout is still settled outside the site (listed above), so only the rest is shown again under My supermarkets.')
+  await expect(plain).not.toContainText('₦0.00 of this')
   await expect(portal.page.locator('li.card', { hasText: 'Bounced' }).locator('s')).toHaveText('₦5,000.00')
 })
 
@@ -131,4 +135,49 @@ test('a distributor linked to a shop with no orders sees it, and is asked to add
   await portal.reload()
   await expect(portal.text('Due to you', true).first()).toBeVisible()
   await expect(portal.text('Add your payout account under', false)).toBeVisible()
+})
+
+const linkedCheck = /\/rest\/v1\/my_sm_branches\?select=outlet_id&limit=1/
+
+test('QA-5: when the linked check fails, the dashboard and Profile say so with Try again, not nothing', async ({ portal }) => {
+  const { who } = await linkedWithDue(true)
+  await portal.page.route(linkedCheck, (route) => route.fulfill({ status: 500, body: '{}' }))
+  await portal.signIn.as(who)
+  const failed = portal.page.getByRole('alert').filter({ hasText: 'Supermarket earnings:' })
+  await expect(failed).toBeVisible({ timeout: 30_000 })
+  await expect(portal.page.getByRole('heading', { name: 'Supermarket earnings' })).toHaveCount(0)
+  await portal.goto('/profile')
+  const profileFailed = portal.page.getByRole('alert').filter({ hasText: 'Payout account:' })
+  await expect(profileFailed).toBeVisible({ timeout: 30_000 })
+  await portal.page.unroute(linkedCheck)
+  await profileFailed.getByRole('button', { name: 'Try again' }).click()
+  await expect(portal.page.getByRole('heading', { name: 'Payout account' })).toBeVisible()
+  await portal.goto('/')
+  await expect(portal.page.getByRole('heading', { name: 'Supermarket earnings' })).toBeVisible()
+})
+
+test('B12: with a payout recorded, a failed "What this covered" shows an error inside the details, not an empty list', async ({ portal }) => {
+  const { who, order } = await linkedWithDue(true)
+  smDb.payOut(who.distributorId, order, 800000, 'transfer')
+  await portal.signIn.as(who)
+  await portal.page.route(/\/rest\/v1\/my_payout_lines/, (route) => route.fulfill({ status: 500, body: '{}' }))
+  await portal.goto('/supermarkets/payouts')
+  const card = portal.page.locator('li.card', { hasText: 'SEED-REF' })
+  await expect(card).toContainText('₦8,000.00')
+  await card.getByText('What this covered').click()
+  await expect(card.locator('details').getByRole('alert')).toBeVisible({ timeout: 30_000 })
+  await expect(card.locator('details li')).toHaveCount(0)
+  await expect(portal.page.getByRole('heading', { name: 'Settled outside the site' })).toHaveCount(0)
+})
+
+test('B12: a failed "Settled outside the site" shows an error under its heading while the payouts still show', async ({ portal }) => {
+  const { who, order } = await linkedWithDue(true)
+  smDb.payOut(who.distributorId, order, 800000, 'transfer')
+  await portal.signIn.as(who)
+  await portal.page.route(/\/rest\/v1\/my_settlements/, (route) => route.fulfill({ status: 500, body: '{}' }))
+  await portal.goto('/supermarkets/payouts')
+  await expect(portal.page.locator('li.card', { hasText: 'SEED-REF' })).toContainText('₦8,000.00')
+  await expect(portal.page.getByRole('heading', { name: 'Settled outside the site' })).toBeVisible({ timeout: 30_000 })
+  await expect(portal.page.getByRole('alert')).toHaveCount(1)
+  await expect(portal.page.getByRole('heading', { name: 'Voided payouts' })).toHaveCount(0)
 })

@@ -19,6 +19,7 @@ import { useProfile, type Profile as Saved } from '../data/data'
 import { Load } from '../data/Load'
 import { Page } from '../layout/Page'
 import { useResetLink } from '../auth/resetLink'
+import { LinkedFailed } from '../home/Earnings'
 import { useLinked } from '../supermarkets/data'
 import { PayoutAccountCard } from '../supermarkets/Pages'
 
@@ -147,6 +148,7 @@ const EmailForm = ({ now }: Readonly<{ now: string }>): ReactElement => {
 
 const Payout = ({ email }: Readonly<{ email: string }>): ReactElement | null => {
   const linked = useLinked(true)
+  if (linked.data === undefined && linked.isError && !linked.isFetching) return <LinkedFailed what="Payout account" retry={() => { void linked.refetch() }} />
   return linked.data === true ? <PayoutAccountCard email={email} /> : null
 }
 

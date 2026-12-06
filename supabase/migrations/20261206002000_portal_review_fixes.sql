@@ -42,8 +42,8 @@ $$;
 create function private.sm_due_total(distributor uuid) returns bigint
 language sql stable security definer set search_path = ''
 as $$
-  select coalesce(sum(private.sm_owed(o)), 0)::bigint from public.sm_orders o
-  where o.distributor_id = distributor and private.sm_share_status(o) = 'due'
+  select greatest(coalesce(sum(private.sm_owed(o)), 0), 0)::bigint from public.sm_orders o
+  where o.distributor_id = distributor and private.sm_share_status(o) in ('due', 'adjusted')
 $$;
 
 create function private.sm_tell_due(target uuid) returns void
@@ -57,11 +57,12 @@ declare
 begin
   select * into o from public.sm_orders x where x.id = target;
   if o.id is null or o.distributor_id is null or private.sm_share_status(o) <> 'due' then return; end if;
-  if exists (select 1 from public.notification_jobs j where j.template = 'share_due' and j.distributor_id = o.distributor_id and j.source_id = o.id::text) then return; end if;
   select * into d from public.distributors x where x.id = o.distributor_id;
   if d.approval_status is distinct from 'approved' then return; end if;
   total := private.sm_due_total(d.id);
   if total <= 0 then return; end if;
+  if (select (j.payload ->> 'due_kobo')::bigint from public.notification_jobs j
+      where j.template = 'share_due' and j.distributor_id = d.id and j.status <> 'skipped' order by j.seq desc limit 1) is not distinct from total then return; end if;
   now_at := private.clock_now();
   insert into public.notification_jobs (distributor_id, about, audience, recipient, template, payload, source_id, created_at)
   values (d.id, 'share_due', 'distributor', d.email, 'share_due', jsonb_build_object('app', 'portal', 'path', '/supermarkets', 'subject', 'Money is due to you from a supermarket',
@@ -187,7 +188,7 @@ create or replace view public.my_voided_payouts with (security_barrier = true) a
     case when p.method = 'transfer' then right(p.account_snapshot ->> 'account_number', 4) end as account_last4,
     p.voided_at, p.void_reason,
     exists (select 1 from public.sm_adjustment_settlements s where s.payout_id = p.id and s.undone_at is null) as part_settled,
-    coalesce((select sum(case s.kind when 'share' then s.amount_kobo else -s.amount_kobo end) from public.sm_adjustment_settlements s where s.payout_id = p.id and s.undone_at is null), 0)::bigint as settled_kobo
+    least(greatest(coalesce((select sum(s.amount_kobo) from public.sm_adjustment_settlements s where s.payout_id = p.id and s.kind = 'share' and s.undone_at is null), 0), 0), p.total_kobo)::bigint as settled_kobo
   from public.distributor_payouts p
   where p.distributor_id = public.approved_distributor_id() and p.voided_at is not null
     and not exists (select 1 from public.distributor_payouts c where c.corrects = p.id)

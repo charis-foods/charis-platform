@@ -1,8 +1,13 @@
+import { noConnection } from '@charis/shared/auth/messages'
 import type { ReactElement } from 'react'
 import { Link } from 'react-router-dom'
 import { Load } from '../data/Load'
 import { useLinked, usePayoutAccount, useShares } from '../supermarkets/data'
 import { counted, dueOf, howCharisPays, naira, nextPayout } from '../supermarkets/words'
+
+export const LinkedFailed = ({ what, retry }: Readonly<{ what: string; retry: () => void }>): ReactElement => (
+  <div className="panel panel-error" role="alert">{what}: {noConnection} <button type="button" className="button button-secondary" onClick={retry}>Try again</button></div>
+)
 
 const NeedAccount = (): ReactElement | null => {
   const account = usePayoutAccount()
@@ -12,6 +17,7 @@ const NeedAccount = (): ReactElement | null => {
 export const Earnings = (): ReactElement | null => {
   const linked = useLinked(true)
   const shares = useShares()
+  if (linked.data === undefined && linked.isError && !linked.isFetching) return <LinkedFailed what="Supermarket earnings" retry={() => { void linked.refetch() }} />
   if (linked.data !== true) return null
   return (
     <section className="card stack" aria-labelledby="earnings-title">
