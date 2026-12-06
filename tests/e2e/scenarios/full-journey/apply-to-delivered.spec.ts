@@ -30,7 +30,7 @@ test('the whole journey: apply, approve, order, invoice, pay, flag, resubmit, co
   await staff.fits()
   await staff.field('Internal note (admin only)').fill('Called them')
   await staff.confirm('Approve distributor', 'Yes, approve')
-  await expect(staff.text(/^Saved\./)).toBeVisible()
+  await expect(staff.text(/^Journey Foods \(.+\) is approved\. The email is on its way\./)).toBeVisible()
 
   await portal.goto()
   await portal.expectTitle('Welcome back, Ada Journey')

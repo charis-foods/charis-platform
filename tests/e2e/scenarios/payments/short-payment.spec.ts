@@ -68,7 +68,7 @@ test('less money: a new invoice replaces the old one and the PDF says Paid', asy
   await expect(order.pdf(1)).toBeVisible()
   await expect(order.pdf(2)).toBeVisible()
   await expect(order.main.locator('dt:text-is("Invoice total") + dd')).toHaveText('₦100,000.00')
-  await expect(order.main.locator('dt:text-is("Balance") + dd')).toHaveText('Level')
+  await expect(order.main.locator('dt:text-is("Balance") + dd')).toHaveText('Nothing owed')
 })
 
 test('after a new invoice, staff see its total, and an exact payment can be recorded again after a void', async ({ portal, staff }) => {
@@ -83,7 +83,7 @@ test('after a new invoice, staff see its total, and an exact payment can be reco
   await review.expectSaved('Payment confirmed.')
   const order = staff.order(id)
   await order.open()
-  await expect(order.text('Level', true)).toBeVisible()
+  await expect(order.text('Nothing owed', true)).toBeVisible()
   await expect(order.text(/Customer owes/)).toHaveCount(0)
   await order.button(/^Void (?!this credit)/).click()
   await order.field('Reason (admin only)').last().fill('Checking the lock')

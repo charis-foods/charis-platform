@@ -86,7 +86,7 @@ export const distributorPage = (page: Page): DistributorPage => {
 
 export type Notifications = Screen & Readonly<{
   open: (query?: string) => Promise<void>
-  panel: (title: 'Unsent emails' | 'All emails') => Locator
+  panel: (title: 'Dashboard alerts' | 'Unsent emails' | 'All emails') => Locator
 }>
 
 export const notifications = (page: Page): Notifications => ({

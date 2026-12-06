@@ -13,6 +13,7 @@ export type AccountStatus = z.infer<typeof status>
 const distributorSchema = z.object({
   id: z.uuid(), dealer_ref: z.string(), contact_name: z.string(), business_name: z.string(), email: z.string(), phone: z.string(), delivery_address: z.string(),
   approval_status: status, status_message: z.string().nullable(), version: z.number(), created_at: when, updated_at: when, locations: z.object({ state: z.string(), city_lga: z.string() }),
+  trusted_phone: z.string().nullable(), trusted_phone_set_at: when.nullable(), trusted_phone_reason: z.string().nullable(),
 })
 export type Distributor = z.infer<typeof distributorSchema>
 const reviewSchema = z.object({ id: z.number(), outcome: z.enum(['approved', 'declined', 'closed', 'reopened']), customer_message: z.string().nullable(), internal_note: z.string().nullable(), by: z.uuid(), at: when })
@@ -75,7 +76,7 @@ type Reply = Readonly<{ data: unknown }>
 export const rows = <S extends z.ZodType>(schema: S, reply: Reply): readonly z.infer<S>[] => z.array(schema).parse(reply.data)
 export const row = <S extends z.ZodType>(schema: S, reply: Reply): z.infer<S> => schema.parse(reply.data)
 
-const distributorColumns = 'id, dealer_ref, contact_name, business_name, email, phone, delivery_address, approval_status, status_message, version, created_at, updated_at, locations(state, city_lga)'
+const distributorColumns = 'id, dealer_ref, contact_name, business_name, email, phone, delivery_address, approval_status, status_message, version, created_at, updated_at, locations(state, city_lga), trusted_phone, trusted_phone_set_at, trusted_phone_reason'
 const jobColumns = 'id, audience, recipient, template, status, created_at, claimed_at, last_error, replaced_by, order_id, distributor_id, payload'
 
 export const useRead = <T>(key: readonly unknown[], read: () => Promise<T>, live = false): UseQueryResult<T> => {

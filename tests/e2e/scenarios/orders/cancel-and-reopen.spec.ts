@@ -14,7 +14,7 @@ test('cancel, a receipt after cancelling, mark it seen, reopen', async ({ portal
   await order.take('Cancel order', 'Yes, cancel order', { message: 'Closed at your request' })
   await expect.poll(() => db.orderState(id)).toBe('cancelled')
   await expect(order.page.locator('.panel-cancelled[role="status"]')).toContainText('Saved. Cancelled.')
-  await expect(order.main.locator('dt:text-is("Balance") + dd')).toHaveText('Level')
+  await expect(order.main.locator('dt:text-is("Balance") + dd')).toHaveText('Nothing owed')
   const invoice = portal.invoice(id)
   await invoice.open()
   await expect(invoice.text('Cancelled. Do not pay.', true)).toBeVisible()
