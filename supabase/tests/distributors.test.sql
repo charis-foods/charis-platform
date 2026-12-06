@@ -64,7 +64,7 @@ select is(
 select is((select count(*)::int from pg_attribute a join pg_class c on c.oid = a.attrelid where c.relnamespace = 'public'::regnamespace and a.attacl is not null), 0, 'no column has its own permission');
 select is(
   (select string_agg(format('%s:%s', r, p.proname), ' ' order by r, p.proname) from pg_proc p cross join unnest(array['anon', 'service_role']) r where p.pronamespace = 'public'::regnamespace and has_function_privilege(r, p.oid, 'execute')),
-  'anon:outlet_places anon:search_outlets service_role:claim_notification_job service_role:finish_invoice_pdf service_role:finish_notification_job service_role:finish_sm_invoice_pdf service_role:finish_sm_invoice_remake service_role:invoice_for_pdf service_role:receipt_file service_role:recheck_notification_job service_role:sm_invoice_for_pdf', 'signed-out visitors can call only the two outlet searches; the server key only claims, rechecks and finishes emails');
+  'anon:outlet_places anon:search_outlets service_role:claim_notification_job service_role:finish_invoice_pdf service_role:finish_notification_job service_role:finish_sm_invoice_pdf service_role:finish_sm_invoice_remake service_role:invoice_for_pdf service_role:receipt_file service_role:recheck_notification_job service_role:sm_invoice_for_pdf service_role:sm_receipt_for_pdf', 'signed-out visitors can call only the two outlet searches; the server key only claims, rechecks and finishes emails');
 select ok((select 'security_barrier=true' = any(reloptions) from pg_class where oid = 'public.my_profile'::regclass), 'the profile view is a security barrier');
 
 select is(pg_temp.as_person(p.who, format('select count(*) from public.%I', t)), '0', p.who || ' sees nothing in ' || t)

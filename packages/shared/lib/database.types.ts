@@ -1451,14 +1451,14 @@ isOneToOne: false
                   ]
                 },"settings": {
                   Row: {
-                    "bank_account_name": string | null,"bank_account_number": string | null,"bank_name": string | null,"contact_email": string | null,"contact_phone": string | null,"id": number,"lead_time_basis": string,"lead_time_days": number,"notification_recipients": (string)[],"seller_address": string | null,"seller_legal_name": string | null,"seller_rc_number": string | null,"version": number
+                    "bank_account_name": string | null,"bank_account_number": string | null,"bank_name": string | null,"charis_tin": string | null,"contact_email": string | null,"contact_phone": string | null,"id": number,"lead_time_basis": string,"lead_time_days": number,"notification_recipients": (string)[],"seller_address": string | null,"seller_legal_name": string | null,"seller_rc_number": string | null,"version": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "bank_account_name"?: string | null,"bank_account_number"?: string | null,"bank_name"?: string | null,"contact_email"?: string | null,"contact_phone"?: string | null,"id"?: number,"lead_time_basis"?: string,"lead_time_days"?: number,"notification_recipients"?: (string)[],"seller_address"?: string | null,"seller_legal_name"?: string | null,"seller_rc_number"?: string | null,"version"?: number
+                    "bank_account_name"?: string | null,"bank_account_number"?: string | null,"bank_name"?: string | null,"charis_tin"?: string | null,"contact_email"?: string | null,"contact_phone"?: string | null,"id"?: number,"lead_time_basis"?: string,"lead_time_days"?: number,"notification_recipients"?: (string)[],"seller_address"?: string | null,"seller_legal_name"?: string | null,"seller_rc_number"?: string | null,"version"?: number
                   }
                   Update: {
-                    "bank_account_name"?: string | null,"bank_account_number"?: string | null,"bank_name"?: string | null,"contact_email"?: string | null,"contact_phone"?: string | null,"id"?: number,"lead_time_basis"?: string,"lead_time_days"?: number,"notification_recipients"?: (string)[],"seller_address"?: string | null,"seller_legal_name"?: string | null,"seller_rc_number"?: string | null,"version"?: number
+                    "bank_account_name"?: string | null,"bank_account_number"?: string | null,"bank_name"?: string | null,"charis_tin"?: string | null,"contact_email"?: string | null,"contact_phone"?: string | null,"id"?: number,"lead_time_basis"?: string,"lead_time_days"?: number,"notification_recipients"?: (string)[],"seller_address"?: string | null,"seller_legal_name"?: string | null,"seller_rc_number"?: string | null,"version"?: number
                   }
                   Relationships: [
                     
@@ -1795,14 +1795,14 @@ isOneToOne: false
                   ]
                 },"sm_invoices": {
                   Row: {
-                    "bank_snapshot": Json | null,"cancelled": boolean,"delivered_on_at_issue": string | null,"distributor_reason": string | null,"id": string,"issued_at": string,"issued_by": string | null,"lines": NonNullable<Json>,"margin_kobo": number,"order_id": string,"pdf_ready_at": string | null,"pdf_sha256": string | null,"pdf_status": string,"reason": string | null,"received_at_issue_kobo": number,"superseded_at": string | null,"total_kobo": number,"version_no": number,"written_off_at_issue_kobo": number | null
+                    "bank_snapshot": Json | null,"cancelled": boolean,"charis_tin": string | null,"delivered_on_at_issue": string | null,"distributor_reason": string | null,"id": string,"issued_at": string,"issued_by": string | null,"lines": NonNullable<Json>,"lpo_number": string | null,"margin_kobo": number,"order_id": string,"pdf_ready_at": string | null,"pdf_sha256": string | null,"pdf_status": string,"reason": string | null,"received_at_issue_kobo": number,"superseded_at": string | null,"total_kobo": number,"version_no": number,"written_off_at_issue_kobo": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "bank_snapshot"?: Json | null,"cancelled"?: boolean,"delivered_on_at_issue"?: string | null,"distributor_reason"?: string | null,"id"?: string,"issued_at": string,"issued_by"?: string | null,"lines": NonNullable<Json>,"margin_kobo": number,"order_id": string,"pdf_ready_at"?: string | null,"pdf_sha256"?: string | null,"pdf_status"?: string,"reason"?: string | null,"received_at_issue_kobo": number,"superseded_at"?: string | null,"total_kobo": number,"version_no": number,"written_off_at_issue_kobo"?: number | null
+                    "bank_snapshot"?: Json | null,"cancelled"?: boolean,"charis_tin"?: string | null,"delivered_on_at_issue"?: string | null,"distributor_reason"?: string | null,"id"?: string,"issued_at": string,"issued_by"?: string | null,"lines": NonNullable<Json>,"lpo_number"?: string | null,"margin_kobo": number,"order_id": string,"pdf_ready_at"?: string | null,"pdf_sha256"?: string | null,"pdf_status"?: string,"reason"?: string | null,"received_at_issue_kobo": number,"superseded_at"?: string | null,"total_kobo": number,"version_no": number,"written_off_at_issue_kobo"?: number | null
                   }
                   Update: {
-                    "bank_snapshot"?: Json | null,"cancelled"?: boolean,"delivered_on_at_issue"?: string | null,"distributor_reason"?: string | null,"id"?: string,"issued_at"?: string,"issued_by"?: string | null,"lines"?: NonNullable<Json>,"margin_kobo"?: number,"order_id"?: string,"pdf_ready_at"?: string | null,"pdf_sha256"?: string | null,"pdf_status"?: string,"reason"?: string | null,"received_at_issue_kobo"?: number,"superseded_at"?: string | null,"total_kobo"?: number,"version_no"?: number,"written_off_at_issue_kobo"?: number | null
+                    "bank_snapshot"?: Json | null,"cancelled"?: boolean,"charis_tin"?: string | null,"delivered_on_at_issue"?: string | null,"distributor_reason"?: string | null,"id"?: string,"issued_at"?: string,"issued_by"?: string | null,"lines"?: NonNullable<Json>,"lpo_number"?: string | null,"margin_kobo"?: number,"order_id"?: string,"pdf_ready_at"?: string | null,"pdf_sha256"?: string | null,"pdf_status"?: string,"reason"?: string | null,"received_at_issue_kobo"?: number,"superseded_at"?: string | null,"total_kobo"?: number,"version_no"?: number,"written_off_at_issue_kobo"?: number | null
                   }
                   Relationships: [
                     {
@@ -1889,14 +1889,14 @@ isOneToOne: false
                   ]
                 },"sm_orders": {
                   Row: {
-                    "account_id": string,"account_snapshot": NonNullable<Json>,"branch_snapshot": NonNullable<Json>,"created_at": string,"delivered_on": string | null,"delivery_charge_kobo": number,"delivery_date": string | null,"distributor_id": string | null,"distributor_part_kobo": number,"entered_by": string,"forfeited_close_event": number | null,"forfeited_closed_at": string | null,"forfeited_unlink_event": number | null,"forfeited_unlinked_at": string | null,"id": string,"idempotency_key": string,"invoice_number": string,"order_number": string,"outlet_id": string,"received_by": string | null,"request_hash": string,"seller_snapshot": NonNullable<Json>,"status": string,"updated_at": string,"version": number,"write_off_reason": string | null,"written_off_at": string | null,"written_off_kobo": number | null
+                    "account_id": string,"account_snapshot": NonNullable<Json>,"branch_snapshot": NonNullable<Json>,"created_at": string,"delivered_on": string | null,"delivery_charge_kobo": number,"delivery_date": string | null,"distributor_id": string | null,"distributor_part_kobo": number,"entered_by": string,"forfeited_close_event": number | null,"forfeited_closed_at": string | null,"forfeited_unlink_event": number | null,"forfeited_unlinked_at": string | null,"id": string,"idempotency_key": string,"invoice_number": string,"lpo_number": string | null,"order_number": string,"outlet_id": string,"received_by": string | null,"request_hash": string,"seller_snapshot": NonNullable<Json>,"status": string,"updated_at": string,"version": number,"write_off_reason": string | null,"written_off_at": string | null,"written_off_kobo": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "account_id": string,"account_snapshot": NonNullable<Json>,"branch_snapshot": NonNullable<Json>,"created_at": string,"delivered_on"?: string | null,"delivery_charge_kobo": number,"delivery_date"?: string | null,"distributor_id"?: string | null,"distributor_part_kobo": number,"entered_by": string,"forfeited_close_event"?: number | null,"forfeited_closed_at"?: string | null,"forfeited_unlink_event"?: number | null,"forfeited_unlinked_at"?: string | null,"id"?: string,"idempotency_key": string,"invoice_number"?: string,"order_number"?: string,"outlet_id": string,"received_by"?: string | null,"request_hash": string,"seller_snapshot": NonNullable<Json>,"status"?: string,"updated_at": string,"version"?: number,"write_off_reason"?: string | null,"written_off_at"?: string | null,"written_off_kobo"?: number | null
+                    "account_id": string,"account_snapshot": NonNullable<Json>,"branch_snapshot": NonNullable<Json>,"created_at": string,"delivered_on"?: string | null,"delivery_charge_kobo": number,"delivery_date"?: string | null,"distributor_id"?: string | null,"distributor_part_kobo": number,"entered_by": string,"forfeited_close_event"?: number | null,"forfeited_closed_at"?: string | null,"forfeited_unlink_event"?: number | null,"forfeited_unlinked_at"?: string | null,"id"?: string,"idempotency_key": string,"invoice_number"?: string,"lpo_number"?: string | null,"order_number"?: string,"outlet_id": string,"received_by"?: string | null,"request_hash": string,"seller_snapshot": NonNullable<Json>,"status"?: string,"updated_at": string,"version"?: number,"write_off_reason"?: string | null,"written_off_at"?: string | null,"written_off_kobo"?: number | null
                   }
                   Update: {
-                    "account_id"?: string,"account_snapshot"?: NonNullable<Json>,"branch_snapshot"?: NonNullable<Json>,"created_at"?: string,"delivered_on"?: string | null,"delivery_charge_kobo"?: number,"delivery_date"?: string | null,"distributor_id"?: string | null,"distributor_part_kobo"?: number,"entered_by"?: string,"forfeited_close_event"?: number | null,"forfeited_closed_at"?: string | null,"forfeited_unlink_event"?: number | null,"forfeited_unlinked_at"?: string | null,"id"?: string,"idempotency_key"?: string,"invoice_number"?: string,"order_number"?: string,"outlet_id"?: string,"received_by"?: string | null,"request_hash"?: string,"seller_snapshot"?: NonNullable<Json>,"status"?: string,"updated_at"?: string,"version"?: number,"write_off_reason"?: string | null,"written_off_at"?: string | null,"written_off_kobo"?: number | null
+                    "account_id"?: string,"account_snapshot"?: NonNullable<Json>,"branch_snapshot"?: NonNullable<Json>,"created_at"?: string,"delivered_on"?: string | null,"delivery_charge_kobo"?: number,"delivery_date"?: string | null,"distributor_id"?: string | null,"distributor_part_kobo"?: number,"entered_by"?: string,"forfeited_close_event"?: number | null,"forfeited_closed_at"?: string | null,"forfeited_unlink_event"?: number | null,"forfeited_unlinked_at"?: string | null,"id"?: string,"idempotency_key"?: string,"invoice_number"?: string,"lpo_number"?: string | null,"order_number"?: string,"outlet_id"?: string,"received_by"?: string | null,"request_hash"?: string,"seller_snapshot"?: NonNullable<Json>,"status"?: string,"updated_at"?: string,"version"?: number,"write_off_reason"?: string | null,"written_off_at"?: string | null,"written_off_kobo"?: number | null
                   }
                   Relationships: [
                     {
@@ -2566,7 +2566,7 @@ isOneToOne: false
                   ]
                 },"admin_sm_orders": {
                   Row: {
-                    "account_id": string,"account_name": string,"account_ref": string,"account_state": string,"balance_kobo": number | null,"bank_ok": boolean | null,"branch_address": string | null,"branch_label": string | null,"branch_name": string | null,"branch_phone": string | null,"branch_town": string | null,"complete": boolean | null,"created_at": string,"days_since_delivery": number | null,"dealer_ref": string | null,"delivered_on": string | null,"delivery_charge_kobo": number,"delivery_date": string | null,"distributor_id": string | null,"distributor_name": string | null,"distributor_part_kobo": number,"distributor_reason": string | null,"distributor_status": string | null,"entered_by": string,"entered_by_name": string | null,"forfeit_cause": string | null,"forfeited_closed_at": string | null,"forfeited_unlinked_at": string | null,"id": string,"invoice_number": string,"invoice_total_kobo": number | null,"late": boolean | null,"margin_kobo": number | null,"money_recorded": boolean | null,"needs_new_version": boolean | null,"order_number": string,"outlet_id": string,"paid_out_kobo": number | null,"payment_status": string | null,"pdf_pending": boolean | null,"received_by": string | null,"received_kobo": number | null,"settled_kobo": number | null,"share_kobo": number | null,"share_owed_kobo": number | null,"share_status": string | null,"status": string,"updated_at": string,"version": number,"write_off_reason": string | null,"written_off_at": string | null,"written_off_kobo": number | null
+                    "account_id": string,"account_name": string,"account_ref": string,"account_state": string,"balance_kobo": number | null,"bank_ok": boolean | null,"branch_address": string | null,"branch_label": string | null,"branch_name": string | null,"branch_phone": string | null,"branch_town": string | null,"complete": boolean | null,"created_at": string,"days_since_delivery": number | null,"dealer_ref": string | null,"delivered_on": string | null,"delivery_charge_kobo": number,"delivery_date": string | null,"distributor_id": string | null,"distributor_name": string | null,"distributor_part_kobo": number,"distributor_reason": string | null,"distributor_status": string | null,"entered_by": string,"entered_by_name": string | null,"forfeit_cause": string | null,"forfeited_closed_at": string | null,"forfeited_unlinked_at": string | null,"id": string,"invoice_number": string,"invoice_total_kobo": number | null,"late": boolean | null,"lpo_number": string | null,"margin_kobo": number | null,"money_recorded": boolean | null,"needs_new_version": boolean | null,"order_number": string,"outlet_id": string,"paid_out_kobo": number | null,"payment_status": string | null,"pdf_pending": boolean | null,"receipt_ok": boolean | null,"received_by": string | null,"received_kobo": number | null,"settled_kobo": number | null,"share_kobo": number | null,"share_owed_kobo": number | null,"share_status": string | null,"status": string,"updated_at": string,"version": number,"write_off_reason": string | null,"written_off_at": string | null,"written_off_kobo": number | null
                   }
                   ComputedFields: never
                   Relationships: [
@@ -3335,6 +3335,9 @@ isOneToOne: false
 "can_read_sm_invoice":
 { Args: { "id": string }; Returns: boolean
                            },
+"can_read_sm_receipt":
+{ Args: { "id": string }; Returns: boolean
+                           },
 "can_resend":
 { Args: { "j": Omit<Database["public"]['Tables']["notification_jobs"]['Row'], Database["public"]['Tables']["notification_jobs"]['ComputedFields']> }; Returns: boolean
                            },
@@ -3381,7 +3384,7 @@ isOneToOne: false
 { Args: { "fields": Json }; Returns: Json
                            },
 "create_sm_order":
-{ Args: { "account_id": string,"delivery_charge": number,"distributor_part": number,"idem_key": string,"lines": Json,"outlet_id": string,"shown_branch_version": number,"shown_distributor": string,"shown_prices": Json }; Returns: Json
+{ Args: { "account_id": string,"delivery_charge": number,"distributor_part": number,"idem_key": string,"lines": Json,"lpo_number"?: string,"outlet_id": string,"shown_branch_version": number,"shown_distributor": string,"shown_prices": Json }; Returns: Json
                            },
 "create_variant":
 { Args: { "fields": Json,"product_id": string }; Returns: Json
@@ -3587,6 +3590,9 @@ isOneToOne: false
 "set_sm_delivery_date":
 { Args: { "date": string,"expected_version": number,"id": string,"reason": string }; Returns: Json
                            },
+"set_sm_lpo_number":
+{ Args: { "expected_version": number,"id": string,"lpo_number": string }; Returns: Json
+                           },
 "set_sm_price":
 { Args: { "expected_version": number,"price_kobo": number,"variant_id": string }; Returns: Json
                            },
@@ -3607,6 +3613,9 @@ isOneToOne: false
                            },
 "sm_money":
 { Args: { "id": string }; Returns: Record<string, unknown>
+                           },
+"sm_receipt_for_pdf":
+{ Args: { "id": string }; Returns: Json
                            },
 "sm_today":
 { Args: Record<PropertyKey, never>; Returns: string

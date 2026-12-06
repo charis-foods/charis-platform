@@ -46,7 +46,7 @@ export const db = {
   },
   keepSettings: (): void => {
     const was = one(`select row_to_json(s) from public.settings s`)
-    afterTest(() => { sql(`update public.settings s set lead_time_days = x.lead_time_days, seller_rc_number = x.seller_rc_number, notification_recipients = x.notification_recipients, version = s.version + 1 from json_populate_record(null::public.settings, '${was.replaceAll("'", "''")}') x where s.id = 1`) })
+    afterTest(() => { sql(`update public.settings s set lead_time_days = x.lead_time_days, seller_rc_number = x.seller_rc_number, notification_recipients = x.notification_recipients, charis_tin = x.charis_tin, version = s.version + 1 from json_populate_record(null::public.settings, '${was.replaceAll("'", "''")}') x where s.id = 1`) })
   },
   removeZoneAfter: (state: string): void => { afterTest(() => { sql(`delete from public.delivery_zones where state = '${state}'`) }) },
   removePlaceAfter: (city: string): void => { afterTest(() => { sql(`delete from public.locations where city_lga = '${city}'`) }) },
