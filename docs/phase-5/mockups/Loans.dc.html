@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Business records: loans</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;900&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#4D4637}a:hover{color:#2D2D2D}
+a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #4D4637;outline-offset:3px}
+.bar a:focus-visible{outline-color:#FFFFFF}
+.topl{color:#FFFFFF;font-weight:600;text-decoration:none;padding:6px 0;border-bottom:3px solid transparent}
+.topl.on{border-bottom-color:#FFD336}
+.sn{display:flex;align-items:center;min-height:44px;padding:0 16px;border-radius:15px;color:#2D2D2D;text-decoration:none;font-weight:600}
+.sn.on{background:#FFF6D6;color:#4D4637;font-weight:700}
+.panel{background:#FFFFFF;border:1px solid #DCDCDC;border-radius:40px;padding:24px}
+.num{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.badge{display:inline-flex;align-items:center;gap:6px;border-radius:100px;padding:3px 12px;font-weight:700;font-size:13px;border:1px solid;white-space:nowrap}
+.b-ok{background:#E9F4EA;color:#2E7D32;border-color:#2E7D32}
+.b-await{background:#F8F8F8;color:#2D2D2D;border-color:#9A9A9A}
+.b-bad{background:#FDECEC;color:#C62828;border-color:#C62828}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:15px;background:#4D4637;color:#FFFFFF;font-weight:600;text-decoration:none;border:1px solid #4D4637;cursor:pointer;font-size:16px;font-family:inherit}
+.btn2{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:15px;background:#FFFFFF;color:#4D4637;font-weight:600;text-decoration:none;border:1px solid #4D4637;cursor:pointer;font-size:16px;font-family:inherit}
+.btnred{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:15px;background:#FFFFFF;color:#C62828;font-weight:600;border:1px solid #C62828;cursor:pointer;font-size:16px;font-family:inherit}
+.lab{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:15px;flex:1 1 200px}
+.fld{min-height:44px;border:1px solid #696666;border-radius:15px;padding:0 14px;font-size:16px;font-family:inherit;background:#FFFFFF;color:#2D2D2D}
+.err{color:#C62828;font-weight:700;font-size:14px}
+.conf{background:#FFF6D6;border:1px solid #C99F0A;border-radius:15px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.tile{background:#FFFFFF;border:1px solid #DCDCDC;border-radius:20px;padding:16px 18px;display:flex;flex-direction:column;gap:4px;flex:1 1 170px}
+table{border-collapse:collapse;width:100%;min-width:720px}
+@media (max-width:649px){table{min-width:0}}
+th{text-align:left;font-size:13px;color:#696666;font-weight:700;padding:8px 10px}
+td{padding:12px 10px;border-top:1px solid #F0F0F0;vertical-align:top}
+.sub{display:block;font-size:13px;color:#696666;font-weight:600}
+.tot td{font-weight:900;border-top:2px solid #2D2D2D}
+.void td{color:#696666}
+.pick{position:relative;border:2px dashed #696666;background:rgba(255,246,214,0.3);border-radius:20px;padding:18px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;font-weight:700;color:#4D4637}
+.pick:focus-within{outline:2px solid #4D4637;outline-offset:3px}
+.pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.pick.off{border-color:#DCDCDC;color:#696666;background:#F8F8F8}
+.frow{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;border:1px solid #DCDCDC;border-radius:15px;padding:8px 12px}
+.btn[disabled],.btn2[disabled],.btnred[disabled]{background:#F8F8F8;color:#696666;border-color:#DCDCDC;cursor:not-allowed}
+</style>
+</helmet>
+<div style="font-family: Nunito, system-ui, sans-serif; color: #2D2D2D; background: #F8F8F8; min-height: 1900px">
+  <div style="background: #FFD336; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 8px 6%; font-size: 14px; font-weight: 700">
+    <span style="letter-spacing: 0.06em">CHARIS STAFF AREA: distributors can't see this</span>
+    <span style="flex: 1"></span><span>Signed in as Ada O.</span><a href="#" style="color: #2D2D2D; display: inline-flex; align-items: center; min-height: 44px">Sign out</a>
+  </div>
+  <header class="bar" style="background: #4D4637; display: flex; flex-wrap: wrap; align-items: center; gap: 18px 22px; padding: 14px 6%">
+    <span style="display: inline-flex; background: #FFFFFF; border-radius: 15px; padding: 4px 10px"><img src="/_blob/da42854f7edb444171cf3ef7cef78f0d" alt="Charis" style="height: 48px; width: auto"></span>
+    <span style="background: #FFD336; color: #2D2D2D; font-weight: 700; font-size: 13px; border-radius: 100px; padding: 4px 12px">Staff admin</span>
+    <nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 8px 20px">
+      <a class="topl" href="#">Queues</a><a class="topl" href="#">Applications</a><a class="topl" href="#">Distributors</a><a class="topl" href="#">Orders</a><a class="topl" href="#">Outlets</a><a class="topl" href="#">Supermarkets</a><a class="topl on" href="Main.dc.html" aria-current="page">Business records</a><a class="topl" href="#">Notifications</a><a class="topl" href="#">Settings</a>
+    </nav>
+  </header>
+
+  <div style="display: flex; flex-wrap: wrap; gap: 24px; padding: 28px 6%; align-items: flex-start">
+    <nav aria-label="Business records" class="panel" style="flex: 1 1 220px; max-width: 260px; padding: 14px; display: flex; flex-direction: column; gap: 4px">
+      <a class="sn" href="Main.dc.html">Monthly report</a>
+      <a class="sn" href="Entries.dc.html">Entries</a>
+      <a class="sn" href="Salaries.dc.html">Salaries</a>
+      <a class="sn on" href="Loans.dc.html" aria-current="page">Loans</a>
+      <a class="sn" href="Reports.dc.html">Reports</a>
+      <a class="sn" href="Months.dc.html">Months</a>
+      <a class="sn" href="Categories.dc.html">Categories and payees</a>
+    </nav>
+
+    <main style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+      <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; justify-content: space-between">
+        <div>
+          <h1 style="margin: 0; font-size: 34px; font-weight: 900">Loans</h1>
+          <p style="margin: 4px 0 0; color: #696666">Money Charis borrowed. A loan is not income; only the interest counts against profit.</p>
+        </div>
+        <button type="button" class="btn" onClick="{{openNew}}">+ Record a loan</button>
+      </div>
+
+      <sc-if value="{{newOpen}}" hint-placeholder-val="{{ false }}">
+        <form class="panel" aria-label="Record a loan" style="display: flex; flex-direction: column; gap: 16px">
+          <h2 style="margin: 0; font-size: 22px">Record a loan</h2>
+          <p style="margin: 0; color: #696666">Record it after the money has arrived. It shows as money in on the cash view, never as income.</p>
+          <div style="display: flex; flex-wrap: wrap; gap: 16px">
+            <label class="lab">Lender<input class="fld" type="text" value="Rivers Traders Cooperative"><span style="font-weight: 400; font-size: 14px; color: #696666">Pick one or type a new name; a new name is added when you save</span></label>
+            <label class="lab">Date received<input class="fld" type="date" value="2026-12-01" max="2026-12-06"></label>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 16px">
+            <label class="lab">Amount received (₦)<input class="fld" type="text" inputmode="decimal" value="300,000.00"></label>
+            <label class="lab">Method<select class="fld"><option>Transfer</option><option>Cash</option><option>Cheque</option><option>POS</option></select></label>
+          </div>
+          <label class="lab">Interest and terms<input class="fld" type="text" value="Member loan, 10% a year, repay by March 2027"></label>
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <span style="font-weight: 700; font-size: 15px">Agreement (up to 3: JPG, PNG or PDF, 10 MB each)</span>
+            <label class="pick">Choose files or take a photo<span style="font-weight: 400; font-size: 14px; color: #696666">Your phone offers the camera, photos or files</span><input type="file" multiple accept="image/jpeg,image/png,application/pdf"></label>
+            <div class="frow"><span style="flex: 1 1 160px; font-weight: 600">loan-agreement.pdf</span><span style="color: #696666; font-size: 14px">240 KB</span><span style="font-weight: 700; font-size: 14px; color: #2E7D32">Uploaded</span><button type="button" class="btn2">Remove</button></div>
+          </div>
+          <div style="display: flex; gap: 10px; flex-wrap: wrap">
+            <button type="button" class="btn" onClick="{{saveNew}}">Save loan</button>
+            <button type="button" class="btn2" onClick="{{closeAll}}">Go back</button>
+          </div>
+        </form>
+      </sc-if>
+
+      <section class="panel" aria-labelledby="all" style="padding: 18px 20px">
+        <div style="display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; padding: 0 10px 10px">
+          <h2 id="all" style="margin: 0; font-size: 22px">All loans</h2>
+          <span style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center"><span style="font-size: 18px">Still owed in total: <strong class="num">{{totalOwed}}</strong></span><a class="btn2" href="#">Download CSV</a></span>
+        </div>
+        <div style="overflow-x: auto">
+        <table>
+          <thead><tr><th scope="col">Lender</th><th scope="col">Received</th><th scope="col" class="num">Amount</th><th scope="col" class="num">Repaid</th><th scope="col" class="num">Interest paid</th><th scope="col" class="num">Still owed</th><th scope="col">Status</th></tr></thead>
+          <tbody>
+            <tr style="background: #FFF6D6"><td><a href="#loan">Kudi Microfinance</a><span class="sub">Bought the sachet filling machine</span></td><td>3 Nov 2026</td><td class="num">₦5,000,000.00</td><td class="num">₦200,000.00</td><td class="num">₦75,000.00</td><td class="num"><strong>₦4,800,000.00</strong></td><td><span class="badge b-await"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><circle cx="12" cy="12" r="9"/></svg>Being repaid</span></td></tr>
+            <sc-if value="{{hasNew}}" hint-placeholder-val="{{ false }}">
+              <tr class="{{newRowCls}}"><td><strong>Rivers Traders Cooperative</strong><span class="sub">Member loan, 10% a year</span></td><td>1 Dec 2026</td><td class="num">₦300,000.00</td><td class="num">₦0.00</td><td class="num">₦0.00</td><td class="num">{{newOwed}}</td>
+                <td style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+                  <sc-if value="{{newVoided}}" hint-placeholder-val="{{ false }}"><span class="badge b-bad">Voided</span></sc-if>
+                  <sc-if value="{{newActive}}" hint-placeholder-val="{{ true }}"><span class="badge b-await">Being repaid</span><button type="button" class="btnred" onClick="{{startVoidNew}}">Void</button></sc-if>
+                </td></tr>
+              <sc-if value="{{voidingNew}}" hint-placeholder-val="{{ false }}">
+                <tr><td colspan="7"><div class="conf">
+                  <label class="lab">Why void this loan? (needed)<input class="fld" type="text" value="{{voidReason}}" onChange="{{typeVoidReason}}">
+                    <sc-if value="{{voidErr}}" hint-placeholder-val="{{ false }}"><span class="err">Say why. A reason is needed.</span></sc-if>
+                  </label>
+                  <sc-if value="{{voidConfirm}}" hint-placeholder-val="{{ false }}"><strong>Void the ₦300,000.00 loan from Rivers Traders Cooperative? Its money-in entry is voided too.</strong></sc-if>
+                  <div style="display: flex; gap: 10px; flex-wrap: wrap"><button type="button" class="btnred" onClick="{{voidNext}}">{{voidBtn}}</button><button type="button" class="btn2" onClick="{{closeAll}}">Go back</button></div>
+                </div></td></tr>
+              </sc-if>
+            </sc-if>
+            <tr><td><a href="#">Family loan, Mrs Okafor</a><span class="sub">No interest</span></td><td>10 Jun 2026</td><td class="num">₦1,000,000.00</td><td class="num">₦1,000,000.00</td><td class="num">₦0.00</td><td class="num">₦0.00</td><td><span class="badge b-ok"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Paid off</span></td></tr>
+          </tbody>
+        </table>
+        </div>
+      </section>
+
+      <section id="loan" class="panel" aria-labelledby="one" style="display: flex; flex-direction: column; gap: 18px">
+        <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between">
+          <div>
+            <h2 id="one" style="margin: 0; font-size: 22px">Kudi Microfinance</h2>
+            <p style="margin: 4px 0 0; color: #696666">Received 3 Nov 2026 by transfer. Terms: 18% a year, 24 monthly repayments.</p>
+          </div>
+          <div style="display: flex; gap: 10px; flex-wrap: wrap">
+            <button type="button" class="btn2" disabled="{{novLocked}}" onClick="{{openEdit}}">Edit loan</button>
+            <button type="button" class="btnred" disabled="{{novLocked}}" onClick="{{tryVoidKudi}}">Void loan</button>
+            <a class="btn" href="RecordEntry.dc.html">+ Record a repayment</a>
+          </div>
+        </div>
+        <div role="group" aria-label="Mockup: November" style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 14px; color: #696666">
+          <span>Mockup only, show November as:</span>
+          <button type="button" class="{{openCls}}" aria-pressed="{{novOpenNow}}" onClick="{{setOpen}}">open</button>
+          <button type="button" class="{{lockCls}}" aria-pressed="{{novLocked}}" onClick="{{setLocked}}">locked</button>
+        </div>
+        <sc-if value="{{novLocked}}" hint-placeholder-val="{{ false }}">
+          <div style="background: #FFF6D6; border: 1px solid #C99F0A; border-radius: 15px; padding: 14px 16px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
+            <strong>November 2026 is locked. Reopen it on Months to change this loan.</strong> <a href="Months.dc.html" style="font-weight: 700">Go to Months</a>
+            <span style="flex: 1 1 100%; color: #696666">Repayments dated in an open month can still be recorded.</span>
+          </div>
+        </sc-if>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <span style="font-size: 14px; color: #696666; font-weight: 700">Agreement and files</span>
+          <div class="frow"><a href="#" style="font-weight: 700; flex: 1 1 200px">Agreement.pdf</a><span style="color: #696666; font-size: 14px">420 KB</span><button type="button" class="btnred" disabled="{{novLocked}}">Remove</button></div>
+          <div class="frow"><span style="font-weight: 700; flex: 1 1 200px">repayment-schedule.jpg</span><span style="color: #C62828; font-weight: 700">File missing</span><button type="button" class="btnred" disabled="{{novLocked}}">Remove</button></div>
+          <label class="{{pickCls}}">Choose files or take a photo<span style="font-weight: 400; font-size: 14px; color: #696666">{{pickHint}}</span><input type="file" multiple accept="image/jpeg,image/png,application/pdf" disabled="{{novLocked}}"></label>
+        </div>
+        <sc-if value="{{kudiRefused}}" hint-placeholder-val="{{ false }}">
+          <div style="background: #FDECEC; border: 1px solid #C62828; border-radius: 15px; padding: 12px 16px; color: #C62828; font-weight: 700">This loan has repayments, so it can't be voided. Void its repayments first, then the loan.</div>
+        </sc-if>
+        <sc-if value="{{editOpen}}" hint-placeholder-val="{{ false }}">
+          <form class="conf" aria-label="Edit loan" style="gap: 14px">
+            <div style="display: flex; flex-wrap: wrap; gap: 14px">
+              <label class="lab">Lender<input class="fld" type="text" value="Kudi Microfinance"></label>
+              <label class="lab">Date received<input class="fld" type="date" value="2026-11-03" max="2026-12-06"></label>
+              <label class="lab">Amount received (₦)<input class="fld" type="text" inputmode="decimal" value="5,000,000.00"><span style="font-weight: 400; font-size: 14px; color: #696666">Can't be less than ₦200,000.00 already repaid</span></label>
+            </div>
+            <label class="lab">Interest and terms<input class="fld" type="text" value="18% a year, 24 monthly repayments"></label>
+            <label class="lab">Why are you changing it? (needed)<input class="fld" type="text" value="{{editReason}}" onChange="{{typeEditReason}}">
+              <sc-if value="{{editErr}}" hint-placeholder-val="{{ false }}"><span class="err">Say why. A reason is needed.</span></sc-if>
+            </label>
+            <p style="margin: 0; color: #696666; font-size: 14px">The date can't be after today. Both the old and the new month must be open.</p>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap"><button type="button" class="btn" onClick="{{saveEdit}}">Save changes</button><button type="button" class="btn2" onClick="{{closeAll}}">Go back</button></div>
+          </form>
+        </sc-if>
+        <div style="display: flex; flex-wrap: wrap; gap: 12px">
+          <div class="tile"><span style="color: #696666; font-weight: 700">Received</span><strong class="num" style="text-align: left; font-size: 24px">₦5,000,000.00</strong></div>
+          <div class="tile"><span style="color: #696666; font-weight: 700">Principal repaid</span><strong class="num" style="text-align: left; font-size: 24px">₦200,000.00</strong></div>
+          <div class="tile"><span style="color: #696666; font-weight: 700">Interest paid</span><strong class="num" style="text-align: left; font-size: 24px">₦75,000.00</strong></div>
+          <div class="tile" style="background: #FFF6D6; border-color: #C99F0A"><span style="color: #2D2D2D; font-weight: 700">Still owed</span><strong class="num" style="text-align: left; font-size: 24px">₦4,800,000.00</strong></div>
+        </div>
+        <div style="overflow-x: auto">
+        <table>
+          <thead><tr><th scope="col">Date</th><th scope="col">What</th><th scope="col" class="num">Paid</th><th scope="col" class="num">Off the loan</th><th scope="col" class="num">Interest</th><th scope="col" class="num">Still owed after</th></tr></thead>
+          <tbody>
+            <tr><td>3 Nov 2026</td><td>Loan received</td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num">₦5,000,000.00</td></tr>
+            <tr><td>28 Nov 2026</td><td><a href="EntryDetail.dc.html">Repayment 1</a><span class="sub">Transfer · ref KMF-0011</span></td><td class="num">₦275,000.00</td><td class="num">₦200,000.00</td><td class="num">₦75,000.00</td><td class="num">₦4,800,000.00</td></tr>
+            <tr class="tot"><td colspan="2">Totals</td><td class="num">₦275,000.00</td><td class="num">₦200,000.00</td><td class="num">₦75,000.00</td><td class="num">₦4,800,000.00</td></tr>
+          </tbody>
+        </table>
+        </div>
+        <p style="margin: 0; color: #696666; font-size: 14px">A repayment that would take "still owed" below ₦0.00 is refused. Every change to a loan is kept with who, when, before, after and why.</p>
+      </section>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { panel: null, hasNew: false, newVoided: false, voidReason: '', voidTried: false, editReason: '', editTried: false, kudiRefused: false, novLocked: true };
+  }
+  renderVals() {
+    const st = this.state;
+    const p = st.panel;
+    const blank = (x) => String(x).trim() === '';
+    const newCounts = st.hasNew && !st.newVoided;
+    return {
+      newOpen: p === 'new',
+      openNew: () => this.setState({ panel: 'new', kudiRefused: false }),
+      saveNew: () => this.setState({ panel: null, hasNew: true, newVoided: false }),
+      closeAll: () => this.setState({ panel: null, voidTried: false, editTried: false }),
+      hasNew: st.hasNew,
+      newVoided: st.newVoided,
+      newActive: !st.newVoided,
+      newRowCls: st.newVoided ? 'void' : '',
+      newOwed: st.newVoided ? '₦0.00' : '₦300,000.00',
+      totalOwed: newCounts ? '₦5,100,000.00' : '₦4,800,000.00',
+      voidingNew: p === 'void' || p === 'voidConfirm',
+      voidConfirm: p === 'voidConfirm',
+      voidBtn: p === 'voidConfirm' ? 'Yes, void the loan' : 'Void loan',
+      voidReason: st.voidReason,
+      voidErr: st.voidTried && blank(st.voidReason),
+      typeVoidReason: (e) => this.setState({ voidReason: e.target.value }),
+      startVoidNew: () => this.setState({ panel: 'void', voidTried: false }),
+      voidNext: () => {
+        if (blank(st.voidReason)) { this.setState({ voidTried: true }); return; }
+        if (p === 'void') { this.setState({ panel: 'voidConfirm' }); return; }
+        this.setState({ panel: null, newVoided: true });
+      },
+      editOpen: p === 'edit',
+      openEdit: () => this.setState({ panel: 'edit', editTried: false, kudiRefused: false }),
+      editReason: st.editReason,
+      editErr: st.editTried && blank(st.editReason),
+      typeEditReason: (e) => this.setState({ editReason: e.target.value }),
+      saveEdit: () => { if (blank(st.editReason)) { this.setState({ editTried: true }); return; } this.setState({ panel: null }); },
+      novLocked: st.novLocked,
+      pickCls: st.novLocked ? 'pick off' : 'pick',
+      pickHint: st.novLocked ? 'November is locked: reopen it to change this loan\'s files' : 'JPG, PNG or PDF, up to 10 MB, 3 at most',
+      novOpenNow: !st.novLocked,
+      openCls: st.novLocked ? 'btn2' : 'btn',
+      lockCls: st.novLocked ? 'btn' : 'btn2',
+      setOpen: () => this.setState({ novLocked: false }),
+      setLocked: () => this.setState({ novLocked: true, panel: null, kudiRefused: false }),
+      kudiRefused: st.kudiRefused,
+      tryVoidKudi: () => this.setState({ kudiRefused: true, panel: null })
+    };
+  }
+}
+</script>
+</body>
+</html>

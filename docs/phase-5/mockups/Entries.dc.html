@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Business records: entries</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;900&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#4D4637}a:hover{color:#2D2D2D}
+a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #4D4637;outline-offset:3px}
+.bar a:focus-visible{outline-color:#FFFFFF}
+.topl{color:#FFFFFF;font-weight:600;text-decoration:none;padding:6px 0;border-bottom:3px solid transparent}
+.topl.on{border-bottom-color:#FFD336}
+.sn{display:flex;align-items:center;min-height:44px;padding:0 16px;border-radius:15px;color:#2D2D2D;text-decoration:none;font-weight:600}
+.sn.on{background:#FFF6D6;color:#4D4637;font-weight:700}
+.panel{background:#FFFFFF;border:1px solid #DCDCDC;border-radius:40px;padding:24px}
+.num{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.badge{display:inline-flex;align-items:center;gap:6px;border-radius:100px;padding:3px 12px;font-weight:700;font-size:13px;border:1px solid;white-space:nowrap}
+.b-await{background:#F8F8F8;color:#2D2D2D;border-color:#9A9A9A}
+.b-bad{background:#FDECEC;color:#C62828;border-color:#C62828}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;border-radius:15px;background:#4D4637;color:#FFFFFF;font-weight:600;text-decoration:none;border:1px solid #4D4637;font-size:16px;font-family:inherit}
+.btn2{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;border-radius:15px;background:#FFFFFF;color:#4D4637;font-weight:600;text-decoration:none;border:1px solid #4D4637;font-size:16px;font-family:inherit}
+.lab{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:15px;flex:1 1 170px}
+.fld{min-height:44px;border:1px solid #696666;border-radius:15px;padding:0 14px;font-size:16px;font-family:inherit;background:#FFFFFF;color:#2D2D2D}
+table{border-collapse:collapse;width:100%;min-width:860px}
+@media (max-width:649px){table{min-width:0}}
+th{text-align:left;font-size:13px;color:#696666;font-weight:700;padding:8px 10px}
+td{padding:12px 10px;border-top:1px solid #F0F0F0;vertical-align:top}
+tbody tr:hover{background:#FFF6D6}
+.sub{display:block;font-size:13px;color:#696666;font-weight:600}
+.void td{color:#696666}
+.void .amt{text-decoration:line-through}
+</style>
+</helmet>
+<div style="font-family: Nunito, system-ui, sans-serif; color: #2D2D2D; background: #F8F8F8; min-height: 1400px">
+  <div style="background: #FFD336; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 8px 6%; font-size: 14px; font-weight: 700">
+    <span style="letter-spacing: 0.06em">CHARIS STAFF AREA: distributors can't see this</span>
+    <span style="flex: 1"></span><span>Signed in as Ada O.</span><a href="#" style="color: #2D2D2D">Sign out</a>
+  </div>
+  <header class="bar" style="background: #4D4637; display: flex; flex-wrap: wrap; align-items: center; gap: 18px 22px; padding: 14px 6%">
+    <span style="display: inline-flex; background: #FFFFFF; border-radius: 15px; padding: 4px 10px"><img src="/_blob/da42854f7edb444171cf3ef7cef78f0d" alt="Charis" style="height: 48px; width: auto"></span>
+    <span style="background: #FFD336; color: #2D2D2D; font-weight: 700; font-size: 13px; border-radius: 100px; padding: 4px 12px">Staff admin</span>
+    <nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 8px 20px">
+      <a class="topl" href="#">Queues</a><a class="topl" href="#">Applications</a><a class="topl" href="#">Distributors</a><a class="topl" href="#">Orders</a><a class="topl" href="#">Outlets</a><a class="topl" href="#">Supermarkets</a><a class="topl on" href="Main.dc.html" aria-current="page">Business records</a><a class="topl" href="#">Notifications</a><a class="topl" href="#">Settings</a>
+    </nav>
+  </header>
+
+  <div style="display: flex; flex-wrap: wrap; gap: 24px; padding: 28px 6%; align-items: flex-start">
+    <nav aria-label="Business records" class="panel" style="flex: 1 1 220px; max-width: 260px; padding: 14px; display: flex; flex-direction: column; gap: 4px">
+      <a class="sn" href="Main.dc.html">Monthly report</a>
+      <a class="sn on" href="Entries.dc.html" aria-current="page">Entries</a>
+      <a class="sn" href="Salaries.dc.html">Salaries</a>
+      <a class="sn" href="Loans.dc.html">Loans</a>
+      <a class="sn" href="Reports.dc.html">Reports</a>
+      <a class="sn" href="Months.dc.html">Months</a>
+      <a class="sn" href="Categories.dc.html">Categories and payees</a>
+    </nav>
+
+    <main style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+      <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; justify-content: space-between">
+        <div>
+          <h1 style="margin: 0; font-size: 34px; font-weight: 900">Entries</h1>
+          <p style="margin: 4px 0 0; color: #696666">Every naira recorded out or in, newest first. Sales are on the orders, not here.</p>
+        </div>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap">
+          <a class="btn2" href="#">Download CSV</a>
+          <a class="btn" href="RecordEntry.dc.html">+ Record</a>
+        </div>
+      </div>
+
+      <form class="panel" style="display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end" aria-label="Filter entries">
+        <label class="lab" style="flex: 2 1 240px">Search note, payee or reference<input class="fld" type="search" value=""></label>
+        <label class="lab">Month<select class="fld"><option>November 2026</option><option>December 2026</option><option>All months</option></select></label>
+        <label class="lab">Kind<select class="fld"><option>All kinds</option><option>Expense</option><option>Salary</option><option>Loan repayment</option><option>Other income</option><option>Owner money</option></select></label>
+        <label class="lab">Group or category<select class="fld"><option>All</option><option>Delivery and logistics</option><option>  Fuel</option></select></label>
+        <label style="display: flex; gap: 10px; align-items: center; min-height: 44px; font-weight: 600"><input type="checkbox" style="width: 22px; height: 22px">Show voided</label>
+      </form>
+
+      <section class="panel" aria-label="Entries in November 2026" style="padding: 12px 16px">
+        <div style="display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; padding: 8px 10px 12px">
+          <strong>November 2026: 64 entries</strong>
+          <span style="color: #696666">Out ₦8,985,500.00 · In ₦5,150,000.00 (payouts and sales are not entries)</span>
+        </div>
+        <div style="overflow-x: auto">
+        <table>
+          <thead><tr><th scope="col">Date</th><th scope="col">What</th><th scope="col">Paid to or from</th><th scope="col">Method</th><th scope="col">Files</th><th scope="col" class="num">Out</th><th scope="col" class="num">In</th></tr></thead>
+          <tbody>
+            <tr><td>30 Nov</td><td><a href="Salaries.dc.html">Salary, November</a><span class="sub">People › Salaries and wages</span></td><td>Ngozi A.</td><td>Transfer</td><td>None</td><td class="num">₦300,000.00</td><td class="num"></td></tr>
+            <tr><td>28 Nov</td><td><a href="Loans.dc.html">Loan repayment</a><span class="sub">₦200,000.00 off the loan, ₦75,000.00 interest</span></td><td>Kudi Microfinance</td><td>Transfer</td><td>1</td><td class="num">₦275,000.00</td><td class="num"></td></tr>
+            <tr><td>27 Nov</td><td><a href="EntryDetail.dc.html">Diesel for the generator</a><span class="sub">Premises › Power and diesel</span></td><td>Filling station, Trans-Amadi</td><td>Cash</td><td>2</td><td class="num">₦95,000.00</td><td class="num"></td></tr>
+            <tr><td>25 Nov</td><td><a href="EntryDetail.dc.html">Sold the old sealer</a><span class="sub">Other income › Sale of old equipment</span></td><td>Bright Packaging Ltd</td><td>Transfer</td><td>1</td><td class="num"></td><td class="num">₦150,000.00</td></tr>
+            <tr><td>22 Nov</td><td><a href="EntryDetail.dc.html">Fuel, Aba delivery run</a><span class="sub">Delivery and logistics › Fuel</span></td><td>Filling station, Rumuokoro</td><td>POS</td><td>1</td><td class="num">₦42,000.00</td><td class="num"></td></tr>
+            <tr class="void"><td>22 Nov</td><td><a href="EntryDetail.dc.html">Fuel, Aba delivery run</a> <span class="badge b-bad"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9 9l6 6M15 9l-6 6"/></svg>Voided</span><span class="sub">Recorded twice. Voided by Ada O.</span></td><td>Filling station, Rumuokoro</td><td>POS</td><td>1</td><td class="num amt">₦42,000.00</td><td class="num"></td></tr>
+            <tr><td>14 Nov</td><td><a href="EntryDetail.dc.html">Sachet filling machine</a><span class="sub">Machinery and equipment › Machines</span></td><td>Eko Food Machines</td><td>Transfer</td><td>3</td><td class="num">₦3,600,000.00</td><td class="num"></td></tr>
+            <tr><td>3 Nov</td><td><a href="Loans.dc.html">Loan received</a><span class="sub">Not income. Shows in the cash view.</span></td><td>Kudi Microfinance</td><td>Transfer</td><td>1</td><td class="num"></td><td class="num">₦5,000,000.00</td></tr>
+            <tr><td>2 Nov</td><td><a href="EntryDetail.dc.html">Bags of oats, 40 × 25 kg</a><span class="sub">Making the goods › Ingredients and raw materials</span></td><td>Mile 1 Market, Ibeh Stores</td><td>Cash</td><td>1</td><td class="num">₦920,000.00</td><td class="num"></td></tr>
+            <tr><td>1 Nov</td><td><a href="EntryDetail.dc.html">Generator sound-proofing</a><span class="sub">Running the business › Other</span></td><td>None</td><td>Cash</td><td>None</td><td class="num">₦18,000.00</td><td class="num"></td></tr>
+          </tbody>
+        </table>
+        </div>
+        <div style="display: flex; justify-content: center; padding: 14px"><a class="btn2" href="#">Show 54 more</a></div>
+      </section>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1400}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

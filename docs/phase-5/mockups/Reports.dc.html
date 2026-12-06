@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Business records: reports</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;900&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#4D4637}a:hover{color:#2D2D2D}
+a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #4D4637;outline-offset:3px}
+.bar a:focus-visible{outline-color:#FFFFFF}
+.topl{color:#FFFFFF;font-weight:600;text-decoration:none;padding:6px 0;border-bottom:3px solid transparent}
+.topl.on{border-bottom-color:#FFD336}
+.sn{display:flex;align-items:center;min-height:44px;padding:0 16px;border-radius:15px;color:#2D2D2D;text-decoration:none;font-weight:600}
+.sn.on{background:#FFF6D6;color:#4D4637;font-weight:700}
+.panel{background:#FFFFFF;border:1px solid #DCDCDC;border-radius:40px;padding:24px}
+.num{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.btn2{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;border-radius:15px;background:#FFFFFF;color:#4D4637;font-weight:600;text-decoration:none;border:1px solid #4D4637;font-size:16px;font-family:inherit}
+.lab{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:15px}
+.fld{min-height:44px;border:1px solid #696666;border-radius:15px;padding:0 14px;font-size:16px;font-family:inherit;background:#FFFFFF;color:#2D2D2D}
+table{border-collapse:collapse;width:100%;min-width:640px}
+th{text-align:left;font-size:13px;color:#696666;font-weight:700;padding:8px 10px}
+td{padding:11px 10px;border-top:1px solid #F0F0F0;vertical-align:middle}
+tbody tr:hover{background:#FFF6D6}
+.none td{color:#696666}
+.loss{color:#C62828;font-weight:700}
+.gain{color:#2E7D32;font-weight:700}
+.tot td{font-weight:900;border-top:2px solid #2D2D2D}
+.track{background:#F0F0F0;border-radius:100px;height:14px;flex:1 1 120px;min-width:80px}
+.fill{background:#4D4637;border-radius:100px;height:14px}
+.crow{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:10px 0;border-top:1px solid #F0F0F0}
+</style>
+</helmet>
+<div style="font-family: Nunito, system-ui, sans-serif; color: #2D2D2D; background: #F8F8F8; min-height: 1900px">
+  <div style="background: #FFD336; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 8px 6%; font-size: 14px; font-weight: 700">
+    <span style="letter-spacing: 0.06em">CHARIS STAFF AREA: distributors can't see this</span>
+    <span style="flex: 1"></span><span>Signed in as Ada O.</span><a href="#" style="color: #2D2D2D">Sign out</a>
+  </div>
+  <header class="bar" style="background: #4D4637; display: flex; flex-wrap: wrap; align-items: center; gap: 18px 22px; padding: 14px 6%">
+    <span style="display: inline-flex; background: #FFFFFF; border-radius: 15px; padding: 4px 10px"><img src="/_blob/da42854f7edb444171cf3ef7cef78f0d" alt="Charis" style="height: 48px; width: auto"></span>
+    <span style="background: #FFD336; color: #2D2D2D; font-weight: 700; font-size: 13px; border-radius: 100px; padding: 4px 12px">Staff admin</span>
+    <nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 8px 20px">
+      <a class="topl" href="#">Queues</a><a class="topl" href="#">Applications</a><a class="topl" href="#">Distributors</a><a class="topl" href="#">Orders</a><a class="topl" href="#">Outlets</a><a class="topl" href="#">Supermarkets</a><a class="topl on" href="Main.dc.html" aria-current="page">Business records</a><a class="topl" href="#">Notifications</a><a class="topl" href="#">Settings</a>
+    </nav>
+  </header>
+
+  <div style="display: flex; flex-wrap: wrap; gap: 24px; padding: 28px 6%; align-items: flex-start">
+    <nav aria-label="Business records" class="panel" style="flex: 1 1 220px; max-width: 260px; padding: 14px; display: flex; flex-direction: column; gap: 4px">
+      <a class="sn" href="Main.dc.html">Monthly report</a>
+      <a class="sn" href="Entries.dc.html">Entries</a>
+      <a class="sn" href="Salaries.dc.html">Salaries</a>
+      <a class="sn" href="Loans.dc.html">Loans</a>
+      <a class="sn on" href="Reports.dc.html" aria-current="page">Reports</a>
+      <a class="sn" href="Months.dc.html">Months</a>
+      <a class="sn" href="Categories.dc.html">Categories and payees</a>
+    </nav>
+
+    <main style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+      <div>
+        <h1 style="margin: 0; font-size: 34px; font-weight: 900">Reports</h1>
+        <p style="margin: 4px 0 0; color: #696666">Each figure opens the entries behind it. Every report downloads as a CSV for your accountant.</p>
+      </div>
+
+      <section class="panel" aria-labelledby="yr" style="display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; justify-content: space-between">
+          <h2 id="yr" style="margin: 0; font-size: 22px">Year at a glance</h2>
+          <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end">
+            <label class="lab">Year<select class="fld"><option>2026</option></select></label>
+            <a class="btn2" href="#">Download CSV</a>
+          </div>
+        </div>
+        <div style="overflow-x: auto">
+        <table>
+          <thead><tr><th scope="col">Month</th><th scope="col" class="num">Income</th><th scope="col" class="num">Spending</th><th scope="col" class="num">Profit or loss</th><th scope="col" class="num">Year so far</th><th scope="col">Status</th></tr></thead>
+          <tbody>
+            <tr class="none"><td>January to June</td><td class="num" colspan="4" style="text-align: left">No records. Records start in July 2026.</td><td></td></tr>
+            <tr><td><a href="Main.dc.html">July</a></td><td class="num">₦5,410,000.00</td><td class="num">₦4,980,000.00</td><td class="num gain">Profit ₦430,000.00</td><td class="num">₦430,000.00</td><td>Locked</td></tr>
+            <tr><td><a href="Main.dc.html">August</a></td><td class="num">₦5,880,000.00</td><td class="num">₦5,120,000.00</td><td class="num gain">Profit ₦760,000.00</td><td class="num">₦1,190,000.00</td><td>Locked</td></tr>
+            <tr><td><a href="Main.dc.html">September</a></td><td class="num">₦6,120,000.00</td><td class="num">₦5,390,000.00</td><td class="num gain">Profit ₦730,000.00</td><td class="num">₦1,920,000.00</td><td>Locked</td></tr>
+            <tr><td><a href="Main.dc.html">October</a></td><td class="num">₦6,450,000.00</td><td class="num">₦5,710,000.00</td><td class="num gain">Profit ₦740,000.00</td><td class="num">₦2,660,000.00</td><td>Locked</td></tr>
+            <tr><td><a href="Main.dc.html">November</a></td><td class="num">₦6,920,000.00</td><td class="num">₦8,971,500.00</td><td class="num loss">Loss ₦2,051,500.00</td><td class="num">₦608,500.00</td><td>Locked</td></tr>
+            <tr><td><a href="Main.dc.html">December (so far)</a></td><td class="num">₦1,240,000.00</td><td class="num">₦1,602,000.00</td><td class="num loss">Loss ₦362,000.00</td><td class="num">₦246,500.00</td><td>Open</td></tr>
+            <tr class="tot"><td>2026</td><td class="num">₦32,020,000.00</td><td class="num">₦31,773,500.00</td><td class="num gain">Profit ₦246,500.00</td><td class="num"></td><td></td></tr>
+          </tbody>
+        </table>
+        </div>
+        <p style="margin: 0; color: #696666; font-size: 14px">Spending is expenses (machinery included), distributor payouts and loan interest. Machinery is counted in full in the month it was paid (₦3,600,000.00 in November).</p>
+      </section>
+
+      <section class="panel" aria-labelledby="cat" style="display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; justify-content: space-between">
+          <h2 id="cat" style="margin: 0; font-size: 22px">Spending by category</h2>
+          <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end">
+            <label class="lab">From<input class="fld" type="date" value="2026-11-01"></label>
+            <label class="lab">To<input class="fld" type="date" value="2026-11-30"></label>
+            <a class="btn2" href="#">Download CSV</a>
+          </div>
+        </div>
+        <p style="margin: 0; color: #696666">Expenses ₦8,710,500.00, highest first</p>
+        <div>
+          <div class="crow"><a href="Entries.dc.html" style="flex: 0 1 260px">Machines</a><div class="track" aria-hidden="true"><div class="fill" style="width: 41%"></div></div><span class="num" style="flex: 0 0 120px">₦3,600,000.00</span><span class="num" style="flex: 0 0 60px">41.3%</span></div>
+          <div class="crow"><a href="Entries.dc.html" style="flex: 0 1 260px">Ingredients and raw materials</a><div class="track" aria-hidden="true"><div class="fill" style="width: 21%"></div></div><span class="num" style="flex: 0 0 120px">₦1,840,000.00</span><span class="num" style="flex: 0 0 60px">21.1%</span></div>
+          <div class="crow"><a href="Entries.dc.html" style="flex: 0 1 260px">Salaries and wages</a><div class="track" aria-hidden="true"><div class="fill" style="width: 15.5%"></div></div><span class="num" style="flex: 0 0 120px">₦1,350,000.00</span><span class="num" style="flex: 0 0 60px">15.5%</span></div>
+          <div class="crow"><a href="Entries.dc.html" style="flex: 0 1 260px">Packaging and labels</a><div class="track" aria-hidden="true"><div class="fill" style="width: 4.8%"></div></div><span class="num" style="flex: 0 0 120px">₦420,000.00</span><span class="num" style="flex: 0 0 60px">4.8%</span></div>
+          <div class="crow"><a href="Entries.dc.html" style="flex: 0 1 260px">Power and diesel</a><div class="track" aria-hidden="true"><div class="fill" style="width: 4.4%"></div></div><span class="num" style="flex: 0 0 120px">₦380,000.00</span><span class="num" style="flex: 0 0 60px">4.4%</span></div>
+          <div class="crow"><a href="Entries.dc.html" style="flex: 0 1 260px">Fuel</a><div class="track" aria-hidden="true"><div class="fill" style="width: 3.6%"></div></div><span class="num" style="flex: 0 0 120px">₦310,000.00</span><span class="num" style="flex: 0 0 60px">3.6%</span></div>
+          <div class="crow"><a href="Entries.dc.html" style="flex: 0 1 260px">Rent</a><div class="track" aria-hidden="true"><div class="fill" style="width: 2.9%"></div></div><span class="num" style="flex: 0 0 120px">₦250,000.00</span><span class="num" style="flex: 0 0 60px">2.9%</span></div>
+          <div class="crow"><a href="Entries.dc.html" style="flex: 0 1 260px">Drivers and transport hire</a><div class="track" aria-hidden="true"><div class="fill" style="width: 2.8%"></div></div><span class="num" style="flex: 0 0 120px">₦240,000.00</span><span class="num" style="flex: 0 0 60px">2.8%</span></div>
+          <div class="crow" style="color: #696666"><span style="flex: 0 1 260px">The other six categories follow, one row each (left out of this drawing)</span><span style="flex: 1 1 120px"></span><span class="num" style="flex: 0 0 120px">₦320,500.00</span><span class="num" style="flex: 0 0 60px">3.7%</span></div>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="mc" style="display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; justify-content: space-between">
+          <h2 id="mc" style="margin: 0; font-size: 22px">Machinery bought in 2026</h2>
+          <a class="btn2" href="#">Download CSV</a>
+        </div>
+        <div style="overflow-x: auto">
+        <table>
+          <thead><tr><th scope="col">Date</th><th scope="col">What</th><th scope="col">Category</th><th scope="col">Bought from</th><th scope="col" class="num">Cost</th></tr></thead>
+          <tbody>
+            <tr><td>14 Nov 2026</td><td><a href="EntryDetail.dc.html">Sachet filling machine</a></td><td>Machines</td><td>Eko Food Machines</td><td class="num">₦3,600,000.00</td></tr>
+            <tr><td>2 Aug 2026</td><td><a href="EntryDetail.dc.html">Chest freezer, 500 litres</a></td><td>Freezers and cold storage</td><td>Appliance dealer, Aba Road</td><td class="num">₦480,000.00</td></tr>
+            <tr class="tot"><td colspan="4">Total</td><td class="num">₦4,080,000.00</td></tr>
+          </tbody>
+        </table>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
