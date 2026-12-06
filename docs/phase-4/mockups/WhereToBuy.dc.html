@@ -13,7 +13,9 @@
 body{margin:0;font-family:Nunito,system-ui,sans-serif;color:#2D2D2D;background:#fff}
 a{color:#4D4637}a:hover{color:#2D2D2D}
 a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #4D4637;outline-offset:2px}
-[data-aos]{opacity:0;transform:translateY(40px);transition:opacity .8s ease,transform .8s ease}
+[data-aos]{opacity:0;transition:opacity .7s ease,transform .7s ease}
+[data-aos="fade-up"]{transform:translateY(30px)}
+[data-aos="zoom-in"]{transform:scale(.6)}
 [data-aos].aos-in{opacity:1;transform:none}
 @media (prefers-reduced-motion: reduce){[data-aos]{opacity:1;transform:none;transition:none}}
 </style>
@@ -32,7 +34,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
     </nav>
   </header>
 
-  <section data-aos="fade-up" style="max-width: 1120px; margin: 0 auto; padding: 9vh 24px 24px; display: flex; flex-direction: column; gap: 18px">
+  <section style="max-width: 1120px; margin: 0 auto; padding: 9vh 24px 24px; display: flex; flex-direction: column; gap: 18px">
     <h1 style="margin: 0; font-size: 64px; font-weight: 900; color: #2D2D2D; line-height: 1.05">Where To Buy</h1>
     <p style="margin: 0; max-width: 620px; font-size: 18px; color: #696666; line-height: 1.6">Find a supermarket, store or distributor near you that sells Charis Foods.</p>
     <form role="search" style="margin-top: 8px; max-width: 820px; background: #FFFFFF; border-radius: 28px; box-shadow: 0 10px 30px 5px rgba(212, 212, 212, 0.69); padding: 24px; display: flex; flex-direction: column; gap: 12px">
@@ -45,7 +47,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
     </form>
   </section>
 
-  <section data-aos="fade-up" style="max-width: 1120px; margin: 0 auto; padding: 48px 24px 0">
+  <section style="max-width: 1120px; margin: 0 auto; padding: 48px 24px 0">
     <h2 style="margin: 0 0 16px; font-size: 40px; font-weight: 700">9 shops in Port Harcourt, Rivers</h2>
     <div style="display: flex; flex-wrap: wrap; gap: 10px">
       <button type="button" aria-pressed="true" style="min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid #4D4637; background: #4D4637; color: #FFFFFF; font-family: Nunito, sans-serif; font-weight: 600">All (9)</button>
@@ -57,17 +59,17 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
 
   <section style="max-width: 1120px; margin: 0 auto; padding: 28px 24px 72px">
     <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 20px">
-      <li data-aos="fade-up" style="display: flex; gap: 20px; background: #FFFFFF; border-radius: 28px; box-shadow: 0 10px 30px 5px rgba(212, 212, 212, 0.69); padding: 24px 28px">
-        <img src="/_blob/d5ac000bfef3cef76fca45686d698178" alt="" style="width: 48px; height: auto; align-self: flex-start">
-        <div style="flex: 1; display: flex; flex-direction: column; gap: 8px"><div style="display: flex; justify-content: space-between; gap: 12px"><h3 style="margin: 0; font-size: 20px">Chanrais Supermarket</h3><span style="background: #FFF6D6; color: #4D4637; border-radius: 15px; padding: 3px 12px; font-weight: 600; font-size: 14px">Supermarket</span></div><span style="color: #696666">Port Harcourt-Aba Expressway, Port Harcourt, Rivers</span><span style="font-size: 14px; color: #696666">Usually stocks: Premium Date Fruit Syrup · Oats Cereal Mix</span><a href="#" style="align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid #4D4637; border-radius: 12px; color: #4D4637; font-weight: 600; text-decoration: none">Get directions</a></div>
+      <li style="display: flex; gap: 20px; background: #FFFFFF; border-radius: 28px; box-shadow: 0 10px 30px 5px rgba(212, 212, 212, 0.69); padding: 24px 28px">
+        <img data-aos="zoom-in" src="/_blob/d5ac000bfef3cef76fca45686d698178" alt="" style="width: 48px; height: auto; align-self: flex-start">
+        <div style="flex: 1; display: flex; flex-direction: column; gap: 8px"><div style="display: flex; justify-content: space-between; gap: 12px"><h3 style="margin: 0; font-size: 20px">Chanrais Supermarket</h3><span style="background: #FFF6D6; color: #4D4637; border-radius: 15px; padding: 3px 12px; font-weight: 600; font-size: 14px">Supermarket</span></div><span style="color: #696666">Port Harcourt-Aba Expressway, Port Harcourt, Rivers</span><span style="font-size: 14px; color: #696666">Usually stocks: Premium Date Fruit Syrup · Oats Cereal Mix</span><a data-aos="fade-up" href="#" style="align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid #4D4637; border-radius: 12px; color: #4D4637; font-weight: 600; text-decoration: none">Get directions</a></div>
       </li>
-      <li data-aos="fade-up" style="display: flex; gap: 20px; background: #FFFFFF; border-radius: 28px; box-shadow: 0 10px 30px 5px rgba(212, 212, 212, 0.69); padding: 24px 28px">
-        <img src="/_blob/d5ac000bfef3cef76fca45686d698178" alt="" style="width: 48px; height: auto; align-self: flex-start">
-        <div style="flex: 1; display: flex; flex-direction: column; gap: 8px"><div style="display: flex; justify-content: space-between; gap: 12px"><h3 style="margin: 0; font-size: 20px">Kitchen World</h3><span style="background: #FFF6D6; color: #4D4637; border-radius: 15px; padding: 3px 12px; font-weight: 600; font-size: 14px">Grocery store</span></div><span style="color: #696666">3 Aba Road, Port Harcourt, Rivers</span><a href="#" style="align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid #4D4637; border-radius: 12px; color: #4D4637; font-weight: 600; text-decoration: none">Get directions</a></div>
+      <li style="display: flex; gap: 20px; background: #FFFFFF; border-radius: 28px; box-shadow: 0 10px 30px 5px rgba(212, 212, 212, 0.69); padding: 24px 28px">
+        <img data-aos="zoom-in" src="/_blob/d5ac000bfef3cef76fca45686d698178" alt="" style="width: 48px; height: auto; align-self: flex-start">
+        <div style="flex: 1; display: flex; flex-direction: column; gap: 8px"><div style="display: flex; justify-content: space-between; gap: 12px"><h3 style="margin: 0; font-size: 20px">Kitchen World</h3><span style="background: #FFF6D6; color: #4D4637; border-radius: 15px; padding: 3px 12px; font-weight: 600; font-size: 14px">Grocery store</span></div><span style="color: #696666">3 Aba Road, Port Harcourt, Rivers</span><a data-aos="fade-up" href="#" style="align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid #4D4637; border-radius: 12px; color: #4D4637; font-weight: 600; text-decoration: none">Get directions</a></div>
       </li>
-      <li data-aos="fade-up" style="display: flex; gap: 20px; background: #FFFFFF; border-radius: 28px; box-shadow: 0 10px 30px 5px rgba(212, 212, 212, 0.69); padding: 24px 28px">
-        <img src="/_blob/d5ac000bfef3cef76fca45686d698178" alt="" style="width: 48px; height: auto; align-self: flex-start">
-        <div style="flex: 1; display: flex; flex-direction: column; gap: 8px"><div style="display: flex; justify-content: space-between; gap: 12px"><h3 style="margin: 0; font-size: 20px">Wide Choice Supermarket</h3><span style="background: #FFF6D6; color: #4D4637; border-radius: 15px; padding: 3px 12px; font-weight: 600; font-size: 14px">Supermarket</span></div><span style="font-weight: 600">Ada-George Road</span><span style="color: #696666">Ada-George Road, Port Harcourt, Rivers</span><a href="#" style="align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid #4D4637; border-radius: 12px; color: #4D4637; font-weight: 600; text-decoration: none">Get directions</a></div>
+      <li style="display: flex; gap: 20px; background: #FFFFFF; border-radius: 28px; box-shadow: 0 10px 30px 5px rgba(212, 212, 212, 0.69); padding: 24px 28px">
+        <img data-aos="zoom-in" src="/_blob/d5ac000bfef3cef76fca45686d698178" alt="" style="width: 48px; height: auto; align-self: flex-start">
+        <div style="flex: 1; display: flex; flex-direction: column; gap: 8px"><div style="display: flex; justify-content: space-between; gap: 12px"><h3 style="margin: 0; font-size: 20px">Wide Choice Supermarket</h3><span style="background: #FFF6D6; color: #4D4637; border-radius: 15px; padding: 3px 12px; font-weight: 600; font-size: 14px">Supermarket</span></div><span style="font-weight: 600">Ada-George Road</span><span style="color: #696666">Ada-George Road, Port Harcourt, Rivers</span><a data-aos="fade-up" href="#" style="align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid #4D4637; border-radius: 12px; color: #4D4637; font-weight: 600; text-decoration: none">Get directions</a></div>
       </li>
     </ul>
   </section>

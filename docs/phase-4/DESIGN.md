@@ -11,7 +11,16 @@ Every colour and size below is a `docs/DESIGN.md` token unless it is listed in �
 
 - Header, menu, footer and fonts exactly as on the other website pages (`apps/website/src/components/Header`, `Footer`). Nunito everywhere.
 - **The About Us page's look for every page top** (owner, 6 December 2026: "i dont like this headers with the images on where to buy and distributor etc.. it should look like about us.. with the scrolling effects and all.."). No cream band and no product pictures in the corners. Instead, as `apps/website/src/components/AboutUs`: a large Nunito 900 64px title in `--text-strong` at the top left (left margin 10%, about 10vh below the header), the lead text in 18px `--text-body` under it, the page's buttons under that, and a large photo on the right (about 40% wide). On phones (≤649px) the photo comes first, centred, then the title (40px) and text.
-- **Animation: one calm fade-up per block** (owner, 6 December 2026, after versions that were too busy ("heading and words are just flying all over thats too much...", "we should not do animations on the words") and then too faint ("no more animations anywhere i dont see any..")). Each block rises gently into view as a whole when it is scrolled to: the page top, each section, the closing band, and on Where To Buy the results block and each shop card. This is AOS `fade-up`, the effect the product pages use (40px, 800ms, ease, `once: false`, so it plays again each time the visitor scrolls back down to it). Words never move on their own inside a block, nothing comes in from the sides, nothing zooms, and there are no delays between pieces. Blocks count as in view once 10% is showing. The header, menu, footer and the Ask Charis button never move. Uses the site's existing `useAos()`; no new library. Reduced motion turns it off.
+- **Animation: selective, "be smart with it"** (owner, 6 December 2026: "what i meant is that not everything on the page should be animated.. pictures can be animated and buttons.. texts dont animate.. except its text that look like designs.. we just ahve to be smart with it").
+
+  | Animates | Effect |
+  |---|---|
+  | Pictures: the page-top photo, the supermarket product tiles | `fade-up` (rises 30px and fades in) |
+  | Buttons and button-links: Become a distributor, Distributor sign in, Contact us about stocking Charis, Call or message Charis, Find shops on Where To Buy, Get directions | `fade-up` |
+  | Text that is a design element: the yellow numbered step circles, the yellow icon circles on the cards, the round "or", the Charis logo on each Where To Buy shop card | `zoom-in` (grows gently from 60% and fades in) |
+  | Design boxes made of words: the "How you earn" formula card, the "Do one, or do both" pill | `fade-up` |
+
+  **Never animated:** headings, paragraphs, step text, question rows, card text, shop names and addresses, the search box, filter chips, the header, menu, footer and the Ask Charis button. Each animated item plays as it comes into view (10% showing) and again when the visitor scrolls back down to it (AOS `once: false`), 700ms, ease, with no staggered delays. Uses the site's existing AOS (`useAos()`); no new library. Reduced motion turns it off.
 - Section titles as on About Us: Nunito 700 40px `--text-strong`, no bar under them (30px on phones).
 - Brown primary buttons (`--charis-brown`, white text, `--radius-pill`) and outlined secondary buttons (1px `--charis-brown`, brown text), at least 44px tall.
 - The yellow icon circles (`--charis-yellow` circle, `--text-strong` icon), never white text on yellow.
@@ -60,7 +69,7 @@ Order and wording from PRD FR-41.
 
 - Replaces the cream band and the two corner product pictures of `docs/phase-2/DESIGN.md` §2.1, with **no picture at all** (owner, 6 December 2026: "remove that funny header image and maybe no image on it"). Title "Where To Buy" 64px Nunito 900 on the left, the lead line "Find a supermarket, store or distributor near you that sells Charis Foods." in 18px `--text-body`, and the search card (unchanged: field, Search button, town list) directly under them, up to 820px wide.
 - Phone: title 40px, then the search card.
-- Everything below the search is unchanged, except that the results heading uses the 40px section-title style, and the results block and each shop card rise gently into view (§1).
+- Everything below the search is unchanged, except that the results heading uses the 40px section-title style, and on each shop card the Charis logo and the Get directions button animate (§1); the card text stays still.
 
 ### 2.4 Menu and footer
 

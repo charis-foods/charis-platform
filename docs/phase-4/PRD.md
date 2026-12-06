@@ -120,12 +120,12 @@ Sections:
 
 The owner, 6 December 2026: "i dont like this headers with the images on where to buy and distributor etc.. it should look like about us.. with the scrolling effects and all.."
 
-- **Decision:** For distributors, For supermarkets and Where To Buy open like the About Us page: a large title, text and buttons on the left, with no cream band and no product pictures in the corners. For distributors and For supermarkets have a photo in a yellow-ringed circle on the right; Where To Buy has no picture. Each block (the page top, each section, each shop card on Where To Buy) rises gently into view as one piece when it is scrolled to, with the fade-up the product pages use; words never fly in on their own and nothing comes from the sides. Where To Buy has no picture at its top (owner, 6 December 2026: "too much animation...", "remove that funny header image and maybe no image on it", "we should not do animations on the words its too much.. calm them down", then "no more animations anywhere i dont see any.."). Details in DESIGN §1 and §2.5. Details in DESIGN §1 and §2.5.
+- **Decision:** For distributors, For supermarkets and Where To Buy open like the About Us page: a large title, text and buttons on the left, with no cream band and no product pictures in the corners. For distributors and For supermarkets have a photo in a yellow-ringed circle on the right; Where To Buy has no picture. Only pictures, buttons and text that works as a design element (numbered circles, icon circles, the round "or", the formula card) animate as they come into view; plain text never animates. Where To Buy has no picture at its top, and its shop-card logos and Get directions buttons animate (owner, 6 December 2026: "what i meant is that not everything on the page should be animated.. pictures can be animated and buttons.. texts dont animate.. except its text that look like designs.. we just ahve to be smart with it", and "remove that funny header image and maybe no image on it"). Details in DESIGN §1 and §2.5. Details in DESIGN §1 and §2.5.
 - Where To Buy keeps its search, results and cards exactly as built in Phase 2; only its top changes. `docs/phase-2/DESIGN.md` §2.1 is updated to point here when this is built.
 
 **Acceptance criteria**
 - **AC-47.1:** None of the three pages shows the cream band or corner product pictures.
-- **AC-47.2:** Each block rises into view once per scroll with AOS `fade-up`; no heading, text or button is animated on its own; nothing moves when the visitor prefers reduced motion.
+- **AC-47.2:** Only the items listed in DESIGN §1 animate (pictures, buttons, design-like text); no heading, paragraph or other plain text animates; nothing moves when the visitor prefers reduced motion.
 - **AC-47.3:** On Where To Buy the search field is still the first field on the page and visible without scrolling at 375px and on desktop.
 
 ### FR-42: Getting to the pages
