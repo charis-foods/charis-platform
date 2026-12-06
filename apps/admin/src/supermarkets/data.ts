@@ -36,7 +36,7 @@ const paymentSchema = z.object({ id: z.uuid(), method: z.enum(['transfer', 'cash
   cheque_number: z.string().nullable(), manual_payer: z.string().nullable(), manual_statement_line: z.string().nullable(), manual_reason: z.string().nullable(), bank_amount_kobo: z.number().nullable(), note: z.string().nullable(), at: when, by: z.uuid(), corrects: z.uuid().nullable(), voided_at: when.nullable(), void_reason: z.string().nullable() })
 export type SmPayment = z.infer<typeof paymentSchema>
 const refundSchema = z.object({ id: z.uuid(), amount_kobo: z.number(), refunded_on: day, note: z.string().nullable(), reason: z.string().nullable(), at: when, voided_at: when.nullable() })
-const returnSchema = z.object({ id: z.uuid(), line_no: z.number(), qty: z.number(), reason: z.string(), distributor_reason: z.string(), at: when, voided_at: when.nullable() })
+const returnSchema = z.object({ id: z.uuid(), line_no: z.number(), qty: z.number(), reason: z.string(), distributor_reason: z.string().nullable(), at: when, voided_at: when.nullable() })
 const moveSchema = z.object({ id: z.uuid(), from_order_id: z.uuid(), to_order_id: z.uuid(), amount_kobo: z.number(), reason: z.string(), at: when, voided_at: when.nullable() })
 export type SmMove = z.infer<typeof moveSchema>
 const settlementSchema = z.object({ id: z.uuid(), kind: z.enum(['adjustment', 'share']), amount_kobo: z.number(), note: z.string(), by: z.uuid(), at: when, payout_id: z.uuid().nullable(), undone_at: when.nullable(), undone_by: z.uuid().nullable(), undo_reason: z.string().nullable(), distributor_payouts: z.object({ void_reason: z.string().nullable(), paid_on: day }).nullable() })
@@ -72,7 +72,7 @@ const payoutSchema = z.object({
   id: z.uuid(), distributor_id: z.uuid(), paid_on: day, method: z.enum(['transfer', 'cash', 'cheque']), reference: z.string().nullable(), account_snapshot: z.object({ bank_name: z.string(), account_name: z.string(), account_number: z.string() }).loose(),
   phone_number_called: z.string().nullable(), trusted_phone_at_record: z.string().nullable(), account_changed_after_call: z.boolean(), phone_confirmed: z.boolean(), total_kobo: z.number(), corrects: z.uuid().nullable(),
   correct_reason: z.string().nullable(), version: z.number(), recorded_at: when, voided_at: when.nullable(), void_reason: z.string().nullable(),
-  lines: z.array(z.object({ order_id: z.uuid(), invoice_number: z.string(), amount_kobo: z.number() })), has_settlement: z.boolean(), kept_money: z.boolean(), kept_part_undone: z.boolean(),
+  lines: z.array(z.object({ order_id: z.uuid(), invoice_number: z.string(), amount_kobo: z.number(), reason: z.string().nullable() })), has_settlement: z.boolean(), kept_money: z.boolean(), kept_part_undone: z.boolean(),
 })
 export type SmPayout = z.infer<typeof payoutSchema>
 const payoutAccountSchema = z.object({ distributor_id: z.uuid(), bank_name: z.string(), account_name: z.string(), account_number: z.string(), changed_at: when, version: z.number() })
@@ -80,7 +80,7 @@ export type SmPayoutAccount = z.infer<typeof payoutAccountSchema>
 const totalsSchema = z.object({ owed_by_supermarkets_kobo: z.number(), owed_to_distributors_kobo: z.number(), to_deliver_this_week: z.number() })
 const queueSchema = z.object({ queue: z.enum(['sm_pdf', 'sm_new_version', 'sm_late_delivery', 'sm_credit', 'payout_changed', 'trusted_phone_missing', 'payout_check_overdue']), n: z.number(), oldest: z.string().nullable() })
 export type SmQueue = z.infer<typeof queueSchema>
-const priceSchema = z.object({ id: z.uuid(), label: z.string(), product: z.string(), dist_kobo: z.number().nullable(), sm_kobo: z.number().nullable(), sm_version: z.number().nullable() })
+const priceSchema = z.object({ id: z.uuid(), label: z.string(), product: z.string(), dist_kobo: z.number().nullable(), sm_kobo: z.number().nullable(), sm_version: z.number().nullable(), unit_ok: z.boolean() })
 export type SmPrice = z.infer<typeof priceSchema>
 const statementSchema = z.object({ opening_kobo: z.number().nullable(), closing_kobo: z.number(), rows: z.array(z.object({ at: when, invoice_number: z.string(), branch: z.string().nullable(), branch_label: z.string().nullable(), what: z.string(), reference: z.string().nullable(), charge_kobo: z.number(), payment_kobo: z.number(), balance_kobo: z.number() })) })
 export type SmStatement = z.infer<typeof statementSchema>
@@ -91,27 +91,39 @@ const distributorChoiceSchema = z.object({ id: z.uuid(), business_name: z.string
 
 export type OrderFilter = Readonly<{ tab: string; text: string; state: string; distributor: string; account?: string; from?: string; to?: string }>
 
+const queueIds = async (tab: string): Promise<string[] | null> => {
+  const view = tab === 'q_pdf' ? 'admin_sm_late_pdfs' : tab === 'q_new_version' ? 'admin_sm_stale_copies' : null
+  return view === null ? null : rows(z.object({ order_id: z.uuid() }), await db.from(view).select('order_id').throwOnError()).map((x) => x.order_id)
+}
+
+const ordersQuery = (filter: OrderFilter, ids: string[] | null, head: boolean) => {
+  let q = db.from('admin_sm_orders').select('*', head ? { count: 'exact', head: true } : {})
+  if (!head) q = q.limit(500)
+  if (filter.account !== undefined) q = q.eq('account_id', filter.account)
+  if (filter.state !== '') q = q.eq('account_state', filter.state)
+  if (filter.distributor !== '') q = q.eq('distributor_id', filter.distributor)
+  if (filter.from !== undefined && filter.from !== '') q = q.gte('created_at', `${filter.from}T00:00:00+01:00`)
+  if (filter.to !== undefined && filter.to !== '') q = q.lte('created_at', `${filter.to}T23:59:59+01:00`)
+  if (filter.text.trim() !== '') q = q.or(['account_name', 'branch_name', 'invoice_number', 'account_ref'].map((c) => `${c}.ilike."${pattern(filter.text)}"`).join(','))
+  if (filter.tab === 'deliver') q = q.in('status', ['invoiced', 'scheduled']).order('delivery_date', { nullsFirst: false })
+  else if (filter.tab === 'unpaid') q = q.eq('status', 'delivered').eq('complete', false).order('delivered_on')
+  else if (filter.tab === 'complete') q = q.eq('complete', true).neq('status', 'cancelled').is('written_off_at', null).order('created_at', { ascending: false })
+  else if (filter.tab === 'written_off') q = q.not('written_off_at', 'is', null).order('created_at', { ascending: false })
+  else if (filter.tab === 'cancelled') q = q.eq('status', 'cancelled').order('created_at', { ascending: false })
+  else if (ids !== null) q = q.in('id', ids).order('created_at')
+  else if (filter.tab === 'q_late') q = q.eq('late', true).order('delivery_date')
+  else if (filter.tab === 'q_credit') q = q.gt('balance_kobo', 0).neq('status', 'cancelled').order('created_at')
+  else q = q.order('created_at', { ascending: false })
+  return q
+}
+
 export const useSmOrders = (filter: OrderFilter): UseQueryResult<readonly SmOrder[]> =>
-  useRead(['sm-orders', filter], async () => {
-    let q = db.from('admin_sm_orders').select('*').limit(500)
-    if (filter.account !== undefined) q = q.eq('account_id', filter.account)
-    if (filter.state !== '') q = q.eq('account_state', filter.state)
-    if (filter.distributor !== '') q = q.eq('distributor_id', filter.distributor)
-    if (filter.from !== undefined && filter.from !== '') q = q.gte('created_at', `${filter.from}T00:00:00+01:00`)
-    if (filter.to !== undefined && filter.to !== '') q = q.lte('created_at', `${filter.to}T23:59:59+01:00`)
-    if (filter.text.trim() !== '') q = q.or(['account_name', 'branch_name', 'invoice_number', 'account_ref'].map((c) => `${c}.ilike."${pattern(filter.text)}"`).join(','))
-    if (filter.tab === 'deliver') q = q.in('status', ['invoiced', 'scheduled']).order('delivery_date', { nullsFirst: false })
-    else if (filter.tab === 'unpaid') q = q.eq('status', 'delivered').eq('complete', false).order('delivered_on')
-    else if (filter.tab === 'complete') q = q.eq('complete', true).neq('status', 'cancelled').is('written_off_at', null).order('created_at', { ascending: false })
-    else if (filter.tab === 'written_off') q = q.not('written_off_at', 'is', null).order('created_at', { ascending: false })
-    else if (filter.tab === 'cancelled') q = q.eq('status', 'cancelled').order('created_at', { ascending: false })
-    else if (filter.tab === 'q_pdf') q = q.in('id', rows(z.object({ order_id: z.uuid() }), await db.from('admin_sm_late_pdfs').select('order_id').throwOnError()).map((x) => x.order_id)).order('created_at')
-    else if (filter.tab === 'q_new_version') q = q.in('id', rows(z.object({ order_id: z.uuid() }), await db.from('admin_sm_stale_copies').select('order_id').throwOnError()).map((x) => x.order_id)).order('created_at')
-    else if (filter.tab === 'q_late') q = q.eq('late', true).order('delivery_date')
-    else if (filter.tab === 'q_credit') q = q.gt('balance_kobo', 0).neq('status', 'cancelled').order('created_at')
-    else q = q.order('created_at', { ascending: false })
-    return rows(orderSchema, await q.throwOnError())
-  })
+  useRead(['sm-orders', filter], async () => rows(orderSchema, await ordersQuery(filter, await queueIds(filter.tab), false).throwOnError()))
+
+export const orderTabs = ['deliver', 'unpaid', 'complete', 'written_off', 'cancelled', 'all'] as const
+
+export const useSmTabCounts = (filter: OrderFilter): UseQueryResult<Readonly<Record<string, number>>> =>
+  useRead(['sm-tab-counts', { ...filter, tab: '' }], async () => Object.fromEntries(await Promise.all(orderTabs.map(async (tab) => [tab, (await ordersQuery({ ...filter, tab }, null, true).throwOnError()).count ?? 0] as const))))
 
 export const useSmOrder = (id: string): UseQueryResult<SmOrder | null> =>
   useRead(['sm-order', id], async () => rows(orderSchema, await db.from('admin_sm_orders').select('*').eq('id', id).throwOnError())[0] ?? null)
@@ -170,8 +182,10 @@ export const useSmPayouts = (distributor: string): UseQueryResult<readonly SmPay
   useRead(['sm-payout-history', distributor], async () => rows(payoutSchema, await db.from('admin_sm_payout_history').select('*').eq('distributor_id', distributor).order('recorded_at', { ascending: false }).throwOnError()))
 export const useSmPayoutAccount = (distributor: string): UseQueryResult<SmPayoutAccount | null> =>
   useRead(['sm-payout-account', distributor], async () => rows(payoutAccountSchema, await db.from('payout_accounts').select('*').eq('distributor_id', distributor).throwOnError())[0] ?? null)
-export const useSmDistributorOrders = (distributor: string): UseQueryResult<readonly SmOrder[]> =>
-  useRead(['sm-distributor-orders', distributor], async () => rows(orderSchema, await db.from('admin_sm_orders').select('*').eq('distributor_id', distributor).order('created_at', { ascending: false }).throwOnError()))
+export const useSmDistributorOrders = (distributor: string | null): UseQueryResult<readonly SmOrder[]> =>
+  useRead(['sm-distributor-orders', distributor ?? ''], async () => distributor === null ? [] : rows(orderSchema, await db.from('admin_sm_orders').select('*').eq('distributor_id', distributor).order('created_at', { ascending: false }).throwOnError()))
+export const useSmRestoreCandidates = (closeEvent: number): UseQueryResult<readonly string[]> =>
+  useRead(['sm-restore-candidates', closeEvent], async () => rows(z.object({ order_id: z.uuid() }), await db.from('admin_sm_restore_candidates').select('order_id').eq('close_event_id', closeEvent).order('order_id').throwOnError()).map((x) => x.order_id))
 export const useSmTotals = (): UseQueryResult<z.infer<typeof totalsSchema> | null> =>
   useRead(['sm-totals'], async () => rows(totalsSchema, await db.from('admin_sm_totals').select('*').throwOnError())[0] ?? null, true)
 export const useSmQueues = (): UseQueryResult<readonly SmQueue[]> =>
@@ -184,15 +198,17 @@ export const useForfeitPreview = (distributor: string): UseQueryResult<Readonly<
   useRead(['sm-forfeit', distributor], () => call(db, z.object({ count: z.number(), total_kobo: z.number() }), 'admin_sm_forfeit_preview', { distributor_id: distributor }))
 export const useSmPrices = (): UseQueryResult<readonly SmPrice[]> =>
   useRead(['sm-prices'], async () => {
-    const reply = await db.from('product_variants').select('id, label, products(name), variant_prices(price_kobo), variant_sm_prices(price_kobo, version)').order('label').throwOnError()
-    const raw = z.array(z.object({ id: z.uuid(), label: z.string(), products: z.object({ name: z.string() }), variant_prices: z.object({ price_kobo: z.number() }).nullable(), variant_sm_prices: z.object({ price_kobo: z.number(), version: z.number() }).nullable() })).parse(reply.data)
-    return z.array(priceSchema).parse(raw.map((v) => ({ id: v.id, label: v.label, product: v.products.name, dist_kobo: v.variant_prices?.price_kobo ?? null, sm_kobo: v.variant_sm_prices?.price_kobo ?? null, sm_version: v.variant_sm_prices?.version ?? null }))
+    const reply = await db.from('product_variants').select('id, label, ordering_unit, units_per_ordering_unit, products(name), variant_prices(price_kobo), variant_sm_prices(price_kobo, version)').order('label').throwOnError()
+    const raw = z.array(z.object({ id: z.uuid(), label: z.string(), ordering_unit: z.string().nullable(), units_per_ordering_unit: z.number().nullable(), products: z.object({ name: z.string() }), variant_prices: z.object({ price_kobo: z.number() }).nullable(), variant_sm_prices: z.object({ price_kobo: z.number(), version: z.number() }).nullable() })).parse(reply.data)
+    return z.array(priceSchema).parse(raw.map((v) => ({ id: v.id, label: v.label, product: v.products.name, dist_kobo: v.variant_prices?.price_kobo ?? null, sm_kobo: v.variant_sm_prices?.price_kobo ?? null, sm_version: v.variant_sm_prices?.version ?? null,
+      unit_ok: v.ordering_unit !== null && v.ordering_unit.trim() !== '' && v.units_per_ordering_unit !== null }))
       .sort((a, b) => a.product.localeCompare(b.product) || a.label.localeCompare(b.label)))
   })
-export const useOutletChoices = (text: string): UseQueryResult<readonly OutletChoice[]> =>
-  useRead(['sm-outlet-choices', text], async () => {
-    let q = db.from('admin_outlet_list').select('id, name, branch_label, address, town_name, phone_e164').order('name').limit(20)
+export const useOutletChoices = (text: string, pick = ''): UseQueryResult<readonly OutletChoice[]> =>
+  useRead(['sm-outlet-choices', text, pick], async () => {
+    let q = db.from('admin_sm_outlet_choices').select('id, name, branch_label, address, town_name, phone_e164').order('name').limit(20)
     if (text.trim() !== '') q = q.or(['name', 'branch_label', 'address'].map((c) => `${c}.ilike."${pattern(text)}"`).join(','))
+    else if (pick !== '') q = q.eq('id', pick)
     return rows(outletSchema, await q.throwOnError())
   })
 export const useApprovedDistributors = (): UseQueryResult<readonly z.infer<typeof distributorChoiceSchema>[]> =>
@@ -243,18 +259,4 @@ export const deliveryWords: Readonly<Record<DeliveryStatus, Readonly<{ words: st
 export const phoneShown = (e164: string | null): string => (e164 === null ? '' : `0${e164.slice(4, 7)} ${e164.slice(7, 10)} ${e164.slice(10)}`)
 export const branchName = (name: string | null, label: string | null): string => [name ?? 'Branch', label].filter((x) => x !== null && x !== '').join(', ')
 
-type Saved = Readonly<{ key: string; request: string }>
-const savedSchema = z.object({ key: z.uuid(), request: z.string() })
-export const keyFor = (slot: string, request: unknown): string => {
-  const text = JSON.stringify(request)
-  try {
-    const found = savedSchema.safeParse(JSON.parse(localStorage.getItem(slot) ?? 'null'))
-    if (found.success && found.data.request === text) return found.data.key
-  } catch {
-    return crypto.randomUUID()
-  }
-  const fresh: Saved = { key: crypto.randomUUID(), request: text }
-  try { localStorage.setItem(slot, JSON.stringify(fresh)) } catch { return fresh.key }
-  return fresh.key
-}
-export const forgetKey = (slot: string): void => { try { localStorage.removeItem(slot) } catch { return } }
+export { forgetKey, keyFor } from './keys'

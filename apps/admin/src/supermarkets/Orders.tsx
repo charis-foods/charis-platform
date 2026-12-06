@@ -8,7 +8,7 @@ import { kobo } from '../ui/check'
 import { DateInput, MoneyInput, SelectInput, TextInput } from '../ui/Inputs'
 import { Load } from '../ui/Load'
 import { Page, Work } from '../ui/Page'
-import { phoneShown, branchName, deliveryWords, forgetKey, keyFor, paymentWords, send, shareLabel, useApprovedDistributors, useSmAccounts, useSmBranches, useSmOrders, useSmPrices, useStates, type OrderFilter, type SmOrder } from './data'
+import { phoneShown, branchName, deliveryWords, forgetKey, keyFor, paymentWords, send, shareLabel, useApprovedDistributors, useSmAccounts, useSmBranches, useSmOrders, useSmPrices, useSmTabCounts, useStates, type OrderFilter, type SmOrder } from './data'
 import { fieldError, useRun } from './run'
 import { SmNav } from './SmNav'
 
@@ -48,13 +48,14 @@ export const Orders = (): ReactElement => {
   const distributors = useApprovedDistributors()
   const filter: OrderFilter = { tab: search.get('tab') ?? 'deliver', text: search.get('q') ?? '', state: search.get('state') ?? '', distributor: search.get('distributor') ?? '', from: search.get('from') ?? '', to: search.get('to') ?? '' }
   const set = (key: string, value: string): void => { setSearch((was) => { const next = new URLSearchParams(was); if (value === '') next.delete(key); else next.set(key, value); return next }) }
+  const counts = useSmTabCounts(filter)
   return (
     <Page title="Supermarkets" heading="Supermarket orders">
       <SmNav />
       <div className="actions"><Link className="button button-start" to="/supermarkets/orders/new">+ New order</Link></div>
       <Work>
         <div className="tabs" role="group" aria-label="Orders">
-          {tabs.map(([key, words]) => <button key={key} type="button" className="chip" aria-pressed={filter.tab === key} onClick={() => { set('tab', key) }}>{words}</button>)}
+          {tabs.map(([key, words]) => <button key={key} type="button" className="chip" aria-pressed={filter.tab === key} onClick={() => { set('tab', key) }}>{words}{counts.data?.[key] === undefined ? '' : ` (${String(counts.data[key])})`}</button>)}
           {queueTabs[filter.tab] !== undefined && <button type="button" className="chip" aria-pressed>{queueTabs[filter.tab]}</button>}
         </div>
         <form className="search" role="search" onSubmit={(event: SubmitEvent) => { event.preventDefault(); set('q', text.trim()) }}>
@@ -92,7 +93,7 @@ export const LineEditor = ({ lines, change, errors, fixed, showErrors = false }:
         return (
           <div key={l.key} className="inline-add">
             <SelectInput label="Product and size" value={l.variant} change={(v) => { change(lines.map((x) => (x.key === l.key ? { ...x, variant: v } : x))) }} error={productBad ? 'Choose a product, or remove this row.' : fieldError(errors, `lines.${String(sent)}.variant_id`)}
-              options={[['', 'Choose'], ...(prices.data ?? []).map((p) => [p.id, `${p.product}, ${p.label}${p.sm_kobo === null ? ' (no supermarket price: set it in Settings)' : ''}`, p.sm_kobo === null] as const)]} />
+              options={[['', 'Choose'], ...(prices.data ?? []).map((p) => [p.id, `${p.product}, ${p.label}${!p.unit_ok ? ' (no ordering unit or pack size: set it in Settings)' : p.sm_kobo === null ? ' (no supermarket price: set it in Settings)' : ''}`, p.sm_kobo === null || !p.unit_ok] as const)]} />
             <TextInput label="Quantity" mode="numeric" value={l.qty} change={(v) => { change(lines.map((x) => (x.key === l.key ? { ...x, qty: v } : x))) }} error={qtyBad ? 'A whole number, at least 1.' : undefined} />
             <span>{price === null ? '' : `${money(price)} each${fixed?.[l.variant] !== undefined ? ' (price on this order)' : ' (supermarket price list)'}`}{price !== null && Number.isInteger(qty) && qty > 0 ? ` · ${money(price * qty)}` : ''}</span>
             <button type="button" className="button button-secondary" onClick={() => { change(lines.filter((x) => x.key !== l.key)) }}>Remove</button>
@@ -170,8 +171,14 @@ export const NewOrder = (): ReactElement => {
             <p className="muted">The figures are a preview; the database works them out again on save.</p>
           </div>
           {run.panel}
-          <Confirm action="Save and issue invoice" confirm="Yes, issue the invoice" busy={run.busy} check={() => { setTried(true); return account !== '' && branch !== '' && !chargeBad && !partBad && linesOk(lines) }}
-            run={() => { const request = { account_id: account, outlet_id: branch, lines: linesFor(lines), delivery_charge: chargeKobo, distributor_part: partKobo }; const idem = keyFor('sm-new-order', request); run.go(() => send('create_sm_order', { idem_key: idem, ...request }), (reply) => { forgetKey('sm-new-order'); if (typeof reply.id === 'string') void navigate(`/supermarkets/orders/${reply.id}`) }) }}>
+          <Confirm action="Save and issue invoice" confirm="Yes, issue the invoice" busy={run.busy} check={() => { setTried(true); return account !== '' && branch !== '' && chosen !== undefined && !chargeBad && !partBad && linesOk(lines) }}
+            run={() => {
+              if (chosen === undefined) return
+              const request = { account_id: account, outlet_id: branch, lines: linesFor(lines), delivery_charge: chargeKobo, distributor_part: partKobo }
+              const shown_prices = Object.fromEntries(request.lines.map((l) => { const p = (prices.data ?? []).find((x) => x.id === l.variant_id); return [l.variant_id, { sm: p?.sm_kobo ?? null, dist: p?.dist_kobo ?? null }] }))
+              const idem = keyFor('sm-new-order', request)
+              run.go(() => send('create_sm_order', { idem_key: idem, ...request, shown_prices, shown_distributor: linked ? chosen.distributor_id : null, shown_branch_version: chosen.version }), (reply) => { forgetKey('sm-new-order', request); if (typeof reply.id === 'string') void navigate(`/supermarkets/orders/${reply.id}`) })
+            }}>
             <p>Invoice total {money(totals.total)}, delivery charge {money(chargeKobo)}{linked ? `, distributor carries ${money(partKobo)}, distributor share ${money(Math.max(0, totals.margin - partKobo))}` : ''}.</p>
           </Confirm>
         </Work>

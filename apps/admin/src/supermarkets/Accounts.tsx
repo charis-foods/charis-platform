@@ -3,7 +3,8 @@ import { CopyButton } from '@charis/shared/components/CopyButton'
 import { lagosDay, shortDate, today } from '@charis/shared/lib/dates'
 import { money } from '@charis/shared/lib/money'
 import { useState, type ReactElement, type SubmitEvent } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { z } from 'zod'
 import { saveBlob } from '../files'
 import { AreaInput, DateInput, Facts, SelectInput, TextInput } from '../ui/Inputs'
 import { Load } from '../ui/Load'
@@ -91,16 +92,17 @@ export const AccountNew = (): ReactElement => (
   <Page title="New supermarket account"><SmNav /><Work><AccountForm account={null} /></Work></Page>
 )
 
-const AddBranch = ({ account }: Readonly<{ account: SmAccount }>): ReactElement => {
+const AddBranch = ({ account, pick }: Readonly<{ account: SmAccount; pick: string }>): ReactElement => {
   const [text, setText] = useState('')
-  const [outlet, setOutlet] = useState('')
+  const [outlet, setOutlet] = useState(pick)
   const [distributor, setDistributor] = useState('')
-  const choices = useOutletChoices(text)
+  const [open, setOpen] = useState(pick !== '')
+  const choices = useOutletChoices(text, pick)
   const distributors = useApprovedDistributors()
   const run = useRun('Branch added.')
-  const add = (confirm: boolean): void => { run.go(() => send('add_sm_branch', { account_id: account.id, outlet_id: outlet, distributor_id: distributor === '' ? null : distributor, expected_version: account.version, confirm_duplicate: confirm }), () => { setOutlet(''); setText('') }) }
+  const add = (confirm: boolean): void => { run.go(() => send('add_sm_branch', { account_id: account.id, outlet_id: outlet, distributor_id: distributor === '' ? null : distributor, expected_version: account.version, confirm_duplicate: confirm }), () => { setOutlet(''); setText(''); setDistributor(''); setOpen(false) }) }
   return (
-    <details className="action">
+    <details className="action" open={open} onToggle={(event) => { setOpen(event.currentTarget.open) }}>
       <summary>+ Add branch</summary>
       <div className="form">
         <TextInput label="Pick a shop already in Outlets" type="search" value={text} change={setText} />
@@ -110,7 +112,7 @@ const AddBranch = ({ account }: Readonly<{ account: SmAccount }>): ReactElement 
               options={[['', found.length === 0 ? 'No shop matches' : 'Choose a shop'], ...found.map((o) => [o.id, `${branchName(o.name, o.branch_label)} · ${o.town_name ?? 'no town'}${o.phone_e164 === null ? ' · no phone' : ''}`] as const)]} />
           )}
         </Load>
-        <p className="muted">Not there? <Link to="/outlets/new">Create a new outlet</Link>, then come back.</p>
+        <p className="muted">Shops that are already a branch of an account are not listed. Not there? <Link to={`/outlets/new?account=${account.id}`}>Create a new outlet</Link>; once it is saved, its page has a link back here.</p>
         <SelectInput label="Earns on orders" value={distributor} change={setDistributor} error={fieldError(run.errors, 'distributor_id')}
           options={[['', 'None'], ...(distributors.data ?? []).map((d) => [d.id, `${d.business_name} (${d.dealer_ref})`] as const)]} />
         <p className="muted">This is separate from the outlet's Linked distributor account in Outlets.</p>
@@ -126,7 +128,7 @@ const AddBranch = ({ account }: Readonly<{ account: SmAccount }>): ReactElement 
 const forfeitWords = (name: string, count: number, kobo: number): string => `${name}'s ${String(count)} unpaid ${count === 1 ? 'share' : 'shares'} on this branch, ${money(kobo)}, ${count === 1 ? 'is' : 'are'} forfeited to Charis. Shares already paid out are not affected.`
 
 const useForfeit = (b: SmBranch): Readonly<{ ready: boolean; count: number; kobo: number }> => {
-  const orders = useSmDistributorOrders(b.distributor_id ?? '')
+  const orders = useSmDistributorOrders(b.distributor_id)
   const unpaid = (orders.data ?? []).filter((o) => o.outlet_id === b.outlet_id && o.share_kobo > o.paid_out_kobo + o.settled_kobo && o.forfeited_closed_at === null && o.forfeited_unlinked_at === null && o.written_off_at === null && o.status !== 'cancelled')
   return { ready: b.distributor_id === null || orders.isSuccess, count: unpaid.length, kobo: unpaid.reduce((sum, o) => sum + o.share_kobo - o.paid_out_kobo - o.settled_kobo, 0) }
 }
@@ -273,6 +275,9 @@ const CloseAccount = ({ account: a }: Readonly<{ account: SmAccount }>): ReactEl
 
 export const AccountPage = (): ReactElement => {
   const { id = '' } = useParams()
+  const [search] = useSearchParams()
+  const added = search.get('add') ?? ''
+  const pick = z.uuid().safeParse(added).success ? added : ''
   const account = useSmAccount(id)
   const branches = useSmBranches(id)
   const [tab, setTab] = useState<'branches' | 'statement' | 'orders' | 'edit'>('branches')
@@ -299,7 +304,7 @@ export const AccountPage = (): ReactElement => {
             <>
               <Work title="Branches">
                 <Load query={branches}>{(list) => list.length === 0 ? <p className="muted">No branches yet.</p> : <ul className="plain-list">{list.map((b) => <BranchRow key={b.outlet_id} branch={b} />)}</ul>}</Load>
-                {a.status === 'active' && <AddBranch account={a} />}
+                {a.status === 'active' && <AddBranch account={a} pick={pick} />}
               </Work>
               <Unlinks account={a.id} />
             </>

@@ -9,7 +9,7 @@ import { kobo } from '../ui/check'
 import { DateInput, MoneyInput, SelectInput, TextInput, Tick } from '../ui/Inputs'
 import { Load } from '../ui/Load'
 import { Page, Work } from '../ui/Page'
-import { branchName, causeWords, forgetKey, keyFor, send, shareLabel, useSmChecks, useSmCloses, useSmDistributorBranches, useSmDistributorOrders, useSmPayoutAccount, useSmPayoutRow, useSmPayoutRows, useSmPayouts, useSmUnassigned, type SmClose, type SmOrder, type SmPayout, type SmPayoutRow , type SmPayoutAccount} from './data'
+import { branchName, causeWords, forgetKey, keyFor, send, shareLabel, useSmChecks, useSmCloses, useSmDistributorBranches, useSmDistributorOrders, useSmPayoutAccount, useSmPayoutRow, useSmPayoutRows, useSmPayouts, useSmRestoreCandidates, useSmUnassigned, type SmClose, type SmOrder, type SmPayout, type SmPayoutRow , type SmPayoutAccount} from './data'
 import { fieldError, useRun } from './run'
 import { SmNav } from './SmNav'
 
@@ -97,6 +97,7 @@ const TrustPhone = ({ row }: Readonly<{ row: SmPayoutRow }>): ReactElement => {
 }
 
 type Pick = Readonly<Record<string, boolean>>
+type PayoutRequest = { distributor_id: string; lines: { order_id: string; amount: number }[]; phone_called: string | null; phone_confirmed: boolean; account_version_paid: number | null; account_typed: { bank_name: string; account_name: string; account_number: string } | null; paid_on: string; method: string; reference: string | null }
 
 const unpaid = (o: SmOrder, closed: boolean): number => (o.share_owed_kobo > 0 ? o.share_owed_kobo : closed && o.share_status === 'forfeited' && o.written_off_at === null && o.received_kobo >= o.invoice_total_kobo ? Math.max(o.share_kobo - o.paid_out_kobo - o.settled_kobo, 0) : 0)
 
@@ -121,15 +122,25 @@ export const RecordPayout = ({ distributor, row, orders, closed = false }: Reado
   const tooBig = allAdjustments.length > 0 && shares + allAdjustments.reduce((sum, o) => sum + o.share_owed_kobo, 0) <= 0
   const live = account.data ?? null
   const [pinned, setPinned] = useState<SmPayoutAccount | 'typed' | null>(null)
-  const saved = pinned === 'typed' ? null : pinned ?? live
+  const [other, setOther] = useState(false)
+  const known = pinned === 'typed' ? null : pinned ?? live
+  const saved = other ? null : known
+  const [snap, setSnap] = useState<PayoutRequest | null>(null)
   const [calledMissing, setCalledMissing] = useState(false)
   const [tickMissing, setTickMissing] = useState(false)
   const [nothing, setNothing] = useState(false)
+  const request = (): PayoutRequest => ({
+    distributor_id: distributor, lines: [...chosen.map((o) => ({ order_id: o.id, amount: unpaid(o, closed) })), ...adjustments.map((o) => ({ order_id: o.id, amount: o.share_owed_kobo }))],
+    phone_called: called === '' ? null : called, phone_confirmed: ticked, account_version_paid: saved?.version ?? null, account_typed: saved === null ? { ...typed } : null, paid_on: on, method, reference: reference === '' ? null : reference,
+  })
+  const shown = snap ?? request()
   return (
     <div className="stack">
       <Work title="Payout account">
         {!account.isSuccess && pinned !== 'typed' ? <p className={account.isError ? 'panel panel-error' : 'muted'} role="status">{account.isError ? 'We couldn\'t load the payout account. Reload the page before recording.' : 'Loading the payout account…'}</p> : saved === null ? <>
-          <p className="panel panel-waiting">{row?.business_name ?? 'This distributor'} hasn't added a payout account. They add it in the portal under Profile. If you have already paid, type the account you sent it to.</p>
+          {known === null ? <p className="panel panel-waiting">{row?.business_name ?? 'This distributor'} hasn't added a payout account. They add it in the portal under Profile. If you have already paid, type the account you sent it to.</p>
+            : <Tick checked={other} change={setOther}>I paid a different account from the one saved ({known.bank_name} ••••{known.account_number.slice(-4)})</Tick>}
+          {known !== null && <p className="muted">Type the account the money actually went to.</p>}
           <TextInput label="Bank" value={typed.bank_name} change={(v) => { setTyped({ ...typed, bank_name: v }) }} error={fieldError(run.errors, 'account_typed.bank_name')} />
           <TextInput label="Account name" value={typed.account_name} change={(v) => { setTyped({ ...typed, account_name: v }) }} error={fieldError(run.errors, 'account_typed.account_name')} />
           <TextInput label="Account number" mode="numeric" value={typed.account_number} change={(v) => { setTyped({ ...typed, account_number: v }) }} error={fieldError(run.errors, 'account_typed.account_number')} />
@@ -139,6 +150,7 @@ export const RecordPayout = ({ distributor, row, orders, closed = false }: Reado
           <CopyButton label={`Copy account number: ${saved.account_number}`} value={saved.account_number} />
           <p className="muted">Entered by the distributor on {lagosDay(saved.changed_at)}</p>
           {row !== null && (row.last_recorded_at === null || saved.changed_at > row.last_recorded_at) && <p className="panel panel-waiting">This account was changed on {lagosDay(saved.changed_at)}. Confirm the new one by phone before paying.</p>}
+          <Tick checked={other} change={setOther}>I paid a different account</Tick>
         </>}
       </Work>
       <Work title="Shares due">
@@ -172,14 +184,12 @@ export const RecordPayout = ({ distributor, row, orders, closed = false }: Reado
         {nothing && total <= 0 && <p className="panel panel-error" role="alert">There is nothing to pay: tick at least one due share. Adjustments alone are never paid.</p>}
         {run.panel}
         <Confirm action={`Record payout of ${money(Math.max(total, 0))}`} confirm="Yes, record it" busy={run.busy} check={() => { setCalledMissing(called.trim() === ''); setTickMissing(!ticked); setNothing(total <= 0); return total > 0 && called.trim() !== '' && ticked && (account.isSuccess || pinned === 'typed') }}
+          onOpen={(open) => { setSnap(open ? request() : null) }}
           run={() => {
-            const request = { distributor: distributor, lines: [...chosen.map((o) => o.id), ...adjustments.map((o) => o.id)], total, on, reference }
-            run.go(() => send('record_payout', {
-              idem_key: keyFor('sm-payout', request), distributor_id: distributor, lines: [...chosen.map((o) => ({ order_id: o.id, amount: unpaid(o, closed) })), ...adjustments.map((o) => ({ order_id: o.id, amount: o.share_owed_kobo }))],
-              phone_called: called === '' ? null : called, phone_confirmed: ticked, account_version_paid: saved?.version ?? null, account_typed: saved === null ? typed : null, paid_on: on, method, reference: reference === '' ? null : reference,
-            }), () => { forgetKey('sm-payout'); setPicked({}); setHeld({}); setReference(''); setCalled(''); setTicked(false); setPinned(null) })
+            const args = snap ?? request()
+            run.go(() => send('record_payout', { idem_key: keyFor('sm-payout', args), ...args }), () => { forgetKey('sm-payout', args); setPicked({}); setHeld({}); setReference(''); setCalled(''); setTicked(false); setPinned(null); setOther(false); setTyped({ bank_name: '', account_name: '', account_number: '' }) })
           }}>
-          <p>{money(total)} sent on {shortDate(on)}{saved === null ? '' : ` to ${saved.bank_name} ••••${saved.account_number.slice(-4)}`}.</p>
+          <p>{money(shown.lines.reduce((sum, l) => sum + l.amount, 0))} sent on {shortDate(shown.paid_on)}{shown.account_typed === null ? (saved === null ? '' : ` to ${saved.bank_name} ••••${saved.account_number.slice(-4)}`) : ` to ${shown.account_typed.bank_name} ••••${shown.account_typed.account_number.slice(-4)}`}. You phoned {shown.phone_called ?? ''} and confirmed the account.</p>
         </Confirm>
       </Work>
     </div>
@@ -220,7 +230,7 @@ const PayoutRow = ({ p, orders, correction, name }: Readonly<{ p: SmPayout; orde
     <li className="credit">
       <span><strong>{money(p.total_kobo)}</strong> · {shortDate(p.paid_on)} · {p.reference ?? 'no reference'} · {methodWords(p)}{p.corrects !== null ? ' · Correction' : ''}</span>
       {p.voided_at !== null && <span>{correction !== undefined ? <><Badge words="Corrected" look="cancelled" /> {correction.correct_reason ?? ''}</> : p.kept_money ? <><Badge words={p.kept_part_undone ? 'Voided: they kept part of it' : 'Voided: they kept the money'} look="cancelled" /> {p.void_reason ?? ''} ({p.kept_part_undone ? 'some shares are still settled outside the site, the rest are due again' : 'the shares are settled outside the site'}; see each order)</> : <><Badge words="Voided" look="cancelled" /> {p.void_reason ?? ''} (the distributor sees this reason)</>}</span>}
-      <span className="muted">{p.lines.map((l) => `${l.invoice_number} ${money(l.amount_kobo)}`).join(' · ')}{p.phone_number_called === null ? '' : ` · called ${p.phone_number_called}`}{p.account_changed_after_call ? ' · Account changed after the call' : ''}</span>
+      <span className="muted">{p.lines.map((l) => `${l.invoice_number} ${money(l.amount_kobo)}${l.amount_kobo < 0 && l.reason !== null ? ` (${l.reason})` : ''}`).join(' · ')}{p.phone_number_called === null ? '' : ` · called ${p.phone_number_called}`}{p.account_changed_after_call ? ' · Account changed after the call' : ''}</span>
       {p.voided_at === null && p.has_settlement && <p className="panel panel-waiting" role="status">{settledWords} {p.lines.map((l, n) => <span key={l.order_id}>{n > 0 ? ', ' : ''}<Link to={`/supermarkets/orders/${l.order_id}`}>{l.invoice_number}</Link></span>)}.</p>}
       {p.voided_at === null && !p.has_settlement && <>
         <details className="action"><summary>Correct</summary><div className="form">
@@ -284,21 +294,30 @@ export const PayoutPage = (): ReactElement => {
 const CloseRestore = ({ distributor, close }: Readonly<{ distributor: string; close: SmClose }>): ReactElement => {
   const branches = useSmDistributorBranches(distributor)
   const unassigned = useSmUnassigned((branches.data ?? []).map((b) => b.outlet_id))
-  const meanwhile = (unassigned.data ?? []).filter((o) => o.created_at >= close.at && (close.reopened_at === null || o.created_at <= close.reopened_at) && o.paid_out_kobo === 0)
+  const candidates = useSmRestoreCandidates(close.event_id)
+  const ready = branches.isSuccess && unassigned.isSuccess && candidates.isSuccess
+  const ids = candidates.data ?? []
+  const meanwhile = (unassigned.data ?? []).filter((o) => ids.includes(o.id))
+  const missing = ready && meanwhile.length !== ids.length
   const [reason, setReason] = useState('')
   const [parts, setParts] = useState<Readonly<Record<string, string>>>({})
+  const [tried, setTried] = useState(false)
   const run = useRun('Shares restored.')
-  const partOf = (o: SmOrder): string => parts[o.id] ?? String(Math.min(Math.floor(o.delivery_charge_kobo / 2), o.margin_kobo) / 100)
-  const partBad = (o: SmOrder): boolean => partOf(o).trim() === '' || (!/^[\s₦]*0+(?:\.0+)?\s*$/.test(partOf(o)) && kobo(partOf(o)) === null)
+  const partOf = (o: SmOrder): string => parts[o.id] ?? ''
+  const zero = (text: string): boolean => /^[\s₦]*0+(?:\.0+)?\s*$/.test(text)
+  const partBad = (o: SmOrder): boolean => partOf(o).trim() === '' || (!zero(partOf(o)) && kobo(partOf(o)) === null)
   return (
     <div className="credit">
       <p>Shares forfeited when this account closed on {lagosDay(close.at)}: {close.forfeited_count}, {money(close.forfeited_kobo)}; and {close.orders_meanwhile} orders entered while it was closed.</p>
-      {meanwhile.map((o) => <MoneyInput key={o.id} label={`Their part of delivery: ${o.invoice_number}`} value={partOf(o)} change={(v) => { setParts({ ...parts, [o.id]: v }) }} help={`Charge ${money(o.delivery_charge_kobo)}; margin ${money(o.margin_kobo)}.`} error={partBad(o) ? 'Check this: enter an amount in naira, for example 5000, or 0.' : undefined} />)}
+      {!ready && <p className="muted" role="status">Loading the orders entered while it was closed…</p>}
+      {missing && <p className="panel panel-waiting" role="status">The orders entered while it was closed are changing. Reload the page before restoring.</p>}
+      {meanwhile.map((o) => <MoneyInput key={o.id} label={`Their part of delivery: ${o.invoice_number}`} value={partOf(o)} change={(v) => { setParts({ ...parts, [o.id]: v }) }} help={`Charge ${money(o.delivery_charge_kobo)}; margin ${money(o.margin_kobo)}. Enter 0 if they carry none.`}
+        error={tried && partBad(o) ? 'Enter their part in naira, for example 5000, or 0.' : fieldError(run.errors, `parts.${o.id}`)} />)}
       <TextInput label="Reason" value={reason} change={setReason} error={fieldError(run.errors, 'reason')} />
       {run.panel}
-      <Confirm action="Restore shares" confirm="Yes, restore" busy={run.busy} check={() => unassigned.isSuccess && !meanwhile.some(partBad)}
-        run={() => { if (meanwhile.some(partBad)) return; run.go(() => send('restore_forfeited_shares', { distributor_id: distributor, close_event_id: close.event_id, parts: Object.fromEntries(meanwhile.map((o) => [o.id, /^[\s₦0.,]*$/.test(partOf(o)) ? 0 : kobo(partOf(o)) ?? 0])), reason })) }}>
-        <p>The distributor will be paid these shares once each supermarket has paid.{meanwhile.length > 0 ? ` ${String(meanwhile.length)} orders are given to them with the parts above.` : ''}</p>
+      <Confirm action="Restore shares" confirm="Yes, restore" busy={run.busy} disabled={!ready || missing} check={() => { setTried(true); return ready && !missing && !meanwhile.some(partBad) }}
+        run={() => { if (!ready || missing || meanwhile.some(partBad)) return; run.go(() => send('restore_forfeited_shares', { distributor_id: distributor, close_event_id: close.event_id, parts: Object.fromEntries(meanwhile.map((o) => [o.id, zero(partOf(o)) ? 0 : kobo(partOf(o)) ?? 0])), reason, shown_orders: [...ids] })) }}>
+        <p>The distributor will be paid these shares once each supermarket has paid.{meanwhile.length > 0 ? ` ${String(meanwhile.length)} ${meanwhile.length === 1 ? 'order is' : 'orders are'} given to them: ${meanwhile.map((o) => `${o.invoice_number} (their part ${money(zero(partOf(o)) ? 0 : kobo(partOf(o)) ?? 0)})`).join(', ')}.` : ' No other order is given to them.'}</p>
       </Confirm>
     </div>
   )
