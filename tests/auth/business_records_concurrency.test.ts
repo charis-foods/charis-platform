@@ -255,3 +255,21 @@ test('a lock racing a receipt added to an entry in that month: the receipt is re
   expect(b).toMatch(/^month_locked$/m)
   expect(sql(`select count(*) from public.br_files where entry_id = '${entry}'`)).toBe('0')
 })
+
+const nextMonth = (m: string): string => {
+  const [y, n] = [Number(m.slice(0, 4)), Number(m.slice(5))]
+  return n === 12 ? `${String(y + 1)}-01` : `${String(y)}-${String(n + 1).padStart(2, '0')}`
+}
+
+for (const locked of ['salary month', 'paid month'] as const) {
+  test(`a lock on the ${locked} racing a salary paid the month after its salary month: refused, never after the lock`, async () => {
+    const who = await staff()
+    const m = month()
+    const paidIn = nextMonth(m)
+    const person = staffMember(who, `Person ${randomUUID()}`, `${m.slice(0, 4)}-01-01`)
+    const [a, b] = await race(lock(who, locked === 'salary month' ? m : paidIn), salary(who, person, m, `${paidIn}-05`))
+    expect(a).toMatch(/^done$/m)
+    expect(b).toMatch(/^month_locked$/m)
+    expect(sql(`select count(*) from public.br_entries where staff_id = '${person}'`)).toBe('0')
+  })
+}

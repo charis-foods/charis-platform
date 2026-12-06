@@ -212,6 +212,21 @@ end
 $$;
 create trigger write_once before update or delete on public.br_files for each row execute function private.br_files_write_once();
 
+create function private.br_never_deleted() returns trigger
+language plpgsql set search_path = ''
+as $$
+begin
+  if private.br_owner_step() then return old; end if;
+  raise exception 'fixed_record' using errcode = 'P0001';
+end
+$$;
+create trigger never_deleted before delete on public.br_categories for each row execute function private.br_never_deleted();
+create trigger never_deleted before delete on public.br_payees for each row execute function private.br_never_deleted();
+create trigger never_deleted before delete on public.br_staff for each row execute function private.br_never_deleted();
+create trigger never_deleted before delete on public.br_loans for each row execute function private.br_never_deleted();
+create trigger never_deleted before delete on public.br_entries for each row execute function private.br_never_deleted();
+create trigger never_deleted before delete on public.br_months for each row execute function private.br_never_deleted();
+
 create function private.br_name_key(name text) returns text
 language sql immutable set search_path = ''
 as $$ select lower(regexp_replace(btrim(coalesce(name, ''), E' \t\r\n'), '\s+', ' ', 'g')) $$;
@@ -431,6 +446,7 @@ declare
   nm text := private.br_text(typed);
   p public.br_payees;
 begin
+  if given is not null and nm is not null then return jsonb_build_object('problem', private.br_invalid('{payee}')); end if;
   if given is not null then
     select * into p from public.br_payees x where x.id = given;
     if p.id is null then return jsonb_build_object('problem', private.br_invalid('{payee}')); end if;

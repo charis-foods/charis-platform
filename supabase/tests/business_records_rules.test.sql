@@ -77,6 +77,15 @@ select is(pg_temp.fig('2026-08-01', 'cash_in'), 11100000::bigint, 'figures: cash
 select is(pg_temp.fig('2026-08-01', 'cash_out'), 7800000::bigint, 'figures: cash out is expenses, the whole repayment and owner money out');
 select is(pg_temp.fig('2026-08-01', 'net_cash'), 3300000::bigint, 'figures: net cash');
 select is(pg_temp.fig('2026-08-01', 'payouts') + pg_temp.fig('2026-08-01', 'sales'), 0::bigint, 'figures: no sales or payouts here');
+select is((pg_temp.j('select public.admin_br_entries(''{"month":"2026-08"}'', ''expense'', 0)') -> 'totals' ->> 'counted_kobo')::bigint, 6500000::bigint, 'entries: a month filter may be YYYY-MM');
+select is(pg_temp.j('select public.admin_br_entries(''{"month":"August"}'', null, 1)'), '{"result":"invalid","fields":["month"]}'::jsonb, 'entries: a month filter that is not a month is refused, not ignored');
+select is(pg_temp.j('select public.admin_br_entries(''{}'', ''expense'', 1)'), '{"result":"invalid","fields":["month"]}'::jsonb, 'entries: a figure list needs a month');
+select is((pg_temp.j('select public.admin_br_entries(''{"salary_month":"2026-07"}'', null, 0)') ->> 'total_rows')::int, 1, 'entries: a salary month filter may be YYYY-MM');
+select is(private.br_date('2026-08'), null, 'dates: a paid date needs its day');
+select is(private.br_month_arg('2026-08'), '2026-08-01'::date, 'dates: a month filter takes YYYY-MM');
+select is(pg_temp.j(format('select public.br_record_entry(%L, ''expense'', ''2026-08-11'', 100, %L, %L, ''Somebody New'', ''cash'')', pg_temp.k('both1'), pg_temp.cat('Delivery and logistics', 'Fuel'), (select id from public.br_payees where name = 'Landlord'))) -> 'fields', '["payee"]', 'payee: an id and a typed name together are refused, never one dropped');
+select is(pg_temp.j(format('select public.br_edit_entry(%L, %L, %s, ''2026-08-03'', 1000000, %L, %L, ''Somebody New'', ''transfer'', null, ''n'', null, ''x'')', pg_temp.k('both2'), (pg_temp.e('f1')).id, (pg_temp.e('f1')).version, pg_temp.cat('Delivery and logistics', 'Fuel'), (pg_temp.e('f1')).payee_id)) -> 'fields', '["payee"]', 'payee: the same on an edit');
+select is(pg_temp.j(format('select public.br_record_loan(%L, %L, ''Somebody New'', ''2026-08-10'', 100, ''cash'')', pg_temp.k('both3'), (select lender_payee_id from public.br_loans l join public.br_payees p on p.id = l.lender_payee_id where p.name = 'Kudi'))) -> 'fields', '["lender"]', 'lender: an id and a typed name together are refused');
 select is((select count(*)::int from (values ('expense'), ('other_income'), ('interest'), ('repayments'), ('loan_received'), ('owner_in'), ('owner_out')) f(fig)
   where pg_temp.listed('2026-08', f.fig) = pg_temp.fig('2026-08-01', case f.fig when 'expense' then 'expenses' else f.fig end)), 7, 'figures: every figure equals the total of the list it opens (month given as YYYY-MM)');
 select is((select string_agg((r ->> 'category') || ':' || (r ->> 'share'), ',' order by ord) from jsonb_array_elements(pg_temp.j('select public.admin_br_by_category(''2026-08-01'', ''2026-08-31'')') -> 'rows') with ordinality x(r, ord)),
@@ -164,6 +173,12 @@ select is(pg_temp.try('delete from public.br_entry_versions'), 'P0001 fixed_reco
 select is(pg_temp.try('update public.br_change_history set reason = ''x'''), 'P0001 fixed_record', 'append-only: history is never updated');
 select is(pg_temp.try('delete from public.br_month_events'), 'P0001 fixed_record', 'append-only: month events are never deleted');
 select is(pg_temp.try('update public.br_requests set record_id = null'), 'P0001 fixed_record', 'append-only: a request is never changed once answered');
+select is(pg_temp.try('delete from public.br_categories'), 'P0001 fixed_record', 'never deleted: br_categories');
+select is(pg_temp.try('delete from public.br_payees'), 'P0001 fixed_record', 'never deleted: br_payees');
+select is(pg_temp.try('delete from public.br_staff'), 'P0001 fixed_record', 'never deleted: br_staff');
+select is(pg_temp.try('delete from public.br_loans'), 'P0001 fixed_record', 'never deleted: br_loans');
+select is(pg_temp.try('delete from public.br_entries'), 'P0001 fixed_record', 'never deleted: br_entries');
+select is(pg_temp.try('delete from public.br_months'), 'P0001 fixed_record', 'never deleted: br_months');
 select is(pg_temp.as_staff('update public.br_change_history set reason = ''x'''), 'ERR permission denied for table br_change_history', 'append-only: an admin has no direct way in at all');
 select set_config('charis.personal_data_removal', 'on', true);
 select is(pg_temp.try(format('update public.br_payees set name = %L, name_key = %L where name = ''Fuel Depot''', 'Removed x', 'removed x')), 'ok', 'owner step: the removal setting lets the owner replace a name');
