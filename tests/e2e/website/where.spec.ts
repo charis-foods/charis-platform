@@ -8,7 +8,7 @@ import { step } from '../framework/step'
 const unique = (words: string): string => `${words} ${randomUUID().slice(0, 8)}`
 const slug = (name: string): string => name.toLowerCase().replace(/[^a-z0-9]+/g, '-')
 
-test('browse to a town and see its shops with working contact links', async ({ page }) => {
+test('browse to a town and see its shops, with directions and no contact details', async ({ page }) => {
   const town = unique('Sitetown')
   const townId = outletsDb.town('Rivers', town)
   const [first, second, draft] = [unique('Ada & Sons Store'), unique('Bisi Mart'), unique('Draft Mart')]
@@ -29,20 +29,16 @@ test('browse to a town and see its shops with working contact links', async ({ p
   await expect(page).toHaveTitle(`Where to buy Charis in ${town} | Charis Foods`)
   await expect(page.getByRole('heading', { level: 3, name: draft })).toHaveCount(0)
   const card = page.getByRole('listitem').filter({ has: page.getByRole('heading', { level: 3, name: first }) })
-  await step('The card shows the address, phone, products and links', async () => {
+  await step('The card shows the address, products and directions, and no contact details', async () => {
     await expect(card.getByText(`1 Test Road, ${town}, Rivers`)).toBeVisible()
     await expect(card.getByText('Usually stocks: Premium Date Fruit Syrup')).toBeVisible()
-    await expect(card.getByRole('link', { name: `Call ${first} on 0803 111 2233` })).toHaveAttribute('href', 'tel:+2348031112233')
     const directions = card.getByRole('link', { name: `Get directions to ${first} (opens in new tab)` })
     await expect(directions).toHaveAttribute('href', `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${first}, 1 Test Road, ${town}, Rivers`)}`)
     await expect(directions).toHaveAttribute('target', '_blank')
-    await expect(card.getByRole('link', { name: `WhatsApp ${first} (opens in new tab)` })).toHaveAttribute('href', 'https://wa.me/2348069175834')
     expect(await directions.getAttribute('href')).toContain('%26')
-    await expect(card.getByRole('link', { name: `Email ${first}` })).toHaveAttribute('href', 'mailto:ada@example.test')
-    const site = card.getByRole('link', { name: `Facebook of ${first} (opens in new tab)` })
-    await expect(site).toHaveAttribute('href', 'https://www.facebook.com/adastore')
-    await expect(site).toHaveAttribute('target', '_blank')
-    await expect(site).toHaveText('Facebook ↗')
+    await expect(card.getByRole('link')).toHaveCount(1)
+    await expect(card.getByText(/0803 111 2233|0806 917 5834|ada@example\.test|facebook|WhatsApp/i)).toHaveCount(0)
+    expect(await card.locator('a[href^="tel:"], a[href^="mailto:"], a[href*="wa.me"], a[href*="facebook.com"]').count()).toBe(0)
   })
   const plain = page.getByRole('listitem').filter({ has: page.getByRole('heading', { level: 3, name: second }) })
   await expect(plain.getByText(/Usually stocks/)).toHaveCount(0)

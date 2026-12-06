@@ -27,8 +27,9 @@ test('add a town and an outlet, fix a map code, publish, and the website finds i
     await admin.page.getByLabel('Premium Date Fruit Syrup').check()
     const preview = admin.page.getByRole('region', { name: 'How it will look on the website' })
     await expect(preview.getByText(shop)).toBeVisible()
-    await expect(preview.getByText('0803 111 2233')).toBeVisible()
     await expect(preview.getByText('Usually stocks: Premium Date Fruit Syrup')).toBeVisible()
+    await expect(preview.getByText('0803 111 2233')).toHaveCount(0)
+    await expect(admin.main.getByText("For Charis staff only. The website never shows a shop's phone, WhatsApp, email or website.")).toBeVisible()
   })
   await step('Publishing is refused for the map code, but the draft is saved', async () => {
     await admin.button('Save and publish').click()
@@ -43,12 +44,12 @@ test('add a town and an outlet, fix a map code, publish, and the website finds i
     await expect(admin.text('Published', true).first()).toBeVisible()
     await expect.poll(() => outletsDb.status(shop)).toBe('published')
   })
-  await step('The public search finds it with its product and phone', async () => {
+  await step('The public search finds it with its product, and without its phone', async () => {
     const found = await publicSearch(town)
     expect(found.kind).toBe('town')
     expect(found.outlets.map((o) => o.name)).toEqual([shop])
     expect(found.outlets[0]?.products).toEqual(['Premium Date Fruit Syrup'])
-    expect(found.outlets[0]?.phone).toBe('+2348031112233')
+    expect([found.outlets[0]?.phone, found.outlets[0]?.whatsapp, found.outlets[0]?.email, found.outlets[0]?.web_url]).toEqual([undefined, undefined, undefined, undefined])
   })
   await step('The history shows each step', async () => {
     await admin.button('History').click()

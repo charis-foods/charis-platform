@@ -4,9 +4,8 @@ import Logo from '../../assets/CharisLogo.svg'
 import { useEffect, useMemo, useRef, useState, type SubmitEvent, type KeyboardEvent, type ReactElement, type ReactNode } from 'react'
 import { Link, NavigationType, useLocation, useNavigationType, useSearchParams } from 'react-router-dom'
 import { TiLocation } from 'react-icons/ti'
-import { BsFillTelephoneFill, BsWhatsapp, BsEnvelopeFill, BsGlobe2 } from 'react-icons/bs'
 import { FiSearch, FiExternalLink } from 'react-icons/fi'
-import { directions, isRefusedText, phoneShown, places, search, siteName, whatsapp, type Option, type Outlet, type Places, type SearchParams, type SearchResult } from './api'
+import { directions, isRefusedText, places, search, type Option, type Outlet, type Places, type SearchParams, type SearchResult } from './api'
 import './WhereTo.css'
 import { portalRegister } from '../../distributorSignUp'
 
@@ -39,10 +38,6 @@ const pageTitle = (result: SearchResult | null): string => {
 function OutletCard({ outlet }: Readonly<{ outlet: Outlet }>): ReactElement {
   const place = filled([outlet.address, outlet.area, outlet.town, outlet.state])
   const who = filled([outlet.name, outlet.branch_label])
-  const phone = outlet.phone
-  const email = outlet.email
-  const web = outlet.web_url
-  const chat = outlet.whatsapp
   return (
     <li className="outletCard">
       <img src={Logo} alt="" className="outletCard__logo" />
@@ -57,34 +52,11 @@ function OutletCard({ outlet }: Readonly<{ outlet: Outlet }>): ReactElement {
           <span className="outletCard__icon"><TiLocation aria-hidden /></span>
           <span>{place}</span>
         </div>
-        {typeof phone === 'string' && phone !== '' && (
-          <div className="outletCard__info">
-            <span className="outletCard__icon"><BsFillTelephoneFill aria-hidden /></span>
-            <a className="outletCard__link" href={`tel:${phone}`} aria-label={`Call ${who} on ${phoneShown(phone)}`}>{phoneShown(phone)}</a>
-          </div>
-        )}
-        {typeof email === 'string' && email !== '' && (
-          <div className="outletCard__info">
-            <span className="outletCard__icon"><BsEnvelopeFill aria-hidden /></span>
-            <a className="outletCard__link" href={`mailto:${email}`} aria-label={`Email ${who}`}>{email}</a>
-          </div>
-        )}
-        {typeof web === 'string' && web !== '' && (
-          <div className="outletCard__info">
-            <span className="outletCard__icon"><BsGlobe2 aria-hidden /></span>
-            <a className="outletCard__link" href={web} target="_blank" rel="noopener noreferrer" aria-label={`${siteName(web)} of ${who} (opens in new tab)`}>{siteName(web)} ↗</a>
-          </div>
-        )}
         {outlet.products.length > 0 && <span className="outletCard__stocks">Usually stocks: {outlet.products.join(' · ')}</span>}
         <div className="outletCard__buttons">
           <a className="outletCard__button" href={directions(outlet)} target="_blank" rel="noopener noreferrer" aria-label={`Get directions to ${who} (opens in new tab)`}>
             Get directions <FiExternalLink aria-hidden />
           </a>
-          {typeof chat === 'string' && chat !== '' && (
-            <a className="outletCard__button" href={whatsapp(chat)} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp ${who} (opens in new tab)`}>
-              <BsWhatsapp aria-hidden /> WhatsApp
-            </a>
-          )}
         </div>
       </div>
     </li>

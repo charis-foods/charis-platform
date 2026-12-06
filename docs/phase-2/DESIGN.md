@@ -1,6 +1,6 @@
 # Where To Buy (Phase 2): Screen Design
 
-**Draft v4** | 4 December 2026 (v2: product filter in, no listing permission needed, every admin manages outlets; v3: no map positions; v4: the five-reviewer review of PR #21 and the owner's decisions of 4 December 2026: chips wrap on phones, no copying from distributor profiles, one not-found wording, phone rules for every screen, new styles listed for approval in §6)
+**Draft v5** | 6 December 2026 (v5: the outlet card shows no phone, WhatsApp, email or website, and the admin's Contact section says it is for staff only, owner, 6 December 2026; v2: product filter in, no listing permission needed, every admin manages outlets; v3: no map positions; v4: the five-reviewer review of PR #21 and the owner's decisions of 4 December 2026: chips wrap on phones, no copying from distributor profiles, one not-found wording, phone rules for every screen, new styles listed for approval in §6)
 **Read with:** `docs/phase-2/PRD.md` (requirements), `docs/DESIGN.md` (verified fonts, colours, components: use only those values)
 
 This describes each screen for Phase 2: the public Where To Buy page on `foodsfromcharis.com`, and the new Outlets section in the staff admin. Clickable mockups: https://claude.ai/artifact/5pELrfVUwzjDgxJoGQzDHd (two pages: Website and Staff admin). A snapshot is saved in `docs/phase-2/mockups/`.
@@ -12,7 +12,7 @@ This describes each screen for Phase 2: the public Where To Buy page on `foodsfr
 The current `/where` page (`WhereTo.jsx`, `Distributor.jsx`) sets the look. Keep:
 
 - The cream hero (`--charis-cream-soft`) with the large Nunito 700 title "Where To Buy" in `--text-navy`, and the three hero images (`Where1/2/3.png`) on desktop.
-- The listing card idea: Charis logo on the left on desktop, name in Nunito 700, description in `--text-body`, and the 30px yellow-tint **icon chips** for location and phone (`TiLocation`, `BsFillTelephoneFill`).
+- The listing card idea: Charis logo on the left on desktop, name in Nunito 700, description in `--text-body`, and the 30px yellow-tint **icon chip** for location (`TiLocation`).
 - The site header and footer unchanged.
 
 Change:
@@ -22,7 +22,7 @@ Change:
 | Hero is `100vh` tall, so the list is below the fold | Hero is content height (about 420px desktop) with the **search card** sitting on it, so search is the first thing seen |
 | Cards are full-width with 70px padding, one per row | Two cards per row on desktop (one on tablet and mobile), 24–32px padding, `--radius-xl` corners, `--shadow-soft` |
 | Card name 30px | 24px (h3), so long names and branch labels fit |
-| Phone and address are plain text | Phone is a `tel:` link; WhatsApp and Get directions are buttons |
+| Phone and address are plain text | No phone or other contact details on the card (owner, 6 December 2026); Get directions is a button |
 | "-" for missing phone | Row left out |
 | Clickable `div`s, no focus | Real links and buttons, visible focus (DESIGN.md §6) |
 
@@ -118,13 +118,11 @@ Chip style (for the type and product filters, and the town chips in the not-foun
 | Type badge | Top right (below name on mobile): `--charis-cream` background, `--charis-brown` text, Nunito 600 14px, `--radius-pill`. "Charis distributor" uses `--charis-yellow` background with `--text-strong` text |
 | Description | 16px `--text-body` (not the site's `#9A9A9A`) |
 | Info rows | Existing icon chip (30px, `--charis-yellow-tint`) + 16px `--text-body` text. Address wraps; town and state on the last line |
-| Phone | `tel:+234…` link, shown as `0806 917 5834`, underlined on hover/focus; at least 44px tall |
-| Email and website (**Decision**, 4 Dec 2026) | Info rows with the same icon chip, only when entered: email as a `mailto:` link; website as "Website" (or "Facebook", "Instagram" when the address is one of those) opening in a new tab, accessible name "Website of Kitchen World (opens in new tab)". At least 44px tall |
+| Contact details | None. The card never shows a phone, WhatsApp, email or website, even when staff have saved them (**Decision**, owner, 6 December 2026: "in Where To Buy page we should not put the phone numbers of the supermarkets.. I don't think they would want there numbers out", then "All contact details") |
 | Usually stocks | 14px `--text-body`, product names separated by " · ", only products currently switched on. Left out entirely when none are ticked or all ticked ones are off |
 | Get directions | Outlined button: `1px solid --charis-brown`, `--radius-md`, Nunito 600 16px, opens maps in a new tab, searched by the shop's name and address joined and encoded with `encodeURIComponent` (names contain "&"), external-link icon, accessible name "Get directions to Wide Choice Supermarket, Ada-George Road (opens in new tab)" |
-| WhatsApp | Same outlined style, WhatsApp icon (react-icons `BsWhatsapp`), only when a number exists |
 
-Buttons are at least 44px high. On mobile both buttons sit side by side at half width each, or stack if the screen is narrower than 340px.
+The button is at least 44px high.
 
 ### 2.6 States
 
@@ -197,9 +195,9 @@ Form sections, each a white panel with an h3:
 
 1. **Business** — Business name, Branch label, Outlet type, Short description (character counter, 120 max).
 2. **Location** — State (select), Town (searchable select of that state's towns, with "+ Add new town" opening a small inline form), Area / neighbourhood, Street address (help text: "Full address as you'd give it to a driver. Directions use this, so it can't contain a map code like RXF5+FVR.").
-3. **Contact** — Phone, WhatsApp ("Same as phone" checkbox), Email, Website or social link. Phone help text: "The shop's business number, e.g. 0806 917 5834. Never a person's private number." Website help text: "Starts with https://".
+3. **Contact (all optional, staff only)** — a note "For Charis staff only. The website never shows a shop's phone, WhatsApp, email or website.", then Phone, WhatsApp ("Same as phone" checkbox), Email, Website or social link. Phone help text: "The shop's business number, e.g. 0806 917 5834. Never a person's private number." Website help text: "Starts with https://".
 4. **Products this shop usually sells** (FR-23) — checkboxes of every Charis product on the product list, with product photo thumbnails. Staff tick what the shop sells. A product switched off in the catalogue shows "Switched off: not shown on the website" beside its box.
-5. **Charis distributor link** — "Linked distributor account (optional)": search by name or dealer reference among **approved** accounts only. Choosing one fills in the business name only if it is empty, and shows "Nothing else is copied from their account. Type the shop's public contact details yourself." There is no copy button. A linked account has **Remove link**, available at any time.
+5. **Charis distributor link** — "Linked distributor account (optional)": search by name or dealer reference among **approved** accounts only. Choosing one fills in the business name only if it is empty, and shows "Nothing else is copied from their account. Type the shop's contact details yourself." There is no copy button. A linked account has **Remove link**, available at any time.
 6. **Notes** — Internal note field, labelled **"Internal note (staff only, never shown on the website)"** with a lock icon.
 
 Footer bar (sticky at the bottom of the form): **Save draft** (outlined), **Save and publish** (pill CTA), and, for a draft that was never published, **Delete draft** (text button, `--error` text) opening a dialog "Delete this draft? It is removed from the list and cannot be restored here. Its history is kept in Charis's records." with **Cancel** and **Delete draft**. For a hidden outlet: **Save changes** (outlined) and **Publish on website** (pill CTA), with the same publish checks. For a published outlet: **Save changes** (pill) and **Hide from website** (text button, opens a dialog asking for a reason: "No longer stocks Charis", "Shop has closed", "Details being checked", or "Other", which shows a required text field; **Hide outlet** stays disabled until a reason is chosen and, for Other, typed). Buttons are disabled while a save is in flight.
@@ -269,12 +267,12 @@ Like Phase 1 (`docs/DESIGN.md` §9, DES-03), each style the website does not alr
 | P2-2 | Type-ahead suggestion panel | §2.2 |
 | P2-3 | Place chips and filter chips (selected: brown with a tick) | §2.3, §2.4 |
 | P2-4 | Outlet card with type badge; yellow "Charis distributor" badge | §2.5 |
-| P2-5 | Outlined Get directions and WhatsApp buttons | §2.5 |
+| P2-5 | Outlined Get directions button (the WhatsApp button was removed, 6 December 2026) | §2.5 |
 | P2-6 | Cream notice panel for empty and fallback states | §2.6 |
 | P2-7 | Grey placeholder cards while loading | §2.6 |
 | P2-8 | Admin outlet status badges (Published, Draft, Hidden) | §3.1 |
 | P2-9 | Admin form with sticky live preview | §3.2 |
-| P2-10 | Email and website rows on the outlet card | §2.5 |
+| P2-10 | Withdrawn 6 December 2026: the card shows no email or website | §2.5 |
 
 The canvas dates from 3 December 2026. None of these styles has a recorded approval yet; when the owner approves one, its row says so with the date.
 

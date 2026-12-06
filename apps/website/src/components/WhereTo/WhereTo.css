@@ -319,8 +319,6 @@
   color: #4d4637;
 }
 
-.outletCard__link { display: inline-flex; align-items: center; min-height: 44px; color: #2d2d2d; text-decoration: none; }
-.outletCard__link:hover, .outletCard__link:focus-visible { text-decoration: underline; }
 .outletCard__stocks { font-size: 14px; color: #4a4a4a; }
 .outletCard__buttons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
 
