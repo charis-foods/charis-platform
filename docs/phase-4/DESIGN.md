@@ -1,6 +1,6 @@
 # Phase 4 Design: For Distributors, For Supermarkets, and Ask Charis
 
-**Draft v3** | 6 December 2026 (v3: the header menu gains Distributors and Supermarkets (owner, 6 December 2026); reduced motion by CSS as PR #49; Ask Charis box sizes, states and pills settled after the second review round. v2: after the five-reviewer review; the owner approved the new styles in §6, kept the header menu, and chose the privacy line; Where To Buy's top moved to its own restyle, PR #49)
+**Draft v4** | 6 December 2026 (v4: after the third review round: no new header styles; sign in in the footer from launch; reduced-motion rule with `!important`; per-page animation of step circles; a visible label in Ask Charis; admin wording for every refusal. v3: the header menu gains Distributors and Supermarkets (owner, 6 December 2026); reduced motion by CSS as PR #49; Ask Charis box sizes, states and pills settled after the second review round. v2: after the five-reviewer review; the owner approved the new styles in §6, kept the header menu, and chose the privacy line; Where To Buy's top moved to its own restyle, PR #49)
 **Read with:** `docs/DESIGN.md` (verified website styles; it wins on colour, size and state), `docs/phase-2/DESIGN.md` (Where To Buy, whose look these pages share), `docs/phase-4/PRD.md` (what to build; it wins on wording and behaviour), `docs/phase-4/mockups/` (it wins on layout).
 
 Every colour and size below is a `docs/DESIGN.md` token unless it is listed in §6, *New styles* (approved by the owner, 6 December 2026).
@@ -15,14 +15,14 @@ Every colour and size below is a `docs/DESIGN.md` token unless it is listed in �
 
   | Animates | Effect |
   |---|---|
-  | Pictures: the page-top photo | `fade-up` (rises 100px and fades in) |
+  | Pictures: the page-top photo, and the picture in the "Already sold near you" band on For supermarkets | `fade-up` (rises 100px and fades in) |
   | The "Our products" tiles on For supermarkets | `fade-right` (slide in from the left, 100px), 100ms apart (owner, 6 December 2026: "scroll this from left") |
   | The Become a distributor button next to "Ready to start?" (the closing band only) | `fade-up` (owner, 6 December 2026: "this one should be animated the on next to Ready to start?") |
   | Buttons and button-links: Distributor sign in, Contact us about stocking Charis, Find shops on Where To Buy | `fade-up` |
-  | Text that is a design element: the yellow numbered step circles, the yellow icon circles on the cards, the round "or" | `zoom-in` (grows from 60% and fades in) |
+  | Text that is a design element: the yellow numbered step circles on For distributors (not the "How supplying works" steps on For supermarkets, which never move), the yellow icon circles on the cards, the round "or" | `zoom-in` (grows from 60% and fades in) |
   | Design box made of words: the "How you earn" formula card | `fade-up` |
 
-  **Never animated:** headings, paragraphs, step text, question rows, card text, shop names and addresses, the "How supplying works" steps on For supermarkets, numbers and all (owner, 6 December 2026: "this should not be animatec"), the "Do one, or do both. It's up to you." line (owner, 6 December 2026: "this should not be animated"), the Call or message Charis button, and the Become a distributor buttons except the one next to "Ready to start?" (owner, 6 December 2026: "thi should not be animated Call or message Charis", "this should not be animated Become a distributor"), the header, menu, footer and the Ask Charis button. Strength as About Us: AOS defaults, 100px travel, 800ms, ease (owner, 6 December 2026: "the animations are not as strong as the about page"). Each animated item plays as it comes into view (10% showing) and again when the visitor scrolls back down to it (AOS `once: false`); only lists of like items (steps, filter buttons, shop cards) are 100ms apart. Uses the site's existing AOS (`useAos()`); no new library. Reduced motion turns it off with the same CSS rule the Where To Buy restyle (PR #49) uses: `@media (prefers-reduced-motion: reduce) { [data-aos] { opacity: 1; transform: none; transition: none } }`.
+  **Never animated:** headings, paragraphs, step text, question rows, card text, shop names and addresses, the "How supplying works" steps on For supermarkets, numbers and all (owner, 6 December 2026: "this should not be animatec"), the "Do one, or do both. It's up to you." line (owner, 6 December 2026: "this should not be animated"), the Call or message Charis button, and the Become a distributor buttons except the one next to "Ready to start?" (owner, 6 December 2026: "thi should not be animated Call or message Charis", "this should not be animated Become a distributor"), the header, menu, footer and the Ask Charis button. Strength as About Us: AOS defaults, 100px travel, 800ms, ease (owner, 6 December 2026: "the animations are not as strong as the about page"). Each animated item plays as it comes into view (10% showing) and again when the visitor scrolls back down to it (AOS `once: false`); only lists of like items (the For distributors step circles, the product tiles) are 100ms apart. Uses the site's existing AOS (`useAos()`); no new library. Reduced motion turns it off with the rule the Where To Buy restyle (PR #49) ships, scoped to each page and with `!important` because AOS's own selectors are stronger: `@media (prefers-reduced-motion: reduce) { .distributorsPage [data-aos] { opacity: 1 !important; transform: none !important; transition: none !important } }`, and the same for `.supermarketsPage`.
 - Section titles as on About Us: Nunito 700 40px `--text-strong`, no bar under them (30px on phones).
 - Brown primary buttons (`--charis-brown`, white text, `--radius-pill`) and outlined secondary buttons (1px `--charis-brown`, brown text), at least 44px tall.
 - The yellow icon circles (`--charis-yellow` circle, `--text-strong` icon), never white text on yellow.
@@ -88,8 +88,8 @@ Order and wording from PRD FR-41.
 
 ### 2.4 Menu and footer
 
-- **Header menu** (owner, 6 December 2026: "it should be distributor and supermarkets there thats it"): Home, Our Products, About Us, Where To Buy, **Distributors**, **Supermarkets**, then the Get In Touch button, with no sign-in link and no Become a distributor (PR #49 removes it). With seven items the menu text drops to 15px between 1025px and 1199px so it stays on one line; below 1025px the phone menu lists them in the same order. The current page's item has the 3px `--charis-yellow` underline, as Where To Buy.
-- **Footer: the website's existing footer** (`apps/website/src/components/Footer`; owner, 6 December 2026: "use the correct footer"): logo, "Charis Foods" and "Functional and wholesome foods."; Discover (the five products); Company; Social (yellow round Instagram, Facebook and Twitter icons); and the copyright line. The one change: Company becomes About Us, Blog, Where To Buy, **Distributors** (to `/distributors`), **Supermarkets** (to `/supermarkets`), Become a distributor (still the portal register page), Contact Us, in the same link style. No new footer column.
+- **Header menu** (owner, 6 December 2026: "it should be distributor and supermarkets there thats it"): Home, Our Products, About Us, Where To Buy, **Distributors**, **Supermarkets**, then the Get In Touch button, with no sign-in link and no Become a distributor (PR #49 removes it). The menu keeps its existing sizes and styles (no new underline or font size); below 1025px the phone menu lists the items in the same order. PR 1 checks the seven items fit on one line at 1025px and 1440px; if they don't, it stops and asks the owner rather than inventing a style.
+- **Footer: the website's existing footer** (`apps/website/src/components/Footer`; owner, 6 December 2026: "use the correct footer"): logo, "Charis Foods" and "Functional and wholesome foods."; Discover (the five products); Company; Social (yellow round Instagram, Facebook and Twitter icons); and the copyright line. The one change: Company becomes About Us, Blog, Where To Buy, **Distributors** (to `/distributors`), **Supermarkets** (to `/supermarkets`), Become a distributor (still the portal register page), Contact Us, in the same link style, and from launch step 9 **Distributor sign in** (the portal sign-in page) after Become a distributor. No new footer column.
 
 ## 3. Ask Charis
 
@@ -110,7 +110,7 @@ Order and wording from PRD FR-41.
   - Buttons under an answer: the site's brown pills with a 34px `--charis-yellow` circle and arrow, white 15px Nunito 600 text, at least 44px tall, wrapping.
   - Suggested questions and "Did you mean" items: white pills (1px `#DCDCDC`, fully rounded) with a small yellow dot, one per line, full width, left-aligned text, at least 44px tall.
   - A live shops answer shows up to three small rows (shop name 16px bold, area and town 14px `--text-body`) inside the message, then **See all shops**.
-- **Typing area**: pinned to the bottom, 1px `--border` top line; text field 16px with the label "Type your question" visually hidden but read by screen readers, placeholder "e.g. How do I become a distributor?" in `--text-body`; a 46px `--charis-yellow` round Send button with a dark arrow (like the products scroller's arrow), accessible name "Send".
+- **Typing area**: pinned to the bottom, 1px `--border` top line; a visible label "Type your question" (13px Nunito 700, `--text-strong`) above a 16px text field, placeholder "e.g. How do I become a distributor?" in `--text-body`; a 46px `--charis-yellow` round Send button with a dark arrow (like the products scroller's arrow), accessible name "Send".
 - A small line under the field, 13px `--text-body`: "Answers come from Charis. Ask Charis is not a person. Questions we can't answer are kept for 90 days to improve our answers. Don't include personal details." (owner, 6 December 2026).
 
 ### 3.3 The box (phone, ≤649px)
@@ -129,7 +129,9 @@ Order and wording from PRD FR-41.
 | Price question | Fixed price answer with **Become a distributor** |
 | Live shops | "There are 9 shops that sell Charis Foods in Port Harcourt, Rivers.", three shop rows, **See all shops** |
 | Live shops, none | "We don't have shops in Kano yet." with **Contact us** and **Become a distributor** |
-| Live shops, more than one match | "I found more than one match for Surulere. See them on Where To Buy." with **See all shops** |
+| Live shops, more than one place | "Surulere matches more than one place. See them on Where To Buy." with **See all shops** |
+| Live shops, a shop name | "I found 1 shop matching Nextime." (or "{n} shops") with **See all shops** |
+| Answer no longer there | A pressed pill whose answer was switched off: "That answer isn't available any more." with **See common questions** |
 | Live products | The "What products do you make?" answer's own text, then the product names as pills linking to each product page (`show_products`) |
 | No match | "Sorry, I don't have an answer for that yet." with **Contact us** and **See common questions** |
 | Can't load | "Ask Charis isn't available right now." with **Try again** and **Contact us**; Try again, or opening the box again, tries once more |
@@ -168,7 +170,7 @@ Form, in order:
 7. **Status**: On / Off (radio).
 8. Footer bar: **Save** (brown), **Cancel**; on an existing answer also **History**.
 
-Errors beside the field, as everywhere: "Write the main question", "Don't put prices on the website.", "Another answer already has this question.", "Only 6 answers can be suggested. Untick one first.", "Another answer already uses this order. Choose a different number." Above the form when someone else saved first: "{name} changed this answer at {time}. Reload to see their change before saving yours." with a **Reload** button.
+Errors beside the field, as everywhere: "Write the main question", "Don't put prices on the website.", "Another answer already has this question.", "Only 6 answers can be suggested. Untick one first.", "Another answer already uses this order. Choose a different number.", "Order must be 1 to 6.", "Each way of asking needs a real word, not just words like 'how do I'." (beside the field holding it), "Keep each way of asking to 2 to 80 characters.", "Up to 10 ways of asking.", "Keep the answer to 600 characters.", "Keep the main question to 3 to 120 characters."; anything else: "That didn't save. Try again." Above the form when someone else saved first: "{name} changed this answer at {time}. Reload to see their change before saving yours." with a **Reload** button.
 
 ### 4.3 Questions with no answer (`/website-answers/unanswered`)
 

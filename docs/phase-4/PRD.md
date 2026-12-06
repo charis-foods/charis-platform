@@ -1,6 +1,6 @@
 # Charis Website: Distributor and Supermarket Pages, and Ask Charis (Phase 4)
 
-**Product Requirements Document** | Draft v4 | 6 December 2026 (v4: the header menu gains Distributors and Supermarkets with no sign-in link (owner, 6 December 2026: "it should be distributor and supermarkets there thats it"); payout wording matches Phase 3; matching, loading and unanswered rules tightened after the second review round. v2: the owner accepted every answer in §12, "Accept all suggestions". v3: the owner's answers after the five-reviewer review of 6 December 2026: delivery stays at least 7 days, the For distributors questions are live, the new pages go in the footer only, and the starting answers, the privacy line and the new styles are approved; the matching, price and unanswered rules made exact. Ready to build, `docs/phase-4/ARCHITECTURE.md`)
+**Product Requirements Document** | Draft v5 | 6 December 2026 (v5: after the third review round: Distributor sign in also in the footer from launch (owner, 6 December 2026, "Footer only" for sign in); For supermarkets steps say payment terms are agreed; matching for place-plus-distributor questions and "how much do I pay"; answers refresh after 5 minutes; a before-and-after check. v4: the header menu gains Distributors and Supermarkets with no sign-in link (owner, 6 December 2026: "it should be distributor and supermarkets there thats it"); payout wording matches Phase 3; matching, loading and unanswered rules tightened after the second review round. v2: the owner accepted every answer in §12, "Accept all suggestions". v3: the owner's answers after the five-reviewer review of 6 December 2026: delivery stays at least 7 days, the For distributors questions are live, the new pages go in the footer only, and the starting answers, the privacy line and the new styles are approved; the matching, price and unanswered rules made exact. Ready to build, `docs/phase-4/ARCHITECTURE.md`)
 **Read with:** `docs/PRD.md` (Phase 1, distributor portal), `docs/phase-2/PRD.md` (Where To Buy), `docs/phase-3/PRD.md` (supermarket orders and distributor earnings), `docs/DESIGN.md` (styles), `docs/phase-4/DESIGN.md` (screens for this phase), `docs/phase-4/mockups/`
 
 Everything in this PRD is a **Decision** by the owner (6 December 2026); §11 lists them and §12 records how each question was answered. There are no open questions.
@@ -22,7 +22,7 @@ Phase 4 has three parts:
 2. **For supermarkets** (`/supermarkets`): why stock Charis Foods, how supplying works, and one clear next step: the Supermarket form on the Contact page.
 3. **Ask Charis**: a small question-and-answer box on every website page. It answers from a list of answers kept in the Charis database, which staff manage in the admin, and from data the website already shows (shops and products). It is not an AI and costs nothing to run.
 
-**Outcomes** (the owner sets any targets): more distributor applications that arrive already knowing how ordering and payment work; more supermarket enquiries through the Contact page; fewer calls asking the same questions. Phase 4 does not measure these; the one number it gives staff is how many questions had no answer (FR-46).
+**Outcomes** (the owner sets any targets): more distributor applications that arrive already knowing how ordering and payment work; more supermarket enquiries through the Contact page; fewer calls asking the same questions. Phase 4 adds no tracking. The check is simple: staff note the number of distributor applications (the admin's Applications) and Supermarket enquiries (Web3Forms emails) in the month before launch, and compare the two months after launch. The one new number Phase 4 gives staff is how many questions had no answer (FR-46).
 
 ## 2. Words used in this document
 
@@ -107,7 +107,7 @@ Sections:
 
 1. **Hero.** Title "Stock Charis Foods in your store". One line: "Wholesome breakfast and family foods your customers already ask for." Button: **Contact us about stocking Charis**, to `/contact?type=supermarket` (opens the Supermarket choice of the Contact form, as built in PR #38).
 2. **Our products.** The product range, with a picture and name each, linking to the existing product pages. No prices.
-3. **How supplying works.** Short steps: (1) Tell us about your store using the Supermarket form. (2) Charis calls you to agree products and quantities. (3) We deliver to your branch and send the invoice. (4) Pay by bank transfer, cash or cheque. The page says "we'll agree payment terms with you", not that supermarkets pay after delivery (**Decision**, Q6).
+3. **How supplying works.** Short steps: (1) Tell us about your store using the Supermarket form. (2) Charis calls you to agree products, quantities and payment terms. (3) We deliver to your branch. (4) Pay as agreed, by bank transfer, cash or cheque. The page never says when supermarkets pay (**Decision**, Q6: "we'll agree payment terms with you").
 4. **Already sold near you.** One line and a button to Where To Buy.
 5. **Closing call to action.** "Interested? Tell us about your store." with the same Contact button.
 
@@ -124,19 +124,19 @@ The owner, 6 December 2026: "i dont like this headers with the images on where t
 - **Where To Buy's top** is restyled separately, in the Where To Buy restyle (PR #49), which records the owner's later decisions for that page (a photo, and cards that don't animate). This PRD does not set it.
 
 **Acceptance criteria**
-- **AC-47.1:** Neither new page shows the cream band or corner product pictures.
+- **AC-47.1:** Neither new page's top shows the cream band or corner product pictures (the cream About band may be used lower down, DESIGN §2.1a).
 - **AC-47.2:** On the two new pages only the items listed in DESIGN §1 animate (pictures, buttons, design-like text); no heading, paragraph or other plain text animates; nothing moves when the visitor prefers reduced motion.
 
 ### FR-42: Getting to the pages
 
 - **Decision** (owner, 6 December 2026: "it should be distributor and supermarkets there thats it"): the header menu, on desktop and in the phone menu, is Home, Our Products, About Us, Where To Buy, **Distributors**, **Supermarkets**, then Get In Touch. There is no sign-in link and no Become a distributor in the menu (the Where To Buy restyle, PR #49, removes Become a distributor; this is built on top of it). Distributors find sign in on the For distributors page.
-- The website's existing footer is used on both pages (owner, 6 December 2026: "use the correct footer"). Its Company column gains **Distributors** (to `/distributors`) and **Supermarkets** (to `/supermarkets`) after Where To Buy. About Us, Blog, Where To Buy, Become a distributor (still the portal register page) and Contact Us stay as they are.
+- The website's existing footer is used on both pages (owner, 6 December 2026: "use the correct footer"). Its Company column gains **Distributors** (to `/distributors`) and **Supermarkets** (to `/supermarkets`) after Where To Buy. About Us, Blog, Where To Buy, Become a distributor (still the portal register page) and Contact Us stay as they are. At launch (ARCHITECTURE §11.1 step 9) **Distributor sign in** (the portal sign-in page) is added next to Become a distributor (owner, 6 December 2026: "Footer only" for sign in). The portal's header and footer, which copy the website's, change the same way.
 - The Contact page's Distributor choice keeps going to the portal register page (PR #38); the Supermarket choice keeps its form. **Decision:** a line under the switch, "New to Charis? Read about becoming a distributor", linking to `/distributors`.
 - Where To Buy's "We don't have shops for … yet" state keeps its Contact us and Become a distributor buttons; **Decision** (Q2): that Become a distributor links to `/distributors` instead of straight to the portal. The page's other Become a distributor links are unchanged.
 - Both pages are in the website's list of real pages (ARCHITECTURE §2, v31).
 
 **Acceptance criteria**
-- **AC-42.1:** The footer's Company column lists About Us, Blog, Where To Buy, Distributors, Supermarkets, Become a distributor and Contact Us, with Distributors and Supermarkets going to the new pages and Become a distributor to the portal register page.
+- **AC-42.1:** The footer's Company column lists About Us, Blog, Where To Buy, Distributors, Supermarkets, Become a distributor and Contact Us (and, from launch step 9, Distributor sign in after Become a distributor), with Distributors and Supermarkets going to the new pages, Become a distributor to the portal register page and Distributor sign in to the portal sign-in page.
 - **AC-42.2:** The header menu, desktop and phone, is exactly Home, Our Products, About Us, Where To Buy, Distributors, Supermarkets, Get In Touch, with Distributors and Supermarkets going to the new pages.
 - **AC-42.3:** The Contact page line and Where To Buy's no-shops Become a distributor go to `/distributors`.
 
@@ -159,17 +159,18 @@ The owner, 6 December 2026: "i dont like this headers with the images on where t
 - **AC-43.2:** New answers are announced to screen readers (`aria-live="polite"`).
 - **AC-43.3:** At 375px the box is full screen with no side scroll, the text field stays in view when the phone keyboard takes the lower half of the screen (tested by shrinking the window to 375 by 400), and every button is at least 44px tall.
 - **AC-43.4:** If the answers can't be loaded, the button still opens the box, which says "Ask Charis isn't available right now." with Try again and Contact us. It never shows a technical error.
-- **AC-43.5:** The box adds no AI service, no tracking and no cookies.
+- **AC-43.5:** The box adds no AI service, sets no cookie, and makes no request other than the Supabase calls in ARCHITECTURE §4 and §6 (it keeps the conversation in the tab's session storage only).
 - **AC-43.6:** The page's own content loads first; the answers are fetched only when the box is first opened, or when the For distributors page shows its Questions (FR-40), once per page load. If that fails, the box offers **Try again**, and opening it again tries once more.
 
 ### FR-44: How a question is answered
 
 In this order:
 
-1. **Price questions.** A question asking what something costs (for example "how much is a carton of syrup", "what are your prices") gets the fixed answer: "Prices are shown to approved distributors in their account. Register as a distributor to see them." with **Become a distributor**. A question about earnings or pay ("how much do I earn", "how much does a supermarket pay me") is not a price question. The exact words are in ARCHITECTURE §6.
-2. **Shops in a place (live).** If the question is about finding or buying (where, buy, shop, store, find, sold) and names a town, state or area that Where To Buy knows ("where can I buy in Port Harcourt", "shops in Lagos"), the answer is built from the same public search as the Where To Buy page: "There are 9 shops that sell Charis Foods in Port Harcourt, Rivers." with up to 3 shop names and areas, and **See all shops** opening that place on Where To Buy. If Where To Buy knows the place but has no shops there: "We don't have shops in {place} yet." with **Contact us** and **Become a distributor**. If the place matches more than one (for example a town name in two states), the box says so and links to Where To Buy. Words after "in" that are not a place ("can I buy in bulk"), and questions that name a place but aren't about finding shops ("how do I become a distributor in Lagos"), go on to step 3.
-3. **Staff answers.** A question typed exactly as an answer's main question shows that answer. Otherwise the text is matched against each switched-on answer's main question and other ways of asking (ignoring case, punctuation, plurals and small words such as "the", "a", "how", "do"). The best match is shown if it is clearly better than the rest; otherwise "Did you mean:" with up to 3. The starting answer "What products do you make?" shows the products on the website's product pages, each linking to its page, under its text (ARCHITECTURE §6).
-4. **No match:** as in FR-43.
+1. **Price questions.** A question asking what something costs (for example "how much is a carton of syrup", "what are your prices") gets the fixed answer: "Prices are shown to approved distributors in their account. Register as a distributor to see them." with **Become a distributor**. A question about earnings or pay ("how much do I earn", "how much does a supermarket pay me") is not a price question, but "how much do I pay for a carton" is. The exact words are in ARCHITECTURE §6.
+2. **Exact question.** A question typed exactly as an answer's main question shows that answer.
+3. **Shops in a place (live).** If the question is about finding or buying (where, buy, shop, store, find, sold), is not about becoming a distributor or stocking a store, and names a town, state or area that Where To Buy knows ("where can I buy in Port Harcourt", "shops in Lagos"), the answer is built from the same public search as the Where To Buy page: "There are 9 shops that sell Charis Foods in Port Harcourt, Rivers." with up to 3 shop names and areas, and **See all shops** opening that place on Where To Buy. If Where To Buy knows the place but has no shops there: "We don't have shops in {place} yet." with **Contact us** and **Become a distributor**. If the place matches more than one (for example a town name in two states), the box says so and links to Where To Buy. Words after "in" that are not a place ("can I buy in bulk", "near me"), and questions that name a place but aren't about finding shops ("where can I become a distributor in Lagos"), go on to step 4.
+4. **Staff answers.** The text is matched against each switched-on answer's main question and other ways of asking (ignoring case, punctuation, plurals and small words such as "the", "a", "how", "do"). The best match is shown if it is clearly better than the rest; otherwise "Did you mean:" with up to 3. The starting answer "What products do you make?" shows the products on the website's product pages, each linking to its page, under its text (ARCHITECTURE §6).
+5. **No match:** as in FR-43.
 
 **Acceptance criteria**
 - **AC-44.1:** A price question never shows a number, and the admin refuses each price form listed in ARCHITECTURE §3.1 in the main question, other ways and answer.
@@ -186,18 +187,18 @@ A new admin section, **Website answers**.
 - **Add or edit:**
   - **Main question** (required, 3 to 120 characters).
   - **Other ways people ask** (up to 10 short phrases, each up to 80 characters).
-  - **Answer** (required, up to 600 characters, plain text, line breaks kept; no links typed into the text).
+  - **Answer** (required, up to 600 characters, plain text, line breaks kept; the help text asks staff to use the buttons for links).
   - **Buttons**: up to two, each chosen from a fixed list: Become a distributor, Distributor sign in, Contact us, Contact us about stocking Charis, Where To Buy, For distributors page, For supermarkets page (where each goes: ARCHITECTURE §6.4).
   - **Topic**: Distributors, Supermarkets, Products, Buying and delivery, About Charis, Other.
   - **Show as a suggested question** (tick), and order.
   - **On or off.**
   - A live preview of how it looks in the box.
-- **Rules:** a main question, other way or answer that looks like a price ("₦", "NGN" or "N" before a number, or a number followed by "naira"; ARCHITECTURE §3.1) is refused with "Don't put prices on the website." (AC-40.1, §5). Two answers can't have the same main question, ignoring case, spaces and end punctuation.
+- **Rules:** a main question, other way or answer that looks like a price (the forms in ARCHITECTURE §3.1, such as "₦5,000", "#5,000", "N5,000" or "naira") is refused with "Don't put prices on the website." (AC-40.1, §5). Two answers can't have the same main question, ignoring case, spaces and end punctuation.
 - Every change is recorded (who, when, what changed), like outlets in Phase 2.
 
 **Acceptance criteria**
 - **AC-45.1:** Only admins can add, edit or switch off answers; the website reads only answers that are on.
-- **AC-45.2:** A change shows on the website within the website's cache time (as Where To Buy).
+- **AC-45.2:** A change shows on the website within 5 minutes, including on a page already open (the answers carry `Cache-Control: public, max-age=300` and the website reloads them when older than 5 minutes).
 - **AC-45.3:** No more than 6 answers can be suggested at once; the screen says so.
 - **AC-45.4:** The admin works at 375px as other admin sections.
 
@@ -206,8 +207,8 @@ A new admin section, **Website answers**.
 - **Decision** (Q8): when nothing matches, the box sends the typed text (nothing else: no name, no address, no device details) so staff can see what people ask and add answers. The box tells visitors so (FR-43).
 - An admin list **Questions with no answer** shows each text, how many times, and the last date, with **Write an answer** (opens a new answer with the text filled in, cut to 120 characters) and **Dismiss**, plus **Dismiss all** (everything, or only those older than 1, 7 or 30 days). It shows how many are kept out of 5,000, and a notice when the list is full.
 - Saving an answer from **Write an answer** removes that row.
-- Texts are hidden after 90 days and deleted at the next question or the next time staff open the list. Texts shorter than 3 characters, with 7 or more digits in a row (ignoring spaces, dashes and brackets between them), or that look like an email address are not saved.
-- A visitor's browser sends at most 10 per hour, and the database keeps at most 5,000; beyond that new ones are dropped (a text already kept still counts up).
+- Texts are hidden after 90 days and deleted at the next question or the next time staff open the list. Texts shorter than 3 characters, with 7 or more digits in a row (ignoring spaces, dashes, dots, brackets and "+" between them), or that look like an email address are not saved.
+- Each browser tab sends at most 10 per hour, and the database keeps at most 5,000; beyond that new ones are dropped (a text already kept still counts up).
 
 **Acceptance criteria**
 - **AC-46.1:** An unmatched question is kept once, and asking it again adds to its count.
@@ -283,7 +284,7 @@ None. Ask Charis sends no emails. The Contact page's existing forms are unchange
 | Q11 | Should Ask Charis appear on every website page, or only on Home, For distributors, For supermarkets and Contact? | (a) every page; (b) those four | (a) |
 | Q12 | The button name: "Ask Charis", or something else (for example "Questions?", "Help")? | | "Ask Charis" |
 | Q13 | Should the For distributors page show the distributor's earning formula ("supermarket price minus distributor price, less any delivery share"), or only "you earn on every order"? | (a) the formula, without numbers; (b) just "you earn" and "call us for details" | (a) |
-| Q14 | Distributor sign in: the website menu has no sign-in link yet (launch step 9 adds one). Add "Distributor sign in" on the For distributors page now? | (a) yes; (b) no | (a); **Final:** sign in is only on the For distributors page, never in the menu, and launch step 9 adds nothing to the menu |
+| Q14 | Distributor sign in: the website menu has no sign-in link yet. Add "Distributor sign in" on the For distributors page now? | (a) yes; (b) no | (a); **Final:** sign in is on the For distributors page and, from launch step 9, in the footer next to Become a distributor (owner, "Footer only"), never in the menu |
 | Q15 | The footer's Company "Distributors" link goes to Where To Buy today. Point it at the new For distributors page, and add a "Supermarkets" link under it? | (a) Distributors to the new page, add Supermarkets; (b) Distributors to the new page only; (c) leave the footer exactly as it is | **Final:** the footer has no Distributors link today (it has Where To Buy and Become a distributor); Company gains Distributors and Supermarkets, and the rest stays |
 
 ## 13. Definition of done
