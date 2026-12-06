@@ -355,7 +355,7 @@ test('a loan with a repayment: the loan page tiles and the repayment form opened
     await expect(admin.page.getByText('Uploaded', { exact: true })).toBeVisible()
     await admin.page.getByRole('button', { name: 'Add to this loan' }).click()
     await expect(admin.page.getByRole('button', { name: /^Receipt 1 \(PNG/ })).toBeVisible()
-    await expect(admin.page.getByText(/^Changed by /)).toHaveCount(0)
+    await expect(admin.page.getByText(/Reload to see it\.$/)).toHaveCount(0)
     await admin.page.getByRole('link', { name: '+ Record a repayment' }).click()
     await expect(admin.page.getByLabel('Loan', { exact: true })).toHaveValue(/.+/)
     await admin.page.getByLabel('Date paid').fill(`${year}-08-01`)
