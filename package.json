@@ -30,7 +30,7 @@
     "db:reset": "node --env-file=.env.local node_modules/supabase/dist/supabase.js db reset && npm run -s db:secrets",
     "db:secrets": "node --experimental-strip-types --env-file=.env.local scripts/local-secrets.ts",
     "db:world": "node --experimental-strip-types --env-file=.env.local scripts/test-world.ts",
-    "db:fresh": "npm run db:reset && npm run -s db:world",
+    "db:fresh": "node --experimental-strip-types --env-file=.env.local scripts/test-world.ts --fresh",
     "staff:code": "node --experimental-strip-types --env-file=.env.local scripts/staff-code.ts"
   },
   "devDependencies": {

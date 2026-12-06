@@ -1,5 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { z } from 'zod'
 import { totp } from './totp.ts'
 
@@ -14,14 +16,28 @@ const env = z.object({
   CHARIS_SUPABASE_WORKDIR: z.string().min(1).optional(),
 }).parse(process.env)
 
-const status = z.object({ API_URL: localUrl, PUBLISHABLE_KEY: z.string().startsWith('sb_publishable_'), SECRET_KEY: z.string().startsWith('sb_secret_') }).parse(JSON.parse(
-  execFileSync('node', ['node_modules/supabase/dist/supabase.js', 'status', '-o', 'json', ...(env.CHARIS_SUPABASE_WORKDIR === undefined ? [] : ['--workdir', env.CHARIS_SUPABASE_WORKDIR])], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }),
-))
+const fresh = process.argv.includes('--fresh')
+const workdir = env.CHARIS_SUPABASE_WORKDIR ?? '.'
+const project = z.string().regex(/^[a-z0-9]+$/).parse(/^project_id = "([^"]*)"/m.exec(readFileSync(join(workdir, 'supabase', 'config.toml'), 'utf8'))?.[1])
+if (env.CHARIS_DB_CONTAINER !== `supabase_db_${project}`) {
+  throw new Error(`CHARIS_DB_CONTAINER is ${env.CHARIS_DB_CONTAINER} but the Supabase project in ${workdir} is ${project}. Set both to the same stack, or neither.`)
+}
+const supabase = (args: readonly string[], output: 'pipe' | 'inherit'): string =>
+  execFileSync('node', ['node_modules/supabase/dist/supabase.js', ...args, '--workdir', workdir], { encoding: 'utf8', stdio: ['ignore', output, output === 'pipe' ? 'ignore' : 'inherit'] })
 
 const sql = (statement: string): string => execFileSync('docker', ['exec', '-i', env.CHARIS_DB_CONTAINER, 'psql', '-U', 'postgres', '-d', 'postgres', '-Atq', '-v', 'ON_ERROR_STOP=1'], { encoding: 'utf8', input: statement }).trim()
 const quoted = (text: string): string => `'${text.replaceAll("'", "''")}'`
 const num = (statement: string): number => z.coerce.number().int().parse(sql(statement))
 const id = (statement: string): string => z.uuid().parse(sql(statement))
+
+if (fresh) {
+  process.stdout.write(`Deleting everything in ${env.CHARIS_DB_CONTAINER} and rebuilding it from the migrations and seed\n`)
+  supabase(['db', 'reset'], 'inherit')
+  execFileSync('node', ['--experimental-strip-types', '--no-warnings', 'scripts/local-secrets.ts'], { stdio: 'inherit' })
+  if (project !== 'charis') sql(`select vault.update_secret(id, replace(decrypted_secret, 'supabase_kong_charis:', 'supabase_kong_${project}:')) from vault.decrypted_secrets where decrypted_secret like '%supabase_kong_charis:%'`)
+}
+
+const status = z.object({ API_URL: localUrl, PUBLISHABLE_KEY: z.string().startsWith('sb_publishable_'), SECRET_KEY: z.string().startsWith('sb_secret_') }).parse(JSON.parse(supabase(['status', '-o', 'json'], 'pipe')))
 
 type Json = string | number | boolean | null | readonly Json[] | { readonly [key: string]: Json }
 type Body = { readonly [key: string]: Json }
@@ -36,13 +52,9 @@ const request = async (path: string, init: Readonly<{ method?: string; key?: str
   return text === '' ? null : JSON.parse(text)
 }
 
-const refusals = new Set(['stale', 'duplicate', 'similar', 'reference_used', 'cheque_used', 'key_reused', 'refused'])
-
-const rpc = async (name: string, body: Body, token: string): Promise<Readonly<Record<string, unknown>>> => {
+const rpc = async (name: string, body: Body, token: string, expect = 'done'): Promise<Readonly<Record<string, unknown>>> => {
   const reply = z.record(z.string(), z.unknown()).parse(await request(`/rest/v1/rpc/${name}`, { body, token }))
-  const result = reply['result']
-  if (typeof result === 'string' && refusals.has(result)) throw new Error(`${name} was refused: ${JSON.stringify(reply)}`)
-  if (typeof reply['error'] === 'string') throw new Error(`${name} was refused: ${reply['error']}`)
+  if (reply['result'] !== expect) throw new Error(`${name} answered ${JSON.stringify(reply)}, not ${expect}`)
   return reply
 }
 
@@ -121,7 +133,7 @@ const reportPayment = async (who: Distributor, order: string, payer: string): Pr
   const key = randomUUID()
   const path = `${who.id}/${key}/${randomUUID()}`
   await request(`/storage/v1/object/receipts/${path}`, { token: who.token, body: png, type: 'image/png' })
-  await rpc('submit_payment', { order_id: order, idem_key: key, amount_kobo: invoice(order).total, payment_date: today, payer, bank_ref: `TRF-${key.slice(0, 8).toUpperCase()}`, note: '', file_paths: [path] }, who.token)
+  await rpc('submit_payment', { order_id: order, idem_key: key, amount_kobo: invoice(order).total, payment_date: today, payer, bank_ref: `TRF-${key.slice(0, 8).toUpperCase()}`, note: '', file_paths: [path] }, who.token, 'submitted')
 }
 
 const orderArgs = (order: string): Body => ({ order_id: order, expected_version: version('orders', order) })
@@ -312,12 +324,30 @@ const expected = {
     'delivered overpaid adjusted', 'delivered paid due', 'delivered part_paid pending', 'scheduled unpaid pending', 'delivered overpaid paid_out', 'delivered paid due',
     'delivered paid due', 'delivered written_off forfeited', 'invoiced unpaid none', 'cancelled cancelled none',
   ].join(','),
+  money: [
+    '12600000 3300000 -400000', '12000000 3249750 3249750', '11200000 3000000 0', '8400000 2400000 0', '4200000 1200000 0', '4200000 1200000 1200000',
+    '14000000 3700000 3700000', '2800000 800000 0', '5000000 0 0', '0 0 0',
+  ].join(','),
   payouts: 'transfer live,transfer voided,cheque live,cash voided',
+  payoutMoney: '3700000,1600000,1600000,1200000',
   settled: '1',
+  shops: '9 published, 2 drafts',
+  accounts: 'Kitchen World branch,Wide Choice Supermarket head_office',
+  branches: 'Kitchen World Kitchen World none,Wide Choice Supermarket Ada-George Road Ada Foods,Wide Choice Supermarket Rumuepirikom Bola Stores',
+  prices: 'TEST 500 g 1000000,TEST 500 ml 1400000',
+  payoutAccounts: 'Ada Foods GTBank 6789,Bola Stores GTBank 7891',
 } as const
 
 const check = (): void => {
   const found = {
+    money: sql(`select string_agg(private.sm_total(o.id) || ' ' || private.sm_share(o) || ' ' || private.sm_owed(o), ',' order by o.created_at) from public.sm_orders o`),
+    payoutMoney: sql(`select string_agg(total_kobo::text, ',' order by recorded_at) from public.distributor_payouts`),
+    shops: sql(`select count(*) filter (where status = 'published') || ' published, ' || count(*) filter (where status = 'draft') || ' drafts' from public.outlets`),
+    accounts: sql(`select string_agg(name || ' ' || billing_mode, ',' order by name) from public.sm_accounts`),
+    branches: sql(`select string_agg(a.name || ' ' || coalesce(o.branch_label, o.name) || ' ' || coalesce(d.business_name, 'none'), ',' order by a.name, coalesce(o.branch_label, o.name)) from public.sm_branches b
+      join public.sm_accounts a on a.id = b.account_id join public.outlets o on o.id = b.outlet_id left join public.distributors d on d.id = b.distributor_id`),
+    prices: sql(`select string_agg(v.label || ' ' || p.price_kobo, ',' order by v.label) from public.variant_sm_prices p join public.product_variants v on v.id = p.variant_id`),
+    payoutAccounts: sql(`select string_agg(d.business_name || ' ' || a.bank_name || ' ' || right(a.account_number, 4), ',' order by d.business_name) from public.payout_accounts a join public.distributors d on d.id = a.distributor_id`),
     distributors: sql(`select string_agg(business_name || ' ' || approval_status, ',' order by business_name) from public.distributors where email like '%@world.test'`),
     orders: sql(`select string_agg(d.business_name || ' ' || o.status || coalesce(':' || o.attention_category, ''), ',' order by d.business_name, i.issued_at) from public.orders o
       join public.distributors d on d.id = o.distributor_id join public.invoices i on i.order_id = o.id and i.version_no = 1 where i.pdf_status = 'ready'`),
@@ -325,7 +355,7 @@ const check = (): void => {
     payouts: sql(`select string_agg(method || case when voided_at is null then ' live' else ' voided' end, ',' order by recorded_at) from public.distributor_payouts`),
     settled: sql(`select count(*) from public.sm_adjustment_settlements`),
   }
-  const parts: readonly (keyof typeof expected)[] = ['distributors', 'orders', 'supermarkets', 'payouts', 'settled']
+  const parts: readonly (keyof typeof expected)[] = ['shops', 'distributors', 'orders', 'prices', 'payoutAccounts', 'accounts', 'branches', 'supermarkets', 'money', 'payouts', 'payoutMoney', 'settled']
   const wrong = parts.filter((part) => found[part] !== expected[part])
   if (wrong.length > 0) throw new Error(`The test world came out different:\n${wrong.map((part) => `  ${part}\n    expected ${expected[part]}\n    found    ${found[part]}`).join('\n')}`)
 }
@@ -333,6 +363,10 @@ const check = (): void => {
 const main = async (): Promise<void> => {
   if (num(`select count(*) from auth.users where email = 'staff@example.test'`) !== 1) throw new Error('The seeded local database was not found. Run npm run db:fresh.')
   if (num(`select count(*) from auth.users where email like '%@world.test'`) > 0) throw new Error('The test world is already loaded. Run npm run db:fresh to start again.')
+  const other = num(`select (select count(*) from public.orders) + (select count(*) from public.sm_orders) + (select count(*) from public.sm_accounts) + (select count(*) from public.distributor_payouts)
+    + (select count(*) from public.variant_sm_prices) + (select count(*) from public.outlets where status <> 'draft')
+    + (select count(*) from public.distributors where email not in ('approved@example.test', 'pending@example.test', 'declined@example.test', 'closed@example.test'))`)
+  if (other > 0) throw new Error(`${env.CHARIS_DB_CONTAINER} already has other data (orders, supermarket orders, payouts, distributors or published shops). The test world only loads into a freshly reset database, so it never changes data you are testing with. To wipe this database and load the world, run npm run db:fresh.`)
   process.stdout.write(`Loading the test world into ${env.CHARIS_DB_CONTAINER} (${status.API_URL})\n`)
   const staff = await staffSignIn('staff@example.test')
   step(`${String(await publishShops(staff))} shops published on Where To Buy`)
@@ -355,8 +389,8 @@ const main = async (): Promise<void> => {
   process.stdout.write([
     '',
     'Test world ready. Sign in with:',
-    '  Admin (localhost:5174): staff@example.test, password TEST_STAFF_PASSWORD, second code from npm run staff:code',
-    '  Portal (localhost:5173), password TEST_DISTRIBUTOR_PASSWORD:',
+    '  Admin (localhost:5174): staff@example.test, with the password set as TEST_STAFF_PASSWORD in your .env.local, and the second code from npm run staff:code',
+    '  Portal (localhost:5173), with the password set as TEST_DISTRIBUTOR_PASSWORD in your .env.local:',
     '    ada@world.test   Ada Foods, approved: orders at every step, supermarket shares and payouts',
     '    bola@world.test  Bola Stores, approved: two orders, a supermarket share due, an order written off',
     '    chidi@world.test Chidi Supplies, application waiting',
