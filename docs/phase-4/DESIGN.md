@@ -168,7 +168,7 @@ Form, in order:
 2. **Other ways people ask** (one per line in a text area, help "Up to 10, one per line. For example, on two lines: become a distributor / how to join" (a comma does not split phrases)).
 3. **Answer** (text area, counter "/ 600", help "Plain text. No prices, no phone or bank numbers (write dates with the month as a word). Use the buttons below for links.").
 4. **Buttons** (two selects, each with "None" and the fixed list from PRD FR-45).
-5. **Topic** (select; help "Up to 6 answers that are on can be Distributors. They show on the For distributors page.").
+5. **Topic** (select, with no topic chosen on a new answer; help "Up to 6 answers that are on can be Distributors. They show on the For distributors page.").
 6. **Show as a suggested question** (tick) and **Order** (number, shown only when ticked; help "Up to 6 suggested questions show when the box opens. When all six numbers are in use, untick another suggested answer first to free its number.").
 7. **Status**: On / Off (radio). A new answer starts On and not suggested.
 8. Footer bar: **Save** (brown), **Cancel**; on an existing answer also **History** (read only). After a save the form returns to the list with "Saved. Visitors see this within 10 minutes."; Cancel with unsaved changes asks "Discard what you typed?" first.
