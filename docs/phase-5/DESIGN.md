@@ -139,6 +139,7 @@ All names, amounts and dates in this document and the mockups are made-up exampl
 | Refused, interest part blank | "Type the interest part. Type 0.00 if there is none." |
 | Unanswered request found when a form opens | "We didn't hear back about this one. Send it again to check." |
 | Refused, report dates | "The 'From' date must be on or before the 'To' date." |
+| Refused, text too long (the field also has a matching `maxlength`) | "Keep it to {N} characters." beside the field: reference 60; note, reason and a salary line's note 500; loan terms 1000; payee, lender and staff name 120; category name and role 80 |
 | Refused, a fourth file | "Up to 3 files. Remove one to add another." |
 | Changing to a switched-off category | "{category} is switched off. Pick another, or switch it on in Categories and payees." (Edit keeps the entry's own category in the select, and the entry's own payee in its field, each marked "switched off", and saves other changes with it.) |
 | New record dated in a locked month | "{Month} is locked. Reopen it on Months to record anything dated in it." |

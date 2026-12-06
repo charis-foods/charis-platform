@@ -93,6 +93,234 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"br_categories": {
+                  Row: {
+                    "active": boolean,"group_id": string,"id": string,"name": string,"name_key": string,"system": string | null,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"group_id": string,"id"?: string,"name": string,"name_key": string,"system"?: string | null,"version"?: number
+                  }
+                  Update: {
+                    "active"?: boolean,"group_id"?: string,"id"?: string,"name"?: string,"name_key"?: string,"system"?: string | null,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "br_categories_group_id_fkey"
+      columns: ["group_id"]
+isOneToOne: false
+      referencedRelation: "br_category_groups"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"br_category_groups": {
+                  Row: {
+                    "id": string,"kind": string,"name": string,"sort": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: string,"kind": string,"name": string,"sort": number
+                  }
+                  Update: {
+                    "id"?: string,"kind"?: string,"name"?: string,"sort"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"br_change_history": {
+                  Row: {
+                    "action": string,"after": Json | null,"at": string,"before": Json | null,"by": string,"id": number,"reason": string | null,"row_id": string,"table_name": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action": string,"after"?: Json | null,"at": string,"before"?: Json | null,"by": string,"id"?: never,"reason"?: string | null,"row_id": string,"table_name": string
+                  }
+                  Update: {
+                    "action"?: string,"after"?: Json | null,"at"?: string,"before"?: Json | null,"by"?: string,"id"?: never,"reason"?: string | null,"row_id"?: string,"table_name"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"br_entries": {
+                  Row: {
+                    "amount_kobo": number,"category_id": string | null,"created_at": string,"created_by": string,"direction": string,"id": string,"interest_kobo": number | null,"kind": string,"loan_id": string | null,"method": string,"note": string | null,"paid_on": string,"payee_id": string | null,"reference": string | null,"request_key": string,"salary_month": string | null,"staff_id": string | null,"version": number,"void_reason": string | null,"voided_at": string | null,"voided_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_kobo": number,"category_id"?: string | null,"created_at": string,"created_by": string,"direction": string,"id"?: string,"interest_kobo"?: number | null,"kind": string,"loan_id"?: string | null,"method": string,"note"?: string | null,"paid_on": string,"payee_id"?: string | null,"reference"?: string | null,"request_key": string,"salary_month"?: string | null,"staff_id"?: string | null,"version"?: number,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
+                  }
+                  Update: {
+                    "amount_kobo"?: number,"category_id"?: string | null,"created_at"?: string,"created_by"?: string,"direction"?: string,"id"?: string,"interest_kobo"?: number | null,"kind"?: string,"loan_id"?: string | null,"method"?: string,"note"?: string | null,"paid_on"?: string,"payee_id"?: string | null,"reference"?: string | null,"request_key"?: string,"salary_month"?: string | null,"staff_id"?: string | null,"version"?: number,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "br_entries_category_id_fkey"
+      columns: ["category_id"]
+isOneToOne: false
+      referencedRelation: "br_categories"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "br_entries_loan_id_fkey"
+      columns: ["loan_id"]
+isOneToOne: false
+      referencedRelation: "br_loans"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "br_entries_payee_id_fkey"
+      columns: ["payee_id"]
+isOneToOne: false
+      referencedRelation: "br_payees"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "br_entries_staff_id_fkey"
+      columns: ["staff_id"]
+isOneToOne: false
+      referencedRelation: "br_staff"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"br_entry_versions": {
+                  Row: {
+                    "action": string,"at": string,"by": string,"entry_id": string,"reason": string | null,"row": NonNullable<Json>,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action": string,"at": string,"by": string,"entry_id": string,"reason"?: string | null,"row": NonNullable<Json>,"version": number
+                  }
+                  Update: {
+                    "action"?: string,"at"?: string,"by"?: string,"entry_id"?: string,"reason"?: string | null,"row"?: NonNullable<Json>,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "br_entry_versions_entry_id_fkey"
+      columns: ["entry_id"]
+isOneToOne: false
+      referencedRelation: "br_entries"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"br_files": {
+                  Row: {
+                    "added_at": string,"added_by": string,"entry_id": string | null,"id": string,"loan_id": string | null,"mime_type": string,"remove_reason": string | null,"removed_at": string | null,"removed_by": string | null,"size_bytes": number,"storage_path": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "added_at": string,"added_by": string,"entry_id"?: string | null,"id"?: string,"loan_id"?: string | null,"mime_type": string,"remove_reason"?: string | null,"removed_at"?: string | null,"removed_by"?: string | null,"size_bytes": number,"storage_path": string
+                  }
+                  Update: {
+                    "added_at"?: string,"added_by"?: string,"entry_id"?: string | null,"id"?: string,"loan_id"?: string | null,"mime_type"?: string,"remove_reason"?: string | null,"removed_at"?: string | null,"removed_by"?: string | null,"size_bytes"?: number,"storage_path"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "br_files_entry_id_fkey"
+      columns: ["entry_id"]
+isOneToOne: false
+      referencedRelation: "br_entries"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "br_files_loan_id_fkey"
+      columns: ["loan_id"]
+isOneToOne: false
+      referencedRelation: "br_loans"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"br_loans": {
+                  Row: {
+                    "amount_kobo": number,"created_at": string,"created_by": string,"id": string,"lender_payee_id": string,"method": string,"received_on": string,"terms_note": string | null,"version": number,"void_reason": string | null,"voided_at": string | null,"voided_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_kobo": number,"created_at": string,"created_by": string,"id"?: string,"lender_payee_id": string,"method": string,"received_on": string,"terms_note"?: string | null,"version"?: number,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
+                  }
+                  Update: {
+                    "amount_kobo"?: number,"created_at"?: string,"created_by"?: string,"id"?: string,"lender_payee_id"?: string,"method"?: string,"received_on"?: string,"terms_note"?: string | null,"version"?: number,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "br_loans_lender_payee_id_fkey"
+      columns: ["lender_payee_id"]
+isOneToOne: false
+      referencedRelation: "br_payees"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"br_month_events": {
+                  Row: {
+                    "action": string,"at": string,"by": string,"data": Json | null,"id": number,"month": string,"reason": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action": string,"at": string,"by": string,"data"?: Json | null,"id"?: never,"month": string,"reason"?: string | null
+                  }
+                  Update: {
+                    "action"?: string,"at"?: string,"by"?: string,"data"?: Json | null,"id"?: never,"month"?: string,"reason"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"br_months": {
+                  Row: {
+                    "locked": boolean,"month": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "locked": boolean,"month": string,"version": number
+                  }
+                  Update: {
+                    "locked"?: boolean,"month"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"br_payees": {
+                  Row: {
+                    "active": boolean,"id": string,"kind": string,"name": string,"name_key": string,"note": string | null,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"id"?: string,"kind": string,"name": string,"name_key": string,"note"?: string | null,"version"?: number
+                  }
+                  Update: {
+                    "active"?: boolean,"id"?: string,"kind"?: string,"name"?: string,"name_key"?: string,"note"?: string | null,"version"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"br_requests": {
+                  Row: {
+                    "at": string,"created_by": string,"function": string,"key": string,"record_id": string | null,"request_hash": string,"result": Json | null,"txid": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "at": string,"created_by": string,"function": string,"key": string,"record_id"?: string | null,"request_hash": string,"result"?: Json | null,"txid": number
+                  }
+                  Update: {
+                    "at"?: string,"created_by"?: string,"function"?: string,"key"?: string,"record_id"?: string | null,"request_hash"?: string,"result"?: Json | null,"txid"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"br_staff": {
+                  Row: {
+                    "id": string,"left_on": string | null,"payee_id": string,"role_title": string | null,"started_on": string,"usual_pay_kobo": number,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: string,"left_on"?: string | null,"payee_id": string,"role_title"?: string | null,"started_on": string,"usual_pay_kobo": number,"version"?: number
+                  }
+                  Update: {
+                    "id"?: string,"left_on"?: string | null,"payee_id"?: string,"role_title"?: string | null,"started_on"?: string,"usual_pay_kobo"?: number,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "br_staff_payee_id_fkey"
+      columns: ["payee_id"]
+isOneToOne: true
+      referencedRelation: "br_payees"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"cart_items": {
                   Row: {
                     "cart_id": string,"id": string,"qty": number,"variant_id": string
@@ -3302,6 +3530,51 @@ isOneToOne: false
 "admin_account_allowed":
 { Args: { "id": string }; Returns: boolean
                            },
+"admin_br_by_category":
+{ Args: { "from_day": string,"to_day": string }; Returns: Json
+                           },
+"admin_br_entries":
+{ Args: { "figure"?: string,"filters"?: Json,"page"?: number }; Returns: Json
+                           },
+"admin_br_entry":
+{ Args: { "id": string }; Returns: Json
+                           },
+"admin_br_history":
+{ Args: { "id": string,"table_name": string }; Returns: Json
+                           },
+"admin_br_loan":
+{ Args: { "id": string }; Returns: Json
+                           },
+"admin_br_loans":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"admin_br_machinery":
+{ Args: { "year": number }; Returns: Json
+                           },
+"admin_br_month":
+{ Args: { "month": string }; Returns: Json
+                           },
+"admin_br_months":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"admin_br_payout_lines":
+{ Args: { "month": string }; Returns: Json
+                           },
+"admin_br_salary_sheet":
+{ Args: { "salary_month": string }; Returns: Json
+                           },
+"admin_br_sales_lines":
+{ Args: { "kind": string,"month": string }; Returns: Json
+                           },
+"admin_br_settings":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"admin_br_staff":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"admin_br_year":
+{ Args: { "year": number }; Returns: Json
+                           },
 "admin_outlets_linked_to":
 { Args: { "distributor_id": string }; Returns: Json
                            },
@@ -3320,6 +3593,48 @@ isOneToOne: false
 "bank_account_ready":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"br_add_files":
+{ Args: { "entry_id": string,"expected_version": number,"loan_id": string,"paths": (string)[],"request_key": string }; Returns: Json
+                           },
+"br_edit_entry":
+{ Args: { "amount_kobo": number,"category_id"?: string,"entry_id": string,"expected_version": number,"interest_kobo"?: number,"method"?: string,"new_payee_name"?: string,"note"?: string,"paid_on": string,"payee_id"?: string,"reason"?: string,"reference"?: string,"request_key": string }; Returns: Json
+                           },
+"br_edit_loan":
+{ Args: { "amount_kobo": number,"expected_version": number,"lender_payee_id": string,"loan_id": string,"method": string,"new_lender_name": string,"reason": string,"received_on": string,"request_key": string,"terms_note": string }; Returns: Json
+                           },
+"br_lock_month":
+{ Args: { "expected_version": number,"month": string,"request_key": string }; Returns: Json
+                           },
+"br_record_entry":
+{ Args: { "amount_kobo": number,"category_id"?: string,"confirm_duplicate"?: boolean,"file_paths"?: (string)[],"interest_kobo"?: number,"kind": string,"loan_id"?: string,"method"?: string,"new_payee_name"?: string,"note"?: string,"paid_on": string,"payee_id"?: string,"reference"?: string,"request_key": string }; Returns: Json
+                           },
+"br_record_loan":
+{ Args: { "amount_kobo": number,"file_paths"?: (string)[],"lender_payee_id": string,"method": string,"new_lender_name": string,"received_on": string,"request_key": string,"terms_note"?: string }; Returns: Json
+                           },
+"br_record_salaries":
+{ Args: { "lines": Json,"method": string,"paid_on": string,"request_key": string,"salary_month": string }; Returns: Json
+                           },
+"br_remove_file":
+{ Args: { "expected_version": number,"file_id": string,"reason": string,"request_key": string }; Returns: Json
+                           },
+"br_reopen_month":
+{ Args: { "expected_version": number,"month": string,"reason": string,"request_key": string }; Returns: Json
+                           },
+"br_save_category":
+{ Args: { "active": boolean,"category_id": string,"expected_version": number,"group_id": string,"name": string,"request_key": string }; Returns: Json
+                           },
+"br_save_payee":
+{ Args: { "active": boolean,"expected_version": number,"kind": string,"name": string,"note": string,"payee_id": string,"request_key": string }; Returns: Json
+                           },
+"br_save_staff":
+{ Args: { "expected_version": number,"left_on": string,"name": string,"reason"?: string,"request_key": string,"role_title": string,"staff_id": string,"started_on": string,"usual_pay_kobo": number }; Returns: Json
+                           },
+"br_void_entry":
+{ Args: { "entry_id": string,"expected_version": number,"reason": string,"request_key": string }; Returns: Json
+                           },
+"br_void_loan":
+{ Args: { "expected_version": number,"loan_id": string,"reason": string,"request_key": string }; Returns: Json
+                           },
 "can_make_invoice_pdf":
 { Args: { "id": string }; Returns: boolean
                            },
@@ -3330,6 +3645,9 @@ isOneToOne: false
 { Args: { "id": string }; Returns: boolean
                            },
 "can_read_receipt":
+{ Args: { "file_id": string }; Returns: boolean
+                           },
+"can_read_record_file":
 { Args: { "file_id": string }; Returns: boolean
                            },
 "can_read_sm_invoice":
@@ -3493,6 +3811,9 @@ isOneToOne: false
                            },
 "recheck_notification_job":
 { Args: { "job_id": string }; Returns: boolean
+                           },
+"record_file":
+{ Args: { "file_id": string }; Returns: Json
                            },
 "record_payment":
 { Args: { "adjustment_reason": string,"bank_checked": boolean,"credits": Json,"customer_message": string,"decision": string,"expected_version": number,"internal_note": string,"invoice_id": string,"manual_reason": string,"order_id": string,"shared_reason": string,"shared_with": (string)[],"similar_reason": string,"similar_to": (string)[] }; Returns: Json
