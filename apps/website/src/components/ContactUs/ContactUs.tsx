@@ -124,9 +124,9 @@ export default function ContactUs(): ReactElement {
             <span className="contactUs__itemContentText">
               Give us a call on anything
             </span>
-            <span className="contactUs__itemContentText contactUs__itemContentText2">
+            <a className="contactUs__itemContentText contactUs__itemContentText2 contactUs__itemLink" href="tel:+2347038736024">
               +234 703 873 6024
-            </span>
+            </a>
           </div>
         </div>
         <div className="contactUs__item">
@@ -139,9 +139,9 @@ export default function ContactUs(): ReactElement {
             <span className="contactUs__itemContentText">
               We usually respond within 24 hours on working days
             </span>
-            <span className="contactUs__itemContentText contactUs__itemContentText2">
+            <a className="contactUs__itemContentText contactUs__itemContentText2 contactUs__itemLink" href="mailto:admin@foodsfromcharis.com">
               admin@foodsfromcharis.com
-            </span>
+            </a>
           </div>
         </div>
       </div>
@@ -183,16 +183,19 @@ export default function ContactUs(): ReactElement {
               </a>
             </div>
           </fieldset>
-          {mode === "general" ? (
-            <GeneralFields values={general} errors={generalErrors} onChange={changeGeneral} />
-          ) : (
-            <>
-              <p className="contact__switchHint">
-                Stock Charis products. Tell us about your business and we will contact you.
-              </p>
-              <StockistFields values={stockist} errors={stockistErrors} onChange={changeStockist} />
-            </>
-          )}
+          <fieldset className="contact__entry" disabled={sending}>
+            <legend className="contact__visuallyHidden">Your message</legend>
+            {mode === "general" ? (
+              <GeneralFields values={general} errors={generalErrors} onChange={changeGeneral} />
+            ) : (
+              <>
+                <p className="contact__switchHint">
+                  Stock Charis products. Tell us about your business and we will contact you.
+                </p>
+                <StockistFields values={stockist} errors={stockistErrors} onChange={changeStockist} />
+              </>
+            )}
+          </fieldset>
           <button
             type="submit"
             className="contact__formButton"

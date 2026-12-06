@@ -1,5 +1,6 @@
 import type { ReactElement } from "react";
 import { useAos } from "../../aos";
+import ProductWhere from "../ProductWhere/ProductWhere";
 import multiGrain1Image from "../../assets/MultiGrain1.png";
 import multiGrain2Image from "../../assets/MultiGrain2.png";
 import "./MultiGrainCereal.css";
@@ -12,7 +13,7 @@ export default function MultiGrainCereal(): ReactElement {
         <div className="headerMobileImageContainer">
           <img
             src={multiGrain1Image}
-            alt=""
+            alt="Pack of Charis Multi Grain Cereal"
             className="grain__headerImage grain__headerImageMobile"
             data-aos="fade-left"
           />
@@ -35,7 +36,7 @@ export default function MultiGrainCereal(): ReactElement {
         </div>
         <img
           src={multiGrain1Image}
-          alt=""
+          alt="Pack of Charis Multi Grain Cereal"
           className="grain__headerImage"
           data-aos="fade-left"
         />
@@ -82,6 +83,7 @@ Multigrain cereal is rich in fibre and consists of protein, iron, magnesium, pot
             Guinea corn, Millet, Soybeans, Craysfish, Groundnut, Almond nuts and
             Green banana
           </p>
+          <ProductWhere product="Multi Grain Cereal" />
         </div>
       </div>
     </div>

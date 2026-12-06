@@ -1,5 +1,6 @@
 import type { ReactElement } from "react";
 import { useAos } from "../../aos";
+import ProductWhere from "../ProductWhere/ProductWhere";
 import oats1Image from "../../assets/Oats1.png";
 import oats2Image from "../../assets/Oats2.png";
 import "./OatsCerealMix.css";
@@ -13,7 +14,7 @@ export default function OatsCerealMix(): ReactElement {
         <div className="headerMobileImageContainer">
           <img
             src={oats1Image}
-            alt=""
+            alt="Pack of Charis Oats Cereal Mix"
             className="oats__headerImage oats__headerImageMobile"
             data-aos="fade-left"
           />
@@ -36,7 +37,7 @@ export default function OatsCerealMix(): ReactElement {
         </div>
         <img
           src={oats1Image}
-          alt=""
+          alt="Pack of Charis Oats Cereal Mix"
           className="oats__headerImage"
           data-aos="fade-left"
         />
@@ -79,6 +80,7 @@ export default function OatsCerealMix(): ReactElement {
           <p className="oats__contentContentText" data-aos="fade-up">
             Oats, nuts , seeds and dried fruits.
           </p>
+          <ProductWhere product="Oats Cereal Mix" />
         </div>
       </div>
     </div>

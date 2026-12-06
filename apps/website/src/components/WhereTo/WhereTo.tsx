@@ -124,11 +124,15 @@ function Chip({ pressed, onClick, children }: Readonly<{ pressed: boolean; onCli
   )
 }
 
-function Missing({ text }: Readonly<{ text: string }>): ReactElement {
+type Nothing = Readonly<{ text: string; place: boolean }>
+
+const nothingTitle = ({ text, place }: Nothing): string => (place ? `We don't have shops in ${text} yet.` : `We don't have shops for “${text}” yet.`)
+
+function Missing({ nothing }: Readonly<{ nothing: Nothing }>): ReactElement {
   return (
     <div className="whereTo__notice whereTo__notice--empty">
       <TiLocation aria-hidden className="whereTo__noticeIcon" />
-      <p className="whereTo__noticeTitle">We don't have shops for “{text}” yet.</p>
+      <p className="whereTo__noticeTitle">{nothingTitle(nothing)}</p>
       <p>Tell us where you'd like to buy Charis, or sell it yourself in your area.</p>
       <div className="whereTo__noticeActions">
         <Link className="whereTo__pill" to="/contact"><span className="whereTo__pillDot" aria-hidden>→</span>Contact us</Link>
@@ -296,9 +300,17 @@ export default function WhereTo(): ReactElement {
   }
   const grouped = result !== null && (result.kind === 'all' || result.kind === 'state' || result.kind === 'name' || result.kind === 'area' || result.fallback)
   const filtered = current.type !== '' || current.product !== ''
-  const typed = text.trim()
   const choices = result?.place.options ?? []
   const firstChoice = choices[0]
+  const nothing: Nothing | null = result === null || failed
+    ? null
+    : result.kind === 'none'
+      ? { place: current.q === '' && current.name === '', text: word(result.place.text) !== '' ? word(result.place.text) : text !== '' ? text : titleCase(current.town !== '' ? current.town : current.area !== '' ? current.area : current.state) }
+      : (result.kind === 'town' || result.kind === 'state' || result.kind === 'name') && result.total === 0 && !result.fallback && !filtered
+        ? { place: result.kind !== 'name', text: result.kind === 'town' ? word(result.place.town) : result.kind === 'name' ? word(result.place.name) : `${word(result.place.state)} State` }
+        : null
+  const chooseTitle = result?.kind === 'choose' ? (result.place.same_name === true && firstChoice !== undefined ? `Which ${word(firstChoice.town)}?` : 'Did you mean…?') : ''
+  const typed = text.trim()
 
   return (
     <div className="whereTo">
@@ -382,7 +394,9 @@ export default function WhereTo(): ReactElement {
 
         <div aria-live="polite" className="whereTo__live">
           {loading && <span className="visuallyHidden">Loading shops</span>}
-          {!loading && result !== null && result.kind !== 'none' && result.kind !== 'choose' && <span className="visuallyHidden">{heading(result)}</span>}
+          {!loading && nothing !== null && <span className="visuallyHidden">{nothingTitle(nothing)}</span>}
+          {!loading && !failed && chooseTitle !== '' && <span className="visuallyHidden">{`${chooseTitle} ${choices.length === 1 ? '1 choice' : `${String(choices.length)} choices`}.`}</span>}
+          {!loading && nothing === null && result !== null && result.kind !== 'none' && result.kind !== 'choose' && <span className="visuallyHidden">{heading(result)}</span>}
         </div>
 
         {loading && result === null && (
@@ -405,7 +419,7 @@ export default function WhereTo(): ReactElement {
 
         {!failed && result !== null && result.kind === 'choose' && (
           <section className="whereTo__results">
-            <h2 ref={heading2} className="whereTo__resultsTitle" tabIndex={-1}>{result.place.same_name === true && firstChoice !== undefined ? `Which ${word(firstChoice.town)}?` : 'Did you mean…?'}</h2>
+            <h2 ref={heading2} className="whereTo__resultsTitle" tabIndex={-1}>{chooseTitle}</h2>
             <div className="whereTo__chips">
               {choices.map((o) => {
                 const label = optionLabel(o)
@@ -415,9 +429,9 @@ export default function WhereTo(): ReactElement {
           </section>
         )}
 
-        {!failed && result !== null && result.kind === 'none' && (
+        {!failed && result !== null && result.kind === 'none' && nothing !== null && (
           <section className="whereTo__results">
-            <Missing text={word(result.place.text) !== '' ? word(result.place.text) : text !== '' ? text : titleCase(current.town !== '' ? current.town : current.area !== '' ? current.area : current.state)} />
+            <Missing nothing={nothing} />
             {browse !== null && browse.towns.length > 0 && (
               <>
                 <p>Choose a town below, or contact us.</p>
@@ -429,7 +443,7 @@ export default function WhereTo(): ReactElement {
 
         {!failed && result !== null && (result.kind === 'all' || result.kind === 'town' || result.kind === 'state' || result.kind === 'area' || result.kind === 'name') && (
           <section className="whereTo__results">
-            {result.kind === 'all' && result.total === 0 && !filtered ? <p className="whereTo__notice">Shops appear here as Charis adds them.</p> : result.kind !== 'area' && result.total === 0 && !result.fallback && !filtered ? <Missing text={result.kind === 'town' ? word(result.place.town) : result.kind === 'name' ? word(result.place.name) : `${word(result.place.state)} State`} /> : (
+            {result.kind === 'all' && result.total === 0 && !filtered ? <p className="whereTo__notice">Shops appear here as Charis adds them.</p> : nothing !== null ? <Missing nothing={nothing} /> : (
               <>
                 {result.fallback && (
                   <div className="whereTo__notice">

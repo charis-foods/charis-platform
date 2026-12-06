@@ -15,18 +15,18 @@ function Header1(): ReactElement {
       <div className="home__headerImages">
         <img
           src={syrup1Image}
-          alt=""
+          alt="Bottle of Charis Premium Date Fruit Syrup"
           className="home__headerImage"
         />
         <img
           src={oats1Image}
-          alt=""
+          alt="Pack of Charis Oats Cereal Mix"
           className="home__headerImage"
         />
       </div>
       <img
         src={homeImage1Image}
-        alt=""
+        alt="A girl smiling over a bowl of cereal at breakfast"
         className="home__image"
       />
     </div>
@@ -39,18 +39,18 @@ function Header2(): ReactElement {
       <div className="home__headerImages home__headerImages2">
         <img
           src={syrup1Image}
-          alt=""
+          alt="Bottle of Charis Premium Date Fruit Syrup"
           className="home__headerImage home__headerImage2"
         />
         <img
           src={oats1Image}
-          alt=""
+          alt="Pack of Charis Oats Cereal Mix"
           className="home__headerImage home__headerImage1"
         />
       </div>
       <img
         src={homeImage2Image}
-        alt=""
+        alt="A father and his young son eating breakfast together"
         className="home__image"
       />
     </div>
@@ -79,53 +79,37 @@ export default function Home(): ReactElement {
       <div className="arrows">
         <div className="arrowsContainer">
           {active > 1 ? (
-            <img
-              src={Left}
-              alt=""
+            <button
+              type="button"
               className="left__arrow"
-              onClick={() => {
-                if (active === 1) {
-                  setActive(3);
-                }
-                if (active === 2) {
-                  setActive(1);
-                }
-                if (active === 3) {
-                  setActive(2);
-                }
-              }}
-            />
+              aria-label="Previous picture"
+              onClick={() => { setActive(active - 1) }}
+            >
+              <img src={Left} alt="" />
+            </button>
           ) : (
             <div></div>
           )}
           {active < 3 && (
-            <img
-              src={Right}
-              alt=""
+            <button
+              type="button"
               className="right__arrow"
-              onClick={() => {
-                if (active === 1) {
-                  setActive(2);
-                }
-                if (active === 2) {
-                  setActive(3);
-                }
-                if (active === 3) {
-                  setActive(1);
-                }
-              }}
-            />
+              aria-label="Next picture"
+              onClick={() => { setActive(active + 1) }}
+            >
+              <img src={Right} alt="" />
+            </button>
           )}
         </div>
       </div>
       <div className="home__imageContainer">
-        <div className={active === 1 ? "slide active" : "slide"}>
+        <div className={active === 1 ? "slide active" : "slide"} aria-hidden={active !== 1}>
           <Header1 />
         </div>
-        <div className={active === 2 ? "slide active" : "slide"}>
+        <div className={active === 2 ? "slide active" : "slide"} aria-hidden={active !== 2}>
           <Header2 />
         </div>
-        <div className={active === 3 ? "slide active" : "slide"}>
+        <div className={active === 3 ? "slide active" : "slide"} aria-hidden={active !== 3}>
           <div className="header3">
             <div className="header3__headerContent">
               <div className="header3__headerContentCircle"></div>
@@ -134,7 +118,7 @@ export default function Home(): ReactElement {
                   Functional and wholesome foods
                 </h1>
                 <p className="header3__headerContentText">
-                  100% Natural and heathy foods with no added sugar
+                  100% Natural and healthy foods with no added sugar
                 </p>
                 <a href="#products" style={{ textDecoration: "none" }}>
                   <div className="header3__headerButton">
@@ -147,7 +131,7 @@ export default function Home(): ReactElement {
               </div>
               <img
                 src={ladyWithABabyImage}
-                alt=""
+                alt="A smiling mother holding her young son"
                 className="header3__headerImage"
               />
             </div>
@@ -157,7 +141,7 @@ export default function Home(): ReactElement {
       <div className="home__mobile">
         <img
           src={ladyWithABabyImage}
-          alt=""
+          alt="A smiling mother holding her young son"
           className="home__mobileImage"
         />
         <div className="home__mobileHeaderText">

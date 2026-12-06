@@ -145,7 +145,7 @@ test('an empty search asks for a place; an unknown place offers contact and beco
   const none = page.getByRole('listbox', { name: 'Suggestions' }).getByRole('option')
   await expect(none).toHaveText([`No suggestions for “${nowhere}”. Press Search to see where Charis is sold.`])
   await none.click()
-  await expect(page.getByText(`We don't have shops for “${nowhere}” yet.`)).toBeVisible()
+  await expect(page.locator('.whereTo__results').getByText(`We don't have shops for “${nowhere}” yet.`, { exact: true })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Become a distributor' }).first()).toHaveAttribute('href', 'https://distributors.foodsfromcharis.com/register')
   await expect(page.getByRole('link', { name: 'Contact us' }).first()).toHaveAttribute('href', '/contact')
   await expect(page.getByText('Choose a town below, or contact us.')).toBeVisible()
@@ -414,6 +414,23 @@ test('the start of several places asks "Did you mean"', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 2, name: `1 shop in ${south}, Lagos` })).toBeVisible()
 })
 
+test('a screen reader hears "Did you mean" and "no shops" results, not only shop counts', async ({ page }) => {
+  const start = `Ann${randomUUID().slice(0, 6)}`
+  outletsDb.outlet(outletsDb.town('Rivers', `${start} North`), unique('North Shop'), 'published')
+  outletsDb.outlet(outletsDb.town('Lagos', `${start} South`), unique('South Shop'), 'published')
+  const live = page.locator('.whereTo__live')
+  await page.goto(`/where?q=${encodeURIComponent(start)}`)
+  await expect(live).toHaveAttribute('aria-live', 'polite')
+  await expect(page.getByRole('heading', { level: 2, name: 'Did you mean…?' })).toBeVisible()
+  await expect(live).toHaveText('Did you mean…? 2 choices.')
+  const nowhere = unique('Nowhere')
+  await page.goto(`/where?q=${encodeURIComponent(nowhere)}`)
+  await expect(page.locator('.whereTo__results').getByText(`We don't have shops for “${nowhere}” yet.`)).toBeVisible()
+  await expect(live).toHaveText(`We don't have shops for “${nowhere}” yet.`)
+  await page.goto('/where?state=zamfara')
+  await expect(live).toHaveText('We don\'t have shops in Zamfara State yet.')
+})
+
 test('part of a shop name that also starts a place asks which, with the shop listed', async ({ page }) => {
   const start = `Shp${randomUUID().slice(0, 5)}`
   outletsDb.outlet(outletsDb.town('Rivers', `${start}ville`), unique('Village Shop'), 'published')
@@ -458,7 +475,7 @@ test('a town and state with no shops at all offers contact', async ({ page }) =>
   const town = unique('Lonetown')
   outletsDb.town('Kebbi', town)
   await page.goto(`/where?state=kebbi&town=${slug(town)}`)
-  await expect(page.getByText(`We don't have shops for “${town}” yet.`)).toBeVisible()
+  await expect(page.locator('.whereTo__results').getByText(`We don't have shops in ${town} yet.`, { exact: true })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Contact us' }).first()).toHaveAttribute('href', '/contact')
 })
 
@@ -470,7 +487,7 @@ test('a state with no shops says so and offers contact', async ({ page }) => {
   await expect(page.getByRole('listbox', { name: 'Suggestions' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Search', exact: true }).click()
   await expect(page).toHaveURL(/\/where\?state=zamfara$/)
-  await expect(page.getByText('We don\'t have shops for “Zamfara State” yet.')).toBeVisible()
+  await expect(page.locator('.whereTo__results').getByText('We don\'t have shops in Zamfara State yet.', { exact: true })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Become a distributor' }).first()).toHaveAttribute('href', 'https://distributors.foodsfromcharis.com/register')
   await expect(page.getByRole('heading', { level: 2, name: /0 shops/ })).toHaveCount(0)
 })
@@ -496,11 +513,11 @@ test('choosing another place clears the old shops while the new ones load', asyn
 test('old links to a place or shop with no shops say so plainly', async ({ page }) => {
   const nobody = unique('Nobody Shop')
   await page.goto(`/where?name=${encodeURIComponent(nobody)}`)
-  await expect(page.getByText(`We don't have shops for “${nobody}” yet.`)).toBeVisible()
+  await expect(page.locator('.whereTo__results').getByText(`We don't have shops for “${nobody}” yet.`, { exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { level: 2, name: /0 shops/ })).toHaveCount(0)
   const code = randomUUID().slice(0, 8)
   await page.goto(`/where?area=nowhere-close-${code}`)
-  await expect(page.getByText(`We don't have shops for “Nowhere Close ${code.charAt(0).toUpperCase()}${code.slice(1)}” yet.`)).toBeVisible()
+  await expect(page.locator('.whereTo__results').getByText(`We don't have shops in Nowhere Close ${code.charAt(0).toUpperCase()}${code.slice(1)} yet.`, { exact: true })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Become a distributor' }).first()).toHaveAttribute('href', 'https://distributors.foodsfromcharis.com/register')
 })
 

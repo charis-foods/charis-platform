@@ -1,35 +1,49 @@
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from '../framework/fixtures'
+import { fromTop, tabTo } from '../framework/keyboard'
 import { expectHeadless, expectNoSideScroll, isPhone } from '../framework/layout'
 
 const pages = [
-  { path: '/', text: 'Why people choose us?' },
-  { path: '/about', text: 'Learn more about our products' },
-  { path: '/contact', text: 'Leave Us Your Info' },
-  { path: '/product/syrup', text: 'Premium Date Fruit Syrup' },
-  { path: '/product/grain', text: 'Multi Grain Cereal' },
-  { path: '/product/meal', text: 'Multi-Grain Whole Meal' },
-  { path: '/product/oats', text: 'Oats Cereal Mix' },
-  { path: '/product/date', text: 'Dates Seed Tea' },
+  { path: '/', text: 'Why people choose us?', title: 'Charis Foods | Functional and wholesome foods' },
+  { path: '/about', text: 'Learn more about our products', title: 'About Us | Charis Foods' },
+  { path: '/contact', text: 'Leave Us Your Info', title: 'Contact Us | Charis Foods' },
+  { path: '/product/syrup', text: 'Premium Date Fruit Syrup', title: 'Premium Date Fruit Syrup | Charis Foods' },
+  { path: '/product/grain', text: 'Multi Grain Cereal', title: 'Multi Grain Cereal | Charis Foods' },
+  { path: '/product/meal', text: 'Multi-Grain Whole Meal', title: 'Multi-Grain Whole Meal | Charis Foods' },
+  { path: '/product/oats', text: 'Oats Cereal Mix', title: 'Oats Cereal Mix | Charis Foods' },
+  { path: '/product/date', text: 'Dates Seed Tea', title: 'Dates Seed Tea | Charis Foods' },
 ] as const
+
+const products = [
+  { path: '/product/syrup', name: 'Premium Date Fruit Syrup', image: 'Bottle of Charis Premium Date Fruit Syrup' },
+  { path: '/product/grain', name: 'Multi Grain Cereal', image: 'Pack of Charis Multi Grain Cereal' },
+  { path: '/product/meal', name: 'Multi-Grain Whole Meal', image: 'Pack of Charis Multi-Grain Whole Meal' },
+  { path: '/product/oats', name: 'Oats Cereal Mix', image: 'Pack of Charis Oats Cereal Mix' },
+  { path: '/product/date', name: 'Dates Seed Tea', image: 'Box of Charis Dates Seed Tea' },
+] as const
+
+const portalRegister = 'https://distributors.foodsfromcharis.com/register'
 
 const brokenImages = (page: Page): Promise<string[]> =>
   page.locator('img:visible').evaluateAll((images) => images.flatMap((image) => image instanceof HTMLImageElement && image.complete && image.naturalWidth === 0 ? [image.src] : []))
 
 for (const page of pages) {
-  test(`the ${page.path} page opens with its own content, header and footer`, async ({ page: tab }) => {
+  test(`the ${page.path} page opens with its own content, title, header and footer`, async ({ page: tab }) => {
     const problems: string[] = []
     tab.on('pageerror', (error) => { problems.push(error.message) })
     tab.on('response', (response) => { if (response.status() >= 400) problems.push(`${String(response.status())} ${response.url()}`) })
     await tab.goto(page.path)
     const own = page.path.startsWith('/product/') ? tab.locator('h1').filter({ hasText: page.text }) : tab.getByText(page.text, { exact: true }).filter({ visible: true }).first()
     await expect(own).toBeVisible()
+    await expect(tab).toHaveTitle(page.title)
     await expect(tab.getByText('Functional and wholesome foods.')).toBeVisible()
     await expect(tab.locator('.header__logo')).toBeVisible()
     await tab.waitForLoadState('networkidle')
     expect(await brokenImages(tab)).toEqual([])
     expect(await tab.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
     expect(problems).toEqual([])
+    expect(await tab.locator('img').evaluateAll((images) => images.filter((image) => !image.hasAttribute('alt')).length)).toBe(0)
+    await expect(tab.getByText(/heathy|About US/)).toHaveCount(0)
   })
 }
 
@@ -37,7 +51,7 @@ test('the page keeps its home-screen icon and description', async ({ page }) => 
   await page.goto('/')
   await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute('href', '/logo192.png')
   await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', 'Charis Foods Limited')
-  await expect(page).toHaveTitle('Charis Foods Limited')
+  await expect(page).toHaveTitle('Charis Foods | Functional and wholesome foods')
 })
 
 test('a product card on the home page opens its product page', async ({ page }) => {
@@ -51,10 +65,10 @@ test('the menu reaches every main page', async ({ page }) => {
   for (const [label, path] of [['Where To Buy', '/where'], ['About Us', '/about'], ['Get in Touch', '/contact']] as const) {
     await page.goto('/')
     if (isPhone(page)) {
-      await page.locator('.header__menuIcon svg').click()
-      await page.locator('.header__menuItems').getByText(label, { exact: true }).click()
+      await page.getByRole('button', { name: 'Menu' }).click()
+      await page.getByRole('navigation', { name: 'Menu' }).getByRole('link', { name: label, exact: true }).click()
     } else {
-      await page.locator('.header__right').getByText(label, { exact: false }).first().click()
+      await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: label }).click()
     }
     await expect(page).toHaveURL(new RegExp(`${path}$`))
   }
@@ -71,10 +85,10 @@ const fillContact = async (page: Page): Promise<void> => {
 
 const getInTouch = async (page: Page): Promise<void> => {
   if (isPhone(page)) {
-    await page.locator('.header__menuIcon svg').click()
-    await page.locator('.header__menuItems').getByText('Get in Touch', { exact: true }).click()
+    await page.getByRole('button', { name: 'Menu' }).click()
+    await page.getByRole('navigation', { name: 'Menu' }).getByRole('link', { name: 'Get in Touch', exact: true }).click()
   } else {
-    await page.locator('.header__right').getByText('Get in Touch', { exact: false }).first().click()
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Get in Touch' }).click()
   }
 }
 
@@ -152,12 +166,12 @@ test('the contact page shows only Phone and Email at the top, and the switch lin
   await page.goto('/contact')
   await expect(page.getByText('Rumuodara', { exact: false })).toHaveCount(0)
   await expect(page.locator('.contactUs__itemName')).toHaveText(['Phone', 'Email'])
-  await expect(page.locator('.contactUs__items').getByRole('link')).toHaveCount(0)
-  await expect(page.getByText('Become a distributor')).toHaveCount(0)
+  await expect(page.locator('.contactUs__items').getByRole('link')).toHaveCount(2)
+  await expect(page.locator('.contactUs').getByText('Become a distributor')).toHaveCount(0)
   await expect(page.getByText('Sell Charis products in your area')).toHaveCount(0)
   const switchGroup = page.getByRole('group', { name: 'What is your message about?' })
   await expect(switchGroup.getByRole('radio')).toHaveCount(2)
-  const link = switchGroup.getByRole('link', { name: 'Distributor' })
+  const link = switchGroup.getByRole('link', { name: 'Distributor', exact: true })
   await expect(link).toHaveAttribute('href', 'https://distributors.foodsfromcharis.com/register')
   expect((await link.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44)
   const [phone, email] = await page.locator('.contactUs__item').evaluateAll((items) => items.map((e) => { const box = e.getBoundingClientRect(); return { left: box.left, right: box.right, top: box.top } }))
@@ -170,8 +184,9 @@ test('the contact page shows only Phone and Email at the top, and the switch lin
     expect(Math.abs(phone.top - email.top)).toBeLessThan(2)
     expect(Math.abs(phone.left - (width - email.right))).toBeLessThan(2)
   }
-  await expect(page.getByText('+234 703 873 6024')).toBeVisible()
-  await expect(page.locator('.contactUs__items').getByText('admin@foodsfromcharis.com')).toBeVisible()
+  await expect(page.locator('.contactUs__items').getByRole('link', { name: '+234 703 873 6024' })).toHaveAttribute('href', 'tel:+2347038736024')
+  await expect(page.locator('.contactUs__items').getByRole('link', { name: 'admin@foodsfromcharis.com' })).toHaveAttribute('href', 'mailto:admin@foodsfromcharis.com')
+  for (const link of await page.locator('.contactUs__items').getByRole('link').all()) expect((await link.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44)
 })
 
 const stockist = contactForm
@@ -359,7 +374,7 @@ for (const [label, reply] of [['succeeds', '{"success":true}'], ['fails', '{"suc
     await fillStockist(page)
     await stockist(page).getByRole('button', { name: 'Send enquiry' }).click()
     await expect(stockist(page).getByRole('button', { name: 'Sending...' })).toBeDisabled()
-    const link = page.getByRole('link', { name: 'Distributor' })
+    const link = page.getByRole('link', { name: 'Distributor', exact: true })
     await expect(link).toHaveAttribute('aria-disabled', 'true')
     await link.dispatchEvent('click')
     await expect(page).toHaveURL(/\/contact\?type=supermarket$/)
@@ -421,7 +436,7 @@ test('a send with no reply ends in the error after 15 seconds, keeping what was 
   await expect(stockist(page).getByRole('button', { name: 'Send enquiry' })).toBeEnabled()
   await expect(generalSwitch(page)).toBeEnabled()
   await expect(shopSwitch(page)).toBeEnabled()
-  await expect(page.getByRole('link', { name: 'Distributor' })).not.toHaveAttribute('aria-disabled', 'true')
+  await expect(page.getByRole('link', { name: 'Distributor', exact: true })).not.toHaveAttribute('aria-disabled', 'true')
   expect(sent).toHaveLength(1)
   await page.unrouteAll({ behavior: 'ignoreErrors' })
 })
@@ -494,6 +509,33 @@ test('a success or error message clears on switching', async ({ page }) => {
   await expect(stockist(page).getByLabel('Business name')).toHaveValue(typed['Business name'])
 })
 
+for (const [label, reply] of [['succeeds', '{"success":true}'], ['fails', '{"success":false}']] as const) {
+  test(`the fields cannot be changed while a message is sending, so a send that ${label} loses no typing`, async ({ page }) => {
+    let release = (): void => undefined
+    const held = new Promise<void>((resolve) => { release = resolve })
+    await page.route('https://api.web3forms.com/submit', async (route) => {
+      await held
+      await route.fulfill({ status: 200, contentType: 'application/json', body: reply })
+    })
+    await fillContact(page)
+    await contactForm(page).getByRole('button', { name: 'Submit' }).click()
+    await expect(contactForm(page).getByRole('button', { name: 'Sending...' })).toBeDisabled()
+    for (const field of Object.keys(general)) await expect(contactForm(page).getByLabel(field)).toBeDisabled()
+    await contactForm(page).getByLabel('Message').fill('Typed while sending', { force: true, timeout: 1000 }).catch(() => undefined)
+    await expect(contactForm(page).getByLabel('Message')).toHaveValue(general.Message)
+    release()
+    if (label === 'succeeds') {
+      await expect(page.getByText('Thanks for reaching out.', { exact: false })).toBeVisible()
+      for (const field of Object.keys(general)) await expect(contactForm(page).getByLabel(field)).toHaveValue('')
+    } else {
+      await expect(page.getByText('Something went wrong.', { exact: false })).toBeVisible()
+      for (const [field, value] of Object.entries(general)) await expect(contactForm(page).getByLabel(field)).toHaveValue(value)
+    }
+    for (const field of Object.keys(general)) await expect(contactForm(page).getByLabel(field)).toBeEnabled()
+    await page.unrouteAll({ behavior: 'ignoreErrors' })
+  })
+}
+
 test('the keyboard can operate the switch, with a visible focus', async ({ page }) => {
   await page.goto('/contact')
   await generalSwitch(page).focus()
@@ -503,7 +545,7 @@ test('the keyboard can operate the switch, with a visible focus', async ({ page 
   await expect(stockist(page).getByLabel('Business name')).toBeVisible()
   expect(await page.locator('.contact__switchInput:focus-visible + .contact__switchText').evaluate((e) => getComputedStyle(e).outlineStyle)).toBe('solid')
   await page.keyboard.press('Tab')
-  const link = page.getByRole('link', { name: 'Distributor' })
+  const link = page.getByRole('link', { name: 'Distributor', exact: true })
   await expect(link).toBeFocused()
   expect(await link.evaluate((e) => getComputedStyle(e).outlineStyle)).toBe('solid')
   await page.keyboard.press('Tab')
@@ -523,4 +565,105 @@ test('the contact page has no side scroll at phone width in either choice', asyn
     await page.waitForLoadState('networkidle')
     await expectNoSideScroll(page)
   }
+})
+
+test('the header, footer, logo and product cards are real links the keyboard can follow', async ({ page }) => {
+  await page.goto('/about')
+  const logo = page.locator('header').getByRole('link', { name: 'Charis Foods home' })
+  await expect(logo).toHaveAttribute('href', '/')
+  if (isPhone(page)) {
+    const menu = page.getByRole('button', { name: 'Menu' })
+    await expect(menu).toHaveAttribute('aria-expanded', 'false')
+    await fromTop(page)
+    await tabTo(page, menu)
+    await page.keyboard.press('Enter')
+    await expect(menu).toHaveAttribute('aria-expanded', 'true')
+    const nav = page.getByRole('navigation', { name: 'Menu' })
+    await expect(nav.getByRole('link', { name: 'Become a distributor' })).toHaveAttribute('href', portalRegister)
+    await tabTo(page, nav.getByRole('link', { name: 'Where To Buy' }))
+  } else {
+    const nav = page.getByRole('navigation', { name: 'Main' })
+    await expect(nav.getByRole('link', { name: 'Become a distributor' })).toHaveAttribute('href', portalRegister)
+    await fromTop(page)
+    await tabTo(page, logo)
+    await tabTo(page, nav.getByRole('link', { name: 'Where To Buy' }))
+  }
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(/\/where$/)
+  const footer = page.locator('footer')
+  for (const [name, href] of [['Premium Date Fruit Syrup', '/product/syrup'], ['Multi Grain Cereal', '/product/grain'], ['Multi Grain Whole Meal', '/product/meal'], ['Oats Cereal Mix', '/product/oats'], ['Dates Seed Tea', '/product/date'], ['About Us', '/about'], ['Where To Buy', '/where'], ['Become a distributor', portalRegister], ['Contact Us', '/contact']] as const) {
+    await expect(footer.getByRole('link', { name, exact: true })).toHaveAttribute('href', href)
+  }
+  await expect(footer.getByRole('link', { name: 'Distributors', exact: true })).toHaveCount(0)
+  await expect(footer.getByRole('link', { name: 'Charis Foods home' })).toHaveAttribute('href', '/')
+  for (const social of ['Instagram', 'Facebook', 'Twitter']) await expect(footer.getByRole('link', { name: `Charis Foods on ${social}` })).toBeVisible()
+  const year = new Intl.DateTimeFormat('en-NG', { year: 'numeric', timeZone: 'Africa/Lagos' }).format(new Date())
+  await expect(footer.getByText(`Charis Foods © ${year}. All rights reserved. Designed by Touchcore`, { exact: true })).toBeVisible()
+  await page.goto('/')
+  const card = page.locator('#products').getByRole('link', { name: /Oats Cereal Mix/ })
+  await expect(card).toHaveAttribute('href', '/product/oats')
+  await card.focus()
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(/\/product\/oats$/)
+  await expect(page.getByRole('link', { name: /Premium Date Fruit Syrup/ }).first()).toHaveAttribute('href', '/product/syrup')
+})
+
+test('Our Products in the menu opens the products on the home page from another page', async ({ page }) => {
+  await page.goto('/about')
+  if (isPhone(page)) {
+    await page.getByRole('button', { name: 'Menu' }).click()
+    await page.getByRole('navigation', { name: 'Menu' }).getByRole('link', { name: 'Our Products' }).click()
+  } else {
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Our Products' }).click()
+  }
+  await expect(page).toHaveURL(/\/#products$/)
+  await expect(page.locator('#products')).toBeInViewport()
+})
+
+for (const product of products) {
+  test(`the ${product.path} page describes its picture and links to Where To Buy`, async ({ page }) => {
+    await page.goto(product.path)
+    await expect(page.getByRole('img', { name: product.image }).filter({ visible: true })).toHaveCount(1)
+    const where = page.getByRole('link', { name: 'Where to buy', exact: true })
+    await expect(page.getByText(`Find a supermarket, store or distributor near you that sells ${product.name}.`)).toBeVisible()
+    expect((await where.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44)
+    await where.click()
+    await expect(page).toHaveURL(/\/where$/)
+    await expect(page.getByRole('heading', { level: 1, name: 'Where To Buy' })).toBeVisible()
+  })
+}
+
+test('the pictures with meaning are described and the decorative ones are left out', async ({ page }) => {
+  await page.goto('/')
+  if (isPhone(page)) await expect(page.getByRole('img', { name: 'A smiling mother holding her young son' }).filter({ visible: true })).toHaveCount(1)
+  else {
+    await expect(page.getByRole('img', { name: 'A girl smiling over a bowl of cereal at breakfast' })).toBeVisible()
+    await page.getByRole('button', { name: 'Next picture' }).click()
+    await expect(page.getByRole('img', { name: 'A father and his young son eating breakfast together' })).toBeVisible()
+    await expect(page.getByRole('img', { name: 'A girl smiling over a bowl of cereal at breakfast' })).toHaveCount(0)
+    await page.getByRole('button', { name: 'Next picture' }).click()
+    await expect(page.getByRole('img', { name: 'A smiling mother holding her young son' })).toBeVisible()
+    await page.getByRole('button', { name: 'Previous picture' }).click()
+    await expect(page.getByRole('img', { name: 'A father and his young son eating breakfast together' })).toBeVisible()
+  }
+  await expect(page.locator('img[alt="A father and son smiling together"]')).toHaveCount(1)
+  await expect(page.locator('.card img')).toHaveCount(5)
+  for (const alt of await page.locator('.card img, .whyCard img').evaluateAll((images) => images.map((image) => image.getAttribute('alt')))) expect(alt).toBe('')
+  await page.goto('/about')
+  await expect(page.locator('img[alt="A man smiling over a bowl of cereal and fruit"]')).toHaveCount(1)
+})
+
+test('an unknown address says the page was not found and offers a way on', async ({ page }) => {
+  const problems: string[] = []
+  page.on('pageerror', (error) => { problems.push(error.message) })
+  await page.goto('/no-such-page')
+  await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible()
+  await expect(page).toHaveTitle('Page not found | Charis Foods')
+  await expect(page.locator('.header__logo')).toBeVisible()
+  await expect(page.getByText('Functional and wholesome foods.')).toBeVisible()
+  await expectNoSideScroll(page)
+  await page.getByRole('main').getByRole('link', { name: 'Go to the home page' }).click()
+  await expect(page).toHaveURL(/\/$/)
+  await expect(page).toHaveTitle('Charis Foods | Functional and wholesome foods')
+  expect(problems).toEqual([])
 })

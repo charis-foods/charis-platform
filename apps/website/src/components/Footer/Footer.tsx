@@ -1,105 +1,80 @@
 import type { ReactElement } from "react";
 import "./Footer.css";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import logo from "../../assets/CharisLogo.svg";
 import { BsInstagram, BsFacebook } from "react-icons/bs";
 import { FiTwitter } from "react-icons/fi";
+import { portalRegister } from "../../distributorSignUp";
+
+const products = [
+  { label: "Premium Date Fruit Syrup", to: "/product/syrup" },
+  { label: "Multi Grain Cereal", to: "/product/grain" },
+  { label: "Multi Grain Whole Meal", to: "/product/meal" },
+  { label: "Oats Cereal Mix", to: "/product/oats" },
+  { label: "Dates Seed Tea", to: "/product/date" },
+] as const;
+
+const year = new Intl.DateTimeFormat("en-NG", { year: "numeric", timeZone: "Africa/Lagos" }).format(new Date());
 
 export default function Footer(): ReactElement {
-  const navigate = useNavigate();
-
   return (
-    <div className="footer">
+    <footer className="footer">
       <div className="footer__top">
         <div className="footer__column footer__columnLeft">
-          <img
-            src={logo}
-            alt=""
-            className="footer__logo"
-            onClick={() => {
-              void navigate("/");
-              window.scrollTo(0, 0);
-            }}
-          />
+          <Link to="/" className="footer__logoLink" onClick={() => { window.scrollTo(0, 0) }}>
+            <img src={logo} alt="Charis Foods home" className="footer__logo" />
+          </Link>
           <p className="footer__name">Charis Foods</p>
           <p className="footer__leftBottom">Functional and wholesome foods.</p>
         </div>
-        <div className="footer__column">
+        <nav className="footer__column" aria-label="Discover">
           <span className="footer__columnTitle">Discover</span>
-          <span
-            className="footerColumnRow"
-            onClick={() => { void navigate("/product/syrup") }}
-          >
-            Premium Date Fruit Syrup
-          </span>
-          <span
-            className="footerColumnRow"
-            onClick={() => { void navigate("/product/grain") }}
-          >
-            Multi Grain Cereal
-          </span>
-          <span
-            className="footerColumnRow"
-            onClick={() => { void navigate("/product/meal") }}
-          >
-            Multi Grain Whole Meal
-          </span>
-          <span
-            className="footerColumnRow"
-            onClick={() => { void navigate("/product/oats") }}
-          >
-            Oats Cereal Mix
-          </span>
-          <span
-            className="footerColumnRow"
-            onClick={() => { void navigate("/product/date") }}
-          >
-            Dates Seed Tea
-          </span>
-        </div>
-        <div className="footer__column footer__mobile">
+          {products.map((product) => (
+            <Link key={product.to} className="footerColumnRow" to={product.to}>
+              {product.label}
+            </Link>
+          ))}
+        </nav>
+        <nav className="footer__column footer__mobile" aria-label="Company">
           <span className="footer__columnTitle">Company</span>
-          <span className="footerColumnRow" onClick={() => { void navigate("/about") }}>
-            About US
-          </span>
-          <a
-            href="http://blog.charisfood.com"
-            target="blank"
-            style={{ textDecoration: "none", color: "black" }}
-            className="footerColumnRow"
-          >
+          <Link className="footerColumnRow" to="/about">
+            About Us
+          </Link>
+          <a href="http://blog.charisfood.com" target="_blank" rel="noreferrer" className="footerColumnRow">
             Blog
           </a>
-          <span className="footerColumnRow" onClick={() => { void navigate("/where") }}>
-            Distributors
-          </span>
-          <span
-            className="footerColumnRow"
-            onClick={() => { void navigate("/contact") }}
-          >
+          <Link className="footerColumnRow" to="/where">
+            Where To Buy
+          </Link>
+          <a className="footerColumnRow" href={portalRegister}>
+            Become a distributor
+          </a>
+          <Link className="footerColumnRow" to="/contact">
             Contact Us
-          </span>
-        </div>
+          </Link>
+        </nav>
         <div className="footer__column">
           <span className="footer__columnTitle footer__mobile">Social</span>
           <div className="footer__socials">
-            <a href="https://www.instagram.com/charisfoodng/" target="blank" className="footer__social">
-              <BsInstagram />
+            <a href="https://www.instagram.com/charisfoodng/" target="_blank" rel="noreferrer" className="footer__social" aria-label="Charis Foods on Instagram">
+              <BsInstagram aria-hidden="true" />
             </a>
-            <a href="https://www.facebook.com/charisfoodng/" target="blank" className="footer__social">
-              <BsFacebook />
+            <a href="https://www.facebook.com/charisfoodng/" target="_blank" rel="noreferrer" className="footer__social" aria-label="Charis Foods on Facebook">
+              <BsFacebook aria-hidden="true" />
             </a>
-            <a href="https://www.twitter.com/charisfoodng/" target="blank" className="footer__social">
-              <FiTwitter />
+            <a href="https://www.twitter.com/charisfoodng/" target="_blank" rel="noreferrer" className="footer__social" aria-label="Charis Foods on Twitter">
+              <FiTwitter aria-hidden="true" />
             </a>
           </div>
         </div>
       </div>
-      
+
       <div className="footer__bottom">
-        Charis Foods 2022 &copy;, All rights reserved. Designed by -  <a href="https://www.touchcore.com.ng" target="_blank">Touchcore </a>
+        <span>
+          Charis Foods &copy; {year}. All rights reserved. Designed by{" "}
+          <a href="https://www.touchcore.com.ng" target="_blank" rel="noreferrer">Touchcore</a>
+        </span>
       </div>
-    </div>
+    </footer>
   );
 }
-

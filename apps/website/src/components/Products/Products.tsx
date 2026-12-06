@@ -5,13 +5,11 @@ import multiGrain3Image from "../../assets/MultiGrain3.png";
 import wholeMeal3Image from "../../assets/WholeMeal3.png";
 import oats3Image from "../../assets/Oats3.png";
 import datesSeedImage from "../../assets/DatesSeed.png";
-import { useNavigate } from "react-router-dom";
 import Card from "../Card/Card";
 import "./Products.css";
 
 export default function Products(): ReactElement {
 
-  const navigate = useNavigate()
   useAos();
 
   return (
@@ -23,7 +21,7 @@ export default function Products(): ReactElement {
         Our Products
       </div>
       <div className="products__info" data-aos="fade-right">
-        100% Natural and heathy foods with no added sugar
+        100% Natural and healthy foods with no added sugar
       </div>
       
       <div className="cards">
@@ -35,7 +33,7 @@ export default function Products(): ReactElement {
           marginLeft={30}
           name="Premium Date Fruit Syrup"
           description="100% Natural"
-          onClick={() => { void navigate("/product/syrup") }}
+          to="/product/syrup"
         />
         <Card
           image={multiGrain3Image}
@@ -45,7 +43,7 @@ export default function Products(): ReactElement {
           marginLeft={130}
           name="Multi Grain Cereal"
           description="100% Whole Grains"
-          onClick={() => { void navigate("/product/grain") }}
+          to="/product/grain"
         />
         <Card
           image={wholeMeal3Image}
@@ -55,7 +53,7 @@ export default function Products(): ReactElement {
           marginLeft={130}
           name="Multi-grain Whole Meal"
           description="100% Whole Meal"
-          onClick={() => { void navigate("/product/meal") }}
+          to="/product/meal"
         />
         <Card
           image={oats3Image}
@@ -65,7 +63,7 @@ export default function Products(): ReactElement {
           marginLeft={130}
           name="Oats Cereal Mix"
           description="100% Natural"
-          onClick={() => { void navigate("/product/oats") }}
+          to="/product/oats"
         />
         <Card
           image={datesSeedImage}
@@ -75,7 +73,7 @@ export default function Products(): ReactElement {
           marginLeft={130}
           name="Dates Seed tea"
           description="100% Date Seed"
-          onClick={() => { void navigate("/product/date") }}
+          to="/product/date"
         />
     
         <div style={{ width:360, marginLeft:20, marginRight:20 }}></div>
