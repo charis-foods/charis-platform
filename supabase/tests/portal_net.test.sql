@@ -82,7 +82,9 @@ select is((pg_temp.last()).payload ->> 'text' like '%Charis now has ₦8,000.00 
 select is(pg_temp.net_shown(), 800000::bigint, 'the same net the portal''s next payout line shows');
 select is(private.job_still_true(pg_temp.last()), true, 'and it is true');
 
-select is(pg_temp.ret('a3') ->> 'result', 'done', 'a carton of a3 comes back while its share is still due');
+set constraints all deferred;
+select is(pg_temp.ret('a3') ->> 'result', 'done', 'a carton of a3 comes back while its share is still due (the triggers run at commit, as they do live)');
+set constraints all immediate;
 select is(pg_temp.status('a3'), 'due 400000', 'a3 is still due, now ₦4,000');
 select is(private.job_still_true((select j from public.notification_jobs j where j.distributor_id = (pg_temp.dist('approved')).id and j.template = 'share_due' and (j.payload ->> 'due_kobo')::bigint = 800000)), false, 'item 2: the ₦8,000 email is no longer true');
 select is(pg_temp.mails(), 3, 'item 2: a fresh email is queued');
