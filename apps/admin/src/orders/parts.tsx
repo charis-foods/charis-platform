@@ -18,7 +18,7 @@ export const due = (o: Pick<Order, 'status' | 'total_kobo' | 'received_kobo' | '
 export const reportedWords = (reported: number, owed: number): string => reported === owed ? 'Reported amount matches invoice' : `Reported ${reported < owed ? 'less' : 'more'} than is due`
 
 export const Balance = ({ order: o }: Readonly<{ order: Order }>): ReactElement => {
-  if (due(o) === 0) return <span>Level</span>
+  if (due(o) === 0) return <span>Nothing owed</span>
   return <strong>{due(o) > 0 ? `Customer owes ${money(due(o))}` : `Charis owes the customer ${money(-due(o))}`}</strong>
 }
 
