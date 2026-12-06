@@ -61,11 +61,8 @@ const Preview = ({ fields, typeName, townLine, products }: Readonly<{ fields: Ou
     {fields.branch_label.trim() !== '' && <span>{fields.branch_label}</span>}
     {fields.description.trim() !== '' && <span className="muted">{fields.description}</span>}
     <span>{[fields.address.trim() === '' ? 'Street address' : fields.address, fields.area, townLine].filter((part) => part.trim() !== '').join(', ')}</span>
-    {fields.phone.trim() !== '' && <span>{fields.phone}</span>}
-    {fields.email.trim() !== '' && <span>{fields.email}</span>}
-    {fields.web_url.trim() !== '' && <span>Website ↗</span>}
     {products.length > 0 && <span className="muted">Usually stocks: {products.join(' · ')}</span>}
-    <span className="outlet-card-buttons"><span className="button button-secondary">Get directions ↗</span>{fields.whatsapp.trim() !== '' && <span className="button button-secondary">WhatsApp</span>}</span>
+    <span className="outlet-card-buttons"><span className="button button-secondary">Get directions ↗</span></span>
   </section>
 )
 
@@ -114,7 +111,7 @@ const Linker = ({ value, name, change, disabled }: Readonly<{ value: string; nam
   if (value !== '') {
     return (
       <div className="stack">
-        <p>Linked to <strong>{name ?? 'a distributor'}</strong>. Nothing else is copied from their account. Type the shop's public contact details yourself.</p>
+        <p>Linked to <strong>{name ?? 'a distributor'}</strong>. Nothing else is copied from their account. Type the shop's contact details yourself.</p>
         <button type="button" className="button button-secondary" disabled={disabled} onClick={() => { change('', '') }}>Remove link</button>
       </div>
     )
@@ -266,7 +263,8 @@ const Form = ({ outlet }: Readonly<{ outlet: Outlet | null }>): ReactElement => 
           <TextInput label="Area or neighbourhood (optional)" value={fields.area} change={set('area')} disabled={busy} error={fieldError('area', 'Use letters or numbers, up to 80 characters')} />
           <AreaInput label="Street address" help="Full address as you'd give it to a driver. Directions use this, so it can't contain a map code like RXF5+FVR." value={fields.address} change={set('address')} disabled={busy} error={fieldError('address', 'Write the street address, up to 300 characters')} />
         </Work>
-        <Work title="Contact (all optional)">
+        <Work title="Contact (all optional, staff only)">
+          <p className="muted">For Charis staff only. The website never shows a shop's phone, WhatsApp, email or website.</p>
           <TextInput label="Shop phone" type="tel" help="The shop's business number, e.g. 0806 917 5834. Never a person's private number." value={fields.phone} change={set('phone')} disabled={busy} error={fieldError('phone', 'Write a Nigerian phone number, e.g. 0806 917 5834')} />
           <TextInput label="WhatsApp" type="tel" value={fields.whatsapp} change={set('whatsapp')} disabled={busy} error={fieldError('whatsapp', 'Write a Nigerian phone number, e.g. 0806 917 5834')} />
           <Tick checked={fields.whatsapp !== '' && fields.whatsapp === fields.phone} change={(on) => { set('whatsapp')(on ? fields.phone : '') }} disabled={busy || fields.phone === ''}>WhatsApp is the same as the phone</Tick>
