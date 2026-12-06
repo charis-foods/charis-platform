@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest'
 import { local, sql } from './local'
 
-const rpc = (path: string, init: RequestInit = {}): Promise<Response> =>
-  fetch(`${local.apiUrl}/rest/v1/rpc/${path}`, { ...init, headers: { apikey: local.publishableKey, 'content-type': 'application/json', ...init.headers } })
+const rpc = (path: string, init: Readonly<{ method?: string; body?: string }> = {}): Promise<Response> =>
+  fetch(`${local.apiUrl}/rest/v1/rpc/${path}`, { ...init, headers: { apikey: local.publishableKey, 'content-type': 'application/json' } })
 
 test('a signed-out GET of website_answers is cached for 5 minutes and returns the answers that are on', async () => {
   const reply = await rpc('website_answers')
