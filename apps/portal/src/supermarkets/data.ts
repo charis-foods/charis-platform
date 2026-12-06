@@ -3,6 +3,7 @@ import { call } from '@charis/shared/lib/call'
 import { z } from 'zod'
 import { db } from '../auth/client'
 import { useRead } from '../data/data'
+import { naira } from './words'
 
 const when = z.iso.datetime({ offset: true })
 const day = z.iso.date()
@@ -20,7 +21,7 @@ export type Branch = z.infer<typeof branchSchema>
 const method = z.enum(['transfer', 'cash', 'cheque'])
 const payoutSchema = z.object({ id: z.uuid(), paid_on: day, total_kobo: z.number(), reference: z.string().nullable(), bank_name: z.string(), account_last4: z.string(), recorded_at: when, method })
 export type Payout = z.infer<typeof payoutSchema>
-const voidedSchema = z.object({ id: z.uuid(), paid_on: day, total_kobo: z.number(), method, reference: z.string().nullable(), bank_name: z.string().nullable(), account_last4: z.string().nullable(), voided_at: when, void_reason: z.string().nullable(), part_settled: z.boolean() })
+const voidedSchema = z.object({ id: z.uuid(), paid_on: day, total_kobo: z.number(), method, reference: z.string().nullable(), bank_name: z.string().nullable(), account_last4: z.string().nullable(), voided_at: when, void_reason: z.string().nullable(), part_settled: z.boolean(), settled_kobo: z.number() })
 export type VoidedPayout = z.infer<typeof voidedSchema>
 const payoutLineSchema = z.object({ payout_id: z.uuid(), order_id: z.uuid(), invoice_number: z.string(), branch_name: z.string().nullable(), amount_kobo: z.number(), reason: z.string().nullable() })
 export type PayoutLine = z.infer<typeof payoutLineSchema>
@@ -65,12 +66,10 @@ export const shareWords = (s: Share): string => {
   }
 }
 
-const formatter = new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN' })
-export const naira = (kobo: number): string => formatter.format(kobo / 100)
+export { naira }
 const shortDay = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Lagos', day: 'numeric', month: 'short' })
 export const short = (date: string): string => shortDay.format(new Date(`${date}T12:00:00Z`))
 export const shortAt = (at: string): string => shortDay.format(new Date(at))
-export const shopName = (name: string | null, label: string | null): string => [name ?? 'Shop', label].filter((x) => x !== null && x !== '').join(', ')
 export const paidBy = (p: Readonly<{ method: 'transfer' | 'cash' | 'cheque'; bank_name: string | null; account_last4: string | null }>): string =>
   (p.method === 'transfer' ? `Bank transfer to ${p.bank_name ?? 'your account'} ••••${p.account_last4 ?? ''}` : p.method === 'cash' ? 'Cash' : 'Cheque')
 export const usePhoneUnconfirmed = (): UseQueryResult<boolean> => useRead(['sm-phone'], async () => (await call(db, z.boolean().nullable(), 'my_phone_unconfirmed', {})) === true)

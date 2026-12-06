@@ -34,6 +34,7 @@ const CheckEmail = ({ email }: Readonly<{ email: string }>): ReactElement => {
   return (
     <Narrow title="Check your email">
       <p>{linkOnItsWay} Open it to finish your application. It works for 1 hour.</p>
+      <p>Open it in this browser on this device to keep the details you typed. Anywhere else, you fill them in again.</p>
       <p>If you already have an account, sign in or use Forgot password.</p>
       {again.isSuccess && <div className="panel panel-neutral" role="status">{linkOnItsWay}</div>}
       {again.isError && <div className="panel panel-error" role="alert">{tooManyTries(again.error) ? tooMany : noConnection}</div>}
@@ -74,7 +75,7 @@ export const Register = (): ReactElement => {
         <h1>Become a Charis distributor</h1>
         <p>Order Charis products for your business, pay by bank transfer, and track every order from invoice to delivery.</p>
         <ol className="steps">
-          {steps.map(({ title, text }, index) => <li key={title}><span className="chip" aria-hidden>{index + 1}</span><span><strong>{title}</strong>{text}</span></li>)}
+          {steps.map(({ title, text }, index) => <li key={title}><span className="step-number" aria-hidden>{index + 1}</span><span><strong>{title}</strong>{text}</span></li>)}
         </ol>
         <p className="small">Already a distributor? <Link to="/sign-in">Sign in</Link>.</p>
       </section>

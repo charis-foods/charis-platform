@@ -18,7 +18,8 @@ type Props = Readonly<{ email: string; hasPassword: boolean; userId: string }>
 
 export const CompleteProfile = ({ email, hasPassword, userId }: Props): ReactElement => {
   const client = useQueryClient()
-  const [entries, setEntries] = useState(() => readDraft(email) ?? noEntries)
+  const [kept] = useState(() => readDraft(email))
+  const [entries, setEntries] = useState(kept ?? noEntries)
   const [passwords, setPasswords] = useState({ password: '', again: '' })
   const [agreed, setAgreed] = useState(false)
   const [errors, setErrors] = useState<FieldErrors>({})
@@ -67,6 +68,8 @@ export const CompleteProfile = ({ email, hasPassword, userId }: Props): ReactEle
   return (
     <Narrow title="Finish your application" heading="Email verified. Finish your application">
       <p>{hasPassword ? 'Check your details and send your application to Charis.' : 'Check your details, set a password and send your application to Charis.'}</p>
+      {kept === null && <div className="panel panel-neutral" role="status">Fill in your details again. The details you typed stay in the browser where you typed them, so they are not here if you opened the link somewhere else.</div>}
+      {!hasPassword && <p className="hint">Finish in this tab. If it closes before you submit, use Forgot password on the sign-in page with {email} to come back here.</p>}
       <form ref={form} className="form" noValidate onSubmit={submit}>
         <ApplicationFields entries={entries} errors={errors} disabled={send.isPending} change={(changes) => { setEntries((now) => ({ ...now, ...changes })) }} email={(
           <Field label="Email" help="✓ Verified">{(props) => <input {...props} type="email" readOnly value={email} />}</Field>

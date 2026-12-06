@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom'
 import { useOrders, type Order } from '../data/data'
 import { Load } from '../data/Load'
 import { Page } from '../layout/Page'
+import { WithContact } from './contact'
 import { balance, next, OrderBadges, words } from './words'
 
 const groups = [['all', 'All'], ['action', 'Needs action'], ['progress', 'In progress'], ['done', 'Completed']] as const
@@ -26,9 +27,9 @@ export const OrderCard = ({ order: o }: Readonly<{ order: Order }>): ReactElemen
         <OrderBadges order={o} />
       </div>
       <div className="order-words">
-        <span>{words(o, false)}</span>
+        <span><WithContact text={words(o, false)} /></span>
         {o.attention_message !== null && <span>From Charis: {o.attention_message}</span>}
-        {owes !== null && <strong>{owes}</strong>}
+        {owes !== null && <strong><WithContact text={owes} /></strong>}
       </div>
       <div className="actions">
         {step !== null && <Link className="button" to={step.to} aria-label={`${step.label}, ${o.order_number}`}>{step.label}</Link>}

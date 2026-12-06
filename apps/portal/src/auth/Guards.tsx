@@ -32,9 +32,11 @@ export const ScreenFailed = (): ReactElement => (
 const BadLink = ({ to }: Readonly<{ to: string }>): ReactElement => (
   <Narrow title="This link no longer works">
     <p>It has expired or has already been used. Links work once, for 1 hour.</p>
+    {to === '/register' && <p>Already opened it once? Use Forgot password with the same email to set a password and finish your application.</p>}
     <div className="actions">
       <Link className="button" to={to}>Send a new link</Link>
       <Link className="button button-secondary" to="/sign-in">Sign in</Link>
+      {to === '/register' && <Link className="button button-secondary" to="/reset-password">Forgot password</Link>}
     </div>
   </Narrow>
 )

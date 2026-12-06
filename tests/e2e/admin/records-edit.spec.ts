@@ -77,7 +77,7 @@ test('staff settle a due share outside the site and undo it; the distributor nev
   await step('The distributor sees the share due again', async () => {
     await otherPortal.goto('/supermarkets')
     await expect(otherPortal.page.getByText('Due to you', { exact: true }).last()).toBeVisible()
-    await expect(otherPortal.page.locator('section.card', { hasText: 'Due to you' }).getByText('₦8,000.00')).toBeVisible()
+    await expect(otherPortal.page.locator('section.card', { hasText: 'Due to you' }).getByText('₦8,000.00', { exact: true })).toBeVisible()
     await expect(otherPortal.page.getByText('Settled outside the site: ₦8,000.00')).toHaveCount(0)
   })
 })
@@ -169,7 +169,7 @@ test('staff void a payout the distributor did not get; the share is due to them 
   await step('The distributor sees the share due again and the payout voided', async () => {
     await otherPortal.signIn.as(who)
     await otherPortal.goto('/supermarkets')
-    await expect(otherPortal.page.locator('section.card', { hasText: 'Due to you' }).getByText('₦8,000.00')).toBeVisible()
+    await expect(otherPortal.page.locator('section.card', { hasText: 'Due to you' }).getByText('₦8,000.00', { exact: true })).toBeVisible()
     await otherPortal.goto('/supermarkets/payouts')
     await expect(otherPortal.page.locator('li.card', { hasText: 'Reason: The transfer bounced' }).getByText('Voided', { exact: true })).toBeVisible()
     await expectNoSideScroll(otherPortal.page)
