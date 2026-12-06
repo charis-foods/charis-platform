@@ -1,0 +1,24 @@
+# Phase 4 mockups: For distributors, For supermarkets, Ask Charis
+
+Saved on 6 December 2026 from the Claude Design canvas **"Charis Phase 4: Distributors, Supermarkets, Ask Charis"**:
+https://claude.ai/artifact/JichTJGgWRvQyBVXJjahvu
+
+This folder is a snapshot of that canvas, so the screens stay in the repo even if the canvas changes. The live canvas is the easiest way to view them: open it and press **Play** on the Ask Charis desktop screen to try it (press the suggestions, or type "bulk", "Port Harcourt", "Kano", "price" or "delivery"). Requirements are in `../PRD.md` and screen rules in `../DESIGN.md`; where a mockup differs from them, **those documents win** on wording and behaviour, and the mockup wins on layout. The new styles still need the owner's approval (`../DESIGN.md` §6).
+
+The pictures are the website's existing product photos (in `assets/`, the same files as `../../phase-2/mockups/assets/`) until Charis supplies new ones (PRD Q7). Shop names and counts are examples from Where To Buy. Items marked Proposed in the PRD (the menu items, the Questions with no answer screen) are drawn as proposed, waiting for the owner's answers in PRD §12.
+
+## Screens
+
+| File | Canvas page | Screen |
+|---|---|---|
+| `Main.dc.html` | Website: new pages | For distributors, desktop (`/distributors`) |
+| `DistributorsPhone.dc.html` | Website: new pages | For distributors, phone (390px) |
+| `Supermarkets.dc.html` | Website: new pages | For supermarkets, desktop (`/supermarkets`) |
+| `SupermarketsPhone.dc.html` | Website: new pages | For supermarkets, phone (390px) |
+| `AskCharis.dc.html` | Website: Ask Charis | The box on desktop (interactive) |
+| `AskCharisStates.dc.html` | Website: Ask Charis | Did you mean, shops in a place, no shops there, price question, no answer yet, can't load |
+| `AskCharisPhone.dc.html` | Website: Ask Charis | The box on a phone, full screen |
+| `AdminAnswers.dc.html` | Staff admin: Website answers | Answers list |
+| `AdminAnswerEdit.dc.html` | Staff admin: Website answers | Add or edit an answer, with live preview |
+| `AdminUnanswered.dc.html` | Staff admin: Website answers | Questions with no answer (Proposed, PRD Q8) |
+| `canvas.json` | | Canvas layout: pages, positions, notes |
