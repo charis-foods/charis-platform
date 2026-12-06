@@ -186,5 +186,13 @@ select is(pg_temp.try('update public.br_change_history set before = null where t
 select set_config('charis.personal_data_removal', 'off', true);
 select is(pg_temp.try('update public.br_change_history set reason = ''y'''), 'P0001 fixed_record', 'owner step: only while the setting is on');
 
+select is(pg_temp.j('select public.admin_br_entries(''{"month":"2026-08-15"}'', null, 1)'), '{"result":"invalid","fields":["month"]}'::jsonb, 'entries: a mid-month date is not a month');
+select is(pg_temp.j('select public.admin_br_entries(''{"salary_month":"2026-07-15"}'', null, 1)'), '{"result":"invalid","fields":["salary_month"]}'::jsonb, 'entries: nor a salary month');
+select is((pg_temp.j('select public.admin_br_entries(''{"search":"%"}'', null, 0)') ->> 'total_rows')::int, 0, 'entries: a typed % is plain text, not a wildcard');
+select is((pg_temp.j('select public.admin_br_entries(''{"search":"_"}'', null, 0)') ->> 'total_rows')::int, 0, 'entries: so is _');
+select is(pg_temp.j(format('select public.br_save_staff(%L, null, ''Cara Staff'', null, 100, ''2026-01-01'', null, null)', pg_temp.k('cara1'))) ->> 'result', 'done', 'setup: Cara Staff');
+select is(pg_temp.j(format('select public.br_save_staff(%L, %L, ''Cara Okafor'', null, 100, ''2026-01-01'', null, 1)', pg_temp.k('cara2'), pg_temp.rec('cara1'))) ->> 'result', 'done', 'staff: renamed');
+select is((select (h.before ->> 'name') || '>' || (h.after ->> 'name') from public.br_change_history h join public.br_payees p on p.id = h.row_id where h.table_name = 'br_payees' and h.action = 'edited' and p.name = 'Cara Okafor'),
+  'Cara Staff>Cara Okafor', 'staff: a rename is in the payee''s own history too');
 select * from finish();
 rollback;

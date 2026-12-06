@@ -279,7 +279,9 @@ select is(jsonb_array_length(pg_temp.j('select public.admin_br_entries(''{"show_
 select is(jsonb_array_length(pg_temp.j('select public.admin_br_entries(''{"show_voided": true}'', null, 2)') -> 'rows'), (select count(*)::int - 25 from public.br_entries), 'lists: the rest on page 2');
 select is((pg_temp.j('select public.admin_br_entries(''{}'', null, 1)') ->> 'total_rows')::int, (select count(*)::int from public.br_entries where voided_at is null), 'lists: the total counts every matching row');
 select is((pg_temp.j('select public.admin_br_year(2026)') -> 'months' -> 9 ->> 'profit')::bigint, (pg_temp.j('select public.admin_br_month(''2026-10-01'')') ->> 'profit')::bigint, 'year: each month equals the monthly report');
-select is(pg_temp.j('select public.admin_br_by_category(''2026-10-02'', ''2026-10-01'')') ->> 'error', 'ERR invalid', 'by category: from after to is refused');
+select is(pg_temp.j('select public.admin_br_by_category(''2026-10-02'', ''2026-10-01'')'), '{"result":"invalid","fields":["to_day"]}'::jsonb, 'by category: from after to is refused as a value');
+select is(pg_temp.j('select public.admin_br_year(1999)'), '{"result":"invalid","fields":["year"]}'::jsonb, 'year: before 2000 is refused as a value');
+select is(pg_temp.j('select public.admin_br_month(null)'), '{"result":"invalid","fields":["month"]}'::jsonb, 'month: no month is refused as a value');
 select is(pg_temp.j('select public.admin_br_by_category(''2025-01-01'', ''2025-01-31'')') -> 'rows', '[]', 'by category: an empty range returns no rows');
 select is((pg_temp.j('select public.admin_br_by_category(''2026-10-01'', ''2026-10-01'')') ->> 'total_kobo')::bigint,
   (select sum(amount_kobo) from public.br_entries where voided_at is null and kind in ('expense', 'salary') and paid_on = '2026-10-01')::bigint, 'by category: both ends of the range included');

@@ -273,3 +273,14 @@ for (const locked of ['salary month', 'paid month'] as const) {
     expect(sql(`select count(*) from public.br_entries where staff_id = '${person}'`)).toBe('0')
   })
 }
+
+test('an admin removed before their write: the write waits for the removal and is then refused, and nothing is saved', async () => {
+  const [who, other] = [await staff(), await staff()]
+  const m = month()
+  const key = randomUUID()
+  const [a, b] = await race(as(other.id, `select public.remove_admin('${who.id}', 'Left the business') ->> 'result'`), spend(who, `${m}-15`, 1000, key))
+  expect(a).toMatch(/^done$/m)
+  expect(b).toContain('not_allowed')
+  expect(entries(key)).toBe('0')
+  sql(`delete from public.admins where user_id = '${who.id}'`)
+})

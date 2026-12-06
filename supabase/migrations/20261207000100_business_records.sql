@@ -1416,7 +1416,10 @@ begin
       'month', (select to_char(min(e.salary_month), 'YYYY-MM') from public.br_entries e where e.staff_id = s.id and e.voided_at is null
         and (e.salary_month < private.br_month(started) or (left_month is not null and e.salary_month > left_month)))));
   end if;
-  update public.br_payees x set name = nm, name_key = private.br_name_key(nm), version = x.version + 1 where x.id = p.id returning * into p;
+  if p.name is distinct from nm then
+    update public.br_payees x set name = nm, name_key = private.br_name_key(nm), version = x.version + 1 where x.id = p.id returning * into p;
+    perform private.br_history('br_payees', p.id, 'edited', jsonb_build_object('name', before ->> 'name'), jsonb_build_object('name', p.name), null, me.user_id);
+  end if;
   update public.br_staff x set role_title = role_text, usual_pay_kobo = pay, started_on = started, left_on = left_month, version = x.version + 1
   where x.id = s.id returning * into s;
   perform private.br_history('br_staff', s.id, 'edited', before, to_jsonb(s) || jsonb_build_object('name', p.name),
@@ -1451,13 +1454,17 @@ as $$
 declare
   f jsonb := coalesce(filters, '{}');
   m date := private.br_month_arg(f ->> 'month');
+  sm date := private.br_month_arg(f ->> 'salary_month');
   q text := private.br_name_key(f ->> 'search');
   show_voided boolean := figure is null and coalesce((f ->> 'show_voided')::boolean, false);
   size int := 25;
 begin
   perform private.br_need_admin();
-  if (f ->> 'month' is not null and m is null) or (figure is not null and m is null) then
+  if (f ->> 'month' is not null and m is null) or (figure is not null and m is null) or m <> private.br_month(m) then
     return private.br_invalid('{month}');
+  end if;
+  if (f ->> 'salary_month' is not null and sm is null) or sm <> private.br_month(sm) then
+    return private.br_invalid('{salary_month}');
   end if;
   if figure is not null and figure not in ('expense', 'other_income', 'interest', 'repayments', 'loan_received', 'owner_in', 'owner_out') then
     return private.br_invalid('{figure}');
@@ -1473,9 +1480,9 @@ begin
       and (f ->> 'group_id' is null or c.group_id = private.br_uuid(f ->> 'group_id'))
       and (f ->> 'payee_id' is null or e.payee_id = private.br_uuid(f ->> 'payee_id'))
       and (f ->> 'loan_id' is null or e.loan_id = private.br_uuid(f ->> 'loan_id'))
-      and (f ->> 'salary_month' is null or e.salary_month = private.br_month_arg(f ->> 'salary_month'))
+      and (sm is null or e.salary_month = sm)
       and (f ->> 'method' is null or e.method = f ->> 'method')
-      and (q = '' or private.br_name_key(concat_ws(' ', e.note, p.name, e.reference)) like '%' || q || '%')
+      and (q = '' or strpos(private.br_name_key(concat_ws(' ', e.note, p.name, e.reference)), q) > 0)
   ), shown as (
     select x.r, row_number() over (order by x.paid_on desc, x.created_at desc, x.id) as n from matched x
   )
@@ -1496,7 +1503,8 @@ language plpgsql stable security definer set search_path = ''
 as $$
 begin
   perform private.br_need_admin();
-  if month is null or kind not in ('distributor', 'supermarket') then raise exception 'invalid' using errcode = 'P0001'; end if;
+  if month is null then return private.br_invalid('{month}'); end if;
+  if kind is null or kind not in ('distributor', 'supermarket') then return private.br_invalid('{kind}'); end if;
   return (select jsonb_build_object('rows', coalesce(jsonb_agg(jsonb_build_object('line_kind', r.line_kind, 'id', r.id, 'order_id', r.order_id, 'order_ref', r.order_ref,
       'party', r.party, 'day', r.day, 'counted_kobo', r.counted_kobo) order by r.day, r.order_ref, r.id), '[]'),
     'totals', jsonb_build_object('counted_kobo', coalesce(sum(r.counted_kobo), 0)))
@@ -1510,7 +1518,7 @@ language plpgsql stable security definer set search_path = ''
 as $$
 begin
   perform private.br_need_admin();
-  if month is null then raise exception 'invalid' using errcode = 'P0001'; end if;
+  if month is null then return private.br_invalid('{month}'); end if;
   return (select jsonb_build_object('rows', coalesce(jsonb_agg(jsonb_build_object('line_kind', r.line_kind, 'id', r.id, 'payout_id', r.payout_id,
       'distributor', r.distributor, 'day', r.day, 'counted_kobo', r.counted_kobo) order by r.day, r.payout_id, r.line_kind, r.id), '[]'),
     'kept_payouts', private.br_kept_payouts(private.br_month(admin_br_payout_lines.month), private.br_month_end(private.br_month(admin_br_payout_lines.month))),
@@ -1539,7 +1547,7 @@ declare
   m date := private.br_month(month);
 begin
   perform private.br_need_admin();
-  if m is null then raise exception 'invalid' using errcode = 'P0001'; end if;
+  if m is null then return private.br_invalid('{month}'); end if;
   return private.br_figures(m, private.br_month_end(m)) || jsonb_build_object(
     'month', to_char(m, 'YYYY-MM'), 'status', private.br_status(m),
     'version', coalesce((select x.version from public.br_months x where x.month = m), 0),
@@ -1552,7 +1560,7 @@ language plpgsql stable security definer set search_path = ''
 as $$
 begin
   perform private.br_need_admin();
-  if year is null or year < 2000 or year > 2100 then raise exception 'invalid' using errcode = 'P0001'; end if;
+  if year is null or year < 2000 or year > 2100 then return private.br_invalid('{year}'); end if;
   return (select jsonb_build_object('year', admin_br_year.year, 'months', jsonb_agg(jsonb_build_object('month', to_char(y.m, 'YYYY-MM'),
       'income', y.income, 'spending', y.spending, 'profit', y.profit, 'status', private.br_status(y.m), 'year_to_date', y.ytd) order by y.m),
     'totals', jsonb_build_object('income', sum(y.income), 'spending', sum(y.spending), 'profit', sum(y.profit)))
@@ -1568,7 +1576,8 @@ language plpgsql stable security definer set search_path = ''
 as $$
 begin
   perform private.br_need_admin();
-  if from_day is null or to_day is null or from_day > to_day then raise exception 'invalid' using errcode = 'P0001'; end if;
+  if from_day is null then return private.br_invalid('{from_day}'); end if;
+  if to_day is null or from_day > to_day then return private.br_invalid('{to_day}'); end if;
   return (with t as (
     select c.id, c.name, g.name as group_name, sum(e.amount_kobo)::bigint as total
     from public.br_entries e join public.br_categories c on c.id = e.category_id join public.br_category_groups g on g.id = c.group_id
@@ -1607,7 +1616,7 @@ language plpgsql stable security definer set search_path = ''
 as $$
 begin
   perform private.br_need_admin();
-  if year is null then raise exception 'invalid' using errcode = 'P0001'; end if;
+  if year is null or year < 2000 or year > 2100 then return private.br_invalid('{year}'); end if;
   return (select jsonb_build_object('rows', coalesce(jsonb_agg(private.br_entry_json(e, 'expense') order by e.paid_on, e.created_at), '[]'),
     'total_kobo', coalesce(sum(e.amount_kobo), 0))
     from public.br_entries e join public.br_categories c on c.id = e.category_id join public.br_category_groups g on g.id = c.group_id
@@ -1644,9 +1653,9 @@ declare
 begin
   perform private.br_need_admin();
   select least(min(x)) into first_day from (
-    select min(c.credit_date) x from public.payment_credits c union all select min(r.refund_date) from public.refunds r
-    union all select min(p.received_on) from public.sm_payments p union all select min(r.refunded_on) from public.sm_refunds r
-    union all select min(p.paid_on) from public.distributor_payouts p union all select min(e.paid_on) from public.br_entries e where e.voided_at is null
+    select min(c.credit_date) x from public.payment_credits c where c.voided_at is null union all select min(r.refund_date) from public.refunds r
+    union all select min(p.received_on) from public.sm_payments p where p.voided_at is null union all select min(r.refunded_on) from public.sm_refunds r where r.voided_at is null
+    union all select min(p.paid_on) from public.distributor_payouts p where p.voided_at is null union all select min(e.paid_on) from public.br_entries e where e.voided_at is null
     union all select min(e.salary_month) from public.br_entries e where e.voided_at is null union all select min(e.month) from public.br_month_events e) t;
   first_day := least(coalesce(private.br_month(first_day), this_month), this_month);
   return (select jsonb_build_object('rows', jsonb_agg(jsonb_build_object('month', to_char(g.m, 'YYYY-MM'), 'status', private.br_status(g.m::date),
@@ -1665,7 +1674,7 @@ declare
   m date := private.br_month(salary_month);
 begin
   perform private.br_need_admin();
-  if m is null then raise exception 'invalid' using errcode = 'P0001'; end if;
+  if m is null then return private.br_invalid('{month}'); end if;
   return (select jsonb_build_object('month', to_char(m, 'YYYY-MM'), 'rows', coalesce(jsonb_agg(jsonb_build_object('staff_id', s.id, 'name', p.name, 'role_title', s.role_title,
       'usual_pay_kobo', s.usual_pay_kobo, 'paid', (select coalesce(jsonb_agg(jsonb_build_object('entry_id', e.id, 'amount_kobo', e.amount_kobo, 'paid_on', e.paid_on) order by e.paid_on), '[]')
         from public.br_entries e where e.staff_id = s.id and e.salary_month = m and e.voided_at is null)) order by p.name_key), '[]'))
