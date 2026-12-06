@@ -1,4 +1,6 @@
 .header {
+  position: relative;
+  z-index: 20;
   justify-content: space-around;
   align-items: center;
   display: flex;
@@ -52,10 +54,62 @@
   display: inline-flex;
 }
 
+.header__group {
+  position: relative;
+}
+
+.header__groupButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: none;
+}
+
+.header__chevron {
+  font-size: 18px;
+  transition: transform 0.15s ease;
+}
+
+.header__chevron--open {
+  transform: rotate(180deg);
+}
+
+.header__dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 10px;
+  z-index: 20;
+  min-width: 190px;
+  margin: 0;
+  padding: 8px 0;
+  list-style: none;
+  background-color: white;
+  border-radius: 15px;
+  box-shadow: 0px 0px 2px 1px rgb(197, 197, 197);
+}
+
+.header__dropdownItem {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  font-family: "Nunito";
+  font-weight: 600;
+  font-size: 16px;
+  color: #2D2D2D;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.header__dropdownItem:hover {
+  background-color: var(--charis-cream);
+}
+
 .header__logoLink:focus-visible,
 .header__button:focus-visible,
 .header__menuButton:focus-visible,
-.header__menuItem:focus-visible {
+.header__menuItem:focus-visible,
+.header__dropdownItem:focus-visible {
   outline: 2px solid #4d4637;
   outline-offset: 3px;
 }
@@ -145,14 +199,14 @@
         position: absolute;
         top: 20px;
         right: 20px;
-        width: 150px;
+        width: 200px;
+        z-index: 20;
         background-color: white;
         box-shadow: 0px 0px 2px 1px rgb(197, 197, 197);
         overflow: hidden;
       }
 
       .header__menuItem{
-        margin: 10px 10px;
         font-family: "Nunito";
         font-style: normal;
         font-weight: 600;
@@ -160,12 +214,36 @@
         text-align: left;
         flex: 1;
         cursor: pointer;
-        width: 100%;
+        width: calc(100% - 20px);
         color: black;
         text-decoration: none;
-        min-height: 24px;
+        display: flex;
+        align-items: center;
+        min-height: 44px;
+        margin: 0 10px;
+        box-sizing: border-box;
         transition: all .1s ease;
 
+      }
+
+      .header__menuGroup{
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+      }
+
+      .header__menuHeading{
+        margin: 14px 10px 0;
+        font-family: "Nunito";
+        font-weight: 700;
+        font-size: 13px;
+        color: var(--text-body);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+
+      .header__menuSub{
+        padding-left: 12px;
       }
 
       .header__menuItem:active{
