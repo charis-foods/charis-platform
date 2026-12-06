@@ -178,7 +178,7 @@ select is(pg_temp.j(format('select public.correct_payout(%L, %s, %L, %L, %L, %L,
   jsonb_build_array(jsonb_build_object('order_id', (pg_temp.o('w2')).id, 'amount', 2000001), jsonb_build_object('order_id', (pg_temp.o('w1')).id, 'amount', -400000)), '2026-09-30', 'transfer', 'FT-MORE', 'raise')) ->> 'error', 'ERR invalid_fields {"lines": "above_share"}', 'a correction cannot raise a line above the share');
 select is(pg_temp.j(format('select public.correct_payout(%L, 1, %L, %L, %L, %L, %L)', (select id from public.distributor_payouts where idempotency_key = md5('p3')::uuid),
   jsonb_build_array(jsonb_build_object('order_id', (pg_temp.o('w2')).id, 'amount', 2000000), jsonb_build_object('order_id', (pg_temp.o('w1')).id, 'amount', -400000)), '2026-09-30', 'transfer', 'FT-AGAIN', 'again')) ->> 'result', 'stale', 'a payout already corrected cannot be corrected again');
-select is(pg_temp.j(format('select public.void_payout(%L, 1, null, false)', (select id from public.distributor_payouts where corrects is not null))) ->> 'error', 'ERR invalid_fields {"reason": "invalid"}', 'a void needs a reason');
+select is(pg_temp.j(format('select public.void_payout(%L, 1, %L, false)', (select id from public.distributor_payouts where corrects is not null), 'x')) ->> 'error', 'ERR invalid_fields {"money_not_sent": "required"}', 'a void needs the money-not-sent tick');
 
 select is(pg_temp.new_order('w3', 'Wide Choice Supermarket', '00000000-0000-4000-8000-0000000000f1', '[{"variant_id": "00000000-0000-4000-8000-000000000b01", "qty": 1}]', 0, 0) ->> 'result', 'done', 'a third order');
 select is(pg_temp.pay('w3', 2400000, 'FT3001') ->> 'share_became_due', 'true', 'paid before delivery; due');

@@ -66,22 +66,24 @@ select is(pg_temp.j(format('select public.correct_payout(%L, 1, %L, %L, ''cheque
 select is(pg_temp.mail('q2', 'payout_corrected') like '%The payout is now ₦4,000.00 by cheque, dated 1 October 2026.%', true, 'fix 1: the correction email names the corrected method');
 select is(pg_temp.mail('q2', 'payout_corrected') like '%ending%', false, 'and shows no account for a cheque');
 
-select is(pg_temp.as_person('approved', format('select public.void_payout(%L, 1, %L)', (pg_temp.p('q3')).id, 'x')), 'ERR not_allowed', 'fix 3: a distributor cannot void a payout');
-select is(pg_temp.j(format('select public.void_payout(%L, 1, null)', (pg_temp.p('q3')).id)) ->> 'error', 'ERR invalid_fields {"reason": "invalid"}', 'fix 3: a void needs a reason');
-select is(pg_temp.j(format('select public.void_payout(%L, 0, %L)', (pg_temp.p('q3')).id, 'wrong distributor')) ->> 'result', 'stale', 'fix 3: a void from an old screen is refused');
-select is(pg_temp.j(format('select public.void_payout(%L, 1, %L)', (pg_temp.p('q3')).id, 'Recorded against the wrong distributor')) ->> 'result', 'done', 'fix 3: a payout is voided with a reason and no money tick');
-select is(pg_temp.j(format('select public.void_payout(%L, 1, %L)', (pg_temp.p('q3')).id, 'Recorded against the wrong distributor')) ->> 'result', 'stale', 'fix 3: voiding again changes nothing');
-select is((select count(*)::int from public.distributor_payouts where voided_at is not null and void_reason = 'Recorded against the wrong distributor'), 1, 'voided once');
-select is((select count(*)::int from public.sm_events where type = 'payout_voided' and payout_id = (pg_temp.p('q3')).id and data ->> 'reason' = 'Recorded against the wrong distributor'), 1, 'fix 3: with an audit event');
+select is(pg_temp.as_person('approved', format('select public.void_payout(%L, 1, %L, true)', (pg_temp.p('q3')).id, 'x')), 'ERR not_allowed', 'fix 3: a distributor cannot void a payout');
+select is(pg_temp.j(format('select public.void_payout(%L, 1, null, true)', (pg_temp.p('q3')).id)) ->> 'error', 'ERR invalid_fields {"reason": "invalid"}', 'fix 3: a void needs a reason');
+select is(pg_temp.j(format('select public.void_payout(%L, 0, %L, true)', (pg_temp.p('q3')).id, 'x')) ->> 'result', 'stale', 'fix 3: a void from an old screen is refused');
+select is(pg_temp.j(format('select public.void_payout(%L, 1, %L, false)', (pg_temp.p('q3')).id, 'x')) ->> 'error', 'ERR invalid_fields {"money_not_sent": "required"}', 'A (owner, 6 December 2026): a void without the money-not-sent tick is refused');
+select is(pg_temp.j(format('select public.void_payout(%L, 1, %L, null)', (pg_temp.p('q3')).id, 'x')) ->> 'error', 'ERR invalid_fields {"money_not_sent": "required"}', 'and so is one with no tick value');
+select is(pg_temp.j(format('select public.void_payout(%L, 1, %L, true)', (pg_temp.p('q3')).id, 'Never sent from the bank')) ->> 'result', 'done', 'A: a void with the tick and a reason works');
+select is(pg_temp.j(format('select public.void_payout(%L, 1, %L, true)', (pg_temp.p('q3')).id, 'Never sent from the bank')) ->> 'result', 'stale', 'fix 3: voiding again changes nothing');
+select is((select count(*)::int from public.distributor_payouts where voided_at is not null and void_reason = 'Never sent from the bank'), 1, 'voided once');
+select is((select count(*)::int from public.sm_events where type = 'payout_voided' and payout_id = (pg_temp.p('q3')).id and data ->> 'reason' = 'Never sent from the bank'), 1, 'fix 3: with an audit event');
 select is(pg_temp.status('a3'), 'due 400000', 'fix 3: its share is due again');
-select is(pg_temp.mail('q3', 'payout_voided'), E'Dear Ada approved,\n\nCharis withdrew the payout of ₦4,000.00 by cheque, dated 1 October 2026. It was recorded by mistake.\n\nSee the details in the portal under Payouts.', 'fix 3: the distributor is emailed with the existing voided email, naming the method');
-select is(pg_temp.as_person('approved', 'select string_agg(void_reason || '' '' || total_kobo || '' '' || method || '' '' || coalesce(account_last4, ''none''), '','') from public.my_voided_payouts'), 'Recorded against the wrong distributor 400000 cheque none', 'fix 3: the distributor sees the voided payout with its reason, and not the corrected original');
+select is(pg_temp.mail('q3', 'payout_voided'), E'Dear Ada approved,\n\nCharis withdrew the payout of ₦4,000.00 by cheque, dated 1 October 2026. See Payouts in your account for the reason.', 'D (owner, 6 December 2026): the voided email is neutral and names the method');
+select is(pg_temp.as_person('approved', 'select string_agg(void_reason || '' '' || total_kobo || '' '' || method || '' '' || coalesce(account_last4, ''none''), '','') from public.my_voided_payouts'), 'Never sent from the bank 400000 cheque none', 'fix 3: the distributor sees the voided payout with its reason, and not the corrected original');
 select is(pg_temp.as_person('approved', 'select string_agg(method, '','' order by method) from public.my_payouts'), 'cheque,transfer', 'and the live payouts with their method, without the voided one');
 select is(pg_temp.as_person('other', 'select count(*) from public.my_voided_payouts'), '0', 'another distributor sees none of them');
 select is(pg_temp.run_as('anon', null, 'select count(*) from public.my_voided_payouts'), 'ERR permission denied for view my_voided_payouts', 'signed out sees nothing');
-select is(pg_temp.as_staff(format('select void_reason from public.admin_sm_payout_history where id = %L', (pg_temp.p('q3')).id)), 'Recorded against the wrong distributor', 'fix 3: staff still see the voided payout with its reason');
+select is(pg_temp.as_staff(format('select void_reason from public.admin_sm_payout_history where id = %L', (pg_temp.p('q3')).id)), 'Never sent from the bank', 'fix 3: staff still see the voided payout with its reason');
 select is(pg_temp.payout('q4', 'approved', pg_temp.line('a3', 400000), 'transfer') ->> 'result', 'done', 'fix 3: the share goes in a later payout');
-select is(pg_temp.j(format('select public.void_payout(%L, 1, %L, true)', (pg_temp.p('q4')).id, 'old screens still send the tick')) ->> 'result', 'done', 'the old four-argument call still works');
+select is(pg_temp.j(format('select public.void_payout(%L, 1, %L, true)', (pg_temp.p('q4')).id, 'Typed twice')) ->> 'result', 'done', 'a second payout is voided');
 select is(pg_temp.payout('q4b', 'approved', pg_temp.line('a3', 400000), 'transfer') ->> 'result', 'done', 'and the share is paid again');
 
 select is(pg_temp.j(format('select public.correct_payout(%L, 1, %L, %L, ''transfer'', null, %L)', (pg_temp.p('q1')).id, '[]', '2026-10-01', 'nothing sent')) ->> 'error', 'ERR invalid_fields {"lines": "no_shares"}', 'fix 4: a correction with no lines is refused');
@@ -111,6 +113,63 @@ select is(pg_temp.pay('a4', 'FT-A4') ->> 'share_status', 'due', 'a4 due');
 select is(pg_temp.payout('q5', 'approved', pg_temp.line('a4', 400000) || pg_temp.line('a1', -400000)) ->> 'error', 'ERR invalid_fields {"lines": "above_adjustment"}', 'fix 6: a settled adjustment cannot come off a later payout');
 select is(pg_temp.payout('q6', 'approved', pg_temp.line('a4', 400000)) ->> 'total_kobo', '400000', 'the later payout pays the share in full');
 
+create function pg_temp.new_order_n(n text, outlet text, qty int) returns jsonb language sql as $$
+  select pg_temp.j(format('select public.create_sm_order(%L, %L, %L, %L, 0, 0)', md5(n)::uuid, (select id from public.sm_accounts where name = 'Wide Choice Supermarket'), outlet,
+    jsonb_build_array(jsonb_build_object('variant_id', '00000000-0000-4000-8000-000000000b01', 'qty', qty))))
+$$;
+create function pg_temp.ret(n text) returns jsonb language sql as $$
+  select pg_temp.j(format('select public.record_sm_return(%L, %s, 1, 1, %L, %L)', (pg_temp.o(n)).id, pg_temp.v(n), 'damaged', 'Return of 1 carton'))
+$$;
+
+select is(pg_temp.new_order_n('g1', '00000000-0000-4000-8000-0000000000f1', 3) ->> 'result', 'done', 'order g1 of 3 cartons');
+select is(pg_temp.j(format('select public.mark_sm_delivered(%L, %s, %L, %L, %L, null, null)', (pg_temp.o('g1')).id, pg_temp.v('g1'), '2026-10-01', 'Store keeper', '{"1": 3}')) ->> 'result', 'done', 'g1 delivered');
+select is(pg_temp.j(format('select public.record_sm_payment(%L, %s, ''transfer'', %L, 7200000, %L, null, null, null, null, null, null, null, null, null, null, true, null)', (pg_temp.o('g1')).id, pg_temp.v('g1'), '2026-10-01', 'FT-G1')) ->> 'share_status', 'due', 'g1 paid');
+select is(pg_temp.payout('u1', 'approved', pg_temp.line('g1', 1200000)) ->> 'result', 'done', 'g1 paid out');
+select is(pg_temp.ret('g1') ->> 'result', 'done', 'a return after the payout');
+select is(pg_temp.j(format('select public.settle_sm_adjustment(%L, %s, %L)', (pg_temp.o('g1')).id, pg_temp.v('g1'), 'Paid back by hand')) ->> 'result', 'done', 'the ₦4,000 adjustment is settled by hand');
+select is(pg_temp.j(format('select public.void_payout(%L, 1, %L, true)', (pg_temp.p('u1')).id, 'x')) ->> 'error', 'ERR settled_by_hand', 'B (owner, 6 December 2026): after a settlement, voiding the payout is refused');
+select is(pg_temp.j(format('select public.correct_payout(%L, 1, %L, %L, ''transfer'', null, %L)', (pg_temp.p('u1')).id, pg_temp.line('g1', 1200000), '2026-10-01', 'x')) ->> 'error', 'ERR settled_by_hand', 'B: correcting the payout is refused');
+select is(pg_temp.j(format('select public.void_sm_return(%L, %s, %L)', (select id from public.sm_returns where order_id = (pg_temp.o('g1')).id), pg_temp.v('g1'), 'x')) ->> 'error', 'ERR settled_by_hand', 'B: voiding the return is refused');
+select is((pg_temp.p('u1')).voided_at, null, 'and the payout is left as it was');
+select is(pg_temp.j(format('select public.undo_sm_delivery(%L, %s, %L)', (pg_temp.o('g1')).id, pg_temp.v('g1'), 'x')) ->> 'error', 'ERR has_returns', 'B: undoing the delivery is already refused (a return, and a payout)');
+select is(pg_temp.j(format('select public.set_sm_delivery_charge(%L, %s, 100, 0, %L, null)', (pg_temp.o('g1')).id, pg_temp.v('g1'), 'x')) ->> 'error', 'ERR paid_out', 'B: changing the delivery charge is already refused after a payout');
+select is(pg_temp.j(format('select public.change_sm_order(%L, %s, %L, %L)', (pg_temp.o('g1')).id, pg_temp.v('g1'), '[{"variant_id": "00000000-0000-4000-8000-000000000b01", "qty": 9}]', 'x')) ->> 'error' like 'ERR %', true, 'B: changing the lines is already refused after delivery and money');
+select is(pg_temp.payout('u2', 'approved', pg_temp.line('g1', 1)) ->> 'error', 'ERR invalid_fields {"lines": "above_share"}', 'B: a new payout line paying it again is already refused');
+select is(pg_temp.payout('u3', 'approved', pg_temp.line('g1', -1)) ->> 'error', 'ERR invalid_fields {"lines": "above_adjustment"}', 'B: a new payout line taking it off again is already refused');
+select is(pg_temp.status('g1'), 'paid_out 0', 'nothing is owed either way');
+select is(pg_temp.ret('g1') ->> 'result', 'done', 'QA-2b: a second return on the settled order');
+select is(pg_temp.status('g1'), 'adjusted -400000', 'QA-2b: only the new shortfall of ₦4,000 is held');
+select is(pg_temp.j(format('select public.settle_sm_adjustment(%L, %s, %L)', (pg_temp.o('g1')).id, pg_temp.v('g1'), 'Second one paid back')) ->> 'result', 'done', 'and it can be settled too');
+select is(pg_temp.j(format('select public.void_sm_payment(%L, %s, %L)', (select id from public.sm_payments where order_id = (pg_temp.o('g1')).id), pg_temp.v('g1'), 'bounced')) ->> 'result', 'done', 'B: the supermarket payment is removed');
+select is(pg_temp.status('g1'), 'paid_out 0', 'B: proved unchanged: a removed payment does not make it owed again (the share is below what was paid out)');
+select is(pg_temp.j(format('select public.write_off_sm_order(%L, %s, %L)', (pg_temp.o('g1')).id, pg_temp.v('g1'), 'x')) ->> 'result', 'done', 'the debt is written off');
+select is(pg_temp.status('g1'), 'paid_out 0', 'B: proved unchanged by a write-off');
+select is(pg_temp.j(format('select public.undo_sm_write_off(%L, %s, %L)', (pg_temp.o('g1')).id, pg_temp.v('g1'), 'x')) ->> 'result', 'done', 'and the write-off undone');
+select is(pg_temp.status('g1'), 'paid_out 0', 'B: proved unchanged by undoing a write-off');
+select is(pg_temp.j(format('select public.record_sm_payment(%L, %s, ''transfer'', %L, 2400100, %L, null, null, null, null, null, null, null, null, null, null, true, null)', (pg_temp.o('g1')).id, pg_temp.v('g1'), '2026-10-01', 'FT-G1B')) ->> 'payment_status', 'overpaid', 'a payment that makes it fully received again');
+select is(pg_temp.status('g1'), 'paid_out 0', 'B: proved unchanged by recording a payment');
+select is(pg_temp.j(format('select public.record_sm_refund(%L, %s, 100, %L, null, true, %L)', (pg_temp.o('g1')).id, pg_temp.v('g1'), '2026-10-01', 'x')) ->> 'result', 'done', 'a refund of the extra');
+select is(pg_temp.status('g1'), 'paid_out 0', 'B: proved unchanged by recording a refund');
+select is(pg_temp.j(format('select public.void_sm_refund(%L, %s, %L)', (select id from public.sm_refunds where order_id = (pg_temp.o('g1')).id), pg_temp.v('g1'), 'x')) ->> 'result', 'done', 'and the refund removed');
+select is(pg_temp.status('g1'), 'paid_out 0', 'B: proved unchanged by removing a refund');
+select is(pg_temp.j(format('select public.cancel_sm_order(%L, %s, %L, %L, null, true)', (pg_temp.o('g1')).id, pg_temp.v('g1'), 'x', '2026-10-01')) ->> 'error', 'ERR wrong_status {"status": "delivered"}', 'B: cancelling is already refused (delivered, and paid out)');
+select is(pg_temp.j(format('select public.mark_sm_delivered(%L, %s, %L, %L, %L, null, null)', (pg_temp.o('g1')).id, pg_temp.v('g1'), '2026-10-01', 'x', '{"1": 3}')) ->> 'error', 'ERR wrong_status {"status": "delivered"}', 'B: marking it delivered again is already refused');
+select is(pg_temp.j(format('select public.set_sm_delivery_date(%L, %s, %L, %L)', (pg_temp.o('g1')).id, pg_temp.v('g1'), '2026-10-05', 'x')) ->> 'error', 'ERR wrong_status {"status": "delivered"}', 'B: changing the delivery date is already refused');
+select is(pg_temp.j(format('select public.issue_sm_invoice_copy(%L, %s, %L)', (pg_temp.o('g1')).id, pg_temp.v('g1'), 'x')) ->> 'result', 'done', 'an updated invoice copy');
+select is(pg_temp.status('g1'), 'paid_out 0', 'B: proved unchanged by an invoice copy (same lines)');
+
+select is(pg_temp.new_order('h1', '00000000-0000-4000-8000-0000000000f1') ->> 'result', 'done', 'order h1');
+select is(pg_temp.deliver('h1') ->> 'result', 'done', 'h1 delivered');
+select is(pg_temp.pay('h1', 'FT-H1') ->> 'share_status', 'due', 'h1 due');
+select is(pg_temp.payout('x1', 'approved', pg_temp.line('h1', 400000)) ->> 'result', 'done', 'h1 paid out');
+select is(pg_temp.ret('h1') ->> 'result', 'done', 'a return leaves h1 with a ₦4,000 adjustment');
+select is(pg_temp.new_order_n('h2', '00000000-0000-4000-8000-0000000000f1', 2) ->> 'result', 'done', 'order h2 of 2 cartons');
+select is(pg_temp.j(format('select public.record_sm_payment(%L, %s, ''transfer'', %L, 4800000, %L, null, null, null, null, null, null, null, null, null, null, true, null)', (pg_temp.o('h2')).id, pg_temp.v('h2'), '2026-10-01', 'FT-H2')) ->> 'share_status', 'due', 'h2 due');
+select is(pg_temp.payout('x2', 'approved', pg_temp.line('h2', 800000) || pg_temp.line('h1', -400000)) ->> 'total_kobo', '400000', 'a payout takes the adjustment off h2''s share');
+select is(pg_temp.status('h1'), 'nothing 0', 'the adjustment is taken: nothing is owed either way');
+select is(pg_temp.j(format('select public.void_payout(%L, 1, %L, true)', (pg_temp.p('x2')).id, 'Never sent from the bank')) ->> 'result', 'done', 'H: that payout is voided');
+select is(pg_temp.status('h1') || ' / ' || pg_temp.status('h2'), 'adjusted -400000 / due 800000', 'H: the adjustment is held again and the share is due again');
+
 select is(pg_temp.new_order('b1', '00000000-0000-4000-8000-0000000000f2') ->> 'result', 'done', 'order b1 for the other distributor');
 select is(pg_temp.pay('b1', 'FT-B1') ->> 'share_status', 'due', 'b1 due');
 select is(pg_temp.payout('r1', 'other', pg_temp.line('b1', 400000)) ->> 'result', 'done', 'b1 paid out');
@@ -118,7 +177,7 @@ select is(pg_temp.new_order('b2', '00000000-0000-4000-8000-0000000000f2') ->> 'r
 create temp table jobs_before as select pg_temp.jobs('other') as other, pg_temp.jobs('approved') as approved;
 select is(pg_temp.j(format('select public.set_branch_distributor(%L, null, %L, %s)', '00000000-0000-4000-8000-0000000000f2', 'shop sold', (select version from public.sm_branches where outlet_id = '00000000-0000-4000-8000-0000000000f2'))) ->> 'forfeited', '1', 'unlinking forfeits b2');
 select is(pg_temp.jobs('other'), (select other from jobs_before), 'fix 5: unlinking emails nothing about forfeited shares');
-select is(pg_temp.j(format('select public.void_payout(%L, 1, %L)', (pg_temp.p('r1')).id, 'wrong distributor')) ->> 'result', 'done', 'the payout to the unlinked distributor is voided');
+select is(pg_temp.j(format('select public.void_payout(%L, 1, %L, true)', (pg_temp.p('r1')).id, 'never sent')) ->> 'result', 'done', 'the payout to the unlinked distributor is voided');
 select is(pg_temp.status('b1'), 'forfeited 0', 'fix 3: an unlinked distributor''s share stays forfeited and is not due again');
 
 select is(pg_temp.new_order('w1', '00000000-0000-4000-8000-0000000000f1') ->> 'result', 'done', 'order w1');
@@ -136,8 +195,16 @@ select is(pg_temp.j(format('select public.close_distributor(%L, %s, %L, null)', 
 select is(pg_temp.status('c2'), 'forfeited 0', 'c2 is forfeited');
 select is((select string_agg(template, ',') from public.notification_jobs where seq > (select seq from seq_before)), 'account_closed', 'fix 5: closing queues only the account closed email');
 select is((select count(*)::int from public.notification_jobs where distributor_id = (pg_temp.dist('approved')).id and (payload ->> 'text' ilike '%forfeit%' or payload ->> 'text' ilike '%share%' or payload ->> 'subject' ilike '%forfeit%')), 0, 'fix 5: no email mentions forfeited shares');
-select is(pg_temp.j(format('select public.void_payout(%L, 1, %L)', (pg_temp.p('s1')).id, 'recorded by mistake')) ->> 'result', 'done', 'a payout to the closed distributor is voided');
+select is(pg_temp.j(format('select public.void_payout(%L, 1, %L, true)', (pg_temp.p('s1')).id, 'recorded by mistake')) ->> 'result', 'done', 'a payout to the closed distributor is voided');
 select is(pg_temp.status('c1'), 'forfeited 0', 'fix 3: a closed distributor''s share stays forfeited and is not due again');
+select is(pg_temp.status('g1'), 'paid_out 0', 'B: proved unchanged by closing the distributor');
+select is(pg_temp.j(format('select public.reopen_distributor(%L, %s, null, null)', (pg_temp.dist('approved')).id, (pg_temp.dist('approved')).version)) ->> 'result', 'done', 'the distributor is reopened');
+select is(pg_temp.j(format('select public.restore_forfeited_shares(%L, %s, ''{}'', %L)', (pg_temp.dist('approved')).id, (select max(id) from public.sm_events where type = 'shares_forfeited'), 'closed by mistake')) ->> 'result', 'done', 'and the close''s forfeits restored');
+select is(pg_temp.status('g1'), 'paid_out 0', 'B: proved unchanged by restoring after a close');
+select is(pg_temp.j(format('select public.set_branch_distributor(%L, null, %L, %s)', '00000000-0000-4000-8000-0000000000f1', 'shop sold', (select version from public.sm_branches where outlet_id = '00000000-0000-4000-8000-0000000000f1'))) ->> 'result', 'done', 'the branch is unlinked');
+select is(pg_temp.status('g1'), 'paid_out 0', 'B: proved unchanged by unlinking the branch');
+select is(pg_temp.j(format('select public.restore_unlinked_shares(%L, %s, %L)', '00000000-0000-4000-8000-0000000000f1', (select max(id) from public.sm_events where type = 'branch_link_changed' and outlet_id = '00000000-0000-4000-8000-0000000000f1'), 'mistake')) ->> 'result', 'done', 'and the unlink restored');
+select is(pg_temp.status('g1'), 'paid_out 0', 'B: proved unchanged by restoring after an unlink');
 
 select is(
   (select string_agg(proname, ',' order by proname) from pg_proc p where pronamespace = 'public'::regnamespace and proname in ('settle_sm_adjustment', 'void_payout') and has_function_privilege('authenticated', p.oid, 'execute')),

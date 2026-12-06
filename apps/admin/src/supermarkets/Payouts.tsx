@@ -193,15 +193,18 @@ const correctionWords: Readonly<Record<string, string>> = {
   no_shares: 'No share is left on this payout. To take the whole payout off, void it instead (below).',
 }
 
+const settledWords = 'An order in this payout has an adjustment settled by hand, so this payout cannot be corrected or voided. Handle it outside the app.'
+
 const methodWords = (p: SmPayout): string => (p.method === 'transfer' ? `Bank transfer to ${p.account_snapshot.bank_name} ••••${p.account_snapshot.account_number.slice(-4)}` : p.method === 'cash' ? 'Cash' : 'Cheque')
 
-const PayoutRow = ({ p, orders }: Readonly<{ p: SmPayout; orders: readonly SmOrder[] }>): ReactElement => {
+const PayoutRow = ({ p, orders, correction }: Readonly<{ p: SmPayout; orders: readonly SmOrder[]; correction: SmPayout | undefined }>): ReactElement => {
   const [amounts, setAmounts] = useState<Readonly<Record<string, string>>>(Object.fromEntries(p.lines.map((l) => [l.order_id, String(l.amount_kobo / 100)])))
   const [on, setOn] = useState(p.paid_on)
   const [method, setMethod] = useState<string>(p.method)
   const [reference, setReference] = useState(p.reference ?? '')
   const [reason, setReason] = useState('')
   const [voidReason, setVoidReason] = useState('')
+  const [notSent, setNotSent] = useState(false)
   const fix = useRun('Payout corrected.')
   const drop = useRun('Payout voided.')
   const amount = (text: string): number => { const negative = text.trim().startsWith('-'); const v = kobo(text.replace('-', '')) ?? 0; return negative ? -v : v }
@@ -211,13 +214,13 @@ const PayoutRow = ({ p, orders }: Readonly<{ p: SmPayout; orders: readonly SmOrd
   const removed = p.lines.filter((l) => !kept.some((k) => k.order_id === l.order_id))
   const newTotal = kept.reduce((sum, l) => sum + l.amount, 0)
   const noShares = !anyBad && !kept.some((l) => l.amount > 0)
-  const corrected = p.voided_at !== null && (p.void_reason ?? '').startsWith('Corrected: ')
   return (
     <li className="credit">
       <span><strong>{money(p.total_kobo)}</strong> · {shortDate(p.paid_on)} · {p.reference ?? 'no reference'} · {methodWords(p)}{p.corrects !== null ? ' · Correction' : ''}</span>
-      {p.voided_at !== null && <span>{corrected ? <Badge words="Corrected" look="cancelled" /> : <Badge words="Voided" look="cancelled" />} {corrected ? (p.void_reason ?? '').slice('Corrected: '.length) : `${p.void_reason ?? ''} (the distributor sees this reason)`}</span>}
+      {p.voided_at !== null && <span>{correction !== undefined ? <><Badge words="Corrected" look="cancelled" /> {correction.correct_reason ?? ''}</> : <><Badge words="Voided" look="cancelled" /> {p.void_reason ?? ''} (the distributor sees this reason)</>}</span>}
       <span className="muted">{p.lines.map((l) => `${l.invoice_number} ${money(l.amount_kobo)}`).join(' · ')}{p.phone_number_called === null ? '' : ` · called ${p.phone_number_called}`}{p.account_changed_after_call ? ' · Account changed after the call' : ''}</span>
-      {p.voided_at === null && <>
+      {p.voided_at === null && p.has_settlement && <p className="panel panel-waiting" role="status">{settledWords}</p>}
+      {p.voided_at === null && !p.has_settlement && <>
         <details className="action"><summary>Correct</summary><div className="form">
           <p className="muted">To take a share off this payout, set its amount to 0. It becomes due again.</p>
           {p.lines.map((l) => <MoneyInput key={l.order_id} label={`${orders.find((o) => o.id === l.order_id)?.invoice_number ?? l.invoice_number} amount`} value={amounts[l.order_id] ?? ''} change={(v) => { setAmounts({ ...amounts, [l.order_id]: v }) }} error={unreadable(amounts[l.order_id] ?? '') ? 'Check this: enter an amount in naira, for example 20000, or 0 to take this share off.' : noShares && l.amount_kobo > 0 ? correctionWords['no_shares'] : undefined} />)}
@@ -233,11 +236,12 @@ const PayoutRow = ({ p, orders }: Readonly<{ p: SmPayout; orders: readonly SmOrd
           </Confirm>
         </div></details>
         <details className="action"><summary>Void</summary><div className="form">
-          <p>Void a payout recorded by mistake, for example against the wrong distributor. It stays listed as voided, with your reason.</p>
+          <p>If the money did go out, do not void: use Correct. A payout sent to the wrong distributor is fixed with Correct, and getting the money back is handled outside the app.</p>
           <TextInput label="Reason (the distributor sees this)" value={voidReason} change={setVoidReason} error={fieldError(drop.errors, 'reason')} />
+          <Tick checked={notSent} change={setNotSent} error={fieldError(drop.errors, 'money_not_sent') === undefined ? undefined : 'Tick this only if the money did not go out from the bank.'}>The money did not go out from the bank</Tick>
           {drop.panel}
           <Confirm action="Void payout" confirm="Yes, void it" destructive busy={drop.busy} check={() => true}
-            run={() => { drop.go(() => send('void_payout', { id: p.id, expected_version: p.version, reason: voidReason })) }}><p>Its shares become due again and can go in a later payout. Shares of a closed or unlinked distributor stay forfeited. We'll email the distributor.</p></Confirm>
+            run={() => { drop.go(() => send('void_payout', { id: p.id, expected_version: p.version, reason: voidReason, money_not_sent: notSent })) }}><p>It stays listed as voided, with your reason. Its shares become due again and can go in a later payout. Shares of a closed or unlinked distributor stay forfeited. We'll email the distributor.</p></Confirm>
         </div></details>
       </>}
     </li>
@@ -246,7 +250,7 @@ const PayoutRow = ({ p, orders }: Readonly<{ p: SmPayout; orders: readonly SmOrd
 
 export const PayoutHistory = ({ distributor, orders }: Readonly<{ distributor: string; orders: readonly SmOrder[] }>): ReactElement => {
   const payouts = useSmPayouts(distributor)
-  return <Work title="Earlier payouts"><Load query={payouts}>{(list) => list.length === 0 ? <p className="muted">No payouts yet.</p> : <ul className="plain-list">{list.map((p) => <PayoutRow key={p.id} p={p} orders={orders} />)}</ul>}</Load></Work>
+  return <Work title="Earlier payouts"><Load query={payouts}>{(list) => list.length === 0 ? <p className="muted">No payouts yet.</p> : <ul className="plain-list">{list.map((p) => <PayoutRow key={p.id} p={p} orders={orders} correction={list.find((x) => x.corrects === p.id)} />)}</ul>}</Load></Work>
 }
 
 export const PayoutPage = (): ReactElement => {

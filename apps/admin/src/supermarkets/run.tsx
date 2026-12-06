@@ -24,6 +24,7 @@ const stopWords: Readonly<Record<string, string>> = {
   payment_refused: 'The corrected payment was refused. Check the reference and try again.',
   sign_in_again: 'Sign in again to save this.',
   branch_changed: 'The branch\'s distributor changed while you were saving. Check the branch and save again.',
+  settled_by_hand: 'This order has an adjustment settled by hand, so this cannot be done. Handle it outside the app.',
   nothing_held: 'No adjustment is held on this order any more. Reload to see it.',
 }
 

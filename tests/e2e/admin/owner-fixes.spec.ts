@@ -40,19 +40,23 @@ test('a correction that leaves no share points staff to Void; staff void the pay
     expect(sql(`select voided_at is null from public.distributor_payouts where id = '${payout}'`)).toBe('t')
   })
 
-  await step('Void the payout with a reason and no money tick', async () => {
+  await step('Void needs the money-not-sent tick and a reason', async () => {
     const drop = await openPanel(admin.page, 'Void')
-    await expect(drop.getByText('The money did not go out from the bank')).toHaveCount(0)
-    await drop.getByLabel('Reason (the distributor sees this)').fill('Recorded against the wrong distributor')
+    await expect(drop.getByText('If the money did go out, do not void: use Correct.', { exact: false })).toBeVisible()
+    await drop.getByLabel('Reason (the distributor sees this)').fill('Never sent from the bank')
+    await admin.confirm('Void payout', 'Yes, void it')
+    await expect(drop.getByText('Tick this only if the money did not go out from the bank.')).toBeVisible()
+    expect(sql(`select voided_at is null from public.distributor_payouts where id = '${payout}'`)).toBe('t')
+    await drop.getByLabel('The money did not go out from the bank').check()
     await admin.confirm('Void payout', 'Yes, void it')
     await expect(admin.text('Payout voided.')).toBeVisible()
-    expect(sql(`select void_reason from public.distributor_payouts where id = '${payout}'`)).toBe('Recorded against the wrong distributor')
+    expect(sql(`select void_reason from public.distributor_payouts where id = '${payout}'`)).toBe('Never sent from the bank')
     expect(smDb.shareStatus(order)).toBe('due')
     expect(smDb.jobs(who.distributorId, 'payout_voided')).toBe('1')
   })
 
   await step('The voided payout stays listed for staff, marked Voided with its reason', async () => {
-    const row = admin.main.locator('li.credit', { hasText: 'Recorded against the wrong distributor' })
+    const row = admin.main.locator('li.credit', { hasText: 'Never sent from the bank' })
     await expect(row.getByText('Voided', { exact: true })).toBeVisible()
     await expect(row.getByText('Cash', { exact: false })).toBeVisible()
   })
@@ -61,7 +65,7 @@ test('a correction that leaves no share points staff to Void; staff void the pay
     await otherPortal.signIn.as(who)
     await otherPortal.goto('/supermarkets/payouts')
     await expect(otherPortal.page.getByRole('heading', { name: 'Voided payouts' })).toBeVisible()
-    const card = otherPortal.page.locator('li.card', { hasText: 'Reason: Recorded against the wrong distributor' })
+    const card = otherPortal.page.locator('li.card', { hasText: 'Reason: Never sent from the bank' })
     await expect(card.getByText('Voided', { exact: true })).toBeVisible()
     await expect(card.getByText('Cash', { exact: false })).toBeVisible()
     await expect(otherPortal.page.getByText('No payouts yet.')).toBeVisible()
@@ -91,6 +95,7 @@ test('staff settle a held return adjustment by hand with a note; it leaves the p
 
   await step('Settled by hand needs a note, then clears the adjustment', async () => {
     const settle = await openPanel(admin.page, 'Settled by hand')
+    await expect(settle.getByText('This cannot be undone.')).toBeVisible()
     await admin.confirm('Mark settled by hand', 'Yes, it is settled')
     await expect(settle.getByText('Write a note saying how it was settled.')).toBeVisible()
     await settle.getByLabel('Note (staff only)').fill('Ada paid it back in cash')
@@ -99,6 +104,14 @@ test('staff settle a held return adjustment by hand with a note; it leaves the p
     await expect(admin.text('settled by hand on', false)).toContainText('Ada paid it back in cash')
     expect(smDb.figures(order)).toContain('paid_out,0')
     expect(sql(`select count(*) from public.sm_events where order_id = '${order}' and type = 'adjustment_settled'`)).toBe('1')
+    await expect(admin.text('This order has an adjustment settled by hand, so this return cannot be voided. Handle it outside the app.')).toBeVisible()
+    await expect(admin.page.locator('main details summary', { hasText: /^Void return$/ })).toHaveCount(0)
+  })
+
+  await step('Its payout can no longer be corrected or voided', async () => {
+    await admin.goto(`/supermarkets/payouts/${who.distributorId}`)
+    await expect(admin.text('An order in this payout has an adjustment settled by hand, so this payout cannot be corrected or voided. Handle it outside the app.')).toBeVisible()
+    await expect(admin.page.locator('main details summary', { hasText: /^(Correct|Void)$/ })).toHaveCount(0)
   })
 
   await step('It no longer comes off a payout', async () => {

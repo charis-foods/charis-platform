@@ -18,12 +18,13 @@ export const UpdatePassword = (): ReactElement => {
   const form = useFocusError(attempt)
   const save = useMutation({
     mutationFn: async () => {
-      const { error } = await db.auth.updateUser({ password: entries.password })
+      const { data, error } = await db.auth.updateUser({ password: entries.password })
       if (error !== null) throw error
+      return data.user.email ?? ''
     },
-    onSuccess: () => {
+    onSuccess: (email) => {
       passwordSaved()
-      void navigate(hasPayoutDraft() ? '/profile' : '/', { replace: true })
+      void navigate(email !== '' && hasPayoutDraft(email) ? '/profile' : '/', { replace: true })
     },
     onError: (error) => {
       const words = passwordError(error)

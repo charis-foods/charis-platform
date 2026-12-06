@@ -147,8 +147,11 @@ export const PayoutAccountCard = ({ email }: Readonly<{ email: string }>): React
   const [name, setName] = useState(kept?.name ?? '')
   const [number, setNumber] = useState(kept?.number ?? '')
   const [password, setPassword] = useState('')
-  const [asking, setAsking] = useState(kept !== null)
-  useEffect(() => { if (asking) savePayoutDraft(email, { bank, otherBank, name, number }) }, [asking, email, bank, otherBank, name, number])
+  const [asking, setAsking] = useState(kept?.confirming === true)
+  useEffect(() => {
+    if (bank === '' && otherBank === '' && name === '' && number === '' && !asking) removePayoutDraft(email)
+    else savePayoutDraft(email, { bank, otherBank, name, number, confirming: asking })
+  }, [asking, email, bank, otherBank, name, number])
   const reset = useMutation({
     mutationFn: async () => {
       const { error } = await db.auth.resetPasswordForEmail(normalEmail(email), { redirectTo: `${location.origin}/update-password` })
@@ -191,19 +194,19 @@ export const PayoutAccountCard = ({ email }: Readonly<{ email: string }>): React
         {bank === 'other' && <Field label="Bank name" error={errors['other']}>{(props) => <input {...props} autoComplete="off" value={otherBank} onChange={(event) => { setOtherBank(event.target.value) }} />}</Field>}
         <Field label="Account name" error={errors['name']}>{(props) => <input {...props} autoComplete="off" value={name} onChange={(event) => { setName(event.target.value) }} />}</Field>
         <Field label="Account number (10 digits)" error={errors['number']}>{(props) => <input {...props} inputMode="numeric" autoComplete="off" value={number} onChange={(event) => { setNumber(event.target.value) }} />}</Field>
+        {kept !== null && <p className="panel panel-neutral" role="status">We kept the payout account you were typing on this device. Check it, then save it.</p>}
         <p className="muted">Charis will phone you to confirm this account before paying.</p>
         {!asking && <button type="submit" className="button">{saved === null ? 'Save payout account' : 'Change payout account'}</button>}
         {asking && (
           <div className="confirm" role="group" aria-label="Confirm your payout account">
             <p>Save {bankName}, {name}, account number ending {number.replace(/\s/g, '').slice(-4)}? To protect your money, sign in again first.</p>
-            {kept !== null && <p className="panel panel-neutral" role="status">We kept the payout account you were typing. Enter your password to save it.</p>}
             <p><button type="button" className="link-button" disabled={reset.isPending} onClick={() => { reset.mutate() }}>Forgot it? Email me a reset link</button></p>
-            {reset.isSuccess && <p className="panel panel-neutral" role="status">We've emailed a reset link to {email}. Open it in this browser within 1 hour and set a new password: what you typed here is kept until then.</p>}
+            {reset.isSuccess && <p className="panel panel-neutral" role="status">We've emailed a reset link to {email}. Open it on this device and set a new password: what you typed here is kept for up to 1 hour from when you started typing.</p>}
             {reset.isError && <p className="panel panel-error" role="alert">{tooManyTries(reset.error) ? tooMany : noConnection} What you typed is kept.</p>}
             <Field label="Your password" error={errors['password']}>{(props) => <input {...props} type="password" autoComplete="current-password" value={password} onChange={(event) => { setPassword(event.target.value) }} />}</Field>
             <div className="actions">
               <button type="button" className="button" disabled={save.isPending || password === ''} onClick={() => { setErrors({}); save.mutate() }}>Yes, save</button>
-              <button type="button" className="button button-secondary" disabled={save.isPending} onClick={() => { removePayoutDraft(email); setAsking(false) }}>Go back</button>
+              <button type="button" className="button button-secondary" disabled={save.isPending} onClick={() => { removePayoutDraft(email); setBank(''); setOtherBank(''); setName(''); setNumber(''); setAsking(false) }}>Go back</button>
             </div>
           </div>
         )}
