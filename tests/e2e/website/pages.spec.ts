@@ -60,12 +60,22 @@ test('the menu reaches every main page', async ({ page }) => {
   }
 })
 
+const contactForm = (page: Page): Locator => page.getByRole('form', { name: 'Leave Us Your Info' })
+
+const general = { 'Full name': 'Ada Test', Email: 'ada@example.test', 'Subject (optional)': 'Stock', Message: 'Where can I buy oats?' } as const
+
 const fillContact = async (page: Page): Promise<void> => {
   await page.goto('/contact')
-  await page.getByPlaceholder('Full Name').fill('Ada Test')
-  await page.getByPlaceholder('Email').fill('ada@example.test')
-  await page.getByPlaceholder('Subject').fill('Stock')
-  await page.getByPlaceholder('Message').fill('Where can I buy oats?')
+  for (const [label, value] of Object.entries(general)) await contactForm(page).getByLabel(label).fill(value)
+}
+
+const getInTouch = async (page: Page): Promise<void> => {
+  if (isPhone(page)) {
+    await page.locator('.header__menuIcon svg').click()
+    await page.locator('.header__menuItems').getByText('Get in Touch', { exact: true }).click()
+  } else {
+    await page.locator('.header__right').getByText('Get in Touch', { exact: false }).first().click()
+  }
 }
 
 test('the contact form sends the message and clears the fields', async ({ page }) => {
@@ -75,10 +85,50 @@ test('the contact form sends the message and clears the fields', async ({ page }
     await route.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true}' })
   })
   await fillContact(page)
+  for (const [label, value] of Object.entries(general)) {
+    await expect(contactForm(page).locator('label').filter({ hasText: label })).toBeVisible()
+    await expect(contactForm(page).getByLabel(label)).toHaveValue(value)
+  }
+  await expect(contactForm(page).getByLabel('Subject (optional)')).toBeVisible()
   await page.getByRole('button', { name: 'Submit' }).click()
   await expect(page.getByText('Thanks for reaching out.', { exact: false })).toBeVisible()
-  await expect(page.getByPlaceholder('Full Name')).toHaveValue('')
-  expect(sent).toEqual([expect.objectContaining({ name: 'Ada Test', email: 'ada@example.test', subject: 'Stock', message: 'Where can I buy oats?' })])
+  for (const label of Object.keys(general)) await expect(contactForm(page).getByLabel(label)).toHaveValue('')
+  expect(sent).toEqual([{ access_key: '41f64529-b77b-4187-ba14-99d8ff6dda8a', name: 'Ada Test', email: 'ada@example.test', subject: 'Stock', message: 'Where can I buy oats?' }])
+})
+
+test('the general form will not send until its fields are right, with errors beside each field', async ({ page }) => {
+  const sent: unknown[] = []
+  await page.route('https://api.web3forms.com/submit', async (route) => {
+    sent.push(route.request().postDataJSON())
+    await route.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true}' })
+  })
+  await page.goto('/contact')
+  const form = contactForm(page)
+  await expect(form).toHaveAttribute('novalidate', '')
+  await form.getByRole('button', { name: 'Submit' }).click()
+  for (const [field, message] of [['Full name', 'Enter your full name'], ['Email', 'Enter your email address'], ['Message', 'Enter your message']] as const) {
+    await expect(form.getByLabel(field)).toHaveAttribute('aria-invalid', 'true')
+    await expect(form.getByLabel(field)).toHaveAccessibleDescription(message)
+  }
+  await expect(form.getByLabel('Subject (optional)')).toHaveAttribute('aria-invalid', 'false')
+  await expect(form.getByLabel('Full name')).toBeFocused()
+  await form.getByLabel('Full name').fill('Ada Test')
+  await expect(form.getByLabel('Full name')).toHaveAttribute('aria-invalid', 'false')
+  await form.getByLabel('Email').fill('not an email')
+  await form.getByLabel('Message').fill('Where can I buy oats?')
+  await form.getByRole('button', { name: 'Submit' }).click()
+  await expect(form.getByLabel('Email')).toHaveAccessibleDescription('Enter a valid email address')
+  await expect(form.getByLabel('Email')).toBeFocused()
+  await form.getByLabel('Email').fill('  ada@example.test ')
+  await form.getByLabel('Message').fill('')
+  await form.getByRole('button', { name: 'Submit' }).click()
+  await expect(form.getByLabel('Message')).toHaveAccessibleDescription('Enter your message')
+  await expect(form.getByLabel('Message')).toBeFocused()
+  expect(sent).toEqual([])
+  await form.getByLabel('Message').fill('Where can I buy oats?')
+  await form.getByRole('button', { name: 'Submit' }).click()
+  await expect(page.getByText('Thanks for reaching out.', { exact: false })).toBeVisible()
+  expect(sent).toEqual([{ access_key: '41f64529-b77b-4187-ba14-99d8ff6dda8a', name: 'Ada Test', email: 'ada@example.test', subject: 'New message from Charis Foods website', message: 'Where can I buy oats?' }])
 })
 
 test('a contact form whose reply does not confirm sending says so', async ({ page }) => {
@@ -86,7 +136,7 @@ test('a contact form whose reply does not confirm sending says so', async ({ pag
   await fillContact(page)
   await page.getByRole('button', { name: 'Submit' }).click()
   await expect(page.getByText('Something went wrong.', { exact: false })).toBeVisible()
-  await expect(page.getByPlaceholder('Full Name')).toHaveValue('Ada Test')
+  await expect(contactForm(page).getByLabel('Full name')).toHaveValue('Ada Test')
 })
 
 test('a contact form that cannot be sent says so and keeps what was typed', async ({ page }) => {
@@ -94,23 +144,41 @@ test('a contact form that cannot be sent says so and keeps what was typed', asyn
   await fillContact(page)
   await page.getByRole('button', { name: 'Submit' }).click()
   await expect(page.getByText('Something went wrong.', { exact: false })).toBeVisible()
-  await expect(page.getByPlaceholder('Full Name')).toHaveValue('Ada Test')
+  await expect(contactForm(page).getByLabel('Full name')).toHaveValue('Ada Test')
 })
 
-test('the contact page offers becoming a distributor instead of a street location', async ({ page }) => {
+test('the contact page shows only Phone and Email at the top, and the switch links to becoming a distributor', async ({ page }) => {
   await expectHeadless(page)
   await page.goto('/contact')
   await expect(page.getByText('Rumuodara', { exact: false })).toHaveCount(0)
-  await expect(page.locator('.contactUs__itemName').filter({ hasText: 'Location' })).toHaveCount(0)
-  await expect(page.getByText('Sell Charis products in your area')).toBeVisible()
-  const link = page.locator('.contactUs__items').getByRole('link', { name: 'Become a distributor' })
+  await expect(page.locator('.contactUs__itemName')).toHaveText(['Phone', 'Email'])
+  await expect(page.locator('.contactUs__items').getByRole('link')).toHaveCount(0)
+  await expect(page.getByText('Become a distributor')).toHaveCount(0)
+  await expect(page.getByText('Sell Charis products in your area')).toHaveCount(0)
+  const switchGroup = page.getByRole('group', { name: 'What is your message about?' })
+  await expect(switchGroup.getByRole('radio')).toHaveCount(2)
+  const link = switchGroup.getByRole('link', { name: 'Distributor' })
   await expect(link).toHaveAttribute('href', 'https://distributors.foodsfromcharis.com/register')
   expect((await link.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44)
+  const [phone, email] = await page.locator('.contactUs__item').evaluateAll((items) => items.map((e) => { const box = e.getBoundingClientRect(); return { left: box.left, right: box.right, top: box.top } }))
+  if (phone === undefined || email === undefined) throw new Error('Phone and Email items are missing')
+  const width = await page.evaluate(() => window.innerWidth)
+  if (isPhone(page)) {
+    expect(Math.abs((phone.left + phone.right) / 2 - width / 2)).toBeLessThan(2)
+    expect(Math.abs((email.left + email.right) / 2 - width / 2)).toBeLessThan(2)
+  } else {
+    expect(Math.abs(phone.top - email.top)).toBeLessThan(2)
+    expect(Math.abs(phone.left - (width - email.right))).toBeLessThan(2)
+  }
   await expect(page.getByText('+234 703 873 6024')).toBeVisible()
   await expect(page.locator('.contactUs__items').getByText('admin@foodsfromcharis.com')).toBeVisible()
 })
 
-const stockist = (page: Page): Locator => page.locator('.stockist')
+const stockist = contactForm
+
+const shopSwitch = (page: Page): Locator => page.getByRole('radio', { name: 'Supermarket' })
+
+const generalSwitch = (page: Page): Locator => page.getByRole('radio', { name: 'General' })
 
 const typed = {
   'Business name': 'Ada Mart',
@@ -124,6 +192,7 @@ const typed = {
 
 const fillStockist = async (page: Page): Promise<void> => {
   await page.goto('/contact')
+  await shopSwitch(page).check()
   const form = stockist(page)
   await form.getByLabel('Business name').fill(typed['Business name'])
   await form.getByLabel('Your name').fill(typed['Your name'])
@@ -175,7 +244,7 @@ test('the stockist form will not send until the required fields are filled', asy
     sent.push(route.request().postDataJSON())
     await route.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true}' })
   })
-  await page.goto('/contact')
+  await page.goto('/contact?type=supermarket')
   const form = stockist(page)
   await form.getByRole('button', { name: 'Send enquiry' }).click()
   for (const [field, message] of [['Business name', 'Enter your business name'], ['Your name', 'Enter your name'], ['Phone', 'Enter a phone number we can call'], ['Business type', 'Choose your type of business'], ['Town and state', 'Enter your town and state']] as const) {
@@ -216,10 +285,242 @@ test('the stockist form will not send until the required fields are filled', asy
 })
 
 test('the contact page has no side scroll, and its new controls are large enough with a visible focus', async ({ page }) => {
-  await page.goto('/contact')
-  await page.waitForLoadState('networkidle')
-  await expectNoSideScroll(page)
-  expect(await page.locator('.stockist input, .stockist select, .stockist textarea, .stockist button, .contactUs__distributorLink').evaluateAll((items) => items.filter((e) => e.getBoundingClientRect().height < 44).map((e) => e.outerHTML.slice(0, 60)))).toEqual([])
+  for (const path of ['/contact', '/contact?type=supermarket']) {
+    await page.goto(path)
+    await page.waitForLoadState('networkidle')
+    await expectNoSideScroll(page)
+    expect(await page.locator('.contact__switchText, .contact__formButton, .contact__fields input, .contact__fields select, .contact__fields textarea, .contact__switchLink').evaluateAll((items) => items.filter((e) => e.getBoundingClientRect().height < 44).map((e) => e.outerHTML.slice(0, 60)))).toEqual([])
+  }
   await stockist(page).getByLabel('Business name').focus()
   expect(await stockist(page).getByLabel('Business name').evaluate((e) => getComputedStyle(e).outlineStyle)).toBe('solid')
+  await generalSwitch(page).check()
+  await contactForm(page).getByLabel('Full name').focus()
+  expect(await contactForm(page).getByLabel('Full name').evaluate((e) => getComputedStyle(e).outlineStyle)).toBe('solid')
+})
+
+test('the contact page has one form, and its switch changes the fields', async ({ page }) => {
+  await expectHeadless(page)
+  await page.goto('/contact')
+  await expect(page.locator('form')).toHaveCount(1)
+  await expect(page.getByText('Do you run a shop or supermarket?')).toHaveCount(0)
+  await expect(page.getByRole('group', { name: 'What is your message about?' })).toBeVisible()
+  await expect(generalSwitch(page)).toBeChecked()
+  await expect(shopSwitch(page)).not.toBeChecked()
+  await expect(page.locator('.contact__switchOption').filter({ has: generalSwitch(page) }).locator('.contact__switchMark')).toHaveCount(1)
+  await expect(page.locator('.contact__switchMark')).toHaveCount(1)
+  await expect(contactForm(page).getByLabel('Full name')).toBeVisible()
+  await expect(stockist(page).getByLabel('Business name')).toHaveCount(0)
+  await expect(stockist(page).getByRole('button', { name: 'Submit' })).toBeVisible()
+  await shopSwitch(page).check()
+  await expect(page).toHaveURL(/\/contact\?type=supermarket$/)
+  await expect(page.locator('form')).toHaveCount(1)
+  await expect(shopSwitch(page)).toBeChecked()
+  await expect(page.locator('.contact__switchOption').filter({ has: shopSwitch(page) }).locator('.contact__switchMark')).toHaveCount(1)
+  await expect(page.locator('.contact__switchMark')).toHaveCount(1)
+  await expect(page.getByText('Stock Charis products. Tell us about your business and we will contact you.')).toBeVisible()
+  for (const label of Object.keys(typed)) await expect(stockist(page).getByLabel(label)).toBeVisible()
+  await expect(stockist(page).getByLabel('Business type').locator('option')).toHaveText(['Choose one', 'Supermarket', 'Grocery store', 'Pharmacy', 'Open market', 'Other'])
+  await expect(contactForm(page).getByLabel('Full name')).toHaveCount(0)
+  await expect(stockist(page).getByRole('button', { name: 'Send enquiry' })).toBeVisible()
+  await generalSwitch(page).check()
+  await expect(page).toHaveURL(/\/contact$/)
+  await expect(contactForm(page).getByLabel('Full name')).toBeVisible()
+  await expect(stockist(page).getByLabel('Business name')).toHaveCount(0)
+})
+
+test('a shared link opens the supermarket choice, and the menu link goes back to General', async ({ page }) => {
+  await page.goto('/contact?type=supermarket')
+  await expect(shopSwitch(page)).toBeChecked()
+  await expect(stockist(page).getByLabel('Business name')).toBeVisible()
+  await stockist(page).getByLabel('Business name').fill('Ada Mart')
+  await getInTouch(page)
+  await expect(page).toHaveURL(/\/contact$/)
+  await expect(generalSwitch(page)).toBeChecked()
+  await expect(contactForm(page).getByLabel('Full name')).toBeVisible()
+  await shopSwitch(page).check()
+  await expect(stockist(page).getByLabel('Business name')).toHaveValue('Ada Mart')
+  for (const path of ['/contact?type=other', '/contact?type=shop']) {
+    await page.goto(path)
+    await expect(generalSwitch(page)).toBeChecked()
+    await expect(contactForm(page).getByLabel('Full name')).toBeVisible()
+  }
+})
+
+for (const [label, reply] of [['succeeds', '{"success":true}'], ['fails', '{"success":false}']] as const) {
+  test(`a send in flight that ${label} keeps its result to its own choice and allows no second send`, async ({ page }) => {
+    const sent: unknown[] = []
+    const releases: (() => void)[] = []
+    const held = new Promise<void>((resolve) => { releases.push(resolve) })
+    await page.route('https://api.web3forms.com/submit', async (route) => {
+      sent.push(route.request().postDataJSON())
+      await held
+      await route.fulfill({ status: 200, contentType: 'application/json', body: reply })
+    })
+    await fillStockist(page)
+    await stockist(page).getByRole('button', { name: 'Send enquiry' }).click()
+    await expect(stockist(page).getByRole('button', { name: 'Sending...' })).toBeDisabled()
+    const link = page.getByRole('link', { name: 'Distributor' })
+    await expect(link).toHaveAttribute('aria-disabled', 'true')
+    await link.dispatchEvent('click')
+    await expect(page).toHaveURL(/\/contact\?type=supermarket$/)
+    await expect(stockist(page).getByRole('button', { name: 'Sending...' })).toBeDisabled()
+    await getInTouch(page)
+    await expect(page).toHaveURL(/\/contact$/)
+    await expect(stockist(page).getByRole('button', { name: 'Sending...' })).toBeDisabled()
+    await expect(generalSwitch(page)).toBeDisabled()
+    await expect(shopSwitch(page)).toBeChecked()
+    for (const release of releases) release()
+    await expect(page).toHaveURL(/\/contact\?type=supermarket$/)
+    await expect(shopSwitch(page)).toBeChecked()
+    await expect(stockist(page).getByRole('button', { name: 'Send enquiry' })).toBeEnabled()
+    await expect(link).not.toHaveAttribute('aria-disabled', 'true')
+    await expect(page.getByText('Thanks for reaching out.', { exact: false })).toHaveCount(0)
+    if (reply === '{"success":true}') {
+      await expect(stockist(page).getByText('Thank you. We will contact you soon.')).toBeVisible()
+      await expect(page.getByText('Something went wrong.', { exact: false })).toHaveCount(0)
+      for (const field of Object.keys(typed)) await expect(stockist(page).getByLabel(field)).toHaveValue('')
+    } else {
+      await expect(stockist(page).getByText('Something went wrong.', { exact: false })).toBeVisible()
+      await expect(page.getByText('Thank you. We will contact you soon.')).toHaveCount(0)
+      for (const [field, value] of Object.entries(typed)) await expect(stockist(page).getByLabel(field)).toHaveValue(value)
+    }
+    expect(sent).toHaveLength(1)
+    await getInTouch(page)
+    await expect(page).toHaveURL(/\/contact$/)
+    await expect(generalSwitch(page)).toBeChecked()
+    for (const text of ['Thanks for reaching out.', 'Thank you. We will contact you soon.', 'Something went wrong.']) await expect(page.getByText(text, { exact: false })).toHaveCount(0)
+  })
+}
+
+test('an enquiry still sends on a browser without AbortSignal.timeout', async ({ page }) => {
+  await page.addInitScript(() => { Object.defineProperty(AbortSignal, 'timeout', { value: undefined, configurable: true }) })
+  const sent: unknown[] = []
+  await page.route('https://api.web3forms.com/submit', async (route) => {
+    sent.push(route.request().postDataJSON())
+    await route.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true}' })
+  })
+  await fillContact(page)
+  expect(await page.evaluate(() => typeof AbortSignal.timeout)).toBe('undefined')
+  await page.getByRole('button', { name: 'Submit' }).click()
+  await expect(page.getByText('Thanks for reaching out.', { exact: false })).toBeVisible()
+  expect(sent).toHaveLength(1)
+})
+
+test('a send with no reply ends in the error after 15 seconds, keeping what was typed', async ({ page }) => {
+  await page.clock.install()
+  const sent: unknown[] = []
+  await page.route('https://api.web3forms.com/submit', (route) => { sent.push(route.request().postDataJSON()) })
+  await fillStockist(page)
+  await stockist(page).getByRole('button', { name: 'Send enquiry' }).click()
+  await expect(stockist(page).getByRole('button', { name: 'Sending...' })).toBeDisabled()
+  await page.clock.runFor(14000)
+  await expect(stockist(page).getByRole('button', { name: 'Sending...' })).toBeDisabled()
+  await page.clock.runFor(2000)
+  await expect(stockist(page).getByText('Something went wrong.', { exact: false })).toBeVisible()
+  for (const [field, value] of Object.entries(typed)) await expect(stockist(page).getByLabel(field)).toHaveValue(value)
+  await expect(stockist(page).getByRole('button', { name: 'Send enquiry' })).toBeEnabled()
+  await expect(generalSwitch(page)).toBeEnabled()
+  await expect(shopSwitch(page)).toBeEnabled()
+  await expect(page.getByRole('link', { name: 'Distributor' })).not.toHaveAttribute('aria-disabled', 'true')
+  expect(sent).toHaveLength(1)
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
+})
+
+for (const [phone, accepted] of [['123456', false], ['1234567890123456', false], ['1234567', true], ['123456789012345', true], [' +234 703-873 6024 ', true]] as const) {
+  test(`the supermarket form ${accepted ? 'accepts' : 'refuses'} the phone "${phone.trim()}"`, async ({ page }) => {
+    const sent: unknown[] = []
+    await page.route('https://api.web3forms.com/submit', async (route) => {
+      sent.push(route.request().postDataJSON())
+      await route.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true}' })
+    })
+    await fillStockist(page)
+    await stockist(page).getByLabel('Phone').fill(phone)
+    await stockist(page).getByRole('button', { name: 'Send enquiry' }).click()
+    if (accepted) {
+      await expect(stockist(page).getByText('Thank you. We will contact you soon.')).toBeVisible()
+      expect(sent).toEqual([expect.objectContaining({ phone: phone.trim() })])
+    } else {
+      await expect(stockist(page).getByLabel('Phone')).toHaveAccessibleDescription('Enter a phone number we can call')
+      await expect(stockist(page).getByLabel('Phone')).toBeFocused()
+      expect(sent).toEqual([])
+    }
+  })
+}
+
+test('what was typed in either choice survives switching back and forth', async ({ page }) => {
+  await fillContact(page)
+  await shopSwitch(page).check()
+  const form = stockist(page)
+  await form.getByLabel('Business name').fill(typed['Business name'])
+  await form.getByLabel('Phone').fill(typed.Phone)
+  await form.getByLabel('Business type').selectOption(typed['Business type'])
+  await form.getByLabel('Message').fill(typed.Message)
+  await form.getByRole('button', { name: 'Send enquiry' }).click()
+  await expect(form.getByLabel('Your name')).toHaveAccessibleDescription('Enter your name')
+  await generalSwitch(page).check()
+  await expect(contactForm(page).getByLabel('Full name')).toHaveValue('Ada Test')
+  await expect(contactForm(page).getByLabel('Email')).toHaveValue('ada@example.test')
+  await expect(contactForm(page).getByLabel('Subject')).toHaveValue('Stock')
+  await expect(contactForm(page).getByLabel('Message')).toHaveValue('Where can I buy oats?')
+  await shopSwitch(page).check()
+  await expect(form.getByLabel('Business name')).toHaveValue(typed['Business name'])
+  await expect(form.getByLabel('Phone')).toHaveValue(typed.Phone)
+  await expect(form.getByLabel('Business type')).toHaveValue(typed['Business type'])
+  await expect(form.getByLabel('Message')).toHaveValue(typed.Message)
+  await expect(form.getByLabel('Your name')).toHaveValue('')
+  await generalSwitch(page).check()
+  await expect(contactForm(page).getByLabel('Full name')).toHaveValue('Ada Test')
+})
+
+test('a success or error message clears on switching', async ({ page }) => {
+  let reply = '{"success":true}'
+  await page.route('https://api.web3forms.com/submit', async (route) => { await route.fulfill({ status: 200, contentType: 'application/json', body: reply }) })
+  await fillContact(page)
+  await page.getByRole('button', { name: 'Submit' }).click()
+  await expect(page.getByText('Thanks for reaching out.', { exact: false })).toBeVisible()
+  await shopSwitch(page).check()
+  await expect(page.getByText('Thanks for reaching out.', { exact: false })).toHaveCount(0)
+  await expect(page.getByText('Thank you. We will contact you soon.')).toHaveCount(0)
+  await generalSwitch(page).check()
+  await expect(page.getByText('Thanks for reaching out.', { exact: false })).toHaveCount(0)
+  reply = '{"success":false}'
+  await fillStockist(page)
+  await stockist(page).getByRole('button', { name: 'Send enquiry' }).click()
+  await expect(page.getByText('Something went wrong.', { exact: false })).toBeVisible()
+  await generalSwitch(page).check()
+  await expect(page.getByText('Something went wrong.', { exact: false })).toHaveCount(0)
+  await shopSwitch(page).check()
+  await expect(page.getByText('Something went wrong.', { exact: false })).toHaveCount(0)
+  await expect(stockist(page).getByLabel('Business name')).toHaveValue(typed['Business name'])
+})
+
+test('the keyboard can operate the switch, with a visible focus', async ({ page }) => {
+  await page.goto('/contact')
+  await generalSwitch(page).focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(shopSwitch(page)).toBeChecked()
+  await expect(shopSwitch(page)).toBeFocused()
+  await expect(stockist(page).getByLabel('Business name')).toBeVisible()
+  expect(await page.locator('.contact__switchInput:focus-visible + .contact__switchText').evaluate((e) => getComputedStyle(e).outlineStyle)).toBe('solid')
+  await page.keyboard.press('Tab')
+  const link = page.getByRole('link', { name: 'Distributor' })
+  await expect(link).toBeFocused()
+  expect(await link.evaluate((e) => getComputedStyle(e).outlineStyle)).toBe('solid')
+  await page.keyboard.press('Tab')
+  await expect(stockist(page).getByLabel('Business name')).toBeFocused()
+  await page.keyboard.press('Shift+Tab')
+  await page.keyboard.press('Shift+Tab')
+  await expect(shopSwitch(page)).toBeFocused()
+  await page.keyboard.press('ArrowLeft')
+  await expect(generalSwitch(page)).toBeChecked()
+  await expect(contactForm(page).getByLabel('Full name')).toBeVisible()
+})
+
+test('the contact page has no side scroll at phone width in either choice', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  for (const path of ['/contact', '/contact?type=supermarket']) {
+    await page.goto(path)
+    await page.waitForLoadState('networkidle')
+    await expectNoSideScroll(page)
+  }
 })
