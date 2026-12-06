@@ -36,8 +36,9 @@ select is(pg_temp.month('2026-10-01') -> 'changed', 'null', 'locking again clear
 select is(pg_temp.month('2026-09-01') -> 'changed', 'null', 'a month never locked has no difference');
 select is((pg_temp.br('select public.admin_br_months()') -> 'rows' -> -1 ->> 'month'), '2026-09', 'the Months list starts at the first month with any money');
 set local session_replication_role = replica;
-select is((with u as (update public.payment_credits set credit_date = '2026-03-05' where voided_at is not null returning 1) select count(*)::int from u), 1, 'setup: the voided credit dated March');
+select is(pg_temp.try('update public.payment_credits set credit_date = ''2026-03-05'' where voided_at is not null'), 'ok', 'setup: the voided credit dated March');
 set local session_replication_role = origin;
+select is((select count(*)::int from public.payment_credits where voided_at is not null and credit_date = '2026-03-05'), 1, 'setup: one voided credit, in March');
 select is((pg_temp.br('select public.admin_br_months()') -> 'rows' -> -1 ->> 'month'), '2026-09', 'a voided credit never starts the Months list');
 select is((pg_temp.br('select public.admin_br_year(2026)') -> 'months' -> 8 ->> 'income')::bigint, 50500000::bigint, 'the year view reads the same September sales');
 
