@@ -31,6 +31,20 @@ const smAccount: Load = () => import('./supermarkets/Accounts').then((m) => <m.A
 const smOwed: Load = () => import('./supermarkets/Owed').then((m) => <m.Owed />)
 const smPayouts: Load = () => import('./supermarkets/Payouts').then((m) => <m.Payouts />)
 const smPayout: Load = () => import('./supermarkets/Payouts').then((m) => <m.PayoutPage />)
+const brReport: Load = () => import('./records/Report').then((m) => <m.MonthlyReport />)
+const brSales: Load = () => import('./records/Report').then((m) => <m.SalesLines />)
+const brPayouts: Load = () => import('./records/Report').then((m) => <m.PayoutLines />)
+const brEntries: Load = () => import('./records/Entries').then((m) => <m.Entries />)
+const brEntry: Load = () => import('./records/Entries').then((m) => <m.EntryPage />)
+const brNewEntry: Load = () => import('./records/EntryForm').then((m) => <m.NewEntry />)
+const brEditEntry: Load = () => import('./records/EntryForm').then((m) => <m.EditEntry />)
+const brSalaries: Load = () => import('./records/Salaries').then((m) => <m.Salaries />)
+const brLoans: Load = () => import('./records/Loans').then((m) => <m.Loans />)
+const brNewLoan: Load = () => import('./records/Loans').then((m) => <m.NewLoan />)
+const brLoan: Load = () => import('./records/Loans').then((m) => <m.LoanPage />)
+const brReports: Load = () => import('./records/Reports').then((m) => <m.Reports />)
+const brMonths: Load = () => import('./records/Months').then((m) => <m.Months />)
+const brSettings: Load = () => import('./records/Settings').then((m) => <m.RecordSettingsPage />)
 const notifications: Load = () => import('./notifications/Notifications').then((m) => <m.Notifications />)
 const settings: Load = () => import('./settings/Settings').then((m) => <m.Settings />)
 
@@ -39,7 +53,9 @@ const screens: readonly (readonly [string, Load])[] = [
   ['/orders/:id/review', review], ['/orders/:id/reconcile', reconcile], ['/orders/:id/schedule', schedule], ['/orders/:id/complete', complete],
   ['/outlets', outlets], ['/outlets/new', outlet], ['/outlets/towns', towns], ['/outlets/types', outletTypes], ['/outlets/:id', outlet], ['/website-answers', answers], ['/website-answers/new', answer], ['/website-answers/unanswered', unanswered], ['/website-answers/:id', answer], ['/supermarkets', smOrders], ['/supermarkets/orders', smOrders], ['/supermarkets/orders/new', smNewOrder], ['/supermarkets/orders/:id', smOrder],
   ['/supermarkets/accounts', smAccounts], ['/supermarkets/accounts/new', smAccountNew], ['/supermarkets/accounts/:id', smAccount], ['/supermarkets/owed', smOwed],
-  ['/supermarkets/payouts', smPayouts], ['/supermarkets/payouts/:distributorId', smPayout], ['/notifications', notifications], ['/settings', settings], ['/settings/:section', settings],
+  ['/supermarkets/payouts', smPayouts], ['/supermarkets/payouts/:distributorId', smPayout], ['/records', brReport], ['/records/sales', brSales], ['/records/payouts', brPayouts], ['/records/entries', brEntries], ['/records/entries/new', brNewEntry], ['/records/entries/:id', brEntry],
+  ['/records/entries/:id/edit', brEditEntry], ['/records/salaries', brSalaries], ['/records/loans', brLoans], ['/records/loans/new', brNewLoan], ['/records/loans/:id', brLoan],
+  ['/records/reports', brReports], ['/records/months', brMonths], ['/records/settings', brSettings], ['/notifications', notifications], ['/settings', settings], ['/settings/:section', settings],
 ]
 
 export const AppRoutes = (): ReactElement => {
