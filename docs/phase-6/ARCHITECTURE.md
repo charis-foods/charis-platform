@@ -446,6 +446,16 @@ Every test runs on the local stack; browser tests are explicitly headless.
 37. **A picture mark inside a line** is `bad_picture`, checked before the links; the toolbar always inserts a picture on its own line (§4.2, §6.4).
 38. **Every staff function checks the admin first** (`private.require_admin()` before any lock), so a non-admin is refused as not staff before any `gone` or `not_found` answer (review of PR #68).
 39. **Cards carry `id`**, which callers send back as `before_id` with the card's `published_at` (review of PR #68, §5.3).
+40. **Share and copy addresses use the page's own origin** (`window.location.origin` + `/blog/{slug}`), so they are `https://foodsfromcharis.com/blog/{slug}` once the domain moves and the local address in tests (PR 3).
+41. **Blog pages reuse the Phase 4 page parts** (`forPage__top`, `forPage__band`, `forPage__side`, `PageButton`, which gains an optional `aria-label` for "Read the post: {title}"); the top photo does not animate, since DESIGN §1 does not list it; the closing band's photo is the Oats Cereal Mix pack (`Oats1.png`) and the blog home's top photo is the About Us photo, until Charis supplies others (PR 3).
+42. **The post and loading pages start 200px down (140px on phones)** as DESIGN §1's page-top spacing, so the "All posts" link clears the website header, which sits over the page (PR 3).
+43. **The website's marks test is its own file**, `tests/shared/blog_marks_website.test.ts`, so PR 2 (the admin copy) and PR 3 do not edit one file in parallel; both read `tests/shared/fixtures/blog_marks.json` (PR 3).
+44. **`Marks.tsx` and `marks.ts` are imported with their extensions** (`./Marks.tsx`, `./marks.ts`), since on a case-insensitive disk `./Marks` and `./marks` name the same file (PR 3).
+45. **Short dates read "Sep"**, not the newer "Sept" that `en-GB` gives, to match "3 Dec 2026" (PR 3).
+46. **An unknown `?topic=` is not sent** to `blog_posts` at all (All posts is chosen on the page), and Load more failing replaces the Load more button with the failure line and Try again under the cards already shown (PR 3).
+47. **`--success` (`#2E7D32`) joins the website's colour tokens** in `index.css`, for "Link copied." (PR 3).
+48. **Picture captions:** a post picture shows its description under it only when it is 1 to 119 characters; it is always the picture's `alt` (PR 3).
+49. **Website browser tests seed rows as `postgres`** with a fresh staff member per test as the author (removed afterwards with their posts and profile), and check first that no other live post is in the stack, since the blog home lists every live post (PR 3).
 
 ## 13. Additions to the main docs
 

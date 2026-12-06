@@ -22,14 +22,7 @@ const newWriter = async (name: string): Promise<Writer> => {
   const user = await createUser()
   makeStaff(user)
   const slug = `${slugOf(name)}-${user.id.slice(0, 8)}`
-  afterTest(() => {
-    sql(`begin; set local charis.personal_data_removal = 'on';
-      delete from public.blog_post_events where post_id in (select id from public.blog_posts where author_id = '${user.id}');
-      delete from public.blog_posts where author_id = '${user.id}';
-      delete from public.blog_author_events where user_id = '${user.id}';
-      delete from public.blog_authors where user_id = '${user.id}'; commit;`)
-    removeEverythingFor(user.email)
-  })
+  afterTest(() => { removeEverythingFor(user.email) })
   sql(`insert into public.blog_authors (user_id, name, slug, slug_fixed, role_title, bio, created_at, updated_at)
     values ('${user.id}', ${quote(name)}, '${slug}', true, 'Kitchen and products', 'Looks after our kitchen and products in Port Harcourt.', now(), now())`)
   return writerSchema.parse({ id: user.id, slug, name })
@@ -80,7 +73,7 @@ const stubAuthor = (count: number, more: boolean): Record<string, unknown> => ({
 type Handler = (url: URL, route: Route) => Promise<void>
 
 const stub = async (page: Page, name: 'blog_posts' | 'blog_post' | 'blog_author', handler: Handler): Promise<void> => {
-  await page.route(`**/rest/v1/rpc/${name}?*`, (route) => handler(new URL(route.request().url()), route))
+  await page.route((url) => url.pathname.endsWith(`/rest/v1/rpc/${name}`), (route) => handler(new URL(route.request().url()), route))
 }
 
 const json = (route: Route, body: unknown): Promise<void> => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) })
@@ -314,11 +307,12 @@ test.describe('with the blog answers stubbed', () => {
   })
 
   test('loading, no posts, can not load with Try again, and Load more failing with Try again', async ({ page }) => {
-    let mode: 'hold' | 'empty' | 'fail' | 'full' = 'hold'
+    let mode: 'hold' | 'empty' | 'fail' | 'full' | 'more' = 'hold'
     let release: () => void = () => undefined
     const held = new Promise<void>((resolve) => { release = resolve })
     await stub(page, 'blog_posts', async (url, route) => {
       if (mode === 'hold') await held
+      if (mode === 'more' && url.searchParams.has('before_at')) return json(route, { posts: [card(14)], more: false })
       if (mode === 'fail' || url.searchParams.has('before_at')) return route.fulfill({ status: 500, body: '{}' })
       return json(route, mode === 'empty' ? { posts: [], more: false } : homePage(13, true))
     })
@@ -339,8 +333,7 @@ test.describe('with the blog answers stubbed', () => {
     await page.getByRole('button', { name: 'Load more posts' }).click()
     await expect(page.getByText("We can't load more posts right now.")).toBeVisible()
     await expect(page.locator('.blogCards .blogCard')).toHaveCount(12)
-    await page.unroute('**/rest/v1/rpc/blog_posts?*')
-    await stub(page, 'blog_posts', (_url, route) => json(route, { posts: [card(14)], more: false }))
+    mode = 'more'
     await page.getByRole('button', { name: 'Try again' }).click()
     await expect(page.locator('.blogCards .blogCard')).toHaveCount(13)
     await expect(page.getByText("We can't load more posts right now.")).toHaveCount(0)
