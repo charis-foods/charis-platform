@@ -8,7 +8,7 @@ import { local, sql } from '../auth/local'
 const secret = 'test-webhook-secret-for-the-handler'
 const sentSchema = z.strictObject({ from: z.string(), to: z.array(z.string()), subject: z.string(), text: z.string() })
 type Sent = Readonly<{ key: string; authorization: string; email: z.infer<typeof sentSchema> }>
-type Answer = Readonly<{ status: number; body?: string; delayMs?: number; hangUp?: boolean; location?: string; meanwhile?: () => void }>
+type Answer = Readonly<{ status: number; body?: string; delayMs?: number; hangUp?: boolean; location?: string }>
 
 const accepted: Answer = { status: 200, body: '{"id":"resend-1"}' }
 let sent: Sent[] = []
@@ -23,7 +23,6 @@ beforeAll(async () => {
     request.on('end', () => {
       sent.push({ key: z.string().parse(request.headers['idempotency-key']), authorization: request.headers.authorization ?? '', email: sentSchema.parse(JSON.parse(raw)) })
       const answer = answers.shift() ?? accepted
-      answer.meanwhile?.()
       if (answer.hangUp === true) { request.socket.destroy(); return }
       setTimeout(() => { response.writeHead(answer.status, answer.location === undefined ? {} : { location: answer.location }).end(answer.body ?? '{}') }, answer.delayMs ?? 0)
     })
@@ -135,7 +134,13 @@ test.each(unclear)('$name and then success is sent', async (answer) => {
 
 test('an email that a newer email replaced after the first unclear try is not tried again', async () => {
   const job = distributorJob()
-  answers = [{ status: 500, meanwhile: job.supersede }]
+  const real = globalThis.fetch
+  vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
+    if (!z.string().parse(input).endsWith('recheck_notification_job')) return real(input, init)
+    job.supersede()
+    return real(input, { ...init, signal: AbortSignal.timeout(30_000) })
+  })
+  answers = [{ status: 500 }]
   expect(await run(job.id)).toBe(204)
   expect(sent.map(({ key }) => key)).toEqual([job.id])
   expect(result(job.id)).toBe('unknown: The email provider answered 500, and it was not tried again because it is out of date')
