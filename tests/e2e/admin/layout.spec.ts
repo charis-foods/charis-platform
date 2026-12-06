@@ -5,8 +5,8 @@ import { adminApp } from '../pages/admin/app'
 
 const enter = (page: Page): Promise<void> => adminApp(page).as()
 
-const names = ['Queues', 'Applications', 'Distributors', 'Outlets', 'Supermarkets', 'Orders', 'Notifications', 'Settings'] as const
-const pages = [['/', 'Queues', 'Orders dashboard'], ['/applications', 'Applications', 'Distributor applications'], ['/distributors', 'Distributors', 'Distributors'], ['/outlets', 'Outlets', 'Outlets'], ['/supermarkets/orders', 'Supermarkets', 'Supermarket orders'], ['/orders', 'Orders', 'Orders'], ['/notifications', 'Notifications', 'Notifications'], ['/settings', 'Settings', 'Settings'], ['/outlets/new', 'Add outlet', 'Add outlet'], ['/outlets/towns', 'Towns', 'Towns'], ['/outlets/types', 'Outlet types', 'Outlet types'], ['/nowhere', 'Page not found', 'Page not found']] as const
+const names = ['Queues', 'Applications', 'Distributors', 'Outlets', 'Website answers', 'Supermarkets', 'Orders', 'Notifications', 'Settings'] as const
+const pages = [['/', 'Queues', 'Orders dashboard'], ['/applications', 'Applications', 'Distributor applications'], ['/distributors', 'Distributors', 'Distributors'], ['/outlets', 'Outlets', 'Outlets'], ['/website-answers', 'Website answers', 'Website answers'], ['/supermarkets/orders', 'Supermarkets', 'Supermarket orders'], ['/orders', 'Orders', 'Orders'], ['/notifications', 'Notifications', 'Notifications'], ['/settings', 'Settings', 'Settings'], ['/outlets/new', 'Add outlet', 'Add outlet'], ['/outlets/towns', 'Towns', 'Towns'], ['/outlets/types', 'Outlet types', 'Outlet types'], ['/website-answers/new', 'Add answer', 'Add answer'], ['/website-answers/unanswered', 'Questions with no answer', 'Questions with no answer'], ['/nowhere', 'Page not found', 'Page not found']] as const
 
 test('the browser is headless', async ({ page }) => {
   await page.goto('/')
