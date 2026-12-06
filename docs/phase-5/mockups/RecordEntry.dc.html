@@ -94,6 +94,9 @@ a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,te
           </div>
         </sc-if>
 
+        <sc-if value="{{isOwner}}" hint-placeholder-val="{{ false }}">
+          <p style="margin: 0; color: #696666">Owner money has no category. It shows in the cash view only.</p>
+        </sc-if>
         <sc-if value="{{isRepayment}}" hint-placeholder-val="{{ false }}">
           <div class="row">
             <label class="lab">Loan<select class="fld"><option>Kudi Microfinance, received 3 Nov 2026 (₦4,800,000.00 still owed)</option></select><span class="hint">Voided and paid-off loans are not listed.</span></label>
@@ -104,7 +107,7 @@ a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,te
         <fieldset style="border: 0; padding: 0; margin: 0">
           <legend style="font-weight: 700; font-size: 15px; padding: 0 0 10px">How was it paid?</legend>
           <div class="row" style="gap: 10px">
-            <label class="pill on" style="display: inline-flex; align-items: center; gap: 8px"><input type="radio" name="m" checked style="width: 18px; height: 18px">Cash</label>
+            <label class="pill" style="display: inline-flex; align-items: center; gap: 8px"><input type="radio" name="m" style="width: 18px; height: 18px">Cash</label>
             <label class="pill" style="display: inline-flex; align-items: center; gap: 8px"><input type="radio" name="m" style="width: 18px; height: 18px">Transfer</label>
             <label class="pill" style="display: inline-flex; align-items: center; gap: 8px"><input type="radio" name="m" style="width: 18px; height: 18px">POS</label>
             <label class="pill" style="display: inline-flex; align-items: center; gap: 8px"><input type="radio" name="m" style="width: 18px; height: 18px">Cheque</label>
@@ -132,7 +135,7 @@ a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,te
         <div style="border-top: 1px solid #F0F0F0; padding-top: 18px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
           <button type="button" class="btn">Save entry</button>
           <a class="btn2" href="Entries.dc.html">Go back</a>
-          <span style="color: #696666; font-size: 14px">November 2026 is locked. An entry dated in it is refused until the month is <a href="Months.dc.html">reopened</a>.</span>
+          <span style="color: #696666; font-size: 14px">Pick a date in a locked month and the locked message appears here, with Save off until the date changes.</span>
         </div>
       </form>
     </main>
@@ -180,6 +183,7 @@ class Component extends DCLogic {
       categories: cats,
       showCategory: kind === 'expense' || kind === 'other_income',
       isRepayment: kind === 'loan_repayment',
+      isOwner: kind === 'owner_in' || kind === 'owner_out',
       pickCategory: (e) => this.setState({ category: e.target.value }),
       categoryHint: this.state.category === 'machines' ? 'Counted in full in the month it is paid.' : 'Choose "Other" in a group when nothing fits.',
       payeeLabel: kind === 'other_income' ? 'Received from' : 'Paid to',

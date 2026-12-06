@@ -104,8 +104,17 @@ a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,te
           <sc-if value="{{novLockedIdle}}" hint-placeholder-val="{{ true }}">
             <button type="button" class="btn2" onClick="{{novStart}}">Reopen</button>
           </sc-if>
-          <sc-if value="{{novOpen}}" hint-placeholder-val="{{ false }}">
-            <button type="button" class="btn" onClick="{{novRelock}}">Lock again</button>
+          <sc-if value="{{novOpenIdle}}" hint-placeholder-val="{{ false }}">
+            <button type="button" class="btn" onClick="{{novRelockAsk}}">Lock again</button>
+          </sc-if>
+          <sc-if value="{{novRelocking}}" hint-placeholder-val="{{ false }}">
+            <div class="conf">
+              <strong>Lock November 2026 again? Every change dated in November will be refused until it is reopened.</strong>
+              <div style="display: flex; flex-wrap: wrap; gap: 10px">
+                <button type="button" class="btn" onClick="{{novRelock}}">Yes, lock November</button>
+                <button type="button" class="btn2" onClick="{{novRelockCancel}}">Go back</button>
+              </div>
+            </div>
           </sc-if>
           <sc-if value="{{novAsking}}" hint-placeholder-val="{{ false }}">
             <div class="conf">
@@ -196,7 +205,11 @@ class Component extends DCLogic {
       decCancel: () => this.setState({ dec: 'open' }),
       novIsLocked: nov !== 'open',
       novLockedIdle: nov === 'locked',
-      novOpen: nov === 'open',
+      novOpen: nov === 'open' || nov === 'relock',
+      novOpenIdle: nov === 'open',
+      novRelocking: nov === 'relock',
+      novRelockAsk: () => this.setState({ nov: 'relock' }),
+      novRelockCancel: () => this.setState({ nov: 'open' }),
       novAsking: nov === 'reason' || nov === 'confirm',
       novConfirm: nov === 'confirm',
       novBtn: nov === 'confirm' ? 'Yes, reopen November' : 'Reopen November',
