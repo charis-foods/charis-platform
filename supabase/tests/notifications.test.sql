@@ -120,5 +120,17 @@ select is(pg_temp.run_as('service_role', null, format('select count(*) from publ
 create temp table o as select pg_temp.new_job('owner_notice', null) id;
 select isnt(pg_temp.claim((select id from o)), null, 'an owner notice is always sent');
 
+create function pg_temp.recheck(id uuid) returns text language sql as $$ select pg_temp.run_as('service_role', null, format('select public.recheck_notification_job(%L)', id)) $$;
+select is(pg_temp.recheck((select id from o)), 'true', 'an owner notice being sent can be tried again');
+select is(pg_temp.recheck((select id from k where s = 'pending')), 'true', 'a new application email being sent can be tried again while the application is pending');
+update public.distributors set approval_status = 'approved' where id = (select distributor from k where s = 'pending');
+select is(pg_temp.recheck((select id from k where s = 'pending')), 'false', 'but not once the application was decided');
+select is(pg_temp.recheck((select one from j)), 'false', 'a sent email is not tried again');
+select is(pg_temp.recheck((select three from j)), 'false', 'an unknown email is not tried again by the function');
+select is(pg_temp.recheck(pg_temp.new_job('owner_notice', null)), 'false', 'a pending email is not tried again before it is claimed');
+select is(pg_temp.recheck(gen_random_uuid()), 'false', 'an unknown id is not tried again');
+select is(pg_temp.recheck(null), 'false', 'nor is nothing');
+select is(pg_temp.run_as(r, null, 'select public.recheck_notification_job(null)'), 'ERR permission denied for function recheck_notification_job', r || ' cannot recheck_notification_job') from unnest(array['anon', 'authenticated']) r;
+
 select * from finish();
 rollback;

@@ -237,6 +237,11 @@ select is(pg_temp.mail('em3', 'refund_recorded'), 'Charis has recorded a refund 
 select pg_temp.in_status('em4', 'short_payment');
 select pg_temp.act('notify_can_pay', 'em4');
 select is(pg_temp.mail('em4', 'invoice_ready'), 'Your invoice ' || (pg_temp.ord('em4')).invoice_number || ' for order ' || (pg_temp.ord('em4')).order_number || ' is ready to pay. Sign in to the portal to see how. Check the portal for what is pending before you pay. Always check the portal before paying. Charis never sends account details by email.', '"you can pay" on a short payment says to check what is pending');
+create temp table rc as select id from public.notification_jobs where order_id = (pg_temp.ord('em4')).id and template = 'invoice_ready' and audience = 'distributor' order by seq desc limit 1;
+select isnt(pg_temp.run_as('service_role', null, format('select public.claim_notification_job(%L)', (select id from rc))), null, 'the latest "you can pay" email is claimed');
+select is(pg_temp.run_as('service_role', null, format('select public.recheck_notification_job(%L)', (select id from rc))), 'true', 'and can be tried again while the order is unchanged');
+update public.orders set version = version + 1 where id = (pg_temp.ord('em4')).id;
+select is(pg_temp.run_as('service_role', null, format('select public.recheck_notification_job(%L)', (select id from rc))), 'false', 'but not once the order has changed');
 select pg_temp.in_status('em5', 'no_payment_found');
 select pg_temp.lock('4444444444'), pg_temp.set_account('4444444444');
 select pg_temp.act('issue_revised_invoice', 'em5', ', ''r'', ''m''');
