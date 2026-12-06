@@ -23,7 +23,7 @@ export const tableWords: Readonly<Record<string, string>> = {
 
 const fieldWords: Readonly<Record<string, string>> = {
   lead_time_days: 'Lead time (days)', lead_time_basis: 'Lead time counted in', contact_phone: 'Contact phone', contact_email: 'Contact email', notification_recipients: 'Notification recipients',
-  seller_legal_name: 'Seller legal name', seller_rc_number: 'RC number', seller_address: 'Seller address', bank_name: 'Bank', bank_account_name: 'Account name', bank_account_number: 'Account number',
+  seller_legal_name: 'Seller legal name', seller_rc_number: 'RC number', seller_address: 'Seller address', charis_tin: 'Charis TIN', bank_name: 'Bank', bank_account_name: 'Account name', bank_account_number: 'Account number',
   display_name: 'Name', email: 'Email', role: 'Role', status: 'Status', enrolment_opened_at: 'Enrolment opened', activated_at: 'Activated', removed_by: 'Removed by', removed_at: 'Removed', factor_id: 'Second code',
   name: 'Name', category: 'Category', description: 'Description', image_path: 'Image', active: 'Shown', label: 'Size or variant', ordering_unit: 'Sold per', units_per_ordering_unit: 'Units in each',
   available: 'Available to order', min_qty: 'Minimum', qty_increment: 'Step', state: 'State', location_id: 'City / LGA', charge_kobo: 'Delivery charge', enabled: 'Enabled', zone_id: 'Cannot be delivered to',

@@ -23,6 +23,7 @@ const orderSchema = z.object({
   invoice_total_kobo: z.number(), margin_kobo: z.number(), received_kobo: z.number(), balance_kobo: z.number(), payment_status: paymentStatus, share_kobo: z.number(), paid_out_kobo: z.number(),
   share_owed_kobo: z.number(), share_status: shareStatus, forfeit_cause: z.enum(['closed', 'unlinked', 'written_off']).nullable(), complete: z.boolean(), money_recorded: z.boolean(),
   days_since_delivery: z.number().nullable(), bank_ok: z.boolean(), distributor_reason: z.string().nullable(), pdf_pending: z.boolean().nullable(), needs_new_version: z.boolean().nullable(), entered_by_name: z.string().nullable(), late: z.boolean().nullable(), entered_by: z.uuid(), created_at: when, updated_at: when, version: z.number(), settled_kobo: z.number(),
+  lpo_number: z.string().nullable(), receipt_ok: z.boolean(),
 })
 export type SmOrder = z.infer<typeof orderSchema>
 
@@ -30,7 +31,7 @@ const lineSchema = z.object({ id: z.number(), line_no: z.number(), variant_id: z
   sm_unit_price_kobo: z.number(), dist_unit_price_kobo: z.number().nullable(), qty_ordered: z.number(), qty_delivered: z.number().nullable(), qty_returned: z.number(), removed: z.boolean() })
 export type SmLine = z.infer<typeof lineSchema>
 const invoiceSchema = z.object({ id: z.uuid(), version_no: z.number(), issued_at: when, reason: z.string().nullable(), distributor_reason: z.string().nullable(), cancelled: z.boolean(), total_kobo: z.number(),
-  margin_kobo: z.number(), received_at_issue_kobo: z.number(), pdf_status: z.enum(['pending', 'ready']), superseded_at: when.nullable() })
+  margin_kobo: z.number(), received_at_issue_kobo: z.number(), pdf_status: z.enum(['pending', 'ready']), superseded_at: when.nullable(), lpo_number: z.string().nullable() })
 export type SmInvoice = z.infer<typeof invoiceSchema>
 const paymentSchema = z.object({ id: z.uuid(), method: z.enum(['transfer', 'cash', 'cheque']), received_on: day, amount_kobo: z.number(), bank_txn_ref: z.string().nullable(), cheque_bank: z.string().nullable(),
   cheque_number: z.string().nullable(), manual_payer: z.string().nullable(), manual_statement_line: z.string().nullable(), manual_reason: z.string().nullable(), bank_amount_kobo: z.number().nullable(), note: z.string().nullable(), at: when, by: z.uuid(), corrects: z.uuid().nullable(), voided_at: when.nullable(), void_reason: z.string().nullable() })
@@ -104,7 +105,7 @@ const ordersQuery = (filter: OrderFilter, ids: string[] | null, head: boolean) =
   if (filter.distributor !== '') q = q.eq('distributor_id', filter.distributor)
   if (filter.from !== undefined && filter.from !== '') q = q.gte('created_at', `${filter.from}T00:00:00+01:00`)
   if (filter.to !== undefined && filter.to !== '') q = q.lte('created_at', `${filter.to}T23:59:59+01:00`)
-  if (filter.text.trim() !== '') q = q.or(['account_name', 'branch_name', 'invoice_number', 'account_ref'].map((c) => `${c}.ilike."${pattern(filter.text)}"`).join(','))
+  if (filter.text.trim() !== '') q = q.or(['account_name', 'branch_name', 'invoice_number', 'account_ref', 'lpo_number'].map((c) => `${c}.ilike."${pattern(filter.text)}"`).join(','))
   if (filter.tab === 'deliver') q = q.in('status', ['invoiced', 'scheduled']).order('delivery_date', { nullsFirst: false })
   else if (filter.tab === 'unpaid') q = q.eq('status', 'delivered').eq('complete', false).order('delivered_on')
   else if (filter.tab === 'complete') q = q.eq('complete', true).neq('status', 'cancelled').is('written_off_at', null).order('created_at', { ascending: false })
@@ -134,7 +135,7 @@ export const useSmOrderDetail = (id: string): UseQueryResult<SmOrderDetail> =>
   useRead(['sm-order-detail', id], async () => {
     const [lines, invoices, payments, refunds, returns, moves, events, settlements] = await Promise.all([
       db.from('sm_orders').select('version, sm_order_lines(*)').eq('id', id).order('line_no', { referencedTable: 'sm_order_lines' }).throwOnError(),
-      db.from('sm_invoices').select('id, version_no, issued_at, reason, distributor_reason, cancelled, total_kobo, margin_kobo, received_at_issue_kobo, pdf_status, superseded_at').eq('order_id', id).order('version_no', { ascending: false }).throwOnError(),
+      db.from('sm_invoices').select('id, version_no, issued_at, reason, distributor_reason, cancelled, total_kobo, margin_kobo, received_at_issue_kobo, pdf_status, superseded_at, lpo_number').eq('order_id', id).order('version_no', { ascending: false }).throwOnError(),
       db.from('sm_payments').select('id, method, received_on, amount_kobo, bank_txn_ref, cheque_bank, cheque_number, manual_payer, manual_statement_line, manual_reason, bank_amount_kobo, note, at, by, corrects, voided_at, void_reason').eq('order_id', id).order('at').throwOnError(),
       db.from('sm_refunds').select('id, amount_kobo, refunded_on, note, reason, at, voided_at').eq('order_id', id).order('at').throwOnError(),
       db.from('sm_returns').select('id, line_no, qty, reason, distributor_reason, at, voided_at').eq('order_id', id).order('at').throwOnError(),
