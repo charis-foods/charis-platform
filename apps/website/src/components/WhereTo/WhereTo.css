@@ -438,7 +438,7 @@
 
 @media (max-width: 1024px) {
   .whereTo__top { flex-direction: column; align-items: stretch; gap: 40px; padding-top: 160px; }
-  .whereTo__photo { order: -1; }
+  .whereTo__photo { order: -1; align-self: center; max-width: 100%; }
   .whereTo__ring { width: 340px; }
 }
 
