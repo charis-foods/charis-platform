@@ -3,7 +3,7 @@ import { type Screen, screen } from '../../components/screen'
 import { step } from '../../framework/step'
 import { adminUrl } from '../../framework/urls'
 
-export type Section = 'general' | 'products' | 'zones' | 'places' | 'bank' | 'admins' | 'history'
+export type Section = 'general' | 'products' | 'prices' | 'zones' | 'places' | 'bank' | 'admins' | 'history'
 
 export type Settings = Screen & Readonly<{
   open: (section: Section) => Promise<void>
@@ -12,6 +12,7 @@ export type Settings = Screen & Readonly<{
   product: (name: string) => Locator
   variant: (product: Locator, label: string) => Locator
   zone: (name: string) => Locator
+  price: (product: string, size: string) => Locator
   bankAccount: (bank: string, name: string, number: string) => Promise<void>
 }>
 
@@ -25,6 +26,7 @@ export const settings = (page: Page): Settings => {
     product: (name) => page.locator('details').filter({ hasText: name }),
     variant: (product, label) => product.locator('fieldset.credit').filter({ has: page.locator('legend', { hasText: new RegExp(`^${label}$`) }) }),
     zone: (name) => page.locator('fieldset.credit').filter({ hasText: name }),
+    price: (product, size) => page.getByRole('region', { name: 'Prices table' }).getByRole('row').filter({ has: page.getByRole('rowheader', { name: new RegExp(`^${product}, ${size}`) }) }),
     bankAccount: (bank, name, number) => step(`Save the bank account ${bank}, ${name}, ${number}`, async () => {
       await base.field('Bank', true).fill(bank)
       await base.field('Account name').fill(name)

@@ -82,6 +82,17 @@
   .sm-table td { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border: 0; text-align: right; overflow-wrap: anywhere; }
   .sm-table td::before { content: attr(data-label); font-weight: 700; text-align: left; }
 }
+.price-table .price-field { min-width: 150px; }
+.price-table .price-margin { gap: 6px; }
+.price-table tbody th { vertical-align: top; color: var(--text-strong); font-size: 15px; }
+.price-table .price-warning { display: flex; gap: 6px; align-items: flex-start; }
+.price-table .price-warning svg { flex: none; margin-top: 3px; }
+@media (max-width: 649px) {
+  .price-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .price-table tr { display: block; padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .price-table th, .price-table td { display: block; padding: 6px 0; border: 0; }
+  .price-table td::before { content: attr(data-label); display: block; margin-bottom: 4px; font-size: 14px; font-weight: 700; }
+}
 .next-step { padding: 16px; border: 2px solid var(--charis-brown); border-radius: var(--radius-lg); background: var(--charis-cream); }
 .next-step h3 { margin: 0 0 8px; }
 .print-only { display: none; }

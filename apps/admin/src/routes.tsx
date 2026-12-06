@@ -1,5 +1,5 @@
 import { useEffect, type ReactElement } from 'react'
-import { Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes } from 'react-router-dom'
 import { Later, preload, type Load } from '@charis/shared/components/Later'
 import { Loading, ResetPassword, ScreenFailed, SignedOutOnly, SignIn, StaffOnly, UpdatePasswordRoute } from './auth/Screens'
 import { Header } from './layout/Header'
@@ -19,6 +19,9 @@ const outlets: Load = () => import('./outlets/Outlets').then((m) => <m.Outlets /
 const outlet: Load = () => import('./outlets/OutletEdit').then((m) => <m.OutletEdit />)
 const towns: Load = () => import('./outlets/Places').then((m) => <m.Towns />)
 const outletTypes: Load = () => import('./outlets/Places').then((m) => <m.OutletTypes />)
+const answers: Load = () => import('./websiteAnswers/Answers').then((m) => <m.Answers />)
+const answer: Load = () => import('./websiteAnswers/AnswerEdit').then((m) => <m.AnswerEdit />)
+const unanswered: Load = () => import('./websiteAnswers/Unanswered').then((m) => <m.Unanswered />)
 const smOrders: Load = () => import('./supermarkets/Orders').then((m) => <m.Orders />)
 const smNewOrder: Load = () => import('./supermarkets/Orders').then((m) => <m.NewOrder />)
 const smOrder: Load = () => import('./supermarkets/Order').then((m) => <m.SmOrderPage />)
@@ -48,7 +51,7 @@ const settings: Load = () => import('./settings/Settings').then((m) => <m.Settin
 const screens: readonly (readonly [string, Load])[] = [
   ['/', queues], ['/applications', applications], ['/distributors', distributors], ['/distributors/:id', distributor], ['/orders', orders], ['/orders/:id', order],
   ['/orders/:id/review', review], ['/orders/:id/reconcile', reconcile], ['/orders/:id/schedule', schedule], ['/orders/:id/complete', complete],
-  ['/outlets', outlets], ['/outlets/new', outlet], ['/outlets/towns', towns], ['/outlets/types', outletTypes], ['/outlets/:id', outlet], ['/supermarkets', smOrders], ['/supermarkets/orders', smOrders], ['/supermarkets/orders/new', smNewOrder], ['/supermarkets/orders/:id', smOrder],
+  ['/outlets', outlets], ['/outlets/new', outlet], ['/outlets/towns', towns], ['/outlets/types', outletTypes], ['/outlets/:id', outlet], ['/website-answers', answers], ['/website-answers/new', answer], ['/website-answers/unanswered', unanswered], ['/website-answers/:id', answer], ['/supermarkets', smOrders], ['/supermarkets/orders', smOrders], ['/supermarkets/orders/new', smNewOrder], ['/supermarkets/orders/:id', smOrder],
   ['/supermarkets/accounts', smAccounts], ['/supermarkets/accounts/new', smAccountNew], ['/supermarkets/accounts/:id', smAccount], ['/supermarkets/owed', smOwed],
   ['/supermarkets/payouts', smPayouts], ['/supermarkets/payouts/:distributorId', smPayout], ['/records', brReport], ['/records/sales', brSales], ['/records/payouts', brPayouts], ['/records/entries', brEntries], ['/records/entries/new', brNewEntry], ['/records/entries/:id', brEntry],
   ['/records/entries/:id/edit', brEditEntry], ['/records/salaries', brSalaries], ['/records/loans', brLoans], ['/records/loans/new', brNewLoan], ['/records/loans/:id', brLoan],
@@ -64,6 +67,7 @@ export const AppRoutes = (): ReactElement => {
         <Route path="/sign-in" element={<SignedOutOnly><SignIn /></SignedOutOnly>} />
         <Route path="/reset-password" element={<SignedOutOnly><ResetPassword /></SignedOutOnly>} />
         <Route path="/update-password" element={<UpdatePasswordRoute />} />
+        <Route path="/supermarkets/prices" element={<Navigate to="/settings/prices" replace />} />
         {screens.map(([path, load]) => <Route key={path} path={path} element={<StaffOnly><Later load={load} loading={<Loading />} failed={<ScreenFailed />} /></StaffOnly>} />)}
         <Route path="*" element={<Page title="Page not found"><Work><p>Check the address and try again.</p></Work></Page>} />
       </Routes>
