@@ -189,7 +189,7 @@ class Component extends DCLogic {
       { name: 'Wide Choice Supermarket', branch: 'Ada-George Road', type: 'Supermarket', address: 'Plot 170, Ada-George Road, Rumuochita, Port Harcourt, Rivers', stocks: 'Oats Cereal Mix · Premium Date Fruit Syrup · Multi Grain Cereal' },
       { name: 'Next Cash and Carry Supermarket', type: 'Supermarket', address: 'Behind Pabod Brewery, Oginigba, Trans Amadi, Port Harcourt, Rivers', stocks: 'Oats Cereal Mix · Multi Grain Cereal · Dates Seed Tea' }
     ];
-    return { shops: shops.map((o, i) => ({ ...o, branch: o.branch || '', aos: ['fade-right', 'fade-up', 'fade-left'][i % 3] })) };
+    return { shops: shops.map((o, i) => ({ ...o, branch: o.branch || '', aos: 'fade-right' })) };
   }
 }
 </script>
