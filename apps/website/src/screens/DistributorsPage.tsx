@@ -80,13 +80,9 @@ export default function DistributorsPage(): ReactElement {
           <div className="forPage__bandSide">
             <div className="forPage__formula" data-aos="fade-up">
               <span className="forPage__label">How you earn</span>
-              <p className="forPage__formulaSum">
-                (Supermarket price − distributor price) × quantity invoiced, for each product, − your share of delivery
-                <br />
-                <span className="forPage__formulaTotal">= what you earn on each order</span>
-              </p>
-              <p className="forPage__formulaNote">(a product sold at or below the distributor price earns nothing)</p>
-              <p className="forPage__formulaNote">Returned goods reduce the earnings on that order.</p>
+              <p className="forPage__formulaSum">The supermarket pays more than you would. You keep the difference on every item.</p>
+              <p className="forPage__formulaNote">Your share of the delivery charge comes out of it.</p>
+              <p className="forPage__formulaNote">No difference, no earnings. Returned items reduce what you earn.</p>
             </div>
           </div>
           <div className="forPage__bandText">

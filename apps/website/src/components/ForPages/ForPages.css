@@ -321,13 +321,6 @@
   line-height: 1.8;
 }
 
-.forPage__formulaTotal {
-  display: inline-block;
-  margin-top: 6px;
-  border-top: 2px solid var(--charis-brown);
-  padding-top: 6px;
-}
-
 .forPage__formulaNote {
   margin: 14px 0 0;
   font-size: 16px;
