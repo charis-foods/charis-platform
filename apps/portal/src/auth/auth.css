@@ -7,7 +7,7 @@
 .steps { display: flex; flex-direction: column; gap: 18px; margin: 0; padding: 0; list-style: none; }
 .steps li { display: flex; gap: 14px; color: var(--text-body); }
 .steps strong { display: block; color: var(--text-strong); font-size: 18px; }
-.chip { display: flex; flex: none; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; background: var(--charis-yellow-tint); color: var(--charis-brown); font-weight: 900; }
+.step-number { display: flex; flex: none; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; background: var(--charis-yellow-tint); color: var(--charis-brown); font-weight: 900; }
 .pictures { display: flex; gap: 16px; align-items: flex-end; }
 .pictures span { display: flex; flex: 0 1 150px; align-items: center; justify-content: center; height: 170px; border-radius: var(--radius-xl); background: var(--charis-cream); }
 .pictures span:nth-child(2) { height: 200px; background: var(--charis-yellow); }

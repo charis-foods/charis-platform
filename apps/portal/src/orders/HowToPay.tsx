@@ -9,7 +9,7 @@ import type { Next } from './words'
 
 const Row = ({ icon, label, value, big = false, children }: Readonly<{ icon: ReactElement; label: string; value: ReactNode; big?: boolean; children?: ReactNode }>): ReactElement => (
   <div className="pay-row">
-    <dt><span className="chip pay-chip" aria-hidden>{icon}</span>{label}</dt>
+    <dt><span className="step-number pay-chip" aria-hidden>{icon}</span>{label}</dt>
     <dd><strong className={big ? 'pay-amount' : 'pay-value'}>{value}</strong>{children !== undefined && <span className="pay-copies">{children}</span>}</dd>
   </div>
 )
