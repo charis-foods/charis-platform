@@ -26,8 +26,8 @@ end $$;
 create function pg_temp.o(n text) returns public.sm_orders language sql as $$ select o from public.sm_orders o where o.idempotency_key = md5(n)::uuid $$;
 create function pg_temp.v(n text) returns int language sql as $$ select (pg_temp.o(n)).version $$;
 create function pg_temp.new_order(n text, outlet text) returns jsonb language sql as $$
-  select pg_temp.j(format('select public.create_sm_order(%L, %L, %L, %L, 0, 0)', md5(n)::uuid, (select id from public.sm_accounts where name = 'Wide Choice Supermarket'), outlet,
-    '[{"variant_id": "00000000-0000-4000-8000-000000000b01", "qty": 1}]'))
+  select pg_temp.j(pg_temp.sm_order_sql(md5(n)::uuid, (select id from public.sm_accounts where name = 'Wide Choice Supermarket'), outlet,
+    '[{"variant_id": "00000000-0000-4000-8000-000000000b01", "qty": 1}]', 0, 0))
 $$;
 create function pg_temp.pay(n text, ref text, amount bigint default 2400000) returns jsonb language sql as $$
   select pg_temp.j(format('select public.record_sm_payment(%L, %s, ''transfer'', %L, %s, %L, null, null, null, null, null, null, null, null, null, null, true, null)',
