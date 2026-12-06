@@ -89,3 +89,13 @@ $$;
 create function pg_temp.set_account(number text default '0123456789', name text default 'Charis Test Account', bank text default 'Test Bank') returns text language sql as $$
   select pg_temp.as_staff(format('select public.set_bank_account(%L, %L, %L, %s)', bank, name, number, (select version from public.settings)))
 $$;
+create function pg_temp.sm_order_sql(key uuid, account uuid, outlet text, lines jsonb, charge bigint, part bigint) returns text language sql as $$
+  select format('select public.create_sm_order(%L, %L, %L, %L, %s, %s, %L, %L, %s)', key, account, outlet, lines, charge, part,
+    (select coalesce(jsonb_object_agg(x ->> 'variant_id', jsonb_build_object('sm', (select p.price_kobo from public.variant_sm_prices p where p.variant_id::text = x ->> 'variant_id'),
+      'dist', (select p.price_kobo from public.variant_prices p where p.variant_id::text = x ->> 'variant_id'))) filter (where x ->> 'variant_id' is not null), '{}') from jsonb_array_elements(case when jsonb_typeof(lines) = 'array' then lines else '[]' end) x),
+    (select case when d.approval_status = 'approved' then d.id end from public.sm_branches b left join public.distributors d on d.id = b.distributor_id where b.outlet_id::text = sm_order_sql.outlet),
+    coalesce((select b.version::text from public.sm_branches b where b.outlet_id::text = sm_order_sql.outlet), 'null'))
+$$;
+create function pg_temp.restore_candidates(ev bigint) returns text language sql as $$
+  select pg_temp.as_staff(format('select coalesce(array_agg(c.order_id order by c.order_id), ''{}'')::text from public.admin_sm_restore_candidates c where c.close_event_id = %s', ev))
+$$;

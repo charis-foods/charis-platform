@@ -20,8 +20,8 @@ create function pg_temp.o(n text) returns public.sm_orders language sql as $$ se
 create function pg_temp.v(n text) returns int language sql as $$ select (pg_temp.o(n)).version $$;
 create function pg_temp.cur(n text) returns public.sm_invoices language sql as $$ select i from public.sm_invoices i where i.order_id = (pg_temp.o(n)).id and i.superseded_at is null $$;
 create function pg_temp.new_order(n text, qty int) returns jsonb language sql as $$
-  select pg_temp.j(format('select public.create_sm_order(%L, %L, %L, %L, 0, 0)', md5(n)::uuid, (select id from public.sm_accounts where name = 'Wide Choice Supermarket'),
-    '00000000-0000-4000-8000-0000000000f1', jsonb_build_array(jsonb_build_object('variant_id', '00000000-0000-4000-8000-000000000b01', 'qty', qty))))
+  select pg_temp.j(pg_temp.sm_order_sql(md5(n)::uuid, (select id from public.sm_accounts where name = 'Wide Choice Supermarket'),
+    '00000000-0000-4000-8000-0000000000f1', jsonb_build_array(jsonb_build_object('variant_id', '00000000-0000-4000-8000-000000000b01', 'qty', qty)), 0, 0))
 $$;
 create function pg_temp.pay(n text, amount bigint, ref text, method text default 'transfer') returns jsonb language sql as $$
   select pg_temp.j(format('select public.record_sm_payment(%L, %s, %L, %L, %s, %L, null, %L, %L, null, null, null, null, null, null, null, true, null)',

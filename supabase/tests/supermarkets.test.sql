@@ -30,7 +30,7 @@ create function pg_temp.view(n text) returns jsonb language sql as $$
 $$;
 create function pg_temp.acc(name text) returns uuid language sql as $$ select id from public.sm_accounts where name = acc.name $$;
 create function pg_temp.new_order(n text, account text, outlet text, lines jsonb, charge bigint, part bigint) returns jsonb language sql as $$
-  select pg_temp.j(format('select public.create_sm_order(%L, %L, %L, %L, %s, %s)', md5(n)::uuid, pg_temp.acc(account), outlet, lines, charge, part))
+  select pg_temp.j(pg_temp.sm_order_sql(md5(n)::uuid, pg_temp.acc(account), outlet, lines, charge, part))
 $$;
 create function pg_temp.pay(n text, amount bigint, ref text default null, method text default 'transfer') returns jsonb language sql as $$
   select pg_temp.j(format('select public.record_sm_payment(%L, %s, %L, %L, %s, %L, null, %L, %L, %L, %L, %L, null, null, null, null, true, null)',
@@ -193,8 +193,13 @@ select is(pg_temp.payout('p4', 'approved', jsonb_build_array(jsonb_build_object(
 select is((select row(private.sm_share_status(o), private.sm_owed(o))::text from public.sm_orders o where o.id = (pg_temp.o('w3')).id), '(paid_out,0)', 'and that share is then paid out');
 
 select is(pg_temp.j(format('select public.reopen_distributor(%L, %s, null, null)', (pg_temp.dist('approved')).id, (pg_temp.dist('approved')).version)) ->> 'result', 'done', 'reopened');
-select is(pg_temp.j(format('select public.restore_forfeited_shares(%L, %s, %L, %L)', (pg_temp.dist('approved')).id, (select id from public.sm_events where type = 'shares_forfeited'),
-  jsonb_build_object((pg_temp.o('w4')).id::text, 0), 'closed by mistake')) - 'result', '{"given": 1, "restored": 4}'::jsonb, 'restoring gives back the close''s forfeits and the order entered meanwhile');
+select is(pg_temp.j(format('select public.restore_forfeited_shares(%L, %s, %L, %L, %L)', (pg_temp.dist('approved')).id, (select id from public.sm_events where type = 'shares_forfeited'),
+  jsonb_build_object((pg_temp.o('w4')).id::text, 0), 'closed by mistake', '{}')) ->> 'result', 'orders_changed', 'B05: a restore whose confirmation did not show an eligible order is refused');
+select is((select forfeited_closed_at is not null from public.sm_orders where id = (pg_temp.o('w3')).id), true, 'B05: and nothing is restored');
+select is(pg_temp.j(format('select public.restore_forfeited_shares(%L, %s, %L, %L, %L)', (pg_temp.dist('approved')).id, (select id from public.sm_events where type = 'shares_forfeited'),
+  '{}', 'closed by mistake', pg_temp.restore_candidates((select id from public.sm_events where type = 'shares_forfeited')))) ->> 'error', 'ERR invalid_fields {"parts.' || (pg_temp.o('w4')).id || '": "required"}', 'B05: an order given back needs its part; there is no default part');
+select is(pg_temp.j(format('select public.restore_forfeited_shares(%L, %s, %L, %L, %L)', (pg_temp.dist('approved')).id, (select id from public.sm_events where type = 'shares_forfeited'),
+  jsonb_build_object((pg_temp.o('w4')).id::text, 0), 'closed by mistake', pg_temp.restore_candidates((select id from public.sm_events where type = 'shares_forfeited')))) - 'result', '{"given": 1, "restored": 4}'::jsonb, 'restoring gives back the close''s forfeits and the order entered meanwhile');
 select is((select row(private.sm_share_status(o), o.distributor_id = (pg_temp.dist('approved')).id)::text from public.sm_orders o where o.id = (pg_temp.o('w4')).id), '(pending,t)', 'the order entered meanwhile earns again');
 select is((select trusted_phone from public.distributors where id = (pg_temp.dist('approved')).id), '08031234567', 'a reopen does not change the trusted number');
 
@@ -359,7 +364,7 @@ select is((select bank_snapshot ->> 'account_number' from public.sm_invoices whe
 select pg_temp.lock('9999999999');
 select is((pg_temp.set_account('9999999999'))::jsonb ->> 'result', 'done', 'Charis changes its bank account');
 select is(pg_temp.as_staff(format('select needs_new_version from public.admin_sm_orders where id = %L', (pg_temp.o('d4')).id)), 'true', 'an owed invoice with the old account is listed for a new copy');
-select is(pg_temp.as_staff(format('select needs_new_version from public.admin_sm_orders where id = %L', (pg_temp.o('k2')).id)), 'false', 'a paid one is not');
+select is(pg_temp.as_staff(format('select count(*) from public.admin_sm_stale_copies where order_id = %L and cause = ''bank''', (pg_temp.o('k2')).id)), '0', 'a paid one is not listed for the bank account');
 select pg_temp.lock();
 select pg_temp.set_account();
 select is(pg_temp.j(format('select public.issue_sm_invoice_copy(%L, %s, %L)', (pg_temp.o('k2')).id, pg_temp.v('k2'), 'x')) ->> 'result', 'done', 'copies are issued normally again');
