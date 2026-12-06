@@ -344,6 +344,6 @@ test('a partial undo of a kept-money void shows staff "Voided: they kept part of
     await otherPortal.signIn.as(who)
     await otherPortal.goto('/supermarkets/payouts')
     const card = otherPortal.page.locator('li.card', { hasText: 'Reason: Recorded twice' })
-    await expect(card.getByText('Part of this payout is still settled outside the site (listed above), so only the rest is due to you again.')).toBeVisible()
+    await expect(card.getByText('₦8,000.00 of this is still settled outside the site (listed above), so only the rest is shown again under My supermarkets.')).toBeVisible()
   })
 })
