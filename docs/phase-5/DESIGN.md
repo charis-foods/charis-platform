@@ -1,9 +1,9 @@
 # Business Records (Phase 5): Screen Design
 
-**Draft v1** | 6 December 2026
+**Draft v2** | 6 December 2026 (v2: the five-reviewer review of PR #52 and the owner's answers of 6 December 2026: the edit screen, every reopen listed, locked-month messages, reasons checked before the confirmation, already-paid salaries, the staff and loan forms, removing a receipt, phone cards, native date fields, receipts from camera, photos or files, the `docs/DESIGN.md` button, tab, confirmation and title styles)
 **Read with:** `docs/phase-5/PRD.md` (requirements), `docs/phase-5/ARCHITECTURE.md` (how it is built), `docs/DESIGN.md` (verified fonts, colours, components: use only those values)
 
-This describes each screen of the new **Business records** section in the staff admin. Clickable mockups: https://claude.ai/artifact/Xc82bhkFnzuQcxycN6FnzX (one page, ten screens; press Play on a screen marked interactive). A snapshot is saved in `docs/phase-5/mockups/`.
+This describes each screen of the new **Business records** section in the staff admin. Clickable mockups: https://claude.ai/artifact/Xc82bhkFnzuQcxycN6FnzX (one page, eleven screens; press Play on a screen marked interactive). A snapshot is saved in `docs/phase-5/mockups/`. Where the mockups and this document differ, this document and `docs/DESIGN.md` win.
 
 All names, amounts and dates in this document and the mockups are made-up examples.
 
@@ -11,10 +11,11 @@ All names, amounts and dates in this document and the mockups are made-up exampl
 
 ## 1. Look and shared parts
 
-- **Staff admin look** exactly as `docs/DESIGN.md` §8: yellow "CHARIS STAFF AREA: distributors can't see this" strip, brown bar with the logo on a white tile and the yellow "Staff admin" badge, `--surface-alt` page, white panels (1px `--border`, radius 40px, 24px padding, no shadow), Nunito throughout, field text 16px, 44px controls.
+- **Staff admin look** exactly as `docs/DESIGN.md` §8: yellow "CHARIS STAFF AREA: distributors can't see this" strip, brown bar with the logo on a white tile and the yellow "Staff admin" badge, `--surface-alt` page, white panels (1px `--border`, radius 40px, 24px padding, no shadow), Nunito throughout, page titles 34px 900 (28px on phone screens), field text 16px, 44px controls.
+- **Components** from `docs/DESIGN.md` §4: the standard button (radius 15px, 600; secondary and destructive styles), tabs and filters as 44px pills with the chosen one brown with white text, tables with 13px 700 headings, native date fields with the Lagos limits (no date after today), native checkboxes and selects.
 - **Menu.** The brown bar gains **Business records** after **Supermarkets**. The section has its own links in the side nav style of Settings (44px links, the chosen one cream with brown text; on phones a select above the page): Monthly report, Entries, Salaries, Loans, Reports, Months, Categories and payees.
-- **Money** uses the shared formatter, right-aligned, tabular figures. The mockups leave out the kobo for reading.
-- **Profit and loss are words, not only colour.** A profit is `--success` text with the word "Profit"; a loss is `--error` text with the word "Loss" (never a minus sign alone). Net cash says "More in than out" or "More out than in".
+- **Money** uses the shared formatter (`packages/shared/lib/money.ts`), so amounts show kobo ("₦95,000.00"), right-aligned in tables, tabular figures. Money fields are text fields with `inputmode="decimal"` and "(₦)" in the label. The CSV uses the same amounts.
+- **Profit and loss are words, not only colour.** A profit is `--success` text with the word "Profit"; a loss is `--error` text with the word "Loss". Net cash says "More in than out" or "More out than in".
 - **Where a figure comes from.** Figures read from orders and payouts carry a small `--text-body` label "from orders" or "from Supermarkets › Distributor payouts", so nobody looks for them in Entries.
 - **Status badges** use only the `docs/DESIGN.md` status styles:
 
@@ -23,78 +24,94 @@ All names, amounts and dates in this document and the mockups are made-up exampl
 | Month: Open | Awaiting payment |
 | Month: Locked | Delivered / Done (tick) |
 | Month: Reopened | Payment under review (clock) |
-| Entry: Voided | Cancelled (circle with ×); the row's amount is struck through and `--text-body` |
+| Entry or loan: Voided | Cancelled (circle with ×); the row's amount is struck through and `--text-body` |
 | Loan: Being repaid | Awaiting payment |
 | Loan: Paid off | Payment confirmed |
 | Staff: On the pay list | Payment confirmed |
 | Staff: Left | Awaiting payment, with the month |
+| Category or payee: On | Payment confirmed |
+| Category or payee: Switched off | Awaiting payment |
 
-- **Confirmations** use the `docs/DESIGN.md` in-place two-step confirmation for: void an entry, void a loan, remove a receipt, lock a month, reopen a month. Voids and removals use the red final button. Saving an entry, a loan, a repayment or the salaries is guarded by the form itself, with no extra step, as recording an exact payment in Phase 1.
-- **Reasons.** Edit, void, remove and reopen ask for a reason in a labelled field; the button stays enabled and an empty reason shows the error beside the field.
-- **Stale save:** "Changed by … at …, reload" with the typed values listed, as in the other phases.
-- **Phone width.** Every screen works at 375px with no sideways scrolling: forms are one column with full-width buttons; tables become cards at ≤649px (date and amount on top, then what, then payee).
+- **Confirmations** use the `docs/DESIGN.md` in-place two-step confirmation (cream panel, radius 15px, the action named on the button, "Go back") for: void an entry, void a loan, remove a receipt, lock a month, reopen a month, and record another salary for someone already paid. Destructive ones (void, remove) use the destructive button. Saving an entry, a loan, a repayment, an edit or the salaries is guarded by the form itself, with no extra step.
+- **Reasons.** Edit, void, remove, reopen and a staff pay change ask for a reason in a labelled field. The button stays enabled; pressing it with the reason empty shows "Say why. A reason is needed." beside the field and does not move to the confirmation.
+- **Locked months.** Anything dated in a locked month shows the cream waiting panel "{Month} is locked. Reopen it on Months to change this entry or its receipts." with a link to Months, and its Edit, Void and Remove buttons are disabled, before anything is typed. A save that still meets a lock gets the same words.
+- **Stale save:** "Changed by {name} at {time}. Reload to see it." in the error panel above the buttons, with the typed values kept (PRD AC-52.2).
+- **Files.** Up to 3 per entry or loan, JPG, PNG or PDF, 10 MB each. The file control accepts `image/jpeg,image/png,application/pdf` with no `capture`, so a phone offers the camera, photos and files; a HEIC photo gets the Phase 1 message. A file whose object is missing shows "File missing" in `--error`. A record saved without its receipt shows the error panel "Receipt not saved. Add it again." with the add button.
+- **Phone width.** Every screen works at 375px with no sideways scrolling. Forms are one column with full-width buttons. At 649px and below, tables become cards (`PhoneLists.dc.html`): the date and amount on top, then what, then the category and payee; report groups become one card each.
 
 ## 2. Screens
 
 ### 2.1 Monthly report (`/records`), `Main.dc.html`
-- Month select (defaults to the last full month), the month's status badge with who locked it and when, a two-button switch **Profit** / **Cash in and out**, and **Download CSV**.
+- Opens on the last full month. Month select, the month's status badge with who locked it and when, a two-button switch **Profit** / **Cash in and out**, and **Download CSV**.
 - Three figure tiles. Profit: Income, Spending (expenses, payouts and loan interest), and Profit or Loss for the month, with a line naming any machinery bought that month. Cash: Money in, Money out, and the net.
-- The table lists income, then each expense group with its total and its categories under it, then distributor payouts and loan interest, then the result. Every row is a link to the entries (or orders, or payouts) behind it.
-- When sales or payouts changed after the month was locked, a waiting panel (`--charis-cream`, `--charis-gold` border) above the table says by how much and why (ARCHITECTURE §5).
+- The table lists income, then each expense group with its total and its categories under it, then distributor payouts (with any payout voided as "got this money" named) and loan interest, then the result. Every row is a link to the records behind it: entries, payments received and refunds, or payouts.
+- When sales or payouts changed after the month was locked, a waiting panel above the table says by how much and why. If the month was ever reopened, a line says when it was last reopened and why, with a link to Months.
 
 ### 2.2 Entries (`/records/entries`), `Entries.dc.html`
 - Filters: search, month, kind, group or category, Show voided. Totals for what is shown: out and in.
 - Columns: date, what (the note, with group › category under it), paid to or from, method, number of files, out, in. Voided rows show only when asked, with the Voided badge and the reason.
-- **+ Record** and **Download CSV**. 25 rows, then "Show more".
+- **+ Record** and **Download CSV**. 25 rows, then "Show more". On phones, cards.
 
 ### 2.3 Record an entry (`/records/entries/new`), `RecordEntry.dc.html`
 - "What is it?" pills: Expense, Other income, Loan repayment, Owner money in, Owner money out. Salaries and new loans have their own screens, linked from the page's intro.
-- Fields: date paid, amount, category (grouped, "Group › Category"; switched-off categories hidden), paid to or received from (pick or type a new payee), method pills (Cash, Transfer, POS, Cheque), reference, note, receipts (up to 3).
+- Fields: date paid (native date, up to today), amount, category (grouped, "Group › Category"; switched-off categories and Salaries and wages are not offered), paid to or received from (pick or type a new payee), method pills (Cash, Transfer, POS, Cheque), reference, note, receipts.
 - A Loan repayment shows the loan (with what is still owed) and the interest part instead of category and payee.
 - Choosing an **Other** category makes the note required and says so beside it.
-- A date in a locked month is refused on save with the month named and a link to Months.
+- A date in a locked month is refused on save with the locked-month words and a link to Months.
 
 ### 2.4 One entry (`/records/entries/:id`), `EntryDetail.dc.html`
-- The details, the note, the receipts (each opens through `get-record-file`), then **Edit** and **Void**.
-- Void opens a reason field, then the in-place confirmation "Void ₦X for …?" with the red "Yes, void it".
-- History lists every version, newest first, with who, when, what changed and the reason.
+- The details, the note, the receipts (each opens through `get-record-file`; a missing one says "File missing"), then **Edit** and **Void**.
+- **Edit** (`/records/entries/:id/edit`) shows the same fields with the old value under each changed one ("Was ₦59,000.00"), the kind as fixed text ("What kind it is can't change: Expense. To change it, void this entry and record it again."), and "Why are you changing it? (needed)". Save adds a version to the history.
+- **Void** opens a reason field, then the confirmation "Void ₦X for …?" with "Yes, void it" and "Go back". The page says a void cannot be undone and the entry must be recorded again.
+- **Remove** on a receipt opens a reason field, then the confirmation. The removed file is listed in the history.
+- In a locked month the locked panel shows and Edit, Void and Remove are disabled.
+- History lists every version and every receipt change, newest first, with who, when, what changed and the reason.
 
 ### 2.5 Salaries (`/records/salaries`), `Salaries.dc.html`
-- **Record salaries paid:** salary month, date paid, method, then one row per active person: tick, name and role, usual pay, amount paid (filled with the usual pay), note. The total and the count follow the ticks. "Save N salary entries".
-- **Pay list:** person, role, started, usual pay, status, Edit; **+ Add a person**. Someone who left stays listed as "Left" with the month.
+- **Record salaries paid:** salary month, date paid, method, then one row per person on the pay list: tick, name and role, usual pay, amount paid (filled with the usual pay), note. Someone already paid for that month shows "Already paid ₦X on {date}" under their name and starts unticked; ticking them opens the confirmation "{Name} already has a salary for {month} (₦X on {date}). Record another?" with "Yes, record another" and "No, untick". The total and the count follow the ticks. "Save N salary entries".
+- **Pay list:** person, role, started, usual pay, status, Edit; **+ Add a person**. The staff form has name, role, usual monthly pay, started (month), left (month, empty if still working), and, when editing a pay, "Why change the pay?". Someone who left stays listed as "Left" with the month.
 
 ### 2.6 Loans (`/records/loans`), `Loans.dc.html`
 - All loans with received, repaid, interest paid, still owed and status, and the total still owed.
-- One loan: its terms and files, four tiles (received, paid off the loan, interest paid, still owed in the waiting style), and its repayments with the running "still owed after".
-- **+ Record a loan** (lender, date received, amount, method, terms, files) and **+ Record a repayment** (the entry form with the loan chosen).
+- **+ Record a loan:** lender (pick or type), date received, amount received, method, interest and terms, agreement files.
+- One loan: its terms and files, four tiles (received, paid off the loan, interest paid, still owed in the waiting style), and its repayments with the running "still owed after". **Edit loan** (with a reason; the amount cannot go below the principal repaid; a locked month refuses a date or amount change), **Void loan** (reason, then confirmation; refused with "This loan has repayments, so it can't be voided. Void its repayments first, then the loan." when it has repayments) and **+ Record a repayment** (the entry form with the loan chosen).
 
-### 2.7 Reports (`/records/reports/*`), `Reports.dc.html`
+### 2.7 Reports (`/records/reports`), `Reports.dc.html`
 - **Year at a glance:** each month's income, spending, profit or loss, the year so far, and the month's status; months before records start say so in one row.
-- **Spending by category:** a date range, then each category highest first with a bar, the amount and the share. Bars are `--charis-brown` on `--border-soft`, decorative (`aria-hidden`), with the figure always beside them.
+- **Spending by category:** a date range (native dates), then each category highest first with a bar, the amount and the share. Bars are `--charis-brown` on `--border-soft`, decorative (`aria-hidden`), with the figure always beside them.
 - **Machinery bought:** each machinery entry in the year, with the total.
-- Each has **Download CSV**.
+- Each has **Download CSV**. On phones, the year shows one card per month.
 
 ### 2.8 Months (`/records/months`), `Months.dc.html`
-- One row per month, newest first: name, status badge, who and when, the last reopen and its reason, and the button (**Lock**, **Reopen**, or **Lock again**).
-- Lock: in-place confirmation. Reopen: a reason, then the in-place confirmation.
+- One row per month, newest first: name, status badge, who and when, the button (**Lock**, **Reopen**, or **Lock again**), and the month's full list of lock and reopen events, each with date, who and, for a reopen, the reason. A month reopened before shows "Reopened N times: show all", which opens the list (PRD AC-55.1).
+- Lock: the in-place confirmation. Reopen: a reason, then the in-place confirmation.
 - A locked month whose sales or payouts changed since shows the waiting panel with the amount and a link to its report.
 
-### 2.9 On a phone, `PhoneRecord.dc.html`
-- The section links become a select above the page. The entry form is one column, full-width buttons, and the receipt button opens the camera ("Take a photo or add a file").
+### 2.9 On a phone, `PhoneRecord.dc.html` and `PhoneLists.dc.html`
+- The section links become a select above the page.
+- The entry form is one column with full-width buttons; the receipt control offers the camera, photos or files.
+- The monthly report (profit and cash), entries, loans and the year view show as cards, each card a link to what is behind it.
 
 ### 2.10 Categories and payees (`/records/settings`), `Categories.dc.html`
 - Two tabs: **Categories** and **Payees**.
-- **Categories:** add a category to a group (a name already in that group is refused beside the field); each group lists its categories with their number of entries, an On or Switched off badge, **Rename** and **Switch off** (or **Switch on**). Each group's **Other** is always on and says it needs a note. Nothing is deleted.
+- **Categories:** add a category to a group (a name already in that group is refused beside the field); each group lists its categories with their number of entries, an On or Switched off badge, **Rename** and **Switch off** (or **Switch on**). System categories (each group's **Other**, and People › **Salaries and wages**) can be renamed but say "Always on". Loan interest is not a category. Nothing is deleted.
 - **Payees:** add a payee (name and kind: supplier, lender, other; a name already used is refused); each payee shows its kind, number of entries and what was paid to it this year, with **Rename** and **Switch off**. Staff are added on Salaries, and a payee can also be added while recording an entry.
+- Every change is kept with who, when, before and after.
 
 ## 3. Words
 
 | Place | Words |
 |---|---|
-| Refused, locked month | "{Month} is locked. Reopen it on Months to change entries dated in it." |
+| Refused, locked month | "{Month} is locked. Reopen it on Months to change this entry or its receipts." |
 | Refused, future date | "The date can't be after today." |
-| Refused, repayment too large | "This would take the loan below ₦0. Still owed: ₦X." |
-| Refused, second salary | "{Name} already has a salary for {month} (₦X on {date}). Record another?" with Yes and No |
+| Refused, repayment too large | "This would take the loan below ₦0.00. Still owed: ₦X." |
+| Refused, loan amount below repaid | "The amount can't be less than ₦X already repaid." |
+| Refused, loan with repayments | "This loan has repayments, so it can't be voided. Void its repayments first, then the loan." |
+| Second salary | "{Name} already has a salary for {month} (₦X on {date}). Record another?" with "Yes, record another" and "No, untick" |
 | Other with no note | "Say what this was. \"Other\" always needs a note." |
+| Empty reason | "Say why. A reason is needed." |
+| Stale save | "Changed by {name} at {time}. Reload to see it." |
+| Receipt upload failed | "Receipt not saved. Add it again." |
+| Receipt object missing | "File missing" |
 | Empty month | "Nothing recorded for {month} yet." |
-| Report error | "The report couldn't load. Try again." (never ₦0) |
+| Report error | "The report couldn't load. Try again." (never ₦0.00) |

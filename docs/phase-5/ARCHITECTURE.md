@@ -1,9 +1,9 @@
 # Business Records (Phase 5): Architecture
 
-**Status:** Draft v1, 6 December 2026. Not built.
-**Read with:** `docs/ARCHITECTURE.md` (every rule there still applies), `docs/phase-3/ARCHITECTURE.md` (supermarket payments and distributor payouts, which the reports read), `docs/phase-5/PRD.md` (what), `docs/phase-5/DESIGN.md` (screens), `docs/phase-5/mockups/` (the agreed screens, once approved).
+**Status:** Draft v2, 6 December 2026 (v2: the five-reviewer review of PR #52 and the owner's answers of 6 December 2026: payouts voided as "got this money", lock order, every record under the month lock, one request table for repeats, system categories, drill-down functions, the receipt flow, change history, release order, tests, §4 to §13). Not built.
+**Read with:** `docs/ARCHITECTURE.md` (every rule there still applies), `docs/phase-3/ARCHITECTURE.md` (supermarket payments and distributor payouts, which the reports read), `docs/phase-5/PRD.md` (what), `docs/phase-5/DESIGN.md` (screens), `docs/phase-5/mockups/` (the screens).
 
-Everything about Phase 5 lives in `docs/phase-5/`. `docs/ARCHITECTURE.md` is not changed by this document. §12 lists what Phase 5 adds to its sections; whoever builds Phase 5 applies those changes there in the same pull request, with the owner's yes.
+Everything about Phase 5 lives in `docs/phase-5/`. `docs/ARCHITECTURE.md` is not changed by this document. §12 lists what Phase 5 adds to it and to `CLAUDE.md`; whoever builds Phase 5 applies those changes in the same pull request, with the owner's yes.
 
 Phase 5 adds a private ledger to the staff admin. Admins record every naira that leaves the business and every naira that comes in other than sales. Sales and distributor payouts are read from the Phase 1 and Phase 3 tables, never typed again. The database works out every report figure.
 
@@ -13,13 +13,13 @@ Phase 5 adds a private ledger to the staff admin. Admins record every naira that
 
 ```mermaid
 flowchart LR
-  ADMIN(["Charis admin"]) --> ACCESS["Cloudflare Access"] --> ADM["Staff admin · Business records<br/>/records/entries · /salaries · /loans<br/>/reports · /months · /settings"]
+  ADMIN(["Charis admin"]) --> ACCESS["Cloudflare Access"] --> ADM["Staff admin · Business records<br/>/records · /entries · /salaries · /loans<br/>/reports · /months · /settings"]
   subgraph SB["Supabase (same project)"]
-    FN["br_* functions<br/>security definer · is_admin() · expected_version"]
-    T[("br_entries · br_entry_versions · br_categories<br/>br_payees · br_staff · br_loans · br_months<br/>br_month_events · br_files")]
+    FN["br_* functions<br/>security definer · is_admin() · expected_version<br/>month advisory locks"]
+    T[("br_requests · br_entries · br_entry_versions<br/>br_category_groups · br_categories · br_payees · br_staff<br/>br_loans · br_months · br_month_events · br_files<br/>br_change_history")]
     P1[("Phase 1: payment_credits · refunds")]
-    P3[("Phase 3: sm_payments · sm_refunds<br/>distributor_payouts")]
-    V["admin_br_* views and report functions"]
+    P3[("Phase 3: sm_payments · sm_refunds<br/>distributor_payouts · sm_adjustment_settlements")]
+    V["admin_br_* report and list functions"]
     EF["get-record-file"]
     ST[("Storage: private 'records' bucket")]
   end
@@ -36,170 +36,216 @@ flowchart LR
 
 | Place | Change |
 |---|---|
-| `supabase/migrations/` | One migration for the tables, RLS, functions and views in §4 to §8, plus the bucket and its policies. |
-| `apps/admin/src/records/` | The new section (§9). The admin menu gains **Business records**. |
+| `supabase/migrations/` | One migration for the tables, RLS, functions, seeds and views in §4 to §8, plus the bucket and its policies. Additive only: no existing table, function or policy changes. |
+| `apps/admin/src/records/` | The new section (§9). The admin bar gains **Business records**. |
 | `supabase/functions/get-record-file/` | Opens a receipt or loan file for an admin (§8.2). |
 | `packages/shared/` | Nothing new. Money and date helpers are reused. |
 | `scripts/test-world.ts` | A Phase 5 set of records in every state, with `expected` figures (§10). |
+| `scripts/check-auth` recorded values | The `records` bucket, its policies and grants, and the anon refusals in §12. |
 | `apps/portal`, `apps/website` | Nothing. No Phase 5 code reaches them, and a build check proves it (§10). |
 
 ## 3. Principles carried over
 
 - **Records only.** No money moves through the site (owner, 5 and 6 December 2026). An entry is written after the money moved.
-- **Every write is an RPC.** Tables have no insert, update or delete grant for `authenticated`. Every function checks `is_admin()` (which includes `session_is_live()` and aal2), takes `expected_version` for changes, writes the version history in the same transaction, and works out totals itself.
-- **Nothing is deleted.** Entries, loans and staff are voided or switched off, with a reason. Old versions are kept (`private.keep_fixed` on history tables).
-- **Money in kobo,** `bigint`, above zero; direction is a column, never a negative amount.
-- **Dates are Nigerian dates** (`date`, `Africa/Lagos`); a month is `date_trunc('month', d)`.
+- **Every write is an RPC.** Tables have no insert, update or delete grant for `authenticated`. Every function checks `is_admin()` (which includes `session_is_live()` and aal2), locks what it needs in the order in §6.0, takes `expected_version` for changes, writes history in the same transaction, and works out totals itself (main ARCHITECTURE §7).
+- **Nothing is deleted.** Entries and loans are voided, categories, payees and staff are switched off, each with a reason. History tables are append-only (`private.keep_fixed`).
+- **Money in kobo,** `bigint`, above zero; direction is fixed by the kind, never a negative amount.
+- **Dates are Nigerian dates** (`date`, `Africa/Lagos`, from `private.clock_now()`); a month is `date_trunc('month', d)::date`.
 - **Keep it simple** (owner, 5 December 2026): no approvals, no schedules, no background jobs, no emails.
 
 ## 4. Data
 
-All tables are in `public`, RLS on, readable only through `is_admin()` policies, with no write grants to `authenticated` or `anon`.
+All tables are in `public`, RLS on, readable only through `is_admin()` policies, with no write grants to `authenticated` or `anon`. Rules that read another table (a category's group or `is_other`) are enforced by the `br_*` functions, not by check constraints.
 
 | Table | Columns |
 |---|---|
-| `br_category_groups` | `id`, `name` (unique), `kind` (`expense` / `income` / `machinery`), `sort`. Seeded by the migration with the groups in PRD §5.2. Changed only by migration. |
-| `br_categories` | `id`, `group_id`, `name` (unique within the group), `is_other` (true for each group's "Other": a note is required), `active`, `version`. Seeded with PRD §5.2. Admins add, rename and switch off; a category with entries is never deleted. |
+| `br_requests` | one row per create request, for repeats (main ARCHITECTURE §7.2): `key` (primary key), `created_by`, `request_hash` (of every argument, lines and flags included), `result jsonb`, `at`. A repeat with the same key and hash returns `result`; with a different hash it is refused. Used by `br_record_entry`, `br_record_salaries`, `br_record_loan` and `br_add_files`. |
+| `br_category_groups` | `id`, `name` (unique), `kind` (`expense` / `machinery` / `income`), `sort`. Seeded with the seven groups in PRD §5.2. Changed only by migration. |
+| `br_categories` | `id`, `group_id`, `name` (unique within the group, by normalised key), `system` (`other` / `salaries` / null), `active`, `version`. Seeded with PRD §5.2: each group's Other has `system = 'other'`, People › Salaries and wages has `system = 'salaries'`. A system category can be renamed, never switched off. A category with entries is never deleted. |
 | `br_payees` | `id`, `name`, `name_key` (normalised, unique), `kind` (`supplier` / `staff` / `lender` / `other`), `note`, `active`, `version`. |
-| `br_staff` | the staff pay list (PRD §5.3): `id`, `payee_id` (unique, a `staff` payee), `role_title`, `usual_pay_kobo` (above zero), `started_on`, `active`, `version`. Not a sign-in account. |
-| `br_loans` | `id`, `lender_payee_id`, `received_on`, `amount_kobo` (above zero), `terms_note`, `version`, `voided_at`, `voided_by`, `void_reason`. |
-| `br_entries` | one row per money movement: `id`, `idempotency_key` (unique), `request_hash`, `kind` (below), `direction` (`out` / `in`, fixed by `kind`), `paid_on`, `amount_kobo` (above zero), `category_id` (required for `expense` and `other_income`, null otherwise), `payee_id` (nullable), `method` (`transfer` / `cash` / `cheque` / `pos`), `reference`, `note`, `salary_month` (first of the month, for salary entries), `staff_id` (for salary entries), `loan_id` (for `loan_received` and `loan_repayment`), `interest_kobo` (for `loan_repayment`: 0 to `amount_kobo`), `version`, `created_by`, `created_at`, `voided_at`, `voided_by`, `void_reason`. |
-| `br_entry_versions` | append-only (`keep_fixed`): `entry_id`, `version`, the full row as `jsonb`, `reason` (required from version 2), `by`, `at`. Written by every create, edit and void. |
-| `br_files` | `id`, `entry_id` or `loan_id` (one of them), `storage_path` (unique), `mime_type`, `size_bytes`, `added_by`, `added_at`, `removed_at`, `removed_by`, `remove_reason`. Up to 3 not-removed files per entry. |
-| `br_months` | `month` (first day, primary key), `locked` (boolean), `version`. A month with no row is open. |
-| `br_month_events` | append-only (`keep_fixed`): `month`, `action` (`locked` / `reopened`), `reason` (required for `reopened`), `by`, `at`. |
+| `br_staff` | the pay list (PRD §5.3): `id`, `payee_id` (unique, a `staff` payee), `role_title`, `usual_pay_kobo` (above zero), `started_on`, `left_on` (first of the month they left, or null), `version`. On the salary sheet while `left_on` is null or later than the salary month. |
+| `br_loans` | `id`, `lender_payee_id`, `received_on`, `amount_kobo` (above zero), `method`, `terms_note`, `version`, `created_by`, `created_at`, `voided_at`, `voided_by`, `void_reason`. |
+| `br_entries` | one row per money movement: `id`, `request_key` (the `br_requests` key that made it), `kind` (below), `direction` (`out` / `in`, fixed by `kind`), `paid_on`, `amount_kobo` (above zero), `category_id`, `payee_id` (nullable), `method` (`transfer` / `cash` / `cheque` / `pos`), `reference`, `note`, `salary_month` and `staff_id` (salary only), `loan_id` (`loan_received` and `loan_repayment`), `interest_kobo` (`loan_repayment`: 0 to `amount_kobo`), `version`, `created_by`, `created_at`, `voided_at`, `voided_by`, `void_reason`. |
+| `br_entry_versions` | append-only: `entry_id`, `version`, the full row as `jsonb`, `action` (`recorded` / `edited` / `voided`), `reason` (required from version 2), `by`, `at`. Written by every create, edit and void. |
+| `br_files` | `id`, `entry_id` or `loan_id` (exactly one), `storage_path` (unique), `mime_type` and `size_bytes` (read from Storage, never from the browser), `added_by`, `added_at`, `removed_at`, `removed_by`, `remove_reason`. At most 3 not-removed files per entry or loan. |
+| `br_months` | `month` (first day, primary key), `locked` (boolean), `version`. A month with no row is open, version 0; lock and reopen insert the row if missing. |
+| `br_month_events` | append-only: `month`, `action` (`locked` / `reopened`), `reason` (required for `reopened`), `data jsonb` (required for `locked`: the month's distributor sales, supermarket sales and payouts at that moment), `by`, `at`. |
+| `br_change_history` | append-only: `table_name`, `row_id`, `action` (`created` / `edited` / `voided` / `switched_off` / `switched_on`), `before jsonb`, `after jsonb`, `reason` (required for loan edits and voids and staff pay changes), `by`, `at`. Written by `br_record_loan`, `br_edit_loan`, `br_void_loan` and every `br_save_*`. |
 
-**Entry kinds** (`kind`, with its direction):
+**Entry kinds** (`kind`, with its direction and category):
 
-| Kind | Direction | Needs |
-|---|---|---|
-| `expense` | out | an `expense` or `machinery` category |
-| `salary` | out | `staff_id`, `salary_month`; category fixed to "Salaries and wages" |
-| `loan_repayment` | out | `loan_id`, `interest_kobo` |
-| `owner_out` | out | nothing more |
-| `other_income` | in | an `income` category |
-| `loan_received` | in | `loan_id` (one per loan, created with the loan) |
-| `owner_in` | in | nothing more |
+| Kind | Direction | Category | Made by |
+|---|---|---|---|
+| `expense` | out | an active category in an `expense` or `machinery` group, not Salaries and wages | `br_record_entry` |
+| `salary` | out | always Salaries and wages | `br_record_salaries` only |
+| `loan_repayment` | out | none | `br_record_entry` |
+| `owner_out` | out | none | `br_record_entry` |
+| `other_income` | in | an active category in the `income` group | `br_record_entry` |
+| `loan_received` | in | none | `br_record_loan` only |
+| `owner_in` | in | none | `br_record_entry` |
 
-Check constraints enforce the table above, `interest_kobo <= amount_kobo`, `paid_on <= current Lagos date` (checked in the functions, since `check` cannot read the clock), and a note when the category `is_other`.
+An entry in a category with `system = 'other'` needs a note.
 
 ## 5. Money rules
 
-All figures are worked out by the database, from entries not voided, by `paid_on` month.
+All figures are worked out by the database, by Lagos month of the date named.
 
 | Figure | Rule |
 |---|---|
-| `br_sales_distributor(month)` | Σ Phase 1 `payment_credits.amount_kobo` not voided, by `credit_date` − Σ Phase 1 `refunds.amount_kobo` by `refund_date` (owner, 6 December 2026: when the money arrives) |
+| `br_sales_distributor(month)` | Σ Phase 1 `payment_credits.amount_kobo` not voided, by `credit_date` − Σ Phase 1 `refunds.amount_kobo` by `refund_date` (Phase 1 refunds are never voided) |
 | `br_sales_supermarket(month)` | Σ `sm_payments.amount_kobo` not voided, by `received_on` − Σ `sm_refunds.amount_kobo` not voided, by `refunded_on` |
-| `br_payouts(month)` | Σ `distributor_payouts.total_kobo` not voided, by `paid_on`. A correction voids the old payout and records a new one, so each payout counts once. Shares "settled outside the site" are not counted (PRD §6.3) |
-| `br_other_income(month)` | Σ `other_income` entries |
-| `br_expenses(month)` | Σ `expense` + `salary` entries, by group and category (machinery included in full, owner, 6 December 2026) |
-| `br_interest(month)` | Σ `loan_repayment.interest_kobo` |
+| `br_payouts(month)` | Σ `distributor_payouts.total_kobo` not voided, by `paid_on` + Σ `sm_adjustment_settlements.amount_kobo` not undone whose `payout_id` is a voided payout, by that payout's `paid_on` (a payout voided as "got this money", owner, 6 December 2026). A correction voids the old payout with no settlements and records a new one, so each payout counts once. Settlements with no `payout_id` are not counted (PRD §6.3) |
+| `br_other_income(month)` | Σ `other_income` entries not voided |
+| `br_expenses(month)` | Σ `expense` + `salary` entries not voided, by group and category (machinery included in full, owner, 6 December 2026) |
+| `br_interest(month)` | Σ `interest_kobo` of `loan_repayment` entries not voided |
 | **Profit** | sales (both) + other income − expenses − payouts − interest |
 | **Cash in** | sales (both) + other income + `loan_received` + `owner_in` |
 | **Cash out** | expenses + payouts + `loan_repayment` (whole amount) + `owner_out` |
 | **Net cash** | cash in − cash out |
-| `br_loan_owed(loan)` | `amount_kobo` − Σ (repayment `amount_kobo` − `interest_kobo`), never below 0; **paid off** at 0 |
+| `br_loan_owed(loan)` | `amount_kobo` − Σ (repayment `amount_kobo` − `interest_kobo`) over repayments not voided. Never stored; §6.3 keeps it at 0 or above, and a pgTAP test proves no path makes it negative. **Paid off** at 0 |
 
 - The Phase 3 delivery charge (`sm_orders.delivery_charge_kobo`) is **not** read (owner, 6 December 2026).
-- A Phase 1 or Phase 3 payment corrected or voided later moves the report figure for its month, even a locked one. The report shows "Sales changed since this month was locked" with the amount when that happens (§6.3), because the sales records belong to those phases and are never blocked by a Phase 5 lock.
+- **Locked months and later corrections (owner, 6 December 2026):** a Phase 1 or Phase 3 payment, refund, payout or settlement corrected later moves the figure for its month, even a locked one, because those records belong to their own screens and are never blocked by a Phase 5 lock. `admin_br_month` compares the current sales and payouts with the `data` of the last `locked` event and returns the differences, shown as "Sales changed since this month was locked" or "Payouts changed since this month was locked" with the amount.
 
 ## 6. Rules the functions enforce
 
-### 6.1 Entries
-- `br_record_entry(idempotency_key, kind, paid_on, amount_kobo, category_id, payee_id, method, reference, note, staff_id, salary_month, loan_id, interest_kobo)` returns the entry. A repeat with the same key and the same request returns the first result; with a different request it is refused (ARCHITECTURE §7.2).
-- `br_edit_entry(entry_id, expected_version, fields…, reason)`: the `kind` never changes (void and record again instead). Refused when the entry is voided.
-- `br_void_entry(entry_id, expected_version, reason)`. A `loan_received` entry is voided only by voiding its loan.
-- Refused when `paid_on` is in the future, when the old or the new `paid_on` falls in a locked month, when a category is switched off (new entries only), or when a loan repayment would take the loan below ₦0 owed.
-- Salary: a second salary entry for the same `staff_id` and `salary_month` is refused unless `confirm_second = true` (PRD AC-53.2).
+### 6.0 Locks and order
 
-### 6.2 Salaries
-- `br_record_salaries(idempotency_key, salary_month, paid_on, method, lines[{staff_id, amount_kobo, note}])` writes one `salary` entry per line in one transaction, with the same rules as §6.1.
-- `admin_br_salary_sheet(month)` returns each active staff member with `usual_pay_kobo` and any salary already recorded for that month.
+Every function takes its locks in this order, then checks, then writes:
+1. `pg_advisory_xact_lock` on each month it reads as locked or writes into, for both the old and the new date, lowest month first (key: a fixed Phase 5 namespace + the month as `yyyymm`). Lock and reopen take the same lock, so a month cannot be locked while a record dated in it is being written.
+2. The loan row `for update` before any repayment is recorded, edited or voided, or the loan edited or voided.
+3. The `br_staff` rows `for update`, in id order, before the already-paid check.
+4. The entry or loan row `for update`, then its `version` is compared.
 
-### 6.3 Loans
-- `br_record_loan(idempotency_key, lender_payee_id, received_on, amount_kobo, method, terms_note)` writes the loan and its `loan_received` entry together.
-- `br_edit_loan` changes lender, date, amount or terms with a reason; the amount cannot drop below the principal already repaid. The `loan_received` entry follows it in the same transaction.
-- `br_void_loan(loan_id, expected_version, reason)` is refused while a repayment not voided exists.
+### 6.1 The month lock
 
-### 6.4 Months
-- `br_lock_month(month, expected_version)` and `br_reopen_month(month, expected_version, reason)`. Only a past or the current month can be locked. Reopen needs a reason. Both write `br_month_events`.
-- On lock, the function stores the month's sales and payout figures in the event's `data`, so the report can say when those figures have changed since (§5).
+Every function that writes or changes a dated record (an entry, a salary, a loan or its `loan_received` entry, a repayment) or adds or removes a file refuses when any affected month, old or new, is locked: `{ "error": "month_locked", "month": "2026-11" }`. A salary batch with any line in a locked month is refused whole. Category, payee and staff changes are not dated and are not refused; they never change a past amount, and their history is in `br_change_history`.
 
-### 6.5 Categories, payees and staff
-- `br_save_category`, `br_save_payee`, `br_save_staff` with `expected_version`. Names are checked for duplicates by their normalised key. Switching off keeps every past entry.
+### 6.2 Entries
+- `br_record_entry(request_key, kind, paid_on, amount_kobo, category_id, payee_id, method, reference, note, loan_id, interest_kobo, file_paths[])` returns the entry. It refuses kinds `salary` and `loan_received`.
+- `br_edit_entry(entry_id, expected_version, fields…, reason)`: the `kind` never changes (void and record again instead). A salary edit cannot change `staff_id` or `salary_month`. Refused when voided.
+- `br_void_entry(entry_id, expected_version, reason)`. A `loan_received` entry is voided only by voiding its loan. A void cannot be undone (owner, 6 December 2026).
+- Refused when: `paid_on` is after today in Lagos; the category is switched off (new entries and category changes only); the category does not fit the kind (§4); a `system = 'other'` category has no note; a repayment's `interest_kobo` is more than its amount; a repayment, or an edit of one, would take the loan below ₦0 owed; the reason is empty (edit, void).
+- A stale `expected_version` returns `{ "result": "stale", "by", "at", "version" }`; the screen shows "Changed by {name} at {time}. Reload to see it." with the typed values kept.
+
+### 6.3 Salaries
+- `admin_br_salary_sheet(salary_month)` returns each staff member on the pay list for that month with `usual_pay_kobo` and any salary entries not voided already recorded for that month (amount, date).
+- `br_record_salaries(request_key, salary_month, paid_on, method, lines[{staff_id, amount_kobo, note, confirm_second}])` writes one `salary` entry per line in one transaction, with the §6.1 and §6.2 rules.
+- A line for a person who already has a salary not voided for that month is refused unless its `confirm_second` is true; the refusal lists those people, with amount and date, so the screen can ask "Record another?". Two lines for the same person in one batch are refused.
+
+### 6.4 Loans
+- `br_record_loan(request_key, lender_payee_id, received_on, amount_kobo, method, terms_note, file_paths[])` writes the loan, its `loan_received` entry and a `br_change_history` row together.
+- `br_edit_loan(loan_id, expected_version, fields…, reason)` changes lender, date, amount, method or terms; the amount cannot drop below the principal already repaid. The `loan_received` entry follows in the same transaction (its own version and `br_entry_versions` row).
+- `br_void_loan(loan_id, expected_version, reason)` is refused while a repayment not voided exists; it voids the `loan_received` entry too.
+
+### 6.5 Months
+- `br_lock_month(month, expected_version)` and `br_reopen_month(month, expected_version, reason)`. Only a past or the current month can be locked. Reopen needs a reason. Lock stores the month's distributor sales, supermarket sales and payouts in the event's `data`.
+
+### 6.6 Categories, payees and staff
+- `br_save_category`, `br_save_payee`, `br_save_staff` with `expected_version`. Names are checked for duplicates by their normalised key. A system category cannot be switched off. A staff pay change needs a reason. Each writes `br_change_history` with before and after.
 
 ## 7. Access
 
 | Object | Admin (aal2, live session) | Distributor | anon |
 |---|---|---|---|
-| Every `br_*` table and `admin_br_*` view or function | read through functions and views | none | none |
-| `records` bucket | insert own uploads to `{entry or loan id}/{file uuid}`; no read, update or delete | none | none |
+| Every `br_*` table and `admin_br_*` function | read through functions and views | none | none |
+| `records` bucket | insert own uploads under `{own user id}/{request key}/{file uuid}`; no read, update or delete | none | none |
 | `get-record-file` | yes | refused | refused |
 
 - **Decision (owner, 6 December 2026):** every admin can record and read business records ("for now our admin is still our staff. we can change later"). A later staff role would not get them.
 - No Phase 5 column sits on any row a distributor can read, and no Phase 5 view joins a distributor-readable view (ARCHITECTURE §5.3).
-- Salaries are as private as the rest: there is no column-level split, because only admins can read any of it.
 
 ## 8. Functions and files
 
-### 8.1 Reports
+### 8.1 Reports and lists
 | Function | Returns |
 |---|---|
-| `admin_br_month(month)` | every figure in §5 for that month, by group and category, plus the lock status, the last reopen and the "changed since locked" amounts |
-| `admin_br_year(year)` | the 12 months with profit, income, expenses, net cash, and running totals |
+| `admin_br_month(month)` | every figure in §5 for that month, by group and category, plus the lock status, every reopen, and the "changed since locked" differences |
+| `admin_br_year(year)` | the 12 months with income, spending, profit, net cash, status and running totals |
 | `admin_br_by_category(from, to)` | each category's total and share of spending, highest first |
 | `admin_br_loans()` | each loan with received, principal repaid, interest paid, still owed, paid off |
-| `admin_br_machinery(year)` | every machinery entry in that year, with the total |
-| `admin_br_entries(filters)` | the entry list behind any figure (kind, category, group, payee, month, method, voided or not), newest first, paged |
+| `admin_br_machinery(year)` | every machinery entry not voided in that year, with the total |
+| `admin_br_entries(filters)` | the entries behind any entry figure (kind, category, group, payee, month, method, voided or not), newest first, 25 a page |
+| `admin_br_sales_lines(month, kind)` | the Phase 1 credits and refunds (`kind = distributor`) or Phase 3 payments and refunds (`kind = supermarket`) behind the sales figures, with order or account, date and amount |
+| `admin_br_payout_lines(month)` | the payouts and "got this money" settlements behind the payouts figure |
+| `admin_br_months()` | every month with records, its status, who locked it and when, and every reopen with date, who and reason |
 
-Each report figure and the sum of the entries it opens are the same query, so they cannot differ (PRD AC-56.2). CSV is made in the browser from what the function returned (PRD AC-56.3). No new library.
+Each figure and the list it opens are built from the same SQL (a shared private function per figure), so they cannot differ (PRD AC-56.2), and pgTAP proves it for every figure. CSV is made in the browser from what the function returned: amounts in naira with two decimals, dates as YYYY-MM-DD, and every cell quoted, with a leading `=`, `+`, `-` or `@` prefixed by `'` so a spreadsheet never runs it as a formula. No new library.
 
 ### 8.2 Files
-- Upload follows the Phase 1 receipt flow (ARCHITECTURE §4.5): 1 to 3 files, PDF, JPG or PNG, up to 10 MB each, uploaded first, then attached by `br_attach_files(entry_id or loan_id, paths)`, which checks the paths are under that id and were uploaded by this admin.
-- `get-record-file` checks `is_admin()` on every request and streams the file. No signed links (CLAUDE.md).
-- `br_remove_file(file_id, reason)` marks it removed; the object stays in the bucket.
+- Upload follows the Phase 1 receipt flow (main ARCHITECTURE §4.5): 1 to 3 files, JPG, PNG or PDF, up to 10 MB each (the bucket enforces type and size), uploaded first to `{admin user id}/{request key}/{file uuid}` without upsert, then the paths are passed to `br_record_entry` or `br_record_loan` (or `br_add_files(request_key, entry_id or loan_id, paths)` for a saved one). The function checks each path is under this admin's id and this request key, that the object exists, and reads its type and size from Storage.
+- If an upload fails before saving, nothing is saved and the files already uploaded are kept for the retry, as in Phase 1. If the record saved but `br_add_files` fails, the entry page shows "Receipt not saved. Add it again." with the add-file button.
+- `get-record-file` checks `is_admin()` and that the file is not removed on every request, streams it with `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`, as `get-receipt` does. A missing object returns 404 and the screen shows "File missing".
+- `br_remove_file(file_id, expected_version of its entry or loan, reason)` marks it removed; the object stays in the bucket. Removed files are listed in the entry's history but not opened.
+
+### 8.3 Backup and recovery (owner, 6 December 2026)
+- Supabase backups do not include stored files. The owner accepted on 6 December 2026 that business-records receipts are not backed up, as for Phase 1 receipts, to be revisited if the accountant needs them as evidence.
+- **If data is restored from a backup:** before any new record, an admin re-enters every Phase 5 record made since the backup from the bank statements and paper receipts, re-locks the months that were locked, and the lead developer runs `check:auth`. A `br_files` row whose object is missing shows "File missing" and can be removed with a reason.
 
 ## 9. Admin routes
 
 | Route | Screen (DESIGN §2) |
 |---|---|
-| `/records` | Monthly report (this month) |
+| `/records` | Monthly report, opening on the last full month |
 | `/records/entries` | Entry list with filters; **+ Record** |
 | `/records/entries/new?kind=…` | Record an entry |
 | `/records/entries/:id` | Entry with its files and history; Edit, Void |
-| `/records/salaries` | Record this month's salaries; staff pay list |
-| `/records/loans`, `/records/loans/:id` | Loans; one loan with its repayments |
-| `/records/reports/year`, `/records/reports/categories`, `/records/reports/machinery` | Other reports |
-| `/records/months` | Lock and reopen |
+| `/records/entries/:id/edit` | Edit an entry (kind fixed, reason) |
+| `/records/salaries` | Record salaries; staff pay list and staff form |
+| `/records/loans`, `/records/loans/new`, `/records/loans/:id` | Loans; record a loan; one loan with edit, void and repayments |
+| `/records/reports` | Year at a glance, spending by category, machinery |
+| `/records/months` | Lock, reopen and every event |
 | `/records/settings` | Categories and payees |
 
 All routes are lazy, as the other sections (`Later`).
 
 ## 10. Tests
 
-- **pgTAP:** access for every object × signed out, distributor (each status), admin, admin without aal2; every §6 refusal; repeats and stale versions; every §5 figure on fixed data that includes a voided entry, a corrected Phase 1 credit, a voided `sm_payment`, a voided and a corrected payout, a refund, a loan with two repayments, a machinery entry, owner money, a locked month refusing a change, reopen and re-lock, and "changed since locked".
-- **Vitest:** the CSV builder and the form checks.
-- **Playwright (headless, desktop and 375px):** the PRD §10 journey; a distributor and a signed-out visitor refused on every `/records` route; a receipt photo uploaded from the phone width.
+A table in `tests/README.md` maps every Phase 5 acceptance criterion (AC-50.1 to AC-56.3) to the test that proves it, as main ARCHITECTURE §12 requires.
+
+- **pgTAP:**
+  - access for every table and function × signed out, distributor (each status), admin, admin without aal2;
+  - every §6 refusal, one per function, including the month lock for `br_record_entry`, `br_edit_entry`, `br_void_entry`, `br_record_salaries`, `br_record_loan`, `br_edit_loan`, `br_void_loan`, `br_add_files` and `br_remove_file`, on the old and the new date;
+  - repeats: same key and hash returns the first result (entry, salary batch, loan, files); same key with different lines or flags refused;
+  - salaries: already paid refused without `confirm_second`, allowed with it; a voided salary not counted; two lines for one person refused; a batch with one line in a locked month refused whole;
+  - categories: a system category cannot be switched off; `expense` cannot use Salaries and wages; Other needs a note;
+  - every §5 figure on fixed data that includes a voided entry, a corrected Phase 1 credit, a Phase 1 refund, a voided `sm_payment`, a voided `sm_refund`, a corrected payout, a payout voided as "did not get this money", one voided as "got this money" and then that settlement undone, a loan with two repayments, a machinery entry and owner money;
+  - every figure equals the sum of the rows its list function returns;
+  - boundaries: `paid_on` today and tomorrow in Lagos (clock set to 23:59 and 00:00 Lagos); records on the first and last day of a month; a repayment equal to owed and 1 kobo over; `interest_kobo` equal to the amount and 1 kobo over; a loan edited to exactly the principal repaid and 1 kobo below;
+  - lock, reopen, lock again, and "changed since locked" after a credit is corrected;
+  - `br_change_history` rows for loan, staff, payee and category changes.
+- **Concurrency** (Node, two connections, as main ARCHITECTURE §12): lock a month while an entry dated in it saves; two repayments on one loan; two salary saves for one person and month. Each ends with one success and one refusal, never both.
+- **Edge Function** (Node): `get-record-file` signed out, as a distributor, as an admin without aal2, for a removed file, for a missing object, and with config missing; headers checked.
+- **Files:** 3 files accepted and a 4th refused; 10 MB accepted and 10 MB + 1 byte refused; a wrong type refused; a path under another admin or another request key refused.
+- **Vitest:** the CSV builder (quoting, commas, newlines, leading `=`, `+`, `-`, `@`); the form checks; any new date helper under three time zones.
+- **Playwright (headless, desktop and 375px):** the PRD §10 journey; the edit screen; a locked entry's message; Months showing two reopens; a distributor and a signed-out visitor refused on every `/records` route; no sideways scrolling at 375px on every screen; a CSV downloaded and compared row by row with the table; the date field in a browser time zone other than Lagos. The real phone camera is checked by hand before release.
 - **Build check:** the portal and website builds contain no `br_` or `/records` code.
-- **Test world:** `npm run db:fresh` adds a set of Phase 5 records across two months, one locked, with `expected` report figures checked by `check()`.
+- **Test world:** `npm run db:fresh` adds Phase 5 records across two months, one locked, with `expected` report figures checked by `check()`. It never runs against production.
 
 ## 11. Build and release order
 
 1. Docs agreed (this PR).
-2. Database: migration, pgTAP, test world. Own branch, five-reviewer review, merge at 5/5 with CI green.
+2. Database: migration, pgTAP, concurrency tests, test world. Own branch, five-reviewer review, merge at 5/5 with CI green.
 3. Admin screens and `get-record-file`, with Playwright. Own branch, review, merge.
-4. Release with the next admin release; the bucket and its policies are checked by `npm run check:auth` (ARCHITECTURE §11.1).
+4. **Release** (with the next admin release, after launch), following main ARCHITECTURE §11.1 "Releases after launch":
+   - **Order:** the migration (additive; the admin already live ignores the new tables), then `get-record-file`, then the admin build.
+   - **Success signals:** `check:auth` passes with the new recorded values; the smoke check shows an admin sees `/records` and an empty report, and a distributor and anon are refused on every `br_*` and `admin_br_*` object and on `get-record-file`; `/version.json` shows the new admin build.
+   - **Way back:** redeploy the previous admin build. The tables, functions and bucket stay, unused and private; no data is removed.
 
-## 12. Additions to the main architecture
+## 12. Additions to the main architecture and CLAUDE.md
 
-Applied to `docs/ARCHITECTURE.md` in the build PR, with the owner's yes:
-- §2 and §4.2: the admin gains **Business records** (`/records/*`).
-- §5.3: rows for the `br_*` tables and `admin_br_*` views (admin only).
-- §6.1: a **Phase 5 (business records)** line listing the tables.
-- §8: the private `records` bucket and `get-record-file`.
-- §12: the Phase 5 tests.
-- §14: the decisions in §13 below.
+Applied in the build PR, with the owner's yes:
+- `docs/ARCHITECTURE.md`:
+  - §2 and §4.2: the admin gains **Business records** (`/records/*`).
+  - §3: `apps/admin/src/records/` and `supabase/functions/get-record-file/` in the layout.
+  - §5.3: rows for the `br_*` tables and `admin_br_*` functions (admin only).
+  - §6.1: a **Phase 5 (business records)** line listing the tables.
+  - §7: the Phase 5 lock order (§6.0 here).
+  - §8: the private `records` bucket, `get-record-file`, the owner's acceptance that its files are not backed up, and the recovery step in §8.3 here added to "If data is ever damaged".
+  - §11.1: `check:auth` recorded values (the `records` bucket private, its insert-only policy, no read grant; anon refused on every `br_*` and `admin_br_*` object; `get-record-file` refused without a session) and the smoke check lines in §11 here.
+  - §12: the Phase 5 tests in §10 here.
+  - §14: the decisions in §13 below.
+- `CLAUDE.md`: Read first gains `docs/phase-5/`; the admin routes list gains `/records/*`.
 
 ## 13. Decisions
 
@@ -211,9 +257,13 @@ Applied to `docs/ARCHITECTURE.md` in the build PR, with the owner's yes:
 | Machinery counted in full when paid | Owner, 6 December 2026 |
 | Charis does not lend money | Owner, 6 December 2026 |
 | The Phase 3 delivery charge is not counted | Owner, 6 December 2026 |
-| Records from before launch allowed | Owner, 6 December 2026 |
-| Months are locked and can be reopened with a reason | Owner, 6 December 2026 |
+| Records from before launch allowed; no date after today | Owner, 6 December 2026 |
+| Months are locked and can be reopened with a reason; the lock covers every dated record and file | Owner, 6 December 2026 |
 | No bank or cash balances; bills recorded when paid | Owner, 6 December 2026 |
 | "Other" with a note in every group | Owner, 6 December 2026 |
-| Payment method list adds POS to transfer, cash and cheque | Proposed (builder), for the owner to confirm |
-| A corrected Phase 1 or Phase 3 payment still moves a locked month's sales, shown as "changed since locked" | Proposed (builder), for the owner to confirm |
+| Every rule first written as Proposed: edit with a reason (kind fixed), the starting categories, the salary flow, a loan is not income, the repayment limit, selling a machine as other income, owner money, no emails, POS as a method | Owner, 6 December 2026 (review of PR #52, D1) |
+| A Phase 1 or Phase 3 correction still moves a locked month's sales or payouts, shown as "changed since locked" | Owner, 6 December 2026 (D2) |
+| No undo of a void; record it again | Owner, 6 December 2026 (D3) |
+| Business-records receipts are not in the backup, for now, with the recovery step | Owner, 6 December 2026 (D4) |
+| A payout voided as "got this money" counts as money out while its settlement stands | Owner, 6 December 2026 (D5) |
+| Loan interest is a report line, not a category; Salaries and wages and every Other are system categories | Builder, from the review of PR #52 (S4) |

@@ -21,20 +21,26 @@ a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,te
 .panel{background:#FFFFFF;border:1px solid #DCDCDC;border-radius:40px;padding:24px}
 .badge{display:inline-flex;align-items:center;gap:6px;border-radius:100px;padding:3px 12px;font-weight:700;font-size:13px;border:1px solid;white-space:nowrap}
 .b-bad{background:#FDECEC;color:#C62828;border-color:#C62828}
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;border-radius:100px;background:#4D4637;color:#FFFFFF;font-weight:700;text-decoration:none;border:1px solid #4D4637;cursor:pointer;font-size:16px;font-family:inherit}
-.btn2{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;border-radius:100px;background:#FFFFFF;color:#4D4637;font-weight:700;text-decoration:none;border:1px solid #4D4637;cursor:pointer;font-size:16px;font-family:inherit}
-.btnred{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;border-radius:100px;background:#C62828;color:#FFFFFF;font-weight:700;border:1px solid #C62828;cursor:pointer;font-size:16px;font-family:inherit}
-.fld{min-height:44px;border:1px solid #696666;border-radius:15px;padding:12px 14px;font-size:16px;font-family:inherit;background:#FFFFFF;color:#2D2D2D;box-sizing:border-box;width:100%}
+.b-done{background:#2E7D32;color:#FFFFFF;border-color:#2E7D32}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:15px;background:#4D4637;color:#FFFFFF;font-weight:600;text-decoration:none;border:1px solid #4D4637;cursor:pointer;font-size:16px;font-family:inherit}
+.btn2{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:15px;background:#FFFFFF;color:#4D4637;font-weight:600;text-decoration:none;border:1px solid #4D4637;cursor:pointer;font-size:16px;font-family:inherit}
+.btnred{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:15px;background:#FFFFFF;color:#C62828;font-weight:600;border:1px solid #C62828;cursor:pointer;font-size:16px;font-family:inherit}
+.btn[disabled],.btn2[disabled],.btnred[disabled]{background:#F8F8F8;color:#696666;border-color:#DCDCDC;cursor:not-allowed}
+.fld{min-height:44px;border:1px solid #696666;border-radius:15px;padding:10px 14px;font-size:16px;font-family:inherit;background:#FFFFFF;color:#2D2D2D;box-sizing:border-box;width:100%}
+.lab{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:15px;flex:1 1 200px}
+.err{color:#C62828;font-weight:700;font-size:14px}
+.conf{background:#FFF6D6;border:1px solid #C99F0A;border-radius:15px;padding:14px 16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px 24px;margin:0}
 dt{font-size:14px;color:#696666;font-weight:700}
 dd{margin:4px 0 0;font-size:17px;font-weight:600}
 .hist{display:flex;flex-direction:column;gap:4px;padding:14px 0;border-top:1px solid #F0F0F0}
+.file{display:flex;flex-wrap:wrap;gap:10px;align-items:center;border:1px solid #DCDCDC;border-radius:15px;padding:8px 12px}
 </style>
 </helmet>
-<div style="font-family: Nunito, system-ui, sans-serif; color: #2D2D2D; background: #F8F8F8; min-height: 1400px">
+<div style="font-family: Nunito, system-ui, sans-serif; color: #2D2D2D; background: #F8F8F8; min-height: 1700px">
   <div style="background: #FFD336; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 8px 6%; font-size: 14px; font-weight: 700">
     <span style="letter-spacing: 0.06em">CHARIS STAFF AREA: distributors can't see this</span>
-    <span style="flex: 1"></span><span>Signed in as Ada O.</span><a href="#" style="color: #2D2D2D">Sign out</a>
+    <span style="flex: 1"></span><span>Signed in as Ada O.</span><a href="#" style="color: #2D2D2D; display: inline-flex; align-items: center; min-height: 44px">Sign out</a>
   </div>
   <header class="bar" style="background: #4D4637; display: flex; flex-wrap: wrap; align-items: center; gap: 18px 22px; padding: 14px 6%">
     <span style="display: inline-flex; background: #FFFFFF; border-radius: 15px; padding: 4px 10px"><img src="/_blob/da42854f7edb444171cf3ef7cef78f0d" alt="Charis" style="height: 48px; width: auto"></span>
@@ -59,7 +65,7 @@ dd{margin:4px 0 0;font-size:17px;font-weight:600}
       <div>
         <a href="Entries.dc.html" style="font-weight: 700">‹ Entries</a>
         <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 8px">
-          <h1 style="margin: 0; font-size: 32px; font-weight: 900">Diesel for the generator</h1>
+          <h1 style="margin: 0; font-size: 34px; font-weight: 900">Diesel for the generator</h1>
           <sc-if value="{{isVoided}}" hint-placeholder-val="{{ false }}">
             <span class="badge b-bad"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9 9l6 6M15 9l-6 6"/></svg>Voided</span>
           </sc-if>
@@ -67,43 +73,110 @@ dd{margin:4px 0 0;font-size:17px;font-weight:600}
         <p style="margin: 4px 0 0; color: #696666">Expense · Premises › Power and diesel</p>
       </div>
 
+      <div role="group" aria-label="Mockup: which month this entry is in" style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 14px; color: #696666">
+        <span>Mockup only, show the entry in:</span>
+        <button type="button" class="{{openCls}}" aria-pressed="{{notLocked}}" onClick="{{showOpen}}">an open month (December)</button>
+        <button type="button" class="{{lockCls}}" aria-pressed="{{locked}}" onClick="{{showLocked}}">a locked month (November)</button>
+        <button type="button" class="btn2" style="border-style: dashed" onClick="{{toggleFailed}}">a receipt upload that failed</button>
+      </div>
+
+      <sc-if value="{{locked}}" hint-placeholder-val="{{ false }}">
+        <div style="background: #FFF6D6; border: 1px solid #C99F0A; border-radius: 15px; padding: 14px 16px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
+          <span class="badge b-done"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Locked</span>
+          <strong>November 2026 is locked. Reopen it on Months to change this entry or its receipts.</strong>
+          <a href="Months.dc.html" style="font-weight: 700">Go to Months</a>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{isEditing}}" hint-placeholder-val="{{ false }}">
+        <form class="panel" aria-label="Edit entry" style="display: flex; flex-direction: column; gap: 18px">
+          <h2 style="margin: 0; font-size: 22px">Edit entry</h2>
+          <p style="margin: 0; color: #696666">What kind it is can't change: <strong style="color: #2D2D2D">Expense</strong>. To change it, void this entry and record it again.</p>
+          <div style="display: flex; flex-wrap: wrap; gap: 16px">
+            <label class="lab">Amount (₦)<input class="fld" type="text" inputmode="decimal" value="{{editAmount}}" onChange="{{typeAmount}}"><span style="font-weight: 400; font-size: 14px; color: #696666">Was ₦59,000.00</span></label>
+            <label class="lab">Date paid<input class="fld" type="date" value="2026-12-04" max="2026-12-06"><span style="font-weight: 400; font-size: 14px; color: #696666">Was 4 Dec 2026</span></label>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 16px">
+            <label class="lab">Category<select class="fld"><option>Premises › Power and diesel</option><option>Delivery and logistics › Fuel</option></select></label>
+            <label class="lab">Paid to<input class="fld" type="text" value="Filling station, Trans-Amadi"></label>
+          </div>
+          <label class="lab">Note<input class="fld" type="text" value="120 litres for the factory generator"></label>
+          <label class="lab">Why are you changing it? (needed)
+            <textarea class="fld" rows="2" onChange="{{typeEditReason}}">{{editReason}}</textarea>
+            <sc-if value="{{editReasonErr}}" hint-placeholder-val="{{ false }}"><span class="err">Say why. A reason is needed.</span></sc-if>
+          </label>
+          <sc-if value="{{showStale}}" hint-placeholder-val="{{ false }}">
+            <div style="background: #FDECEC; border: 1px solid #C62828; border-radius: 15px; padding: 12px 16px; color: #C62828; font-weight: 700">Changed by Bola A. at 09:14. Reload to see it. Your typed changes are kept below.</div>
+          </sc-if>
+          <div style="display: flex; flex-wrap: wrap; gap: 12px">
+            <button type="button" class="btn" onClick="{{saveEdit}}">Save changes</button>
+            <button type="button" class="btn2" onClick="{{cancel}}">Go back</button>
+            <button type="button" class="btn2" onClick="{{toggleStale}}" style="border-style: dashed">Mockup: show "changed by someone else"</button>
+          </div>
+        </form>
+      </sc-if>
+
+      <sc-if value="{{showDetails}}" hint-placeholder-val="{{ true }}">
       <section class="panel" aria-label="Entry details" style="display: flex; flex-direction: column; gap: 20px">
         <dl>
           <div><dt>Amount</dt><dd style="font-size: 26px; font-weight: 900; font-variant-numeric: tabular-nums">{{amountShown}}</dd></div>
-          <div><dt>Date paid</dt><dd>4 December 2026</dd></div>
+          <div><dt>Date paid</dt><dd>{{dateShown}}</dd></div>
           <div><dt>Paid to</dt><dd>Filling station, Trans-Amadi</dd></div>
           <div><dt>Method</dt><dd>Cash</dd></div>
           <div><dt>Reference</dt><dd>None</dd></div>
           <div><dt>Recorded by</dt><dd>Ada O., 4 Dec 2026, 16:10</dd></div>
         </dl>
         <div><span style="font-size: 14px; color: #696666; font-weight: 700">Note</span><p style="margin: 4px 0 0">120 litres for the factory generator</p></div>
+
         <div style="display: flex; flex-direction: column; gap: 8px">
           <span style="font-size: 14px; color: #696666; font-weight: 700">Receipts</span>
-          <div style="display: flex; flex-wrap: wrap; gap: 10px">
-            <a class="btn2" href="#">receipt-diesel.jpg</a>
-            <a class="btn2" href="#">pump-reading.jpg</a>
+          <div class="file"><a href="#" style="font-weight: 700; flex: 1 1 200px">receipt-diesel.jpg</a>
+            <sc-if value="{{canChange}}" hint-placeholder-val="{{ true }}"><button type="button" class="btnred" onClick="{{startRemove}}">Remove</button></sc-if>
           </div>
+          <sc-if value="{{removing}}" hint-placeholder-val="{{ false }}">
+            <div class="conf" style="flex-direction: column; align-items: stretch">
+              <label class="lab">Why remove this receipt? (needed)<input class="fld" type="text" value="{{removeReason}}" onChange="{{typeRemoveReason}}">
+                <sc-if value="{{removeErr}}" hint-placeholder-val="{{ false }}"><span class="err">Say why. A reason is needed.</span></sc-if>
+              </label>
+              <sc-if value="{{removeConfirm}}" hint-placeholder-val="{{ false }}">
+                <strong>Remove receipt-diesel.jpg from this entry? It stays in the history.</strong>
+              </sc-if>
+              <div style="display: flex; flex-wrap: wrap; gap: 10px">
+                <button type="button" class="btnred" onClick="{{removeNext}}">{{removeLabel}}</button>
+                <button type="button" class="btn2" onClick="{{cancel}}">Go back</button>
+              </div>
+            </div>
+          </sc-if>
+          <div class="file"><span style="font-weight: 700; flex: 1 1 200px">pump-reading.jpg</span><span style="color: #C62828; font-weight: 700">File missing</span></div>
+          <sc-if value="{{showFailed}}" hint-placeholder-val="{{ false }}">
+            <div style="background: #FDECEC; border: 1px solid #C62828; border-radius: 15px; padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
+              <span style="color: #C62828; font-weight: 700; flex: 1 1 240px">Receipt not saved. Add it again.</span>
+              <label class="btn2"><input type="file" accept="image/jpeg,image/png,application/pdf" style="position: absolute; width: 1px; height: 1px; opacity: 0">+ Add a photo or file</label>
+            </div>
+          </sc-if>
         </div>
 
         <sc-if value="{{isView}}" hint-placeholder-val="{{ true }}">
-          <div style="display: flex; flex-wrap: wrap; gap: 12px; border-top: 1px solid #F0F0F0; padding-top: 18px">
-            <a class="btn2" href="RecordEntry.dc.html">Edit</a>
-            <button type="button" class="btn2" style="color: #C62828; border-color: #C62828" onClick="{{startVoid}}">Void</button>
+          <div style="display: flex; flex-wrap: wrap; gap: 12px; border-top: 1px solid #F0F0F0; padding-top: 18px; align-items: center">
+            <button type="button" class="btn2" disabled="{{locked}}" onClick="{{startEdit}}">Edit</button>
+            <button type="button" class="btnred" disabled="{{locked}}" onClick="{{startVoid}}">Void</button>
+            <sc-if value="{{locked}}" hint-placeholder-val="{{ false }}"><span style="color: #696666">Reopen November on <a href="Months.dc.html">Months</a> first.</span></sc-if>
           </div>
         </sc-if>
 
         <sc-if value="{{isVoiding}}" hint-placeholder-val="{{ false }}">
           <div style="border-top: 1px solid #F0F0F0; padding-top: 18px; display: flex; flex-direction: column; gap: 12px">
-            <label style="display: flex; flex-direction: column; gap: 6px; font-weight: 700">Why void this entry? (needed)
+            <label class="lab">Why void this entry? (needed)
               <textarea class="fld" rows="2" onChange="{{typeReason}}">{{reason}}</textarea>
+              <sc-if value="{{voidErr}}" hint-placeholder-val="{{ false }}"><span class="err">Say why. A reason is needed.</span></sc-if>
             </label>
-            <p style="margin: 0; color: #696666">The entry stays in the list, crossed out, with your reason. It stops counting in every report.</p>
+            <p style="margin: 0; color: #696666">The entry stays in the list, crossed out, with your reason. It stops counting in every report. A void can't be undone: to bring it back, record it again.</p>
             <sc-if value="{{askConfirm}}" hint-placeholder-val="{{ false }}">
-              <div style="background: #FDECEC; border: 1px solid #C62828; border-radius: 20px; padding: 14px 16px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
-                <strong style="color: #C62828">Void ₦95,000 for diesel?</strong>
+              <div class="conf">
+                <strong>Void ₦95,000.00 for diesel?</strong>
                 <span style="flex: 1"></span>
                 <button type="button" class="btnred" onClick="{{confirmVoid}}">Yes, void it</button>
-                <button type="button" class="btn2" onClick="{{cancel}}">No, keep it</button>
+                <button type="button" class="btn2" onClick="{{cancel}}">Go back</button>
               </div>
             </sc-if>
             <sc-if value="{{showFirst}}" hint-placeholder-val="{{ true }}">
@@ -116,45 +189,91 @@ dd{margin:4px 0 0;font-size:17px;font-weight:600}
         </sc-if>
 
         <sc-if value="{{isVoided}}" hint-placeholder-val="{{ false }}">
-          <div style="background: #FFF6D6; border: 1px solid #C99F0A; border-radius: 20px; padding: 14px 16px">
-            <strong>Voided by Ada O. just now.</strong> Reason: {{reason}}
-          </div>
+          <div class="conf"><strong>Voided by Ada O. just now.</strong> Reason: {{reason}}</div>
+        </sc-if>
+        <sc-if value="{{wasEdited}}" hint-placeholder-val="{{ false }}">
+          <div class="conf"><strong>Saved.</strong> Version 3 added to the history.</div>
         </sc-if>
       </section>
+      </sc-if>
 
       <section class="panel" aria-labelledby="h">
         <h2 id="h" style="margin: 0 0 6px; font-size: 22px">History</h2>
         <sc-if value="{{isVoided}}" hint-placeholder-val="{{ false }}">
           <div class="hist"><strong>Version 3 · voided</strong><span style="color: #696666">Ada O., 6 Dec 2026 · Reason: {{reason}}</span></div>
         </sc-if>
-        <div class="hist"><strong>Version 2 · amount ₦59,000 → ₦95,000</strong><span style="color: #696666">Ada O., 5 Dec 2026, 09:02 · Reason: Typed 59,000, the receipt says 95,000</span></div>
+        <sc-if value="{{wasEdited}}" hint-placeholder-val="{{ false }}">
+          <div class="hist"><strong>Version 3 · edited</strong><span style="color: #696666">Ada O., 6 Dec 2026 · Reason: {{editReason}}</span></div>
+        </sc-if>
+        <sc-if value="{{removedDone}}" hint-placeholder-val="{{ false }}">
+          <div class="hist"><strong>Receipt removed: receipt-diesel.jpg</strong><span style="color: #696666">Ada O., 6 Dec 2026 · Reason: {{removeReason}}</span></div>
+        </sc-if>
+        <div class="hist"><strong>Version 2 · amount ₦59,000.00 → ₦95,000.00</strong><span style="color: #696666">Ada O., 5 Dec 2026, 09:02 · Reason: Typed 59,000, the receipt says 95,000</span></div>
         <div class="hist"><strong>Version 1 · recorded</strong><span style="color: #696666">Ada O., 4 Dec 2026, 16:10</span></div>
       </section>
     </main>
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1400}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1700}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { step: 'view', reason: 'Recorded twice: same receipt as the entry of 4 Dec' };
+    this.state = { step: 'view', locked: false, reason: '', tried: false, editReason: '', editAmount: '95,000.00', stale: false, failed: false, removeReason: '', removeTried: false, removed: false };
   }
   renderVals() {
-    const s = this.state.step;
+    const st = this.state;
+    const s = st.step;
+    const blank = (x) => String(x).trim() === '';
     return {
-      isView: s === 'view',
+      locked: st.locked,
+      notLocked: !st.locked,
+      openCls: st.locked ? 'btn2' : 'btn',
+      lockCls: st.locked ? 'btn' : 'btn2',
+      showOpen: () => this.setState({ locked: false, step: 'view' }),
+      showLocked: () => this.setState({ locked: true, step: 'view' }),
+      canChange: !st.locked && (s === 'view' || s === 'edited') && !st.removed,
+      isView: s === 'view' || s === 'edited',
+      showDetails: s !== 'edit',
+      isEditing: s === 'edit',
       isVoiding: s === 'void' || s === 'confirm',
       showFirst: s === 'void',
       askConfirm: s === 'confirm',
       isVoided: s === 'voided',
-      reason: this.state.reason,
-      amountShown: s === 'voided' ? '₦95,000 (voided)' : '₦95,000',
+      wasEdited: s === 'edited',
+      removing: s === 'remove' || s === 'removeConfirm',
+      removeConfirm: s === 'removeConfirm',
+      removeLabel: s === 'removeConfirm' ? 'Yes, remove it' : 'Remove receipt',
+      removeErr: st.removeTried && blank(st.removeReason),
+      removedDone: st.removed,
+      removeReason: st.removeReason,
+      typeRemoveReason: (e) => this.setState({ removeReason: e.target.value }),
+      startRemove: () => this.setState({ step: 'remove', removeTried: false }),
+      removeNext: () => {
+        if (blank(st.removeReason)) { this.setState({ removeTried: true }); return; }
+        if (s === 'remove') { this.setState({ step: 'removeConfirm' }); return; }
+        this.setState({ step: 'view', removed: true });
+      },
+      showFailed: st.failed && !st.locked,
+      toggleFailed: () => this.setState({ failed: !st.failed }),
+      reason: st.reason,
+      voidErr: st.tried && blank(st.reason),
+      amountShown: s === 'voided' ? '₦95,000.00 (voided)' : '₦' + st.editAmount,
+      dateShown: st.locked ? '27 November 2026' : '4 December 2026',
       typeReason: (e) => this.setState({ reason: e.target.value }),
-      startVoid: () => this.setState({ step: 'void' }),
-      askVoid: () => this.setState({ step: 'confirm' }),
+      startVoid: () => this.setState({ step: 'void', tried: false }),
+      askVoid: () => { if (blank(st.reason)) { this.setState({ tried: true }); return; } this.setState({ step: 'confirm' }); },
       confirmVoid: () => this.setState({ step: 'voided' }),
-      cancel: () => this.setState({ step: 'view' })
+      startEdit: () => this.setState({ step: 'edit', tried: false, stale: false }),
+      editReason: st.editReason,
+      editAmount: st.editAmount,
+      typeAmount: (e) => this.setState({ editAmount: e.target.value }),
+      typeEditReason: (e) => this.setState({ editReason: e.target.value }),
+      editReasonErr: st.tried && blank(st.editReason),
+      showStale: st.stale,
+      toggleStale: () => this.setState({ stale: !st.stale }),
+      saveEdit: () => { if (blank(st.editReason)) { this.setState({ tried: true }); return; } this.setState({ step: 'edited', tried: false }); },
+      cancel: () => this.setState({ step: 'view', tried: false, removeTried: false })
     };
   }
 }

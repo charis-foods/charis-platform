@@ -15,8 +15,8 @@ a{color:#4D4637}a:hover{color:#2D2D2D}
 a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #4D4637;outline-offset:3px}
 .lab{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:15px}
 .fld{min-height:44px;border:1px solid #696666;border-radius:15px;padding:0 14px;font-size:16px;font-family:inherit;background:#FFFFFF;color:#2D2D2D;width:100%;box-sizing:border-box}
-.btn{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:100px;background:#4D4637;color:#FFFFFF;font-weight:700;border:1px solid #4D4637;font-size:16px;font-family:inherit;width:100%}
-.btn2{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:100px;background:#FFFFFF;color:#4D4637;font-weight:700;border:1px solid #4D4637;font-size:16px;font-family:inherit;width:100%;text-decoration:none}
+.btn{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:15px;background:#4D4637;color:#FFFFFF;font-weight:600;border:1px solid #4D4637;font-size:16px;font-family:inherit;width:100%}
+.btn2{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:15px;background:#FFFFFF;color:#4D4637;font-weight:600;border:1px solid #4D4637;font-size:16px;font-family:inherit;width:100%;text-decoration:none}
 </style>
 </helmet>
 <div style="width: 390px; height: 1150px; box-sizing: border-box; font-family: Nunito, system-ui, sans-serif; color: #2D2D2D; background: #F8F8F8; overflow: hidden">
@@ -32,10 +32,10 @@ a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,te
     </label>
   </div>
   <main style="padding: 16px 20px 24px; display: flex; flex-direction: column; gap: 16px">
-    <h1 style="margin: 0; font-size: 26px; font-weight: 900">Record an expense</h1>
+    <h1 style="margin: 0; font-size: 28px; font-weight: 900">Record an expense</h1>
     <form style="background: #FFFFFF; border: 1px solid #DCDCDC; border-radius: 30px; padding: 20px; display: flex; flex-direction: column; gap: 16px" aria-label="Record an expense">
-      <label class="lab">Date paid<input class="fld" type="text" value="06/12/2026"></label>
-      <label class="lab">Amount (₦)<input class="fld" type="text" inputmode="numeric" value="42,000"></label>
+      <label class="lab">Date paid<input class="fld" type="date" value="2026-12-06" max="2026-12-06"></label>
+      <label class="lab">Amount (₦)<input class="fld" type="text" inputmode="decimal" value="42,000.00"></label>
       <label class="lab">Category<select class="fld"><option>Delivery and logistics › Fuel</option></select></label>
       <label class="lab">Paid to<input class="fld" type="text" value="Filling station, Rumuokoro"></label>
       <label class="lab">Method<select class="fld"><option>POS</option><option>Cash</option><option>Transfer</option><option>Cheque</option></select></label>
@@ -47,7 +47,8 @@ a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,te
           <span style="flex: 1; font-weight: 600">IMG_2041.jpg<br><span style="color: #696666; font-size: 13px">2.1 MB</span></span>
           <button type="button" style="min-height: 44px; padding: 0 12px; border-radius: 100px; border: 1px solid #4D4637; background: #FFFFFF; color: #4D4637; font-weight: 700; font-family: inherit">Remove</button>
         </div>
-        <label class="btn2"><input type="file" accept="image/*,application/pdf" capture="environment" style="position: absolute; width: 1px; height: 1px; opacity: 0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><circle cx="12" cy="12.5" r="3.5"/><path d="M8 6l1.5-2h5L16 6"/></svg>Take a photo or add a file</label>
+        <label class="btn2"><input type="file" accept="image/jpeg,image/png,application/pdf" style="position: absolute; width: 1px; height: 1px; opacity: 0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><circle cx="12" cy="12.5" r="3.5"/><path d="M8 6l1.5-2h5L16 6"/></svg>Take a photo or add a file</label>
+        <span style="color: #696666; font-size: 14px">JPG, PNG or PDF, up to 10 MB, 3 at most. Your phone offers the camera, photos or files.</span>
       </div>
       <button type="button" class="btn">Save entry</button>
       <a class="btn2" href="Entries.dc.html">Go back</a>

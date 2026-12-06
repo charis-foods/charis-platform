@@ -23,14 +23,14 @@ a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{ou
 .badge{display:inline-flex;align-items:center;gap:6px;border-radius:100px;padding:3px 12px;font-weight:700;font-size:13px;border:1px solid;white-space:nowrap}
 .b-ok{background:#E9F4EA;color:#2E7D32;border-color:#2E7D32}
 .b-await{background:#F8F8F8;color:#2D2D2D;border-color:#9A9A9A}
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;border-radius:100px;background:#4D4637;color:#FFFFFF;font-weight:700;text-decoration:none;border:1px solid #4D4637;cursor:pointer;font-size:16px;font-family:inherit}
-.btn2{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:100px;background:#FFFFFF;color:#4D4637;font-weight:700;text-decoration:none;border:1px solid #4D4637;cursor:pointer;font-size:15px;font-family:inherit}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;border-radius:15px;background:#4D4637;color:#FFFFFF;font-weight:600;text-decoration:none;border:1px solid #4D4637;cursor:pointer;font-size:16px;font-family:inherit}
+.btn2{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:15px;background:#FFFFFF;color:#4D4637;font-weight:600;text-decoration:none;border:1px solid #4D4637;cursor:pointer;font-size:15px;font-family:inherit}
 .tab{min-height:44px;padding:0 20px;border-radius:100px;border:1px solid #696666;background:#FFFFFF;color:#2D2D2D;font-weight:700;font-size:16px;font-family:inherit;cursor:pointer}
-.tab.on{background:#FFF6D6;border:2px solid #4D4637;color:#4D4637}
+.tab.on{background:#4D4637;border:1px solid #4D4637;color:#FFFFFF}
 .lab{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:15px;flex:1 1 220px}
 .fld{min-height:44px;border:1px solid #696666;border-radius:15px;padding:0 14px;font-size:16px;font-family:inherit;background:#FFFFFF;color:#2D2D2D}
 table{border-collapse:collapse;width:100%;min-width:640px}
-th{text-align:left;font-size:14px;color:#696666;font-weight:700;padding:8px 10px}
+th{text-align:left;font-size:13px;color:#696666;font-weight:700;padding:8px 10px}
 td{padding:10px;border-top:1px solid #F0F0F0;vertical-align:middle}
 .grp td{font-weight:900;background:#F8F8F8;font-size:17px}
 .off td{color:#696666}
@@ -63,8 +63,8 @@ td{padding:10px;border-top:1px solid #F0F0F0;vertical-align:middle}
 
     <main style="flex: 999 1 640px; min-width: 0; max-width: 1000px; display: flex; flex-direction: column; gap: 20px">
       <div>
-        <h1 style="margin: 0; font-size: 32px; font-weight: 900">Categories and payees</h1>
-        <p style="margin: 4px 0 0; color: #696666">Nothing here is ever deleted. Switching one off hides it from new entries; past entries keep it.</p>
+        <h1 style="margin: 0; font-size: 34px; font-weight: 900">Categories and payees</h1>
+        <p style="margin: 4px 0 0; color: #696666">Nothing here is ever deleted. Switching one off hides it from new entries; past entries keep it. System categories (each Other, and Salaries and wages) can be renamed but stay on. Loan interest is not a category: it comes from loan repayments.</p>
       </div>
 
       <div role="group" aria-label="Show" style="display: flex; gap: 10px; flex-wrap: wrap">
@@ -105,10 +105,10 @@ td{padding:10px;border-top:1px solid #F0F0F0;vertical-align:middle}
                       <td style="text-align: right; white-space: nowrap">
                         <sc-if value="{{c.canToggle}}" hint-placeholder-val="{{ true }}">
                           <button type="button" class="btn2" onClick="{{c.rename}}">Rename</button>
-                          <button type="button" class="btn2" onClick="{{c.toggle}}" style="margin-left: 8px">{{c.toggleLabel}}</button>
+                          <sc-if value="{{c.canSwitch}}" hint-placeholder-val="{{ true }}"><button type="button" class="btn2" onClick="{{c.toggle}}" style="margin-left: 8px">{{c.toggleLabel}}</button></sc-if>
                         </sc-if>
                         <sc-if value="{{c.isOther}}" hint-placeholder-val="{{ false }}">
-                          <span style="color: #696666; font-size: 14px">Always on</span>
+                          <span style="color: #696666; font-size: 14px; margin-left: 8px">Always on</span>
                         </sc-if>
                       </td>
                     </tr>
@@ -176,7 +176,7 @@ class Component extends DCLogic {
       payOk: true,
       groups: [
         { id: 'goods', name: 'Making the goods', cats: [c('Ingredients and raw materials', 41), c('Packaging and labels', 12), c('Factory supplies', 3), c('Other', 1, { other: true })] },
-        { id: 'people', name: 'People', cats: [c('Salaries and wages', 35), c('Casual labour', 8), c('Staff welfare', 0), c('Other', 0, { other: true })] },
+        { id: 'people', name: 'People', cats: [c('Salaries and wages', 35, { system: true }), c('Casual labour', 8), c('Staff welfare', 0), c('Other', 0, { other: true })] },
         { id: 'logistics', name: 'Delivery and logistics', cats: [c('Fuel', 27), c('Drivers and transport hire', 9), c('Vehicle repairs and servicing', 4), c('Delivery fees paid to others', 2), c('Other', 0, { other: true })] },
         { id: 'premises', name: 'Premises', cats: [c('Rent', 5), c('Power and diesel', 18), c('Water', 2), c('Repairs and maintenance', 3), c('Other', 0, { other: true })] },
         { id: 'machinery', name: 'Machinery and equipment', cats: [c('Machines', 1), c('Generators', 0), c('Vehicles', 0), c('Freezers and cold storage', 1), c('Tools and other equipment', 2), c('Other', 0, { other: true })] },
@@ -184,12 +184,12 @@ class Component extends DCLogic {
         { id: 'income', name: 'Other income', cats: [c('Sale of old equipment', 1), c('Grants', 0), c('Other', 0, { other: true })] }
       ],
       payees: [
-        { name: 'Mile 1 Market, Ibeh Stores', kind: 'Supplier', count: 14, total: '₦6,210,000', active: true },
-        { name: 'Bright Packaging Ltd', kind: 'Supplier', count: 9, total: '₦2,340,000', active: true },
-        { name: 'Filling station, Rumuokoro', kind: 'Supplier', count: 22, total: '₦812,000', active: true },
-        { name: 'Eko Food Machines', kind: 'Supplier', count: 1, total: '₦3,600,000', active: true },
-        { name: 'Kudi Microfinance', kind: 'Lender', count: 2, total: '₦275,000', active: true },
-        { name: 'Old landlord, Elelenwo', kind: 'Other', count: 6, total: '₦900,000', active: false }
+        { name: 'Mile 1 Market, Ibeh Stores', kind: 'Supplier', count: 14, total: '₦6,210,000.00', active: true },
+        { name: 'Bright Packaging Ltd', kind: 'Supplier', count: 9, total: '₦2,340,000.00', active: true },
+        { name: 'Filling station, Rumuokoro', kind: 'Supplier', count: 22, total: '₦812,000.00', active: true },
+        { name: 'Eko Food Machines', kind: 'Supplier', count: 1, total: '₦3,600,000.00', active: true },
+        { name: 'Kudi Microfinance', kind: 'Lender', count: 2, total: '₦275,000.00', active: true },
+        { name: 'Old landlord, Elelenwo', kind: 'Other', count: 6, total: '₦900,000.00', active: false }
       ]
     };
   }
@@ -201,12 +201,13 @@ class Component extends DCLogic {
       cats: g.cats.map((cat, ci) => ({
         name: cat.name,
         count: cat.count,
-        hint: cat.other ? 'Needs a note on every entry' : (cat.count > 0 ? '' : 'No entries yet'),
+        hint: cat.other ? 'System: needs a note on every entry' : (cat.system ? 'System: used only by salaries' : (cat.count > 0 ? '' : 'No entries yet')),
         active: cat.active,
         inactive: !cat.active,
         rowCls: cat.active ? '' : 'off',
-        isOther: cat.other,
-        canToggle: !cat.other,
+        isOther: cat.other || cat.system,
+        canToggle: true,
+        canSwitch: !(cat.other || cat.system),
         toggleLabel: cat.active ? 'Switch off' : 'Switch on',
         rename: () => this.setState({ msg: 'Rename opens a name field here; entries keep the category under its new name.', ok: true }),
         toggle: () => setGroups((gg, j) => (j !== gi ? gg : Object.assign({}, gg, { cats: gg.cats.map((x, k) => (k === ci ? Object.assign({}, x, { active: !x.active }) : x)) })))
@@ -253,7 +254,7 @@ class Component extends DCLogic {
         const name = st.newPayee.trim();
         if (!name) { this.setState({ payMsg: 'Type a name for the payee.', payOk: false }); return; }
         if (st.payees.some((x) => key(x.name) === key(name))) { this.setState({ payMsg: '"' + name + '" is already a payee.', payOk: false }); return; }
-        this.setState({ payees: st.payees.concat([{ name: name, kind: 'Supplier', count: 0, total: '₦0', active: true }]), newPayee: '', payMsg: 'Added "' + name + '".', payOk: true });
+        this.setState({ payees: st.payees.concat([{ name: name, kind: 'Supplier', count: 0, total: '₦0.00', active: true }]), newPayee: '', payMsg: 'Added "' + name + '".', payOk: true });
       }
     };
   }

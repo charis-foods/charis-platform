@@ -23,11 +23,11 @@ a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{ou
 .badge{display:inline-flex;align-items:center;gap:6px;border-radius:100px;padding:3px 12px;font-weight:700;font-size:14px;border:1px solid}
 .b-done{background:#2E7D32;color:#FFFFFF;border-color:#2E7D32}
 .b-await{background:#F8F8F8;color:#2D2D2D;border-color:#9A9A9A}
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;border-radius:100px;background:#4D4637;color:#FFFFFF;font-weight:700;text-decoration:none;border:1px solid #4D4637;cursor:pointer;font-size:16px;font-family:inherit}
-.btn2{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;border-radius:100px;background:#FFFFFF;color:#4D4637;font-weight:700;text-decoration:none;border:1px solid #4D4637;cursor:pointer;font-size:16px;font-family:inherit}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;border-radius:15px;background:#4D4637;color:#FFFFFF;font-weight:600;text-decoration:none;border:1px solid #4D4637;cursor:pointer;font-size:16px;font-family:inherit}
+.btn2{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;border-radius:15px;background:#FFFFFF;color:#4D4637;font-weight:600;text-decoration:none;border:1px solid #4D4637;cursor:pointer;font-size:16px;font-family:inherit}
 .tile{background:#FFFFFF;border:1px solid #DCDCDC;border-radius:20px;padding:18px 20px;display:flex;flex-direction:column;gap:4px;flex:1 1 220px}
 table{border-collapse:collapse;width:100%}
-th{text-align:left;font-size:14px;color:#696666;font-weight:700;padding:8px 10px}
+th{text-align:left;font-size:13px;color:#696666;font-weight:700;padding:8px 10px}
 td{padding:11px 10px;border-top:1px solid #F0F0F0;vertical-align:top}
 .grp td{font-weight:700;background:#F8F8F8}
 .cat td:first-child{padding-left:30px;color:#2D2D2D}
@@ -62,7 +62,7 @@ td{padding:11px 10px;border-top:1px solid #F0F0F0;vertical-align:top}
     <main style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
       <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; justify-content: space-between">
         <div>
-          <h1 style="margin: 0; font-size: 32px; font-weight: 900">Monthly report</h1>
+          <h1 style="margin: 0; font-size: 34px; font-weight: 900">Monthly report</h1>
           <p style="margin: 4px 0 0; color: #696666">Sales count on the day the money arrived. Everything else is what an admin recorded.</p>
         </div>
         <a class="btn" href="RecordEntry.dc.html">+ Record</a>
@@ -92,9 +92,9 @@ td{padding:11px 10px;border-top:1px solid #F0F0F0;vertical-align:top}
       <sc-if value="{{isProfit}}" hint-placeholder-val="{{ true }}">
         <div style="display: flex; flex-direction: column; gap: 20px">
           <div style="display: flex; flex-wrap: wrap; gap: 14px">
-            <div class="tile"><span class="muted" style="color: #696666; font-weight: 700">Income</span><strong class="num" style="text-align: left; font-size: 30px; font-weight: 900">₦6,920,000</strong><span class="src">Sales and other income</span></div>
-            <div class="tile"><span style="color: #696666; font-weight: 700">Spending</span><strong class="num" style="text-align: left; font-size: 30px; font-weight: 900">₦8,971,500</strong><span class="src">Expenses, payouts and loan interest</span></div>
-            <div class="tile" style="border-color: #C62828"><span style="color: #C62828; font-weight: 700">Loss for the month</span><strong class="num" style="text-align: left; font-size: 30px; font-weight: 900; color: #C62828">₦2,051,500</strong><span class="src">Includes ₦3,600,000 of machinery bought this month</span></div>
+            <div class="tile"><span class="muted" style="color: #696666; font-weight: 700">Income</span><strong class="num" style="text-align: left; font-size: 30px; font-weight: 900">₦6,920,000.00</strong><span class="src">Sales and other income</span></div>
+            <div class="tile"><span style="color: #696666; font-weight: 700">Spending</span><strong class="num" style="text-align: left; font-size: 30px; font-weight: 900">₦8,971,500.00</strong><span class="src">Expenses, payouts and loan interest</span></div>
+            <div class="tile" style="border-color: #C62828"><span style="color: #C62828; font-weight: 700">Loss for the month</span><strong class="num" style="text-align: left; font-size: 30px; font-weight: 900; color: #C62828">₦2,051,500.00</strong><span class="src">Includes ₦3,600,000.00 of machinery bought this month</span></div>
           </div>
 
           <section class="panel" aria-labelledby="pl">
@@ -104,36 +104,36 @@ td{padding:11px 10px;border-top:1px solid #F0F0F0;vertical-align:top}
               <thead><tr><th scope="col">What</th><th scope="col" class="num">Amount</th></tr></thead>
               <tbody>
                 <tr class="grp"><td>Income</td><td class="num"></td></tr>
-                <tr class="cat"><td><a href="#">Sales: distributor orders</a> <span class="src">from orders</span></td><td class="num">₦4,850,000</td></tr>
-                <tr class="cat"><td><a href="#">Sales: supermarket orders</a> <span class="src">from orders</span></td><td class="num">₦1,920,000</td></tr>
-                <tr class="cat"><td><a href="Entries.dc.html">Other income: Sale of old equipment</a></td><td class="num">₦150,000</td></tr>
-                <tr class="tot"><td>Total income</td><td class="num">₦6,920,000</td></tr>
+                <tr class="cat"><td><a href="#">Sales: distributor orders</a> <span class="src">from orders</span></td><td class="num">₦4,850,000.00</td></tr>
+                <tr class="cat"><td><a href="#">Sales: supermarket orders</a> <span class="src">from orders</span></td><td class="num">₦1,920,000.00</td></tr>
+                <tr class="cat"><td><a href="Entries.dc.html">Other income: Sale of old equipment</a></td><td class="num">₦150,000.00</td></tr>
+                <tr class="tot"><td>Total income</td><td class="num">₦6,920,000.00</td></tr>
 
-                <tr class="grp"><td>Making the goods</td><td class="num">₦2,260,000</td></tr>
-                <tr class="cat"><td><a href="Entries.dc.html">Ingredients and raw materials</a></td><td class="num">₦1,840,000</td></tr>
-                <tr class="cat"><td><a href="Entries.dc.html">Packaging and labels</a></td><td class="num">₦420,000</td></tr>
-                <tr class="grp"><td>People</td><td class="num">₦1,470,000</td></tr>
-                <tr class="cat"><td><a href="Entries.dc.html">Salaries and wages</a></td><td class="num">₦1,350,000</td></tr>
-                <tr class="cat"><td><a href="Entries.dc.html">Casual labour</a></td><td class="num">₦120,000</td></tr>
-                <tr class="grp"><td>Delivery and logistics</td><td class="num">₦635,000</td></tr>
-                <tr class="cat"><td><a href="Entries.dc.html">Fuel</a></td><td class="num">₦310,000</td></tr>
-                <tr class="cat"><td><a href="Entries.dc.html">Drivers and transport hire</a></td><td class="num">₦240,000</td></tr>
-                <tr class="cat"><td><a href="Entries.dc.html">Vehicle repairs and servicing</a></td><td class="num">₦85,000</td></tr>
-                <tr class="grp"><td>Premises</td><td class="num">₦630,000</td></tr>
-                <tr class="cat"><td><a href="Entries.dc.html">Rent</a></td><td class="num">₦250,000</td></tr>
-                <tr class="cat"><td><a href="Entries.dc.html">Power and diesel</a></td><td class="num">₦380,000</td></tr>
-                <tr class="grp"><td>Machinery and equipment</td><td class="num">₦3,600,000</td></tr>
-                <tr class="cat"><td><a href="Entries.dc.html">Machines</a></td><td class="num">₦3,600,000</td></tr>
-                <tr class="grp"><td>Running the business</td><td class="num">₦115,500</td></tr>
-                <tr class="cat"><td><a href="Entries.dc.html">Phone and internet</a></td><td class="num">₦25,000</td></tr>
-                <tr class="cat"><td><a href="Entries.dc.html">Bank charges</a></td><td class="num">₦12,500</td></tr>
-                <tr class="cat"><td><a href="Entries.dc.html">Marketing</a></td><td class="num">₦60,000</td></tr>
-                <tr class="cat"><td><a href="Entries.dc.html">Other</a></td><td class="num">₦18,000</td></tr>
-                <tr class="tot"><td>Total expenses</td><td class="num">₦8,710,500</td></tr>
+                <tr class="grp"><td>Making the goods</td><td class="num">₦2,260,000.00</td></tr>
+                <tr class="cat"><td><a href="Entries.dc.html">Ingredients and raw materials</a></td><td class="num">₦1,840,000.00</td></tr>
+                <tr class="cat"><td><a href="Entries.dc.html">Packaging and labels</a></td><td class="num">₦420,000.00</td></tr>
+                <tr class="grp"><td>People</td><td class="num">₦1,470,000.00</td></tr>
+                <tr class="cat"><td><a href="Entries.dc.html">Salaries and wages</a></td><td class="num">₦1,350,000.00</td></tr>
+                <tr class="cat"><td><a href="Entries.dc.html">Casual labour</a></td><td class="num">₦120,000.00</td></tr>
+                <tr class="grp"><td>Delivery and logistics</td><td class="num">₦635,000.00</td></tr>
+                <tr class="cat"><td><a href="Entries.dc.html">Fuel</a></td><td class="num">₦310,000.00</td></tr>
+                <tr class="cat"><td><a href="Entries.dc.html">Drivers and transport hire</a></td><td class="num">₦240,000.00</td></tr>
+                <tr class="cat"><td><a href="Entries.dc.html">Vehicle repairs and servicing</a></td><td class="num">₦85,000.00</td></tr>
+                <tr class="grp"><td>Premises</td><td class="num">₦630,000.00</td></tr>
+                <tr class="cat"><td><a href="Entries.dc.html">Rent</a></td><td class="num">₦250,000.00</td></tr>
+                <tr class="cat"><td><a href="Entries.dc.html">Power and diesel</a></td><td class="num">₦380,000.00</td></tr>
+                <tr class="grp"><td>Machinery and equipment</td><td class="num">₦3,600,000.00</td></tr>
+                <tr class="cat"><td><a href="Entries.dc.html">Machines</a></td><td class="num">₦3,600,000.00</td></tr>
+                <tr class="grp"><td>Running the business</td><td class="num">₦115,500.00</td></tr>
+                <tr class="cat"><td><a href="Entries.dc.html">Phone and internet</a></td><td class="num">₦25,000.00</td></tr>
+                <tr class="cat"><td><a href="Entries.dc.html">Bank charges</a></td><td class="num">₦12,500.00</td></tr>
+                <tr class="cat"><td><a href="Entries.dc.html">Marketing</a></td><td class="num">₦60,000.00</td></tr>
+                <tr class="cat"><td><a href="Entries.dc.html">Other</a></td><td class="num">₦18,000.00</td></tr>
+                <tr class="tot"><td>Total expenses</td><td class="num">₦8,710,500.00</td></tr>
 
-                <tr><td><a href="#">Distributor payouts</a> <span class="src">from Supermarkets › Distributor payouts</span></td><td class="num">₦186,000</td></tr>
-                <tr><td><a href="Loans.dc.html">Loan interest</a></td><td class="num">₦75,000</td></tr>
-                <tr class="tot"><td style="color: #C62828">Loss</td><td class="num" style="color: #C62828">₦2,051,500</td></tr>
+                <tr><td><a href="#">Distributor payouts</a> <span class="src">from Supermarkets › Distributor payouts, including ₦36,000.00 voided as "got this money"</span></td><td class="num">₦186,000.00</td></tr>
+                <tr><td><a href="Loans.dc.html">Loan interest</a></td><td class="num">₦75,000.00</td></tr>
+                <tr class="tot"><td style="color: #C62828">Loss</td><td class="num" style="color: #C62828">₦2,051,500.00</td></tr>
               </tbody>
             </table>
             </div>
@@ -144,9 +144,9 @@ td{padding:11px 10px;border-top:1px solid #F0F0F0;vertical-align:top}
       <sc-if value="{{isCash}}" hint-placeholder-val="{{ false }}">
         <div style="display: flex; flex-direction: column; gap: 20px">
           <div style="display: flex; flex-wrap: wrap; gap: 14px">
-            <div class="tile"><span style="color: #696666; font-weight: 700">Money in</span><strong class="num" style="text-align: left; font-size: 30px; font-weight: 900">₦11,920,000</strong><span class="src">Includes a ₦5,000,000 loan</span></div>
-            <div class="tile"><span style="color: #696666; font-weight: 700">Money out</span><strong class="num" style="text-align: left; font-size: 30px; font-weight: 900">₦9,171,500</strong><span class="src">Includes loan repayments in full</span></div>
-            <div class="tile" style="border-color: #2E7D32"><span style="color: #2E7D32; font-weight: 700">More in than out</span><strong class="num" style="text-align: left; font-size: 30px; font-weight: 900; color: #2E7D32">₦2,748,500</strong><span class="src">Net cash for the month</span></div>
+            <div class="tile"><span style="color: #696666; font-weight: 700">Money in</span><strong class="num" style="text-align: left; font-size: 30px; font-weight: 900">₦11,920,000.00</strong><span class="src">Includes a ₦5,000,000.00 loan</span></div>
+            <div class="tile"><span style="color: #696666; font-weight: 700">Money out</span><strong class="num" style="text-align: left; font-size: 30px; font-weight: 900">₦9,171,500.00</strong><span class="src">Includes loan repayments in full</span></div>
+            <div class="tile" style="border-color: #2E7D32"><span style="color: #2E7D32; font-weight: 700">More in than out</span><strong class="num" style="text-align: left; font-size: 30px; font-weight: 900; color: #2E7D32">₦2,748,500.00</strong><span class="src">Net cash for the month</span></div>
           </div>
           <section class="panel" aria-labelledby="cs">
             <h2 id="cs" style="margin: 0 0 12px; font-size: 22px">Cash in and out, November 2026</h2>
@@ -155,18 +155,18 @@ td{padding:11px 10px;border-top:1px solid #F0F0F0;vertical-align:top}
               <thead><tr><th scope="col">What</th><th scope="col" class="num">Amount</th></tr></thead>
               <tbody>
                 <tr class="grp"><td>Money in</td><td class="num"></td></tr>
-                <tr class="cat"><td><a href="#">Sales</a> <span class="src">from orders</span></td><td class="num">₦6,770,000</td></tr>
-                <tr class="cat"><td><a href="Entries.dc.html">Other income</a></td><td class="num">₦150,000</td></tr>
-                <tr class="cat"><td><a href="Loans.dc.html">Loan received: Kudi Microfinance</a></td><td class="num">₦5,000,000</td></tr>
-                <tr class="cat"><td><a href="Entries.dc.html">Owner money in</a></td><td class="num">₦0</td></tr>
-                <tr class="tot"><td>Total money in</td><td class="num">₦11,920,000</td></tr>
+                <tr class="cat"><td><a href="#">Sales</a> <span class="src">from orders</span></td><td class="num">₦6,770,000.00</td></tr>
+                <tr class="cat"><td><a href="Entries.dc.html">Other income</a></td><td class="num">₦150,000.00</td></tr>
+                <tr class="cat"><td><a href="Loans.dc.html">Loan received: Kudi Microfinance</a></td><td class="num">₦5,000,000.00</td></tr>
+                <tr class="cat"><td><a href="Entries.dc.html">Owner money in</a></td><td class="num">₦0.00</td></tr>
+                <tr class="tot"><td>Total money in</td><td class="num">₦11,920,000.00</td></tr>
                 <tr class="grp"><td>Money out</td><td class="num"></td></tr>
-                <tr class="cat"><td><a href="Entries.dc.html">Expenses, machinery included</a></td><td class="num">₦8,710,500</td></tr>
-                <tr class="cat"><td><a href="#">Distributor payouts</a></td><td class="num">₦186,000</td></tr>
-                <tr class="cat"><td><a href="Loans.dc.html">Loan repayments</a> <span class="src">₦200,000 off the loan, ₦75,000 interest</span></td><td class="num">₦275,000</td></tr>
-                <tr class="cat"><td><a href="Entries.dc.html">Owner money out</a></td><td class="num">₦0</td></tr>
-                <tr class="tot"><td>Total money out</td><td class="num">₦9,171,500</td></tr>
-                <tr class="tot"><td style="color: #2E7D32">More in than out</td><td class="num" style="color: #2E7D32">₦2,748,500</td></tr>
+                <tr class="cat"><td><a href="Entries.dc.html">Expenses, machinery included</a></td><td class="num">₦8,710,500.00</td></tr>
+                <tr class="cat"><td><a href="#">Distributor payouts</a></td><td class="num">₦186,000.00</td></tr>
+                <tr class="cat"><td><a href="Loans.dc.html">Loan repayments</a> <span class="src">₦200,000.00 off the loan, ₦75,000.00 interest</span></td><td class="num">₦275,000.00</td></tr>
+                <tr class="cat"><td><a href="Entries.dc.html">Owner money out</a></td><td class="num">₦0.00</td></tr>
+                <tr class="tot"><td>Total money out</td><td class="num">₦9,171,500.00</td></tr>
+                <tr class="tot"><td style="color: #2E7D32">More in than out</td><td class="num" style="color: #2E7D32">₦2,748,500.00</td></tr>
               </tbody>
             </table>
             </div>
