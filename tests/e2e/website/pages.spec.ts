@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from '../framework/fixtures'
 import { fromTop, tabTo } from '../framework/keyboard'
+import { MENU_BREAKPOINT } from '../../../apps/website/src/components/Header/menuBreakpoint'
 import { expectHeadless, expectNoSideScroll, isPhone } from '../framework/layout'
 
 const pages = [
@@ -12,6 +13,8 @@ const pages = [
   { path: '/product/meal', text: 'Multi-Grain Whole Meal', title: 'Multi-Grain Whole Meal | Charis Foods' },
   { path: '/product/oats', text: 'Oats Cereal Mix', title: 'Oats Cereal Mix | Charis Foods' },
   { path: '/product/date', text: 'Dates Seed Tea', title: 'Dates Seed Tea | Charis Foods' },
+  { path: '/distributors', text: 'Become a Charis distributor', title: 'Become a Charis distributor | Charis Foods' },
+  { path: '/supermarkets', text: 'Stock Charis Foods in your store', title: 'Stock Charis Foods in your store | Charis Foods' },
 ] as const
 
 const products = [
@@ -62,7 +65,7 @@ test('a product card on the home page opens its product page', async ({ page }) 
 })
 
 test('the menu reaches every main page', async ({ page }) => {
-  for (const [label, path] of [['Where To Buy', '/where'], ['About Us', '/about'], ['Get in Touch', '/contact']] as const) {
+  for (const [label, path] of [['Where To Buy', '/where'], ['About Us', '/about'], ['Distributors', '/distributors'], ['Supermarkets', '/supermarkets'], ['Get in Touch', '/contact']] as const) {
     await page.goto('/')
     if (isPhone(page)) {
       await page.getByRole('button', { name: 'Menu' }).click()
@@ -597,7 +600,10 @@ test('the keyboard can operate the switch, with a visible focus', async ({ page 
   await expect(link).toBeFocused()
   expect(await link.evaluate((e) => getComputedStyle(e).outlineStyle)).toBe('solid')
   await page.keyboard.press('Tab')
+  await expect(page.getByRole('link', { name: 'Read about becoming a distributor' })).toBeFocused()
+  await page.keyboard.press('Tab')
   await expect(stockist(page).getByLabel('Business name')).toBeFocused()
+  await page.keyboard.press('Shift+Tab')
   await page.keyboard.press('Shift+Tab')
   await page.keyboard.press('Shift+Tab')
   await expect(shopSwitch(page)).toBeFocused()
@@ -627,11 +633,11 @@ test('the header, footer, logo and product cards are real links the keyboard can
     await page.keyboard.press('Enter')
     await expect(menu).toHaveAttribute('aria-expanded', 'true')
     const nav = page.getByRole('navigation', { name: 'Menu' })
-    await expect(nav.getByRole('link')).toHaveText(['Home', 'Our Products', 'About Us', 'Where To Buy', 'Get in Touch'])
+    await expect(nav.getByRole('link')).toHaveText(['Home', 'Our Products', 'About Us', 'Where To Buy', 'Distributors', 'Supermarkets', 'Get in Touch'])
     await tabTo(page, nav.getByRole('link', { name: 'Where To Buy' }))
   } else {
     const nav = page.getByRole('navigation', { name: 'Main' })
-    await expect(nav.getByRole('link')).toHaveText(['Home', 'Our Products', 'About Us', 'Where To Buy', 'Get In Touch'])
+    await expect(nav.getByRole('link')).toHaveText(['Home', 'Our Products', 'About Us', 'Where To Buy', 'Distributors', 'Supermarkets', 'Get In Touch'])
     await fromTop(page)
     await tabTo(page, logo)
     await tabTo(page, nav.getByRole('link', { name: 'Where To Buy' }))
@@ -639,10 +645,11 @@ test('the header, footer, logo and product cards are real links the keyboard can
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL(/\/where$/)
   const footer = page.locator('footer')
-  for (const [name, href] of [['Premium Date Fruit Syrup', '/product/syrup'], ['Multi Grain Cereal', '/product/grain'], ['Multi Grain Whole Meal', '/product/meal'], ['Oats Cereal Mix', '/product/oats'], ['Dates Seed Tea', '/product/date'], ['About Us', '/about'], ['Where To Buy', '/where'], ['Become a distributor', portalRegister], ['Contact Us', '/contact']] as const) {
+  for (const [name, href] of [['Premium Date Fruit Syrup', '/product/syrup'], ['Multi Grain Cereal', '/product/grain'], ['Multi Grain Whole Meal', '/product/meal'], ['Oats Cereal Mix', '/product/oats'], ['Dates Seed Tea', '/product/date'], ['About Us', '/about'], ['Where To Buy', '/where'], ['Distributors', '/distributors'], ['Supermarkets', '/supermarkets'], ['Become a distributor', portalRegister], ['Contact Us', '/contact']] as const) {
     await expect(footer.getByRole('link', { name, exact: true })).toHaveAttribute('href', href)
   }
-  await expect(footer.getByRole('link', { name: 'Distributors', exact: true })).toHaveCount(0)
+  await expect(footer.getByRole('navigation', { name: 'Company' }).getByRole('link')).toHaveText(['About Us', 'Blog', 'Where To Buy', 'Distributors', 'Supermarkets', 'Become a distributor', 'Contact Us'])
+  await expect(footer.getByRole('link', { name: 'Distributor sign in' })).toHaveCount(0)
   await expect(footer.getByRole('link', { name: 'Charis Foods home' })).toHaveAttribute('href', '/')
   for (const social of ['Instagram', 'Facebook', 'Twitter']) await expect(footer.getByRole('link', { name: `Charis Foods on ${social}` })).toBeVisible()
   const year = new Intl.DateTimeFormat('en-NG', { year: 'numeric', timeZone: 'Africa/Lagos' }).format(new Date())
@@ -815,20 +822,42 @@ test('the pictures stop rotating after an arrow is pressed, and never rotate wit
   expect(await activeSlide(page)).toBe(1)
 })
 
-for (const width of [800, 1024]) {
-  test(`at ${String(width)}px the header shows every link with no side scroll`, async ({ page }) => {
+for (const width of [800, 1024, MENU_BREAKPOINT - 1]) {
+  test(`at ${String(width)}px the header shows the phone menu with all seven items and no side scroll`, async ({ page }) => {
     test.skip(isPhone(page), 'a tablet width, checked once from the desktop project')
     await page.setViewportSize({ width, height: 900 })
     await page.goto('/about')
     await page.waitForLoadState('networkidle')
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
     expect(await page.locator('header').evaluate((header) => Array.from(header.querySelectorAll('*'), (e) => e.getBoundingClientRect()).filter((box) => box.width > 0 && (box.left < 0 || box.right > window.innerWidth)).length)).toBe(0)
-    const links = page.getByRole('navigation', { name: 'Main' }).getByRole('link')
-    await expect(links).toHaveCount(5)
-    for (const link of await links.all()) {
-      await expect(link).toBeVisible()
-      const box = await link.boundingBox()
+    await expect(page.getByRole('navigation', { name: 'Main' })).toBeHidden()
+    if (width === 800) {
+      expect(await page.locator('.header__logo').evaluate((logo) => logo instanceof HTMLImageElement ? logo.offsetHeight : 0)).toBe(50)
+    }
+    await page.getByRole('button', { name: 'Menu' }).click()
+    const items = page.getByRole('navigation', { name: 'Menu' }).getByRole('link')
+    await expect(items).toHaveText(['Home', 'Our Products', 'About Us', 'Where To Buy', 'Distributors', 'Supermarkets', 'Get in Touch'])
+    for (const item of await items.all()) {
+      const box = await item.boundingBox()
       expect(box === null ? false : box.x >= 0 && box.x + box.width <= width).toBe(true)
     }
+  })
+}
+
+for (const width of [MENU_BREAKPOINT, 1280, 1440, 1920]) {
+  test(`at ${String(width)}px the header shows all seven items on one line with no side scroll`, async ({ page }) => {
+    test.skip(isPhone(page), 'a desktop width, checked once from the desktop project')
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/about')
+    await page.waitForLoadState('networkidle')
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+    await expect(page.getByRole('button', { name: 'Menu' })).toBeHidden()
+    const links = page.getByRole('navigation', { name: 'Main' }).getByRole('link')
+    await expect(links).toHaveText(['Home', 'Our Products', 'About Us', 'Where To Buy', 'Distributors', 'Supermarkets', 'Get In Touch'])
+    const boxes = await links.evaluateAll((all) => all.map((link) => { const box = link.getBoundingClientRect(); return { left: box.left, right: box.right, top: box.top, height: box.height } }))
+    expect(boxes.every((box) => box.left >= 0 && box.right <= width)).toBe(true)
+    const tops = boxes.slice(0, 6).map((box) => Math.round(box.top))
+    expect(new Set(tops).size).toBe(1)
+    expect(boxes.slice(0, 6).every((box) => box.height < 40)).toBe(true)
   })
 }

@@ -9,9 +9,24 @@ import { BsArrowRightShort } from "react-icons/bs";
 import Card from "./Card";
 import { useRef, type ReactElement } from "react";
 
-type ProductsScrollerProps = Readonly<{ headerText: string; page?: string }>
+type ProductsScrollerProps = Readonly<{
+  headerText: string
+  page?: string
+  headerAos?: string | null
+  cardAos?: string | undefined
+  cardAosStep?: number | undefined
+  heading?: "span" | "h2"
+  headingId?: string | undefined
+}>
 
-export default function ProductsScroller({ headerText, page }: ProductsScrollerProps): ReactElement {
+export default function ProductsScroller({ headerText, page, headerAos = "fade-right", cardAos, cardAosStep, heading = "span", headingId }: ProductsScrollerProps): ReactElement {
+  const Heading = heading
+  let shown = 0
+  const next = (): number | undefined => {
+    const delay = cardAosStep === undefined ? undefined : shown * cardAosStep
+    shown += 1
+    return delay
+  }
   const scrollEndRef = useRef<HTMLDivElement>(null)
 
   const slideLeft = () =>{
@@ -24,8 +39,8 @@ export default function ProductsScroller({ headerText, page }: ProductsScrollerP
   return (
     <div className="productsScroller">
       <div className="productsScroller__header">
-        <span className="productsScroller__headerText" data-aos="fade-right">{headerText}</span>
-        <button type="button" className="arrowContainer" aria-label="Show more products" aria-controls="slider" data-aos="fade-right" onClick={slideLeft}>
+        <Heading className="productsScroller__headerText" id={headingId} data-aos={headerAos ?? undefined}>{headerText}</Heading>
+        <button type="button" className="arrowContainer" aria-label="Show more products" aria-controls="slider" data-aos={headerAos ?? undefined} onClick={slideLeft}>
           <BsArrowRightShort aria-hidden="true" />
         </button>
       </div>
@@ -40,6 +55,8 @@ export default function ProductsScroller({ headerText, page }: ProductsScrollerP
             name="Premium Date Fruit Syrup"
             description="100% Natural"
             to="/product/syrup"
+            aos={cardAos}
+            aosDelay={next()}
             mobileImageleft={-30}
           />
         )}
@@ -53,6 +70,8 @@ export default function ProductsScroller({ headerText, page }: ProductsScrollerP
             name="Multi Grain Cereal"
             description="100% Whole Grains"
             to="/product/grain"
+            aos={cardAos}
+            aosDelay={next()}
             mobileImageleft={50}
           />
         )}
@@ -66,6 +85,8 @@ export default function ProductsScroller({ headerText, page }: ProductsScrollerP
             name="Multi-grain Whole Meal"
             description="100% Whole Meal"
             to="/product/meal"
+            aos={cardAos}
+            aosDelay={next()}
             mobileImageleft={20}
           />
         )}
@@ -79,6 +100,8 @@ export default function ProductsScroller({ headerText, page }: ProductsScrollerP
             name="Oats Cereal Mix"
             description="100% Natural"
             to="/product/oats"
+            aos={cardAos}
+            aosDelay={next()}
             mobileImageleft={20}
           />
         )}
@@ -92,6 +115,8 @@ export default function ProductsScroller({ headerText, page }: ProductsScrollerP
             name="Dates Seed tea"
             description="100% Date Seed"
             to="/product/date"
+            aos={cardAos}
+            aosDelay={next()}
           />
         )}
         <div ref={scrollEndRef} ></div>

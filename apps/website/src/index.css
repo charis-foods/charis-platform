@@ -21,6 +21,24 @@ code {
     monospace;
 }
 
+:root {
+  --charis-yellow: #ffd336;
+  --charis-cream: #fff6d6;
+  --charis-brown: #4d4637;
+  --charis-gold-line: #c6a42e;
+  --text-strong: #2d2d2d;
+  --text-body: #696666;
+  --surface: #ffffff;
+  --surface-alt: #f8f8f8;
+  --border: #dcdcdc;
+  --error: #c62828;
+  --radius-pill: 100px;
+  --radius-xl: 40px;
+  --radius-lg: 20px;
+  --radius-md: 15px;
+  --shadow-card: 0 10px 30px 5px rgba(212, 212, 212, 0.69);
+}
+
 #root{
   --scale: 0.8;
 }

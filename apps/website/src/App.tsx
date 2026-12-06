@@ -5,10 +5,12 @@ import Header from './components/Header/Header'
 import AboutUsPage from './screens/AboutUsPage'
 import ContactUsPage from './screens/ContactUsPage'
 import DatesPage from './screens/DatesPage'
+import DistributorsPage from './screens/DistributorsPage'
 import HomePage from './screens/HomePage'
 import MultiGrainPage from './screens/MultiGrainPage'
 import NotFoundPage from './screens/NotFoundPage'
 import OatsPage from './screens/OatsPage'
+import SupermarketsPage from './screens/SupermarketsPage'
 import SyrupPage from './screens/SyrupPage'
 import WhereToBuy from './screens/WhereToBuy'
 import WholeMealPage from './screens/WholeMealPage'
@@ -25,6 +27,8 @@ export function App(): ReactElement {
           <Route path="/about" element={<AboutUsPage />} />
           <Route path="/contact" element={<ContactUsPage />} />
           <Route path="/where" element={<WhereToBuy />} />
+          <Route path="/distributors" element={<DistributorsPage />} />
+          <Route path="/supermarkets" element={<SupermarketsPage />} />
           <Route path="/product/oats" element={<OatsPage />} />
           <Route path="/product/grain" element={<MultiGrainPage />} />
           <Route path="/product/syrup" element={<SyrupPage />} />

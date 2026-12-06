@@ -1,0 +1,576 @@
+.forPage {
+  width: 100%;
+  overflow-x: clip;
+  font-family: "Nunito", sans-serif;
+  color: var(--text-strong);
+  background: var(--surface);
+}
+
+.forPage__inner {
+  max-width: 1440px;
+  margin: 0 auto;
+}
+
+.forPage__side {
+  padding-left: 100px;
+  padding-right: 100px;
+  box-sizing: border-box;
+}
+
+.forPage__section {
+  margin-top: 220px;
+}
+
+.forPage a:focus-visible,
+.forPage button:focus-visible {
+  outline: 2px solid var(--charis-brown);
+  outline-offset: 3px;
+}
+
+.forPage .forPage__closing a:focus-visible {
+  outline-color: var(--charis-yellow);
+}
+
+.forPage__top {
+  display: flex;
+  align-items: center;
+  gap: 48px;
+  padding-top: 80px;
+}
+
+.forPage__topText {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.forPage__topPhoto {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+}
+
+.forPage__ring {
+  display: block;
+  width: 420px;
+  max-width: 100%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 22px solid var(--charis-yellow);
+  box-shadow: 0 0 0 14px var(--surface), 0 0 0 15px #ffe48a;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.forPage__ringImage {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.forPage__label {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-body);
+}
+
+.forPage__title {
+  margin: 0;
+  font-size: 64px;
+  font-weight: 900;
+  line-height: 1.05;
+  color: var(--text-strong);
+}
+
+.forPage__lead {
+  margin: 0;
+  max-width: 680px;
+  font-size: 18px;
+  line-height: 1.6;
+  color: var(--text-body);
+}
+
+.forPage__lead strong {
+  color: var(--text-strong);
+}
+
+.forPage__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 8px;
+}
+
+.forPage__button {
+  box-sizing: border-box;
+  min-height: 44px;
+  padding-right: 22px;
+}
+
+.forPage__button--outline {
+  background-color: var(--surface);
+  border: 1px solid var(--charis-brown);
+}
+
+.forPage__button--outline .forPage__buttonText {
+  color: var(--charis-brown);
+}
+
+.forPage__buttonIcon {
+  width: 20px;
+  height: 20px;
+  color: var(--text-strong);
+  font-size: 20px;
+}
+
+.forPage__heading {
+  margin: 0;
+  font-size: 46px;
+  font-weight: 600;
+  color: var(--text-strong);
+  text-align: center;
+}
+
+.forPage__big {
+  margin: 0;
+  font-size: 64px;
+  font-weight: 700;
+  line-height: 1.05;
+  color: var(--text-strong);
+}
+
+.forPage__centre {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 40px;
+}
+
+.forPage__ways {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+}
+
+.forPage__wayCard {
+  width: 360px;
+  max-width: 100%;
+  min-height: 340px;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 32px 28px;
+  box-sizing: border-box;
+  text-align: center;
+}
+
+.forPage__iconCircle {
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  background: var(--charis-yellow);
+  color: var(--text-strong);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 44px;
+}
+
+.forPage__wayLabel {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-body);
+}
+
+.forPage__cardTitle {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+.forPage__cardText {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--text-body);
+}
+
+.forPage__readMore {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 700;
+  color: var(--charis-brown);
+  text-underline-offset: 3px;
+}
+
+.forPage__or {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--charis-brown);
+  color: var(--charis-yellow);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  font-weight: 900;
+}
+
+.forPage__pill {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  background: var(--charis-cream);
+  border-radius: var(--radius-pill);
+  padding: 14px 28px;
+  text-align: center;
+}
+
+.forPage__cards {
+  list-style: none;
+  padding: 0;
+  margin: 60px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-around;
+  gap: 40px 20px;
+}
+
+.forPage__stepCard {
+  width: 360px;
+  max-width: 100%;
+  min-height: 260px;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--surface);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 32px 28px;
+  box-sizing: border-box;
+  text-align: center;
+}
+
+.forPage__num {
+  flex: none;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: var(--charis-yellow);
+  color: var(--text-strong);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  font-weight: 900;
+}
+
+.forPage__band {
+  background: var(--charis-cream);
+  display: flex;
+  align-items: center;
+  gap: 56px;
+  padding-top: 90px;
+  padding-bottom: 90px;
+}
+
+.forPage__bandSide {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+}
+
+.forPage__bandText {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.forPage__formula {
+  width: 420px;
+  max-width: 100%;
+  background: var(--surface);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-card);
+  padding: 36px;
+  box-sizing: border-box;
+}
+
+.forPage__formulaSum {
+  margin: 14px 0 0;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.8;
+}
+
+.forPage__formulaTotal {
+  display: inline-block;
+  margin-top: 6px;
+  border-top: 2px solid var(--charis-brown);
+  padding-top: 6px;
+}
+
+.forPage__formulaNote {
+  margin: 14px 0 0;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--text-body);
+}
+
+.forPage__earnSteps {
+  margin: 0;
+  padding-left: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 18px;
+  line-height: 1.6;
+  color: var(--text-body);
+}
+
+.forPage__who {
+  margin: 0;
+  max-width: 760px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--charis-yellow);
+  border-radius: var(--radius-lg);
+  padding: 24px 28px;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.5;
+  text-align: left;
+}
+
+.forPage__supply {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 28px;
+}
+
+.forPage__supplyCard {
+  width: 260px;
+  max-width: 100%;
+  min-height: 300px;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 28px 22px;
+  box-sizing: border-box;
+  text-align: center;
+}
+
+.forPage__supplyNum {
+  width: 80px;
+  height: 80px;
+  font-size: 30px;
+}
+
+.forPage__soldPicture {
+  width: 100%;
+  max-width: 380px;
+  height: auto;
+}
+
+.forPage__products {
+  margin-top: 220px;
+}
+
+@media screen and (min-width: 650px) {
+  .forPage__products .productsScroller {
+    padding-top: 90px;
+  }
+}
+
+.forPage__products .productsScroller__headerText {
+  margin: 0;
+  font-size: 46px;
+}
+
+.forPage__closing.contact {
+  height: auto;
+  margin: 220px 150px 180px;
+  padding: 80px 50px 80px 100px;
+  gap: 24px;
+  transform: none;
+}
+
+.forPage__closingText.contact__content {
+  margin: 0;
+  line-height: 1.15;
+}
+
+.forPage__closingButton {
+  min-height: 44px;
+  box-sizing: border-box;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .distributorsPage [data-aos] {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .supermarketsPage [data-aos] {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+@media screen and (max-width: 1024px) {
+  .forPage__side {
+    padding-left: 48px;
+    padding-right: 48px;
+  }
+
+  .forPage__top {
+    flex-direction: column-reverse;
+    align-items: flex-start;
+    gap: 24px;
+  }
+
+  .forPage__topPhoto {
+    align-self: center;
+  }
+
+  .forPage__ring {
+    width: 260px;
+    border-width: 16px;
+  }
+
+  .forPage__title {
+    font-size: 40px;
+  }
+
+  .forPage__big {
+    font-size: 40px;
+  }
+
+  .forPage__ways {
+    flex-direction: column;
+  }
+
+  .forPage__band {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 32px;
+  }
+
+  .forPage__bandSide,
+  .forPage__bandText {
+    flex: none;
+    width: 100%;
+  }
+
+  .distributorsPage .forPage__bandText {
+    order: -1;
+  }
+
+  .forPage__button.about__button {
+    transform: none;
+    margin: 0;
+  }
+
+  .forPage__closing.contact {
+    margin-left: 48px;
+    margin-right: 48px;
+  }
+}
+
+@media screen and (max-width: 649px) {
+  .forPage__side {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+
+  .forPage__section,
+  .forPage__products {
+    margin-top: 140px;
+  }
+
+  .forPage__top {
+    padding-top: 24px;
+  }
+
+  .forPage__big,
+  .forPage__heading,
+  .forPage__products .productsScroller__headerText {
+    font-size: 30px;
+  }
+
+  .forPage__buttons {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .forPage__button {
+    width: 100%;
+  }
+
+  .forPage__or {
+    width: 48px;
+    height: 48px;
+    font-size: 18px;
+  }
+
+  .forPage__pill {
+    font-size: 17px;
+    border-radius: 24px;
+  }
+
+  .forPage__band {
+    padding-top: 56px;
+    padding-bottom: 56px;
+  }
+
+  .forPage__who {
+    font-size: 18px;
+  }
+
+  .forPage__supplyCard {
+    width: 100%;
+  }
+
+  .forPage__closing.contact {
+    margin: 140px 20px 72px;
+    padding: 48px 28px 96px;
+  }
+
+  .forPage__closingText.contact__content {
+    font-size: 28px;
+  }
+
+  .forPage__closingButton.contact__button {
+    transform: none;
+    margin-left: 0;
+    width: 100%;
+  }
+}

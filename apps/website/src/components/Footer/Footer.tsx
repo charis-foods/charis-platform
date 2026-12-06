@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import logo from "../../assets/CharisLogo.svg";
 import { BsInstagram, BsFacebook } from "react-icons/bs";
 import { FiTwitter } from "react-icons/fi";
-import { portalRegister } from "../../distributorSignUp";
+import { portalRegister, portalSignIn, showFooterSignIn } from "../../distributorSignUp";
 
 const products = [
   { label: "Premium Date Fruit Syrup", to: "/product/syrup" },
@@ -16,7 +16,9 @@ const products = [
 
 const year = new Intl.DateTimeFormat("en-NG", { year: "numeric", timeZone: "Africa/Lagos" }).format(new Date());
 
-export default function Footer(): ReactElement {
+type FooterProps = Readonly<{ signIn?: boolean }>
+
+export default function Footer({ signIn = showFooterSignIn }: FooterProps): ReactElement {
   return (
     <footer className="footer">
       <div className="footer__top">
@@ -46,9 +48,20 @@ export default function Footer(): ReactElement {
           <Link className="footerColumnRow" to="/where">
             Where To Buy
           </Link>
+          <Link className="footerColumnRow" to="/distributors">
+            Distributors
+          </Link>
+          <Link className="footerColumnRow" to="/supermarkets">
+            Supermarkets
+          </Link>
           <a className="footerColumnRow" href={portalRegister}>
             Become a distributor
           </a>
+          {signIn && (
+            <a className="footerColumnRow" href={portalSignIn}>
+              Distributor sign in
+            </a>
+          )}
           <Link className="footerColumnRow" to="/contact">
             Contact Us
           </Link>

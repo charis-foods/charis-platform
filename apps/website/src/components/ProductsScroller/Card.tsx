@@ -15,13 +15,15 @@ type CardProps = Readonly<{
   height?: number | string
   to: string
   mobileImageleft?: number | string
+  aos?: string | undefined
+  aosDelay?: number | undefined
 }>
 
-export default function Card({ marginTop, marginBottom, marginLeft, marginRight, image, name, description, width, height, to, mobileImageleft }: CardProps): ReactElement {
+export default function Card({ marginTop, marginBottom, marginLeft, marginRight, image, name, description, width, height, to, mobileImageleft, aos = "fade-up", aosDelay }: CardProps): ReactElement {
   useAos();
 
   return (
-    <Link className="productsScrollerCard" to={to} data-aos="fade-up">
+    <Link className="productsScrollerCard" to={to} data-aos={aos} data-aos-delay={aosDelay}>
       <img
         src={image}
         alt=""
