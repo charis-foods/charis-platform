@@ -207,7 +207,9 @@ const addBranch = async (staff: string, account: string, shop: string, distribut
 type Line = Readonly<{ variant_id: string; qty: number }>
 
 const smOrder = async (staff: string, account: string, shop: string, lines: readonly Line[], charge: number, part: number): Promise<string> => {
-  const reply = await rpc('create_sm_order', { idem_key: randomUUID(), account_id: account, outlet_id: shop, lines, delivery_charge: charge, distributor_part: part }, staff)
+  const shown = z.record(z.string(), z.object({ sm: z.number().nullable(), dist: z.number().nullable() })).parse(JSON.parse(sql(`select coalesce(jsonb_object_agg(v.id, jsonb_build_object('sm', (select p.price_kobo from public.variant_sm_prices p where p.variant_id = v.id), 'dist', (select p.price_kobo from public.variant_prices p where p.variant_id = v.id))), '{}') from public.product_variants v where v.id in (${lines.map((l) => quoted(l.variant_id)).join(', ')})`)))
+  const branch = sql(`select coalesce((select d.id::text from public.distributors d where d.id = b.distributor_id and d.approval_status = 'approved'), '') || '|' || b.version from public.sm_branches b where b.outlet_id = ${quoted(shop)}`).split('|')
+  const reply = await rpc('create_sm_order', { idem_key: randomUUID(), account_id: account, outlet_id: shop, lines, delivery_charge: charge, distributor_part: part, shown_prices: shown, shown_distributor: branch[0] === '' ? null : branch[0] ?? null, shown_branch_version: Number(branch[1]) }, staff)
   return z.uuid().parse(reply['id'])
 }
 

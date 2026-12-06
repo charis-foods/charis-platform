@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { Locator, Page } from '@playwright/test'
 import { sql } from '../../auth/local'
-import { variants } from '../framework/catalogue'
 import { expect, test } from '../framework/fixtures'
 import { expectNoSideScroll } from '../framework/layout'
 import { outletsDb } from '../framework/outlets'
@@ -24,7 +23,7 @@ const today = (): string => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa
 
 test('a supermarket order goes from entry to a paid-out share, a return comes off the next payout, and the distributor sees it', async ({ admin, otherPortal }) => {
   const [account, shopName, townName] = [unique('E2E Supermarket'), unique('E2E Branch'), unique('Smtown')]
-  smDb.setPrices()
+  const syrup = smDb.setPrices()
   const town = outletsDb.town('Rivers', townName)
   smDb.forget(account)
   const shop = smDb.shop(town, shopName)
@@ -56,6 +55,8 @@ test('a supermarket order goes from entry to a paid-out share, a return comes of
     await admin.button('Add branch', true).click()
     await expect(admin.text('Branch added.')).toBeVisible()
     await expect(admin.main.getByRole('link', { name: shopName, exact: true })).toBeVisible()
+    await expect(admin.field('Pick a shop already in Outlets')).toBeHidden()
+    await admin.page.locator('summary', { hasText: '+ Add branch' }).click()
     await admin.field('Pick a shop already in Outlets').fill(`${shopName} Two`)
     await admin.field('Shop', true).selectOption(shopTwo)
     await admin.field('Earns on orders').last().selectOption(second.distributorId)
@@ -68,7 +69,7 @@ test('a supermarket order goes from entry to a paid-out share, a return comes of
     await admin.goto('/supermarkets/orders/new')
     await admin.field('Account', true).selectOption(accountId)
     await admin.field('Branch', true).selectOption(shop)
-    await admin.field('Product and size').selectOption(variants.syrup)
+    await admin.field('Product and size').selectOption(syrup)
     await admin.field('Quantity').fill('10')
     await admin.field('Delivery charge (Charis\'s cost, not on the invoice)').fill('6000')
     await admin.field('Distributor carries').fill('3000')
@@ -164,7 +165,7 @@ test('a supermarket order goes from entry to a paid-out share, a return comes of
     await admin.goto('/supermarkets/orders/new')
     await admin.field('Account', true).selectOption(accountId)
     await admin.field('Branch', true).selectOption(shop)
-    await admin.field('Product and size').selectOption(variants.syrup)
+    await admin.field('Product and size').selectOption(syrup)
     await admin.field('Quantity').fill('5')
     await admin.field('Delivery charge (Charis\'s cost, not on the invoice)').fill('0')
     await admin.field('Distributor carries').fill('0')
@@ -232,7 +233,7 @@ test('a supermarket order goes from entry to a paid-out share, a return comes of
     await admin.field('Account', true).selectOption(sql(`select id from public.sm_accounts where name = '${plain}'`))
     await admin.field('Branch', true).selectOption(shopThree)
     await expect(admin.text('No distributor. Charis keeps all the margin and carries the whole delivery charge.')).toBeVisible()
-    await admin.field('Product and size').selectOption(variants.syrup)
+    await admin.field('Product and size').selectOption(syrup)
     await admin.field('Quantity').fill('1')
     await admin.field('Delivery charge (Charis\'s cost, not on the invoice)').fill('2000')
     await admin.confirm('Save and issue invoice', 'Yes, issue the invoice')

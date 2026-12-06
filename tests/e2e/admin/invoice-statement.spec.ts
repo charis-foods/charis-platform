@@ -3,7 +3,6 @@ import { readFileSync } from 'node:fs'
 import type { Locator, Page } from '@playwright/test'
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs'
 import { sql } from '../../auth/local'
-import { variants } from '../framework/catalogue'
 import { expect, test } from '../framework/fixtures'
 import { expectNoSideScroll } from '../framework/layout'
 import { outletsDb } from '../framework/outlets'
@@ -44,7 +43,7 @@ const waitForPdf = async (page: Page): Promise<void> => {
 test('a payment makes the invoice copy out of date until staff issue a new one; the PDF, the queue, a lost file and the statement', async ({ admin }) => {
   test.setTimeout(180_000)
   const [account, shopName] = [unique('E2E Copy Supermarket'), unique('E2E Copy Shop')]
-  smDb.setPrices()
+  const syrup = smDb.setPrices()
   const town = outletsDb.town('Rivers', unique('Copytown'))
   smDb.forget(account)
   const shop = smDb.shop(town, shopName)
@@ -69,7 +68,7 @@ test('a payment makes the invoice copy out of date until staff issue a new one; 
     await admin.goto('/supermarkets/orders/new')
     await admin.field('Account', true).selectOption(sql(`select id from public.sm_accounts where name = '${account}'`))
     await admin.field('Branch', true).selectOption(shop)
-    await admin.field('Product and size').selectOption(variants.syrup)
+    await admin.field('Product and size').selectOption(syrup)
     await admin.field('Quantity').fill('10')
     await admin.field('Delivery charge (Charis\'s cost, not on the invoice)').fill('0')
     await admin.confirm('Save and issue invoice', 'Yes, issue the invoice')
@@ -143,7 +142,7 @@ test('a payment makes the invoice copy out of date until staff issue a new one; 
     await admin.goto('/supermarkets/orders/new')
     await admin.field('Account', true).selectOption(sql(`select id from public.sm_accounts where name = '${account}'`))
     await admin.field('Branch', true).selectOption(shop)
-    await admin.field('Product and size').selectOption(variants.syrup)
+    await admin.field('Product and size').selectOption(syrup)
     await admin.field('Quantity').fill('2')
     await admin.field('Delivery charge (Charis\'s cost, not on the invoice)').fill('0')
     await admin.confirm('Save and issue invoice', 'Yes, issue the invoice')

@@ -21,8 +21,8 @@ create function pg_temp.o(n text) returns public.sm_orders language sql as $$ se
 create function pg_temp.v(n text) returns int language sql as $$ select (pg_temp.o(n)).version $$;
 create function pg_temp.status(n text) returns text language sql as $$ select private.sm_share_status(o) || ' ' || private.sm_owed(o) from public.sm_orders o where o.id = (pg_temp.o(n)).id $$;
 create function pg_temp.new_order(n text, outlet text) returns jsonb language sql as $$
-  select pg_temp.j(format('select public.create_sm_order(%L, %L, %L, %L, 0, 0)', md5(n)::uuid, (select id from public.sm_accounts where name = 'Wide Choice Supermarket'), outlet,
-    '[{"variant_id": "00000000-0000-4000-8000-000000000b01", "qty": 1}]'))
+  select pg_temp.j(pg_temp.sm_order_sql(md5(n)::uuid, (select id from public.sm_accounts where name = 'Wide Choice Supermarket'), outlet,
+    '[{"variant_id": "00000000-0000-4000-8000-000000000b01", "qty": 1}]', 0, 0))
 $$;
 create function pg_temp.deliver(n text) returns jsonb language sql as $$
   select pg_temp.j(format('select public.mark_sm_delivered(%L, %s, %L, %L, %L, null, null)', (pg_temp.o(n)).id, pg_temp.v(n), '2026-10-01', 'Store keeper', '{"1": 1}'))
@@ -48,8 +48,8 @@ select is(pg_temp.j(format('select public.add_sm_branch(%L, %L, %L, 1, false)', 
 select is(pg_temp.j(format('select public.add_sm_branch(%L, %L, %L, 2, false)', (select id from public.sm_accounts), '00000000-0000-4000-8000-0000000000f2', (pg_temp.dist('other')).id)) ->> 'result', 'done', 'a branch earning for another');
 select is(pg_temp.j(format('select public.set_sm_price(%L, 2400000, null)', '00000000-0000-4000-8000-000000000b01')) ->> 'result', 'done', 'a supermarket price giving a ₦4,000 margin');
 create function pg_temp.new_order_n(n text, outlet text, qty int) returns jsonb language sql as $$
-  select pg_temp.j(format('select public.create_sm_order(%L, %L, %L, %L, 0, 0)', md5(n)::uuid, (select id from public.sm_accounts where name = 'Wide Choice Supermarket'), outlet,
-    jsonb_build_array(jsonb_build_object('variant_id', '00000000-0000-4000-8000-000000000b01', 'qty', qty))))
+  select pg_temp.j(pg_temp.sm_order_sql(md5(n)::uuid, (select id from public.sm_accounts where name = 'Wide Choice Supermarket'), outlet,
+    jsonb_build_array(jsonb_build_object('variant_id', '00000000-0000-4000-8000-000000000b01', 'qty', qty)), 0, 0))
 $$;
 create function pg_temp.ret(n text) returns jsonb language sql as $$
   select pg_temp.j(format('select public.record_sm_return(%L, %s, 1, 1, %L, %L)', (pg_temp.o(n)).id, pg_temp.v(n), 'damaged', 'Return of 1 carton'))

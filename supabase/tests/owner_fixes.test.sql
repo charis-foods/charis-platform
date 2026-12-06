@@ -21,8 +21,8 @@ create function pg_temp.o(n text) returns public.sm_orders language sql as $$ se
 create function pg_temp.v(n text) returns int language sql as $$ select (pg_temp.o(n)).version $$;
 create function pg_temp.status(n text) returns text language sql as $$ select private.sm_share_status(o) || ' ' || private.sm_owed(o) from public.sm_orders o where o.id = (pg_temp.o(n)).id $$;
 create function pg_temp.new_order(n text, outlet text) returns jsonb language sql as $$
-  select pg_temp.j(format('select public.create_sm_order(%L, %L, %L, %L, 0, 0)', md5(n)::uuid, (select id from public.sm_accounts where name = 'Wide Choice Supermarket'), outlet,
-    '[{"variant_id": "00000000-0000-4000-8000-000000000b01", "qty": 1}]'))
+  select pg_temp.j(pg_temp.sm_order_sql(md5(n)::uuid, (select id from public.sm_accounts where name = 'Wide Choice Supermarket'), outlet,
+    '[{"variant_id": "00000000-0000-4000-8000-000000000b01", "qty": 1}]', 0, 0))
 $$;
 create function pg_temp.deliver(n text) returns jsonb language sql as $$
   select pg_temp.j(format('select public.mark_sm_delivered(%L, %s, %L, %L, %L, null, null)', (pg_temp.o(n)).id, pg_temp.v(n), '2026-10-01', 'Store keeper', '{"1": 1}'))
@@ -114,8 +114,8 @@ select is(pg_temp.payout('q5', 'approved', pg_temp.line('a4', 400000) || pg_temp
 select is(pg_temp.payout('q6', 'approved', pg_temp.line('a4', 400000)) ->> 'total_kobo', '400000', 'the later payout pays the share in full');
 
 create function pg_temp.new_order_n(n text, outlet text, qty int) returns jsonb language sql as $$
-  select pg_temp.j(format('select public.create_sm_order(%L, %L, %L, %L, 0, 0)', md5(n)::uuid, (select id from public.sm_accounts where name = 'Wide Choice Supermarket'), outlet,
-    jsonb_build_array(jsonb_build_object('variant_id', '00000000-0000-4000-8000-000000000b01', 'qty', qty))))
+  select pg_temp.j(pg_temp.sm_order_sql(md5(n)::uuid, (select id from public.sm_accounts where name = 'Wide Choice Supermarket'), outlet,
+    jsonb_build_array(jsonb_build_object('variant_id', '00000000-0000-4000-8000-000000000b01', 'qty', qty)), 0, 0))
 $$;
 create function pg_temp.ret(n text) returns jsonb language sql as $$
   select pg_temp.j(format('select public.record_sm_return(%L, %s, 1, 1, %L, %L)', (pg_temp.o(n)).id, pg_temp.v(n), 'damaged', 'Return of 1 carton'))
@@ -216,7 +216,7 @@ select is(pg_temp.j(format('select public.void_payout(%L, 1, %L, true)', (pg_tem
 select is(pg_temp.status('c1'), 'forfeited 0', 'fix 3: a closed distributor''s share stays forfeited and is not due again');
 select is(pg_temp.status('g1'), 'paid_out 0', 'B: proved unchanged by closing the distributor');
 select is(pg_temp.j(format('select public.reopen_distributor(%L, %s, null, null)', (pg_temp.dist('approved')).id, (pg_temp.dist('approved')).version)) ->> 'result', 'done', 'the distributor is reopened');
-select is(pg_temp.j(format('select public.restore_forfeited_shares(%L, %s, ''{}'', %L)', (pg_temp.dist('approved')).id, (select max(id) from public.sm_events where type = 'shares_forfeited'), 'closed by mistake')) ->> 'result', 'done', 'and the close''s forfeits restored');
+select is(pg_temp.j(format('select public.restore_forfeited_shares(%L, %s, ''{}'', %L, %L)', (pg_temp.dist('approved')).id, (select max(id) from public.sm_events where type = 'shares_forfeited'), 'closed by mistake', pg_temp.restore_candidates((select max(id) from public.sm_events where type = 'shares_forfeited')))) ->> 'result', 'done', 'and the close''s forfeits restored');
 select is(pg_temp.status('g1'), 'paid_out 0', 'B: proved unchanged by restoring after a close');
 select is(pg_temp.j(format('select public.set_branch_distributor(%L, null, %L, %s)', '00000000-0000-4000-8000-0000000000f1', 'shop sold', (select version from public.sm_branches where outlet_id = '00000000-0000-4000-8000-0000000000f1'))) ->> 'result', 'done', 'the branch is unlinked');
 select is(pg_temp.status('g1'), 'paid_out 0', 'B: proved unchanged by unlinking the branch');
