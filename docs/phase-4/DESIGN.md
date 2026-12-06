@@ -11,7 +11,24 @@ Every colour and size below is a `docs/DESIGN.md` token unless it is listed in Â
 
 - Header, menu, footer and fonts exactly as on the other website pages (`apps/website/src/components/Header`, `Footer`). Nunito everywhere.
 - **The About Us page's look for every page top** (owner, 6 December 2026: "i dont like this headers with the images on where to buy and distributor etc.. it should look like about us.. with the scrolling effects and all.."). No cream band and no product pictures in the corners. Instead, as `apps/website/src/components/AboutUs`: a large Nunito 900 64px title in `--text-strong` at the top left (left margin 10%, about 10vh below the header), the lead text in 18px `--text-body` under it, the page's buttons under that, and a large photo on the right (about 40% wide). On phones (â‰¤649px) the photo comes first, centred, then the title (40px) and text.
-- **The About Us scroll effects on every component**, with the AOS library the website already uses (`apps/website/src/aos.ts`, `useAos()`, unchanged settings: 800ms, ease, offset 120, `once: false`). Not just titles: every title, paragraph, card, numbered step, the "or" circle, question row, button, product tile and closing band has `data-aos="fade-right"`, and photos `data-aos="fade-up"` (owner, 6 December 2026: "all components scroll into view and out as you toggle up and down the page in view.. look at about us.."). Each one slides in as it scrolls into view and slides back out when the visitor scrolls up past it, so it plays again every time, as on About Us. The header, menu, footer and the Ask Charis button never move. Reduced motion turns the effects off.
+- **Scroll effects on every component, in and out** (owner, 6 December 2026: "all components scroll into view and out as you toggle up and down the page in view.. look at about us.." and "they scroll the other way out of view when the page is not in view.. buttons scroll maybe down to up.. check the other pages and do the animation better"). The AOS library the website already uses (`apps/website/src/aos.ts`, `useAos()`, its settings unchanged: 800ms, ease, offset 120, `once: false`), with the effects the other pages use (product pages: text and buttons `fade-up`, photos `fade-left`; About Us: `fade-right`; Contact: buttons `fade-up`; Home: cards `flip-right`). In AOS names, `fade-right` comes in **from the left** and `fade-left` **from the right**.
+
+  | Component | Comes in | Delay | Leaves (scrolled off the top) |
+  |---|---|---|---|
+  | Page title | `fade-up` (rises) | 0 | floats up and out |
+  | Page lead text | `fade-up` | 100ms | up and out |
+  | Page buttons, search card | `fade-up` | 200ms, then 300ms | up and out |
+  | Page photo | `fade-left` (from the right) | 0 | out to the left |
+  | Section titles | `fade-right` (from the left, as About Us) | 0 | out to the right |
+  | Paragraphs | `fade-up` | 0 | up and out |
+  | Numbered steps, question rows, product tiles | `fade-up`, one after another | +100ms each, at most 400ms | up and out |
+  | Way 1 card | `fade-right` (from the left) | 0 | out to the right |
+  | "or" circle | `zoom-in` | 300ms | grows and fades |
+  | Way 2 card, "How you earn" card | `fade-left` (from the right) | 150ms | out to the left |
+  | Buttons in sections | `fade-up` (rises from below) | 150ms | up and out |
+  | Closing band, "Already sold near you" box | `zoom-in` / `fade-up` | 0 | grows and fades / up and out |
+
+  Each component leaves **the opposite way** to how it came in when it scrolls off the top of the screen, and comes back the same way when the visitor scrolls back to it; below the screen it waits in its starting position, so scrolling down always plays the entrance. AOS alone only sends an element back the way it came (`mirror`), so the build adds a small helper beside `useAos()` in `apps/website/src/aos.ts`: one `IntersectionObserver` over the same `[data-aos]` elements that adds an `aos-out` class when an element leaves through the top and removes it when it returns, with CSS giving each effect its opposite exit transform. No new library. The header, menu, footer and the Ask Charis button never move. Reduced motion turns every effect off.
 - Section titles as on About Us: Nunito 700 40px `--text-strong`, no bar under them (30px on phones).
 - Brown primary buttons (`--charis-brown`, white text, `--radius-pill`) and outlined secondary buttons (1px `--charis-brown`, brown text), at least 44px tall.
 - The yellow icon circles (`--charis-yellow` circle, `--text-strong` icon), never white text on yellow.
