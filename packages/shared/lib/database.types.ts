@@ -3207,6 +3207,9 @@ isOneToOne: false
 "receipt_file":
 { Args: { "file_id": string }; Returns: Json
                            },
+"recheck_notification_job":
+{ Args: { "job_id": string }; Returns: boolean
+                           },
 "record_payment":
 { Args: { "adjustment_reason": string,"bank_checked": boolean,"credits": Json,"customer_message": string,"decision": string,"expected_version": number,"internal_note": string,"invoice_id": string,"manual_reason": string,"order_id": string,"shared_reason": string,"shared_with": (string)[],"similar_reason": string,"similar_to": (string)[] }; Returns: Json
                            },
