@@ -157,7 +157,7 @@ const LoanBody = ({ l }: Readonly<{ l: LoanDetail }>): ReactElement => {
   const receipts = useReceipts(key, 3 - l.files.length)
   const lockedMonth = locked(l.received_on)
   const live = l.repayments.filter((r) => !r.voided)
-  const blocked = l.voided || lockedMonth !== null || base.stale
+  const blocked = l.voided || lockedMonth !== null || base.stale || (sender.waiting !== null && sender.reply === null)
   const block = saveBlocked(receipts)
   return (
     <>
@@ -184,7 +184,7 @@ const LoanBody = ({ l }: Readonly<{ l: LoanDetail }>): ReactElement => {
             : <Link className="button" to={`/records/entries/new?kind=loan_repayment&loan=${l.id}`}>+ Record a repayment</Link>}
           <button type="button" className="button button-secondary" disabled={blocked} onClick={() => { setEditing(!editing) }}>Edit loan</button>
         </div>
-        {editing && !blocked && <LoanForm editing={l} lenders={lenders} staffNames={staff} firstRepayment={live[0]?.paid_on ?? null} onDone={() => { setEditing(false) }} />}
+        {editing && !blocked && <LoanForm editing={l} lenders={lenders} staffNames={staff} firstRepayment={live[0]?.paid_on ?? null} onDone={() => { base.expect(); setEditing(false) }} />}
       </section>
       <section className="work-panel">
         <h2>Repayments</h2>
@@ -207,7 +207,7 @@ const LoanBody = ({ l }: Readonly<{ l: LoanDetail }>): ReactElement => {
         <h2>Agreement files</h2>
         <SavedFiles files={l.files} blocked={blocked} busy={sender.busy} onRemove={(f, why) => { void sender.send('br_remove_file', base.key, { file_id: f.id, expected_version: base.version, reason: why }).then(base.answer) }} />
         <ReceiptPicker receipts={receipts} disabled={blocked} label="Add files (up to 3 in all, PDF, JPG or PNG, 10 MB each)" />
-        {receipts.items.length > 0 && <div className="actions"><button type="button" className="button" disabled={sender.busy || block !== undefined || receipts.paths.length === 0} onClick={() => { void sender.send('br_add_files', key, { entry_id: null, loan_id: l.id, expected_version: base.version, paths: receipts.paths }).then((r) => { base.answer(r); if (r?.result === 'done') receipts.reset(); setKey(crypto.randomUUID()) }) }}>Add to this loan</button>{block !== undefined && <span className="field-help">{block}</span>}</div>}
+        {receipts.items.length > 0 && <div className="actions"><button type="button" className="button" disabled={sender.busy || blocked || block !== undefined || receipts.paths.length === 0} onClick={() => { void sender.send('br_add_files', key, { entry_id: null, loan_id: l.id, expected_version: base.version, paths: receipts.paths }).then((r) => { base.answer(r); if (r?.result === 'done') receipts.reset(); setKey(crypto.randomUUID()) }) }}>Add to this loan</button>{block !== undefined && <span className="field-help">{block}</span>}</div>}
       </section>
       <section className="work-panel">
         <h2>Void loan</h2>

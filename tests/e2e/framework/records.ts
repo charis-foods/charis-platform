@@ -2,7 +2,7 @@ import { test } from '@playwright/test'
 import { sql } from '../../auth/local'
 
 let next = 0
-export const pastYear = (): string => String(2001 + ((test.info().workerIndex * 7 + next++) % 19))
+export const pastYear = (): string => String(2001 + (test.info().workerIndex % 4) * 4 + (next++ % 4))
 
 export const recordsDb = {
   clean: (year: string, names: readonly string[] = []): void => {

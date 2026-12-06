@@ -111,7 +111,7 @@ const Detail = ({ e }: Readonly<{ e: EntryDetail }>): ReactElement => {
   const lockedMonth = locked(e.paid_on) ?? (e.salary_month === null ? null : locked(e.salary_month))
   const sender = useSender('entry-change', e.id)
   const base = useBase(e.version)
-  const blocked = e.voided || lockedMonth !== null || e.kind === 'loan_received' || base.stale
+  const blocked = e.voided || lockedMonth !== null || e.kind === 'loan_received' || base.stale || (sender.waiting !== null && sender.reply === null)
   const [key, setKey] = useState(() => crypto.randomUUID())
   const receipts = useReceipts(key, 3 - e.files.length)
   const [reason, setReason] = useState('')
@@ -152,7 +152,7 @@ const Detail = ({ e }: Readonly<{ e: EntryDetail }>): ReactElement => {
         <h2>Receipts</h2>
         <SavedFiles files={e.files} blocked={blocked} busy={sender.busy} onRemove={(f, why) => { void sender.send('br_remove_file', base.key, { file_id: f.id, expected_version: base.version, reason: why }).then(base.answer) }} />
         <ReceiptPicker receipts={receipts} disabled={blocked} />
-        {receipts.items.length > 0 && <div className="actions"><button type="button" className="button" disabled={sender.busy || block !== undefined || receipts.paths.length === 0} onClick={addFiles}>Add to this entry</button>{block !== undefined && <span className="field-help">{block}</span>}</div>}
+        {receipts.items.length > 0 && <div className="actions"><button type="button" className="button" disabled={sender.busy || blocked || block !== undefined || receipts.paths.length === 0} onClick={addFiles}>Add to this entry</button>{block !== undefined && <span className="field-help">{block}</span>}</div>}
       </section>
       {e.kind !== 'loan_received' && (
         <section className="work-panel">

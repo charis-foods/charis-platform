@@ -129,17 +129,17 @@ export const SendAgain = ({ sender, words, onAnswer }: Readonly<{ sender: Sender
   </div>
 )
 
-export type Base = Readonly<{ version: number; key: string; stale: boolean; answer: (reply: Reply | null) => void }>
+export type Base = Readonly<{ version: number; key: string; stale: boolean; answer: (reply: Reply | null) => void; expect: () => void }>
 export const useBase = (current: number): Base => {
   const [version, setVersion] = useState(current)
   const [after, setAfter] = useState<number | null>(null)
   const [stale, setStale] = useState(false)
   const [key, setKey] = useState(() => crypto.randomUUID())
   useEffect(() => {
-    if (after !== null && current > after) {
-      setVersion(current)
-      setAfter(null)
-    }
+    if (after === null || current <= after) return
+    if (current === after + 1) setVersion(current)
+    else setStale(true)
+    setAfter(null)
   }, [current, after])
   return {
     version, key, stale,
@@ -149,6 +149,7 @@ export const useBase = (current: number): Base => {
       if (reply.result === 'done' || reply.result === 'already_recorded') setAfter(version)
       if (reply.result === 'stale') setStale(true)
     },
+    expect: () => { setAfter(version) },
   }
 }
 
