@@ -58,10 +58,15 @@
 .outlet-row { display: flex; flex-direction: column; gap: 6px; }
 .outlet-view { align-self: flex-start; min-height: 44px; display: inline-flex; align-items: center; }
 .outlet-side { position: sticky; top: 16px; align-self: start; }
-.outlet-card { display: flex; flex-direction: column; gap: 8px; padding: 24px; border-radius: var(--radius-xl); box-shadow: var(--shadow-soft); background: var(--surface); }
-.outlet-card-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
-.outlet-card-name { font-size: 22px; font-weight: 700; color: var(--text-strong); }
-.outlet-card-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.outlet-card { width: 360px; max-width: 100%; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 40px 28px 32px; border: 1px solid var(--surface); border-radius: var(--radius-xl); box-shadow: var(--shadow-card); background: var(--surface); text-align: center; overflow-wrap: anywhere; }
+.outlet-card-pin { display: flex; align-items: center; justify-content: center; width: 80px; height: 80px; margin-bottom: 8px; border-radius: 80px; background: var(--charis-yellow); color: var(--text-strong); font-size: 36px; }
+.outlet-card-name { font-size: 24px; font-weight: 600; line-height: 1.25; color: var(--text-strong); }
+.outlet-card-badge { padding: 3px 12px; border-radius: var(--radius-md); background: var(--charis-cream); color: var(--charis-brown); font-weight: 600; font-size: 14px; }
+.outlet-card-branch { font-weight: 600; font-size: 16px; color: var(--text-strong); }
+.outlet-card-text { font-size: 16px; line-height: 1.5; color: var(--text-body); }
+.outlet-card-stocks { font-size: 14px; line-height: 1.5; color: var(--text-body); }
+.outlet-card-directions { display: flex; align-items: center; width: fit-content; padding: 10px 22px 10px 10px; border-radius: 40px; background: var(--charis-brown); color: var(--surface); font-weight: 600; font-size: 16px; }
+.outlet-card-directions-icon { display: flex; align-items: center; justify-content: center; margin-right: 10px; padding: 10px; border-radius: 40px; background: var(--charis-yellow); color: var(--text-strong); font-size: 18px; }
 .inline-add { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
 .outlet-footer { position: sticky; bottom: 0; padding: 12px 0; background: var(--surface-alt); }
 .type-row { padding: 12px 0; border-bottom: 1px solid var(--border); }

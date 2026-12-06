@@ -627,11 +627,11 @@ test('the header, footer, logo and product cards are real links the keyboard can
     await page.keyboard.press('Enter')
     await expect(menu).toHaveAttribute('aria-expanded', 'true')
     const nav = page.getByRole('navigation', { name: 'Menu' })
-    await expect(nav.getByRole('link', { name: 'Become a distributor' })).toHaveAttribute('href', portalRegister)
+    await expect(nav.getByRole('link')).toHaveText(['Home', 'Our Products', 'About Us', 'Where To Buy', 'Get in Touch'])
     await tabTo(page, nav.getByRole('link', { name: 'Where To Buy' }))
   } else {
     const nav = page.getByRole('navigation', { name: 'Main' })
-    await expect(nav.getByRole('link', { name: 'Become a distributor' })).toHaveAttribute('href', portalRegister)
+    await expect(nav.getByRole('link')).toHaveText(['Home', 'Our Products', 'About Us', 'Where To Buy', 'Get In Touch'])
     await fromTop(page)
     await tabTo(page, logo)
     await tabTo(page, nav.getByRole('link', { name: 'Where To Buy' }))
@@ -824,7 +824,7 @@ for (const width of [800, 1024]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
     expect(await page.locator('header').evaluate((header) => Array.from(header.querySelectorAll('*'), (e) => e.getBoundingClientRect()).filter((box) => box.width > 0 && (box.left < 0 || box.right > window.innerWidth)).length)).toBe(0)
     const links = page.getByRole('navigation', { name: 'Main' }).getByRole('link')
-    await expect(links).toHaveCount(6)
+    await expect(links).toHaveCount(5)
     for (const link of await links.all()) {
       await expect(link).toBeVisible()
       const box = await link.boundingBox()

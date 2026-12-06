@@ -181,7 +181,7 @@ The panel's colour says what the person should do, so it may differ from the bad
 
 ### Header on the public website (reference)
 - Left: `CharisLogo.svg`, 70px tall (50px at ≤1024px, 60px at ≤649px). Clicking it goes home.
-- Right: text links in Nunito 600 16px, `#2D2D2D`, transparent background: **Home, Our Products, About Us, Where To Buy, Become a distributor** (the last opens the portal's register page; owner, 6 December 2026). Then a CTA **Get In Touch** with `#4D4637` background, white text, radius 15px and 10px padding.
+- Right: text links in Nunito 600 16px, `#2D2D2D`, transparent background: **Home, Our Products, About Us, Where To Buy** (owner, 6 December 2026: menu returned to what it was before). Then a CTA **Get In Touch** with `#4D4637` background, white text, radius 15px and 10px padding.
 - Padding: `20px 10% 10px`, laid out with flex and space-around.
 - At ≤649px the links are hidden and a hamburger icon (`react-icons` BiMenu, 40px) opens a white dropdown with `--shadow-menu`, items in Nunito 600 16px.
 

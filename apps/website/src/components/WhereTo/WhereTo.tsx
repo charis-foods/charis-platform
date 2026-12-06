@@ -1,13 +1,12 @@
-import where1Image from '../../assets/Where1.png'
-import where2Image from '../../assets/Where2.png'
-import Logo from '../../assets/CharisLogo.svg'
+import ladyWithABabyImage from '../../assets/LadyWithABaby.jpg'
 import { useEffect, useMemo, useRef, useState, type SubmitEvent, type KeyboardEvent, type ReactElement, type ReactNode } from 'react'
 import { Link, NavigationType, useLocation, useNavigationType, useSearchParams } from 'react-router-dom'
 import { TiLocation } from 'react-icons/ti'
-import { FiSearch, FiExternalLink } from 'react-icons/fi'
+import { FiSearch, FiNavigation } from 'react-icons/fi'
 import { directions, isRefusedText, places, search, type Option, type Outlet, type Places, type SearchParams, type SearchResult } from './api'
 import './WhereTo.css'
 import { portalRegister } from '../../distributorSignUp'
+import { refreshAos, useAos } from '../../aos'
 
 type Key = 'q' | 'state' | 'town' | 'name' | 'area' | 'type' | 'product'
 
@@ -40,25 +39,17 @@ function OutletCard({ outlet }: Readonly<{ outlet: Outlet }>): ReactElement {
   const who = filled([outlet.name, outlet.branch_label])
   return (
     <li className="outletCard">
-      <img src={Logo} alt="" className="outletCard__logo" />
-      <div className="outletCard__body">
-        <div className="outletCard__top">
-          <h3 className="outletCard__name">{outlet.name}</h3>
-          <span className={`outletCard__type${outlet.type_slug === 'charis-distributor' ? ' outletCard__type--charis' : ''}`}>{outlet.type}</span>
-        </div>
-        {typeof outlet.branch_label === 'string' && outlet.branch_label !== '' && <span className="outletCard__branch">{outlet.branch_label}</span>}
-        {typeof outlet.description === 'string' && outlet.description !== '' && <span className="outletCard__description">{outlet.description}</span>}
-        <div className="outletCard__info">
-          <span className="outletCard__icon"><TiLocation aria-hidden /></span>
-          <span>{place}</span>
-        </div>
-        {outlet.products.length > 0 && <span className="outletCard__stocks">Usually stocks: {outlet.products.join(' · ')}</span>}
-        <div className="outletCard__buttons">
-          <a className="outletCard__button" href={directions(outlet)} target="_blank" rel="noopener noreferrer" aria-label={`Get directions to ${who} (opens in new tab)`}>
-            Get directions <FiExternalLink aria-hidden />
-          </a>
-        </div>
-      </div>
+      <span className="outletCard__icon" data-aos="zoom-in" aria-hidden><TiLocation /></span>
+      <h3 className="outletCard__name">{outlet.name}</h3>
+      <span className={`outletCard__type${outlet.type_slug === 'charis-distributor' ? ' outletCard__type--charis' : ''}`}>{outlet.type}</span>
+      {typeof outlet.branch_label === 'string' && outlet.branch_label !== '' && <span className="outletCard__branch">{outlet.branch_label}</span>}
+      {typeof outlet.description === 'string' && outlet.description !== '' && <span className="outletCard__description">{outlet.description}</span>}
+      <span className="outletCard__place">{place}</span>
+      {outlet.products.length > 0 && <span className="outletCard__stocks">Usually stocks: {outlet.products.join(' · ')}</span>}
+      <a className="outletCard__directions" href={directions(outlet)} target="_blank" rel="noopener noreferrer" aria-label={`Get directions to ${who} (opens in new tab)`}>
+        <span className="outletCard__directionsIcon" aria-hidden><FiNavigation /></span>
+        <span className="outletCard__directionsText">Get directions</span>
+      </a>
     </li>
   )
 }
@@ -103,7 +94,7 @@ const nothingTitle = ({ text, place }: Nothing): string => (place ? `We don't ha
 function Missing({ nothing }: Readonly<{ nothing: Nothing }>): ReactElement {
   return (
     <div className="whereTo__notice whereTo__notice--empty">
-      <TiLocation aria-hidden className="whereTo__noticeIcon" />
+      <span className="whereTo__noticeIcon" aria-hidden><TiLocation /></span>
       <p className="whereTo__noticeTitle">{nothingTitle(nothing)}</p>
       <p>Tell us where you'd like to buy Charis, or sell it yourself in your area.</p>
       <div className="whereTo__noticeActions">
@@ -140,6 +131,7 @@ const placeGo = (result: SearchResult): Go | null => {
 }
 
 export default function WhereTo(): ReactElement {
+  useAos()
   const [params, setParams] = useSearchParams()
   const [text, setText] = useState(() => [params.get('q'), params.get('name')].find((value): value is string => typeof value === 'string' && value !== '') ?? '')
   const [field, setField] = useState('')
@@ -215,6 +207,8 @@ export default function WhereTo(): ReactElement {
     return () => { clearTimeout(timer) }
   }, [text])
 
+  useEffect(() => { refreshAos() }, [result, failed, loading])
+
   const options = useMemo((): Suggestion[] => {
     if (suggest === null) return []
     const groups: Suggestion[][] = [
@@ -286,81 +280,81 @@ export default function WhereTo(): ReactElement {
 
   return (
     <div className="whereTo">
-      <div className="whereTo__header">
-        <h1 className="whereTo__headerName">Where To Buy</h1>
-        <p className="whereTo__subHeaderName">Find a supermarket, store or distributor near you that sells Charis Foods</p>
-        <div className="whereTo__images" aria-hidden>
-          <img src={where1Image} alt="" className="whereTo__image1" />
-          <img src={where2Image} alt="" className="whereTo__image2" />
+      <div className="whereTo__top">
+        <div className="whereTo__intro">
+          <h1 className="whereTo__title">Where To Buy</h1>
+          <p className="whereTo__lead">Find a supermarket, store or distributor near you that sells Charis Foods.</p>
+          <form className="whereTo__search" role="search" onSubmit={submit}>
+            <div className="whereTo__fields">
+              <div className="whereTo__field whereTo__field--search">
+                <label htmlFor="where-search" className="whereTo__label">Town, city or state</label>
+                <div className="whereTo__combo">
+                  <TiLocation aria-hidden className="whereTo__inputIcon" />
+                  <input
+                    id="where-search"
+                    ref={input}
+                    className="whereTo__input"
+                    type="text"
+                    maxLength={60}
+                    autoComplete="off"
+                    placeholder="e.g. Port Harcourt or Lagos"
+                    role="combobox"
+                    aria-expanded={showSuggest}
+                    aria-controls="where-suggestions"
+                    aria-autocomplete="list"
+                    aria-activedescendant={showSuggest && chosen !== undefined ? `option-${chosen.id}` : undefined}
+                    aria-invalid={field !== '' ? true : undefined}
+                    aria-describedby={field !== '' ? 'where-field-error' : undefined}
+                    value={text}
+                    onChange={(e) => { editing.current = true; setText(e.target.value); setOpen(true); setActive(-1); setField('') }}
+                    onKeyDown={keyDown}
+                    onBlur={() => { setTimeout(() => { setOpen(false); setActive(-1) }, 150) }}
+                  />
+                  {showSuggest && (
+                    <ul id="where-suggestions" role="listbox" className="whereTo__suggestions" aria-label="Suggestions">
+                      {options.length === 0
+                        ? <li role="option" aria-selected={false} className="whereTo__suggestion whereTo__suggestion--none" onMouseDown={(e) => { e.preventDefault(); go({ q: typed }) }}>No suggestions for “{typed}”. Press Search to see where Charis is sold.</li>
+                        : options.map((o, i) => (
+                          <li
+                            key={o.id}
+                            id={`option-${o.id}`}
+                            role="option"
+                            aria-selected={i === active}
+                            className={`whereTo__suggestion${i === active ? ' whereTo__suggestion--active' : ''}`}
+                            onMouseDown={(e) => { e.preventDefault(); go(o.go, o.label) }}
+                          >
+                            <span className="whereTo__suggestionName">{o.label.toLowerCase().startsWith(typed.toLowerCase()) ? <><strong>{o.label.slice(0, typed.length)}</strong>{o.label.slice(typed.length)}</> : o.label}</span>
+                            {o.sub !== '' && <span className="whereTo__suggestionSub">{o.sub}</span>}
+                            {o.count !== null && <span className="whereTo__suggestionCount">{count(o.count)}</span>}
+                          </li>
+                        ))}
+                    </ul>
+                  )}
+                </div>
+              </div>
+              <div className="whereTo__field whereTo__field--town">
+                <label htmlFor="where-town" className="whereTo__label">or choose a town</label>
+                <select id="where-town" className="whereTo__select" value={townValue} onChange={(e) => { pickTown(e.target.value) }}>
+                  {townValue === 'here' && <option value="here" disabled>{herePlace !== '' ? herePlace : 'This search'}</option>}
+                  <option value="">All towns</option>
+                  {statesList.map((s) => (
+                    <optgroup key={s.state_slug} label={`${s.state} State`}>
+                      <option value={`state:${s.state_slug}`}>All of {s.state} ({s.count})</option>
+                      {townsList.filter((t) => t.state_slug === s.state_slug).map((t) => <option key={t.town_slug} value={`town:${t.state_slug}:${t.town_slug}`}>{t.town} ({t.count})</option>)}
+                    </optgroup>
+                  ))}
+                </select>
+              </div>
+              <button type="submit" className="whereTo__pill whereTo__submit"><span className="whereTo__pillDot" aria-hidden><FiSearch /></span>Search</button>
+            </div>
+            {field !== '' && <p id="where-field-error" className="whereTo__fieldError">{field}</p>}
+            {browseFailed && <p className="whereTo__townsError">We couldn't load the towns right now. <button type="button" className="whereTo__textButton" onClick={() => { setRetry((r) => r + 1) }}>Try again</button> <Link className="whereTo__textButton" to="/contact">Contact us</Link></p>}
+          </form>
+        </div>
+        <div className="whereTo__photo" data-aos="fade-left">
+          <span className="whereTo__ring"><img src={ladyWithABabyImage} alt="A smiling mother holding her young son" className="whereTo__photoImage" /></span>
         </div>
       </div>
-
-      <form className="whereTo__search" role="search" onSubmit={submit}>
-        <div className="whereTo__fields">
-          <div className="whereTo__field whereTo__field--search">
-            <label htmlFor="where-search" className="whereTo__label">Town, city or state</label>
-            <div className="whereTo__combo">
-              <TiLocation aria-hidden className="whereTo__inputIcon" />
-              <input
-                id="where-search"
-                ref={input}
-                className="whereTo__input"
-                type="text"
-                maxLength={60}
-                autoComplete="off"
-                placeholder="e.g. Port Harcourt or Lagos"
-                role="combobox"
-                aria-expanded={showSuggest}
-                aria-controls="where-suggestions"
-                aria-autocomplete="list"
-                aria-activedescendant={showSuggest && chosen !== undefined ? `option-${chosen.id}` : undefined}
-                aria-invalid={field !== '' ? true : undefined}
-                aria-describedby={field !== '' ? 'where-field-error' : undefined}
-                value={text}
-                onChange={(e) => { editing.current = true; setText(e.target.value); setOpen(true); setActive(-1); setField('') }}
-                onKeyDown={keyDown}
-                onBlur={() => { setTimeout(() => { setOpen(false); setActive(-1) }, 150) }}
-              />
-              {showSuggest && (
-                <ul id="where-suggestions" role="listbox" className="whereTo__suggestions" aria-label="Suggestions">
-                  {options.length === 0
-                    ? <li role="option" aria-selected={false} className="whereTo__suggestion whereTo__suggestion--none" onMouseDown={(e) => { e.preventDefault(); go({ q: typed }) }}>No suggestions for “{typed}”. Press Search to see where Charis is sold.</li>
-                    : options.map((o, i) => (
-                      <li
-                        key={o.id}
-                        id={`option-${o.id}`}
-                        role="option"
-                        aria-selected={i === active}
-                        className={`whereTo__suggestion${i === active ? ' whereTo__suggestion--active' : ''}`}
-                        onMouseDown={(e) => { e.preventDefault(); go(o.go, o.label) }}
-                      >
-                        <span className="whereTo__suggestionName">{o.label.toLowerCase().startsWith(typed.toLowerCase()) ? <><strong>{o.label.slice(0, typed.length)}</strong>{o.label.slice(typed.length)}</> : o.label}</span>
-                        {o.sub !== '' && <span className="whereTo__suggestionSub">{o.sub}</span>}
-                        {o.count !== null && <span className="whereTo__suggestionCount">{count(o.count)}</span>}
-                      </li>
-                    ))}
-                </ul>
-              )}
-            </div>
-          </div>
-          <div className="whereTo__field whereTo__field--town">
-            <label htmlFor="where-town" className="whereTo__label">or choose a town</label>
-            <select id="where-town" className="whereTo__select" value={townValue} onChange={(e) => { pickTown(e.target.value) }}>
-              {townValue === 'here' && <option value="here" disabled>{herePlace !== '' ? herePlace : 'This search'}</option>}
-              <option value="">All towns</option>
-              {statesList.map((s) => (
-                <optgroup key={s.state_slug} label={`${s.state} State`}>
-                  <option value={`state:${s.state_slug}`}>All of {s.state} ({s.count})</option>
-                  {townsList.filter((t) => t.state_slug === s.state_slug).map((t) => <option key={t.town_slug} value={`town:${t.state_slug}:${t.town_slug}`}>{t.town} ({t.count})</option>)}
-                </optgroup>
-              ))}
-            </select>
-          </div>
-          <button type="submit" className="whereTo__pill whereTo__submit"><span className="whereTo__pillDot" aria-hidden><FiSearch /></span>Search</button>
-        </div>
-        {field !== '' && <p id="where-field-error" className="whereTo__fieldError">{field}</p>}
-        {browseFailed && <p className="whereTo__townsError">We couldn't load the towns right now. <button type="button" className="whereTo__textButton" onClick={() => { setRetry((r) => r + 1) }}>Try again</button> <Link className="whereTo__textButton" to="/contact">Contact us</Link></p>}
-      </form>
 
       <div className="whereTo__content">
 

@@ -11,8 +11,8 @@ The shop names, addresses and phone numbers are the 11 on today's Where To Buy p
 
 | File | Canvas page | Screen |
 |---|---|---|
-| `Main.dc.html` | Website | Desktop: browse, type-ahead, results, type and product filters (interactive) |
-| `PhoneResults.dc.html` | Website | Phone (390 px): town results |
+| `Main.dc.html` | Website | Desktop: town results in the About Us style top with the ringed photo, the site's Card and WhyCard shop cards, and the real header and footer (redrawn and approved by the owner, 6 December 2026) |
+| `PhoneResults.dc.html` | Website | Phone (390 px): town results, photo first, cards one per row (redrawn and approved by the owner, 6 December 2026) |
 | `States.dc.html` | Website | Town empty with state fallback, nothing found, place not recognised, loading, can't load |
 | `AdminOutlets.dc.html` | Staff admin | Outlet list with status tabs (interactive) |
 | `AdminForm.dc.html` | Staff admin | Edit outlet with live preview; publish blocked by a map-code address (interactive) |
@@ -23,21 +23,16 @@ The shop names, addresses and phone numbers are the 11 on today's Where To Buy p
 
 ## Where the mockups are out of date
 
-The mockups were drawn before the review of 4 December 2026. Where they differ from `../DESIGN.md` or `../PRD.md`, **those documents win**. Known differences:
+The admin and States mockups were drawn before the review of 4 December 2026; `Main` and `PhoneResults` were redrawn on 6 December 2026, are static pictures of town results, and show the "Usually stocks" line only as an example. The type-ahead, browse and empty states follow DESIGN §2.2 to §2.6. Where they differ from `../DESIGN.md` or `../PRD.md`, **those documents win**. Known differences:
 
 | Mockup | Shows | Build instead |
 |---|---|---|
-| `PhoneResults` | Product chips in one row, cut off (`overflow-x: hidden`), only one product shown | Type and product chips wrap onto more lines; every product chip visible (DESIGN §2.7, AC-21.8) |
-| `PhoneResults` | Phone link and Change place under 44px tall; Get directions opens in the same tab | 44px or taller; directions open in a new tab (AC-21.7, AC-21.8) |
-| `Main` | Suggestions are buttons inside `role="option"`, no arrow, Enter or Escape keys; Search with no match does nothing | The combobox in DESIGN §2.2 and §4; Search with no match shows "We don't have shops for '…' yet." (DESIGN §2.6) |
-| `Main` | Empty suggestion row says "Check the spelling"; no shop names among suggestions | "No suggestions for '…'. Press Search to see where Charis is sold."; up to 3 matching shops listed (DESIGN §2.2) |
+| `Main`, `PhoneResults` | Card address and stocks text in `#9A9A9A` | `--text-body` (`#696666`) for contrast, as `docs/DESIGN.md` §4 Cards says |
+| `Main`, `PhoneResults` | Search field and Search on one row, "or choose a town" as an inline label below | The search card's fields as built in Phase 2 (DESIGN §2.1): the field on its own row, then the labelled town list and Search |
+| `Main`, `PhoneResults` | Chips read "All (9)" and "Supermarket (6)" | "All" and "Supermarket 6", with a tick on the chosen chip (DESIGN §2.4) |
 | `States` | "We couldn't find 'Ikejja'. Check the spelling…" | "We don't have shops for '…' yet." with chips, Contact us and Become a distributor (DESIGN §2.6) |
-| `Main`, `PhoneResults` | No email or website on cards | Email and website rows when entered (DESIGN §2.5) |
-| `Main` | Nextime's address "GRA Phase 3" | "GRA Phase 111", as on today's page (ARCHITECTURE §3.2) |
 | `AdminForm`, `AdminHistory` | No Delete draft, no Publish on website for a hidden outlet, no Remove link | All three, as in DESIGN §3.2 |
 | — | Phase 1 Close dialog has no shop choice | DESIGN §3.4a |
-| `Main`, `PhoneResults` | "Usually stocks:" line always shown; no WhatsApp button | Line left out when no products are ticked; WhatsApp button when a number exists (DESIGN §2.5) |
-| `Main` | `/where?town=…` addresses | `/where?state=…&town=…` (DESIGN §2.8) |
 | `AdminForm` | Map-code check only at the start of the address, only on publish; distributor link "fills in empty fields from their profile" | Any map code anywhere is refused, on publish and on saving a published outlet; linking fills the business name only (ARCHITECTURE §3, §4.1) |
 | `AdminHistory` | Hide reason "Other (explain in the note)" with no text field | "Other" shows a required text field (DESIGN §3.2, AC-26.2) |
 | `AdminOutlets`, `AdminPhone` | "Missing: … phone" on drafts; "Last changed" without the person | Missing lists only publish blockers; last change shows date and person (DESIGN §3.1, AC-24.2) |
@@ -59,5 +54,6 @@ The mockups were drawn before the review of 4 December 2026. Where they differ f
 | `/_blob/18a139980ed1436382eaedf1a6779b81` | `multigrain1.webp` |
 | `/_blob/74ac4fb1c0207c1d190036c5d04c50e1` | `wholemeal1.webp` |
 | `/_blob/aca00c2761d4027aa7bb9b6a4eab4129` | `datesseed.webp` |
+| `/_blob/077c855faafdee6fd49ce96bbfcd7071` | `ladywithababy.jpg` (from the website's `LadyWithABaby.png`) |
 
 The images are resized copies of the website's `src/assets/*.png`.
