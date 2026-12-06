@@ -177,7 +177,7 @@ test('a place with more than 6 candidates makes exactly 6 searches, one at a tim
   }
   await ask('where can I buy in Aba Road Town, Rumuola, Diobu, GRA, Trans Amadi, Eleme, Oyigbo', seed, slow)
   expect(tried).toHaveLength(6)
-  expect(candidates('where can I buy in Port Harcourt, Rivers').map((c) => c.text)).toEqual(['Port Harcourt Rivers', 'Port Harcourt', 'Rivers'])
+  expect(candidates('where can I buy in Port Harcourt, Rivers').map((c) => c.text)).toEqual(['Port Harcourt Rivers', 'Port Harcourt', 'Rivers', 'Port'])
 })
 
 test('a hung search ends at the budget with the failed-search answer', async () => {

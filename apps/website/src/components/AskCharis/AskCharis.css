@@ -2,7 +2,7 @@
   position: fixed;
   right: 28px;
   bottom: calc(28px + env(safe-area-inset-bottom));
-  z-index: 50;
+  z-index: 1000;
   display: inline-flex;
   align-items: center;
   gap: 10px;
@@ -41,7 +41,7 @@
   position: fixed;
   right: 28px;
   bottom: 104px;
-  z-index: 60;
+  z-index: 1001;
   width: 380px;
   height: 600px;
   max-height: calc(100vh - 48px - 104px);
@@ -417,7 +417,7 @@
     height: 100dvh;
     max-height: none;
     border-radius: 0;
-    z-index: 70;
+    z-index: 1002;
   }
 
   .forPage__questionsBox {
