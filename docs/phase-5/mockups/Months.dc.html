@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Business records: months</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;900&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#4D4637}a:hover{color:#2D2D2D}
+a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #4D4637;outline-offset:3px}
+.bar a:focus-visible{outline-color:#FFFFFF}
+.topl{color:#FFFFFF;font-weight:600;text-decoration:none;padding:6px 0;border-bottom:3px solid transparent}
+.topl.on{border-bottom-color:#FFD336}
+.sn{display:flex;align-items:center;min-height:44px;padding:0 16px;border-radius:15px;color:#2D2D2D;text-decoration:none;font-weight:600}
+.sn.on{background:#FFF6D6;color:#4D4637;font-weight:700}
+.panel{background:#FFFFFF;border:1px solid #DCDCDC;border-radius:40px;padding:24px}
+.badge{display:inline-flex;align-items:center;gap:6px;border-radius:100px;padding:3px 12px;font-weight:700;font-size:13px;border:1px solid;white-space:nowrap}
+.b-done{background:#2E7D32;color:#FFFFFF;border-color:#2E7D32}
+.b-await{background:#F8F8F8;color:#2D2D2D;border-color:#9A9A9A}
+.b-review{background:#FFF6D6;color:#4D4637;border-color:#C99F0A}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;border-radius:100px;background:#4D4637;color:#FFFFFF;font-weight:700;text-decoration:none;border:1px solid #4D4637;cursor:pointer;font-size:16px;font-family:inherit}
+.btn2{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;border-radius:100px;background:#FFFFFF;color:#4D4637;font-weight:700;text-decoration:none;border:1px solid #4D4637;cursor:pointer;font-size:16px;font-family:inherit}
+.fld{min-height:44px;border:1px solid #696666;border-radius:15px;padding:12px 14px;font-size:16px;font-family:inherit;background:#FFFFFF;color:#2D2D2D;box-sizing:border-box;width:100%}
+.mrow{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;padding:18px 6px;border-top:1px solid #F0F0F0}
+.mname{flex:0 0 200px;font-size:18px;font-weight:700}
+.mwho{flex:1 1 260px;color:#696666}
+.conf{flex:1 1 100%;background:#FFF6D6;border:1px solid #C99F0A;border-radius:20px;padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+</style>
+</helmet>
+<div style="font-family: Nunito, system-ui, sans-serif; color: #2D2D2D; background: #F8F8F8; min-height: 1200px">
+  <div style="background: #FFD336; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 8px 6%; font-size: 14px; font-weight: 700">
+    <span style="letter-spacing: 0.06em">CHARIS STAFF AREA: distributors can't see this</span>
+    <span style="flex: 1"></span><span>Signed in as Ada O.</span><a href="#" style="color: #2D2D2D">Sign out</a>
+  </div>
+  <header class="bar" style="background: #4D4637; display: flex; flex-wrap: wrap; align-items: center; gap: 18px 22px; padding: 14px 6%">
+    <span style="display: inline-flex; background: #FFFFFF; border-radius: 15px; padding: 4px 10px"><img src="/_blob/da42854f7edb444171cf3ef7cef78f0d" alt="Charis" style="height: 48px; width: auto"></span>
+    <span style="background: #FFD336; color: #2D2D2D; font-weight: 700; font-size: 13px; border-radius: 100px; padding: 4px 12px">Staff admin</span>
+    <nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 8px 20px">
+      <a class="topl" href="#">Queues</a><a class="topl" href="#">Applications</a><a class="topl" href="#">Distributors</a><a class="topl" href="#">Orders</a><a class="topl" href="#">Outlets</a><a class="topl" href="#">Supermarkets</a><a class="topl on" href="Main.dc.html" aria-current="page">Business records</a><a class="topl" href="#">Notifications</a><a class="topl" href="#">Settings</a>
+    </nav>
+  </header>
+
+  <div style="display: flex; flex-wrap: wrap; gap: 24px; padding: 28px 6%; align-items: flex-start">
+    <nav aria-label="Business records" class="panel" style="flex: 1 1 220px; max-width: 260px; padding: 14px; display: flex; flex-direction: column; gap: 4px">
+      <a class="sn" href="Main.dc.html">Monthly report</a>
+      <a class="sn" href="Entries.dc.html">Entries</a>
+      <a class="sn" href="Salaries.dc.html">Salaries</a>
+      <a class="sn" href="Loans.dc.html">Loans</a>
+      <a class="sn" href="Reports.dc.html">Reports</a>
+      <a class="sn on" href="Months.dc.html" aria-current="page">Months</a>
+      <a class="sn" href="#">Categories and payees</a>
+    </nav>
+
+    <main style="flex: 999 1 640px; min-width: 0; max-width: 980px; display: flex; flex-direction: column; gap: 20px">
+      <div>
+        <h1 style="margin: 0; font-size: 32px; font-weight: 900">Months</h1>
+        <p style="margin: 4px 0 0; color: #696666">Lock a month once its records are checked. A locked month refuses new entries, edits and voids. To fix something, reopen it with a reason, then lock it again.</p>
+      </div>
+
+      <section class="panel" aria-label="Months" style="padding: 12px 24px">
+        <div class="mrow" style="border-top: 0">
+          <span class="mname">December 2026</span>
+          <sc-if value="{{decOpen}}" hint-placeholder-val="{{ true }}">
+            <span class="badge b-await"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><circle cx="12" cy="12" r="9"/></svg>Open</span>
+            <span class="mwho">This month. 23 entries so far.</span>
+            <button type="button" class="btn2" onClick="{{decAsk}}">Lock</button>
+          </sc-if>
+          <sc-if value="{{decConfirm}}" hint-placeholder-val="{{ false }}">
+            <span class="badge b-await">Open</span>
+            <span class="mwho">This month. 23 entries so far.</span>
+            <div class="conf">
+              <strong>Lock December 2026? Entries dated in December will be refused until it is reopened.</strong>
+              <div style="display: flex; flex-wrap: wrap; gap: 10px">
+                <button type="button" class="btn" onClick="{{decLock}}">Yes, lock December</button>
+                <button type="button" class="btn2" onClick="{{decCancel}}">No, leave it open</button>
+              </div>
+            </div>
+          </sc-if>
+          <sc-if value="{{decLocked}}" hint-placeholder-val="{{ false }}">
+            <span class="badge b-done"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Locked</span>
+            <span class="mwho">Locked by Ada O. just now</span>
+          </sc-if>
+        </div>
+
+        <div class="mrow">
+          <span class="mname">November 2026</span>
+          <sc-if value="{{novLocked}}" hint-placeholder-val="{{ true }}">
+            <span class="badge b-done"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Locked</span>
+            <span class="mwho">Locked by Ada O. on 1 Dec 2026</span>
+            <button type="button" class="btn2" onClick="{{novStart}}">Reopen</button>
+          </sc-if>
+          <sc-if value="{{novAsking}}" hint-placeholder-val="{{ false }}">
+            <span class="badge b-done">Locked</span>
+            <span class="mwho">Locked by Ada O. on 1 Dec 2026</span>
+            <div class="conf">
+              <label style="display: flex; flex-direction: column; gap: 6px; font-weight: 700">Why reopen November? (needed)
+                <textarea class="fld" rows="2" onChange="{{typeReason}}">{{reason}}</textarea>
+              </label>
+              <sc-if value="{{novConfirm}}" hint-placeholder-val="{{ false }}">
+                <strong>Reopen November 2026? The report will show that it was reopened, and why.</strong>
+                <div style="display: flex; flex-wrap: wrap; gap: 10px">
+                  <button type="button" class="btn" onClick="{{novReopen}}">Yes, reopen November</button>
+                  <button type="button" class="btn2" onClick="{{novCancel}}">No, keep it locked</button>
+                </div>
+              </sc-if>
+              <sc-if value="{{novFirst}}" hint-placeholder-val="{{ true }}">
+                <div style="display: flex; flex-wrap: wrap; gap: 10px">
+                  <button type="button" class="btn" onClick="{{novAsk}}">Reopen November</button>
+                  <button type="button" class="btn2" onClick="{{novCancel}}">Go back</button>
+                </div>
+              </sc-if>
+            </div>
+          </sc-if>
+          <sc-if value="{{novOpen}}" hint-placeholder-val="{{ false }}">
+            <span class="badge b-review"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Reopened</span>
+            <span class="mwho">Reopened by Ada O. just now: {{reason}}</span>
+            <button type="button" class="btn" onClick="{{novRelock}}">Lock again</button>
+          </sc-if>
+        </div>
+
+        <div class="mrow">
+          <span class="mname">October 2026</span>
+          <span class="badge b-done"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Locked</span>
+          <span class="mwho">Locked again by Ada O. on 20 Nov 2026. Reopened once on 20 Nov: "Diesel receipt of 28 Oct was missed".</span>
+          <button type="button" class="btn2">Reopen</button>
+        </div>
+
+        <div class="mrow">
+          <span class="mname">September 2026</span>
+          <span class="badge b-done"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Locked</span>
+          <span class="mwho">Locked by Ada O. on 2 Oct 2026</span>
+          <button type="button" class="btn2">Reopen</button>
+          <div style="flex: 1 1 100%; background: #FFF6D6; border: 1px solid #C99F0A; border-radius: 20px; padding: 12px 16px">
+            <strong>Sales changed since this month was locked:</strong> a distributor payment was corrected on 3 Dec 2026, so September's sales are ₦40,000 lower than when it was locked. Sales come from the orders, so the lock does not stop this. <a href="Main.dc.html">See September</a>
+          </div>
+        </div>
+
+        <div class="mrow">
+          <span class="mname">July and August 2026</span>
+          <span class="badge b-done">Locked</span>
+          <span class="mwho">Records start in July 2026.</span>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1200}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { dec: 'open', nov: 'locked', reason: 'Fuel receipt of 29 Nov found in the van' };
+  }
+  renderVals() {
+    const dec = this.state.dec;
+    const nov = this.state.nov;
+    return {
+      decOpen: dec === 'open',
+      decConfirm: dec === 'confirm',
+      decLocked: dec === 'locked',
+      decAsk: () => this.setState({ dec: 'confirm' }),
+      decLock: () => this.setState({ dec: 'locked' }),
+      decCancel: () => this.setState({ dec: 'open' }),
+      novLocked: nov === 'locked',
+      novAsking: nov === 'reason' || nov === 'confirm',
+      novFirst: nov === 'reason',
+      novConfirm: nov === 'confirm',
+      novOpen: nov === 'open',
+      reason: this.state.reason,
+      typeReason: (e) => this.setState({ reason: e.target.value }),
+      novStart: () => this.setState({ nov: 'reason' }),
+      novAsk: () => this.setState({ nov: 'confirm' }),
+      novReopen: () => this.setState({ nov: 'open' }),
+      novCancel: () => this.setState({ nov: 'locked' }),
+      novRelock: () => this.setState({ nov: 'locked' })
+    };
+  }
+}
+</script>
+</body>
+</html>

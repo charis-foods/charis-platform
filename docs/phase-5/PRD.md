@@ -214,4 +214,4 @@ An admin records a month of business: ingredient and packaging purchases with re
 
 ## 12. Architecture and design
 
-Next: `docs/phase-5/ARCHITECTURE.md` (tables, functions, access rules, tests) and `docs/phase-5/DESIGN.md` with mockups in `docs/phase-5/mockups/`. The finance permission and the new tables will need lines in `docs/ARCHITECTURE.md` §5.2, §5.3, §6.1 and §14, which need the owner's yes.
+How Phase 5 is built is in `docs/phase-5/ARCHITECTURE.md`; screens in `docs/phase-5/DESIGN.md`, with mockups in `docs/phase-5/mockups/` (canvas: https://claude.ai/artifact/Xc82bhkFnzuQcxycN6FnzX). The new tables and the Business records section need lines in `docs/ARCHITECTURE.md` (listed in `docs/phase-5/ARCHITECTURE.md` §12), which need the owner's yes.
