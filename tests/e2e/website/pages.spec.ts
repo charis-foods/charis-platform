@@ -779,6 +779,28 @@ test('focus on "View our products" is not lost while the pictures would rotate',
   expect(await activeSlide(page)).toBe(3)
 })
 
+test('the pictures do not rotate while the pointer is over them', async ({ page }) => {
+  test.skip(isPhone(page), 'the rotating pictures are not shown on a phone')
+  await pausedClock(page)
+  await page.goto('/')
+  await page.locator('.home__imageContainer').hover()
+  await page.clock.runFor(6000)
+  expect(await activeSlide(page)).toBe(1)
+  await page.locator('footer').hover()
+  await page.clock.runFor(5100)
+  await expect.poll(() => activeSlide(page)).toBe(2)
+})
+
+test('at desktop width Full name and Email sit side by side in two equal columns', async ({ page }) => {
+  test.skip(isPhone(page), 'a desktop layout')
+  await page.goto('/contact')
+  const [name, email] = await Promise.all([contactForm(page).getByLabel('Full name').boundingBox(), contactForm(page).getByLabel('Email').boundingBox()])
+  if (name === null || email === null) throw new Error('Full name or Email is missing')
+  expect(Math.abs(name.y - email.y)).toBeLessThan(2)
+  expect(Math.abs(name.width - email.width)).toBeLessThan(2)
+  expect(email.x).toBeGreaterThan(name.x + name.width)
+})
+
 test('the pictures stop rotating after an arrow is pressed, and never rotate with reduced motion', async ({ page }) => {
   test.skip(isPhone(page), 'the picture arrows are not shown on a phone')
   await pausedClock(page)

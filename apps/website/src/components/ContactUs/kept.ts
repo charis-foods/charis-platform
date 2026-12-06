@@ -34,3 +34,8 @@ export const writeKept = (kept: Kept): void => {
     return;
   }
 };
+
+export const forgetSent = (form: "general" | "stockist"): void => {
+  const kept = readKept();
+  writeKept(form === "general" ? { ...kept, general: emptyGeneral } : { ...kept, stockist: emptyStockist });
+};

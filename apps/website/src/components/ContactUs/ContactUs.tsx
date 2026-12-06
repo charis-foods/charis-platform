@@ -6,7 +6,7 @@ import { useSearchParams } from "react-router-dom";
 import { portalRegister } from "../../distributorSignUp";
 import GeneralFields, { checkGeneral, emptyGeneral, firstGeneralError, generalMessage, type GeneralErrors, type GeneralField, type GeneralValues } from "./GeneralFields";
 import StockistFields, { checkStockist, emptyStockist, firstStockistError, stockistMessage, type StockistErrors, type StockistField, type StockistValues } from "./StockistFields";
-import { readKept, writeKept } from "./kept";
+import { forgetSent, readKept, writeKept } from "./kept";
 import { sendToWeb3Forms } from "./web3forms";
 
 type Mode = "general" | "supermarket";
@@ -84,7 +84,10 @@ export default function ContactUs(): ReactElement {
   const send = async (sentFrom: Mode, fields: Readonly<Record<string, string>>, clear: () => void): Promise<void> => {
     setStatus({ mode: sentFrom, state: "sending" });
     const sent = await sendToWeb3Forms(fields);
-    if (sent) clear();
+    if (sent) {
+      forgetSent(sentFrom === "general" ? "general" : "stockist");
+      clear();
+    }
     setStatus({ mode: sentFrom, state: sent ? "success" : "error" });
   };
 
