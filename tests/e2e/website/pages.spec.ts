@@ -64,6 +64,15 @@ test('a product card on the home page opens its product page', async ({ page }) 
   await expect(page.locator('h1').filter({ hasText: 'Oats Cereal Mix' })).toBeVisible()
 })
 
+const menuGroup: Readonly<Record<string, string>> = { 'Our Products': 'Products', 'Where To Buy': 'Products', Distributors: 'Work with us', Supermarkets: 'Work with us', 'About Us': 'About' }
+
+const openFromMain = async (page: Page, label: string): Promise<void> => {
+  const nav = page.getByRole('navigation', { name: 'Main' })
+  const group = menuGroup[label]
+  if (group !== undefined) await nav.getByRole('button', { name: group }).click()
+  await nav.getByRole('link', { name: label, exact: label !== 'Get in Touch' }).click()
+}
+
 test('the menu reaches every main page', async ({ page }) => {
   for (const [label, path] of [['Where To Buy', '/where'], ['About Us', '/about'], ['Distributors', '/distributors'], ['Supermarkets', '/supermarkets'], ['Get in Touch', '/contact']] as const) {
     await page.goto('/')
@@ -71,7 +80,7 @@ test('the menu reaches every main page', async ({ page }) => {
       await page.getByRole('button', { name: 'Menu' }).click()
       await page.getByRole('navigation', { name: 'Menu' }).getByRole('link', { name: label, exact: true }).click()
     } else {
-      await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: label }).click()
+      await openFromMain(page, label)
     }
     await expect(page).toHaveURL(new RegExp(`${path}$`))
   }
@@ -631,13 +640,22 @@ test('the header, footer, logo and product cards are real links the keyboard can
     await page.keyboard.press('Enter')
     await expect(menu).toHaveAttribute('aria-expanded', 'true')
     const nav = page.getByRole('navigation', { name: 'Menu' })
-    await expect(nav.getByRole('link')).toHaveText(['Home', 'Our Products', 'About Us', 'Where To Buy', 'Distributors', 'Supermarkets', 'Get in Touch'])
+    await expect(nav.getByRole('link')).toHaveText(['Home', 'Our Products', 'Where To Buy', 'Distributors', 'Supermarkets', 'About Us', 'Blog', 'Get in Touch'])
     await tabTo(page, nav.getByRole('link', { name: 'Where To Buy' }))
   } else {
     const nav = page.getByRole('navigation', { name: 'Main' })
-    await expect(nav.getByRole('link')).toHaveText(['Home', 'Our Products', 'About Us', 'Where To Buy', 'Distributors', 'Supermarkets', 'Get In Touch'])
+    await expect(nav.getByRole('link')).toHaveText(['Home', 'Get In Touch'])
+    await expect(nav.getByRole('button')).toHaveText(['Products', 'Work with us', 'About'])
     await fromTop(page)
     await tabTo(page, logo)
+    const products = nav.getByRole('button', { name: 'Products' })
+    await tabTo(page, products)
+    await page.keyboard.press('Enter')
+    await expect(products).toHaveAttribute('aria-expanded', 'true')
+    await page.keyboard.press('Escape')
+    await expect(products).toHaveAttribute('aria-expanded', 'false')
+    await expect(products).toBeFocused()
+    await page.keyboard.press('Enter')
     await tabTo(page, nav.getByRole('link', { name: 'Where To Buy' }))
   }
   await page.keyboard.press('Enter')
@@ -646,7 +664,8 @@ test('the header, footer, logo and product cards are real links the keyboard can
   for (const [name, href] of [['Premium Date Fruit Syrup', '/product/syrup'], ['Multi Grain Cereal', '/product/grain'], ['Multi Grain Whole Meal', '/product/meal'], ['Oats Cereal Mix', '/product/oats'], ['Dates Seed Tea', '/product/date'], ['About Us', '/about'], ['Where To Buy', '/where'], ['Distributors', '/distributors'], ['Supermarkets', '/supermarkets'], ['Become a distributor', portalRegister], ['Contact Us', '/contact']] as const) {
     await expect(footer.getByRole('link', { name, exact: true })).toHaveAttribute('href', href)
   }
-  await expect(footer.getByRole('navigation', { name: 'Company' }).getByRole('link')).toHaveText(['About Us', 'Blog', 'Where To Buy', 'Distributors', 'Supermarkets', 'Become a distributor', 'Contact Us'])
+  await expect(footer.getByRole('navigation', { name: 'Company' }).getByRole('link')).toHaveText(['About Us', 'Blog', 'Contact Us'])
+  await expect(footer.getByRole('navigation', { name: 'Work with us' }).getByRole('link')).toHaveText(['Where To Buy', 'Distributors', 'Supermarkets', 'Become a distributor'])
   await expect(footer.getByRole('link', { name: 'Distributor sign in' })).toHaveCount(0)
   await expect(footer.getByRole('link', { name: 'Charis Foods home' })).toHaveAttribute('href', '/')
   for (const social of ['Instagram', 'Facebook', 'Twitter']) await expect(footer.getByRole('link', { name: `Charis Foods on ${social}` })).toBeVisible()
@@ -668,7 +687,7 @@ test('Our Products in the menu opens the products on the home page from another 
     await page.getByRole('button', { name: 'Menu' }).click()
     await page.getByRole('navigation', { name: 'Menu' }).getByRole('link', { name: 'Our Products' }).click()
   } else {
-    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Our Products' }).click()
+    await openFromMain(page, 'Our Products')
   }
   await expect(page).toHaveURL(/\/#products$/)
   await expect(page.locator('#products')).toBeInViewport()
@@ -822,7 +841,7 @@ test('the pictures stop rotating after an arrow is pressed, and never rotate wit
 })
 
 for (const width of [800, 1024, MENU_BREAKPOINT - 1]) {
-  test(`at ${String(width)}px the header shows the phone menu with all seven items and no side scroll`, async ({ page }) => {
+  test(`at ${String(width)}px the header shows the phone menu with every item in its group and no side scroll`, async ({ page }) => {
     test.skip(isPhone(page), 'a tablet width, checked once from the desktop project')
     await page.setViewportSize({ width, height: 900 })
     await page.goto('/about')
@@ -835,7 +854,8 @@ for (const width of [800, 1024, MENU_BREAKPOINT - 1]) {
     }
     await page.getByRole('button', { name: 'Menu' }).click()
     const items = page.getByRole('navigation', { name: 'Menu' }).getByRole('link')
-    await expect(items).toHaveText(['Home', 'Our Products', 'About Us', 'Where To Buy', 'Distributors', 'Supermarkets', 'Get in Touch'])
+    await expect(items).toHaveText(['Home', 'Our Products', 'Where To Buy', 'Distributors', 'Supermarkets', 'About Us', 'Blog', 'Get in Touch'])
+    for (const group of ['Products', 'Work with us', 'About']) await expect(page.getByRole('navigation', { name: 'Menu' }).getByRole('group', { name: group })).toBeVisible()
     for (const item of await items.all()) {
       const box = await item.boundingBox()
       expect(box === null ? false : box.x >= 0 && box.x + box.width <= width).toBe(true)
@@ -844,19 +864,26 @@ for (const width of [800, 1024, MENU_BREAKPOINT - 1]) {
 }
 
 for (const width of [MENU_BREAKPOINT, 1280, 1440, 1920]) {
-  test(`at ${String(width)}px the header shows all seven items on one line with no side scroll`, async ({ page }) => {
+  test(`at ${String(width)}px the header shows its five items on one line, and a dropdown opens inside the page`, async ({ page }) => {
     test.skip(isPhone(page), 'a desktop width, checked once from the desktop project')
     await page.setViewportSize({ width, height: 900 })
     await page.goto('/about')
     await page.waitForLoadState('networkidle')
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
     await expect(page.getByRole('button', { name: 'Menu' })).toBeHidden()
-    const links = page.getByRole('navigation', { name: 'Main' }).getByRole('link')
-    await expect(links).toHaveText(['Home', 'Our Products', 'About Us', 'Where To Buy', 'Distributors', 'Supermarkets', 'Get In Touch'])
-    const boxes = await links.evaluateAll((all) => all.map((link) => { const box = link.getBoundingClientRect(); return { left: box.left, right: box.right, top: box.top, height: box.height } }))
+    const nav = page.getByRole('navigation', { name: 'Main' })
+    const items = nav.locator(':scope > a, :scope > .header__group > button')
+    await expect(items).toHaveText(['Home', 'Products', 'Work with us', 'About', 'Get In Touch'])
+    const boxes = await items.evaluateAll((all) => all.map((item) => { const box = item.getBoundingClientRect(); return { left: box.left, right: box.right, top: box.top, height: box.height } }))
     expect(boxes.every((box) => box.left >= 0 && box.right <= width)).toBe(true)
-    const tops = boxes.slice(0, 6).map((box) => Math.round(box.top))
-    expect(new Set(tops).size).toBe(1)
-    expect(boxes.slice(0, 6).every((box) => box.height < 40)).toBe(true)
+    expect(new Set(boxes.slice(0, 4).map((box) => Math.round(box.top))).size).toBe(1)
+    expect(boxes.slice(0, 4).every((box) => box.height < 44)).toBe(true)
+    await nav.getByRole('button', { name: 'About' }).click()
+    const dropdown = nav.locator('.header__dropdown')
+    await expect(dropdown.getByRole('link')).toHaveText(['About Us', 'Blog'])
+    const drop = await dropdown.boundingBox()
+    expect(drop === null ? false : drop.x >= 0 && drop.x + drop.width <= width).toBe(true)
+    await page.mouse.click(5, 800)
+    await expect(dropdown).toHaveCount(0)
   })
 }

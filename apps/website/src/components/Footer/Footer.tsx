@@ -29,15 +29,15 @@ export default function Footer({ signIn = showFooterSignIn }: FooterProps): Reac
           <p className="footer__name">Charis Foods</p>
           <p className="footer__leftBottom">Functional and wholesome foods.</p>
         </div>
-        <nav className="footer__column" aria-label="Discover">
-          <span className="footer__columnTitle">Discover</span>
+        <nav className="footer__column" aria-label="Products">
+          <span className="footer__columnTitle">Products</span>
           {products.map((product) => (
             <Link key={product.to} className="footerColumnRow" to={product.to}>
               {product.label}
             </Link>
           ))}
         </nav>
-        <nav className="footer__column footer__mobile" aria-label="Company">
+        <nav className="footer__column" aria-label="Company">
           <span className="footer__columnTitle">Company</span>
           <Link className="footerColumnRow" to="/about">
             About Us
@@ -45,6 +45,12 @@ export default function Footer({ signIn = showFooterSignIn }: FooterProps): Reac
           <a href="http://blog.charisfood.com" target="_blank" rel="noreferrer" className="footerColumnRow">
             Blog
           </a>
+          <Link className="footerColumnRow" to="/contact">
+            Contact Us
+          </Link>
+        </nav>
+        <nav className="footer__column" aria-label="Work with us">
+          <span className="footer__columnTitle">Work with us</span>
           <Link className="footerColumnRow" to="/where">
             Where To Buy
           </Link>
@@ -62,9 +68,6 @@ export default function Footer({ signIn = showFooterSignIn }: FooterProps): Reac
               Distributor sign in
             </a>
           )}
-          <Link className="footerColumnRow" to="/contact">
-            Contact Us
-          </Link>
         </nav>
         <div className="footer__column">
           <span className="footer__columnTitle footer__mobile">Social</span>
