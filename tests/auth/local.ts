@@ -2,6 +2,7 @@ import { execFileSync, spawn } from 'node:child_process'
 import { createHmac, randomBytes, randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import type { Database } from '../../packages/shared/lib/database.types'
+import { ownGateway, stackProject } from '../../scripts/gateway'
 import { testEnv } from '../env'
 
 const localUrl = z.url({ protocol: /^http$/, hostname: /^(127\.0\.0\.1|localhost)$/, error: 'local Supabase only' })
@@ -22,6 +23,7 @@ export const parseStatus = (raw: string): LocalSupabase => {
 
 const stack = z.object({ CHARIS_DB_CONTAINER: z.string().regex(/^supabase_db_[a-z0-9]+$/).default('supabase_db_charis'), CHARIS_SUPABASE_WORKDIR: z.string().min(1).optional() }).parse(process.env)
 export const dbContainer = stack.CHARIS_DB_CONTAINER
+const project = stackProject(stack)
 
 export const local: LocalSupabase = parseStatus(
   execFileSync('npx', ['--no-install', 'supabase', 'status', '-o', 'json', ...(stack.CHARIS_SUPABASE_WORKDIR === undefined ? [] : ['--workdir', stack.CHARIS_SUPABASE_WORKDIR])], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }),
@@ -87,13 +89,15 @@ export const sqlLater = (statement: string): Promise<string> =>
     child.stdin.end(statement)
   })
 
+sql(ownGateway(project))
+
 const testEmail = z.string().regex(/^t-[0-9a-f-]{36}@example\.test$/)
 
-export const removeEverythingFor = (email: string): void => {
+export const removeEverythingSql = (email: string): string => {
   const safe = testEmail.parse(email)
-  sql(`begin;
+  return `begin;
     set local session_replication_role = replica;
-    create temp table gone on commit drop as select o.id from public.orders o join public.distributors d on d.id = o.distributor_id where d.email = '${safe}';
+    create temp table gone on commit drop as select o.id from public.orders o join public.distributors d on d.id = o.distributor_id where d.email = '${safe}' order by o.id for update of o;
     delete from public.submission_files where submission_id in (select s.id from public.payment_submissions s where s.order_id in (select id from gone));
     delete from public.notification_jobs where order_id in (select id from gone);
     delete from public.admin_notifications where order_id in (select id from gone);
@@ -128,8 +132,10 @@ export const removeEverythingFor = (email: string): void => {
     delete from public.distributor_events e using public.distributors d where d.id = e.distributor_id and d.email = '${safe}';
     delete from public.distributors where email = '${safe}';
     delete from auth.users where email = '${safe}';
-    commit;`)
+    commit;`
 }
+
+export const removeEverythingFor = (email: string): void => { sql(removeEverythingSql(email)) }
 
 export const setStatus = (email: string, status: 'pending' | 'approved' | 'declined' | 'closed', message = ''): void => {
   const safe = testEmail.parse(email)
@@ -254,7 +260,7 @@ export const waitFor = async <T>(read: () => T, done: (value: T) => boolean): Pr
   }
 }
 
-const kong = `http://supabase_kong_${dbContainer.slice('supabase_db_'.length)}:8000/functions/v1`
+const kong = `http://supabase_kong_${project}:8000/functions/v1`
 const addresses = {
   send_notifications_url: `${kong}/send-notifications`,
   invoice_pdf_url: `${kong}/invoice-pdf`,

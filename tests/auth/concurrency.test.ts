@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { afterEach, expect, onTestFinished, test } from 'vitest'
 import { z } from 'zod'
-import { createUser, makeStaff, newEmail, removeEverythingFor, signIn, sql, sqlLater, staffSignIn, type TestUser } from './local'
+import { createUser, makeStaff, newEmail, removeEverythingFor, removeEverythingSql, signIn, sql, sqlLater, staffSignIn, type TestUser } from './local'
 import { fillCart, newDistributor, placeOrder, quote, type Distributor } from './orders'
 
 const remember = (email: string): void => { onTestFinished(() => { removeEverythingFor(email) }) }
@@ -111,6 +111,21 @@ test('placing first: the order stands and the account then closes', async () => 
   const [a, b] = await race(place(who, randomUUID(), await quote(who)), as(by.id, `select public.close_distributor('${who.distributorId}', ${v}, 'm', null) ->> 'result'`))
   expect(a).toMatch(/^placed$/m)
   expect(b).toMatch(/^done$/m)
+})
+
+test('removing a test account while its invoice PDF is being finished: the removal waits, with no deadlock', async () => {
+  const who = await buyer()
+  const order = await placeOrder(who)
+  const [pdf, removal] = [`pdf-${randomUUID()}`, `removal-${randomUUID()}`]
+  const finishing = sqlLater(`set application_name = '${pdf}'; begin; select 1 from public.orders where id = '${order}' for update; select pg_sleep(2);
+    select public.finish_invoice_pdf((select id from public.invoices where order_id = '${order}'), repeat('a', 64)); commit;`)
+  expect(await until(pdf, `wait_event = 'PgSleep'`)).toBe(true)
+  const removing = sqlLater(`set application_name = '${removal}'; ${removeEverythingSql(who.email)}`)
+  expect(await until(removal, `wait_event_type = 'Lock'`)).toBe(true)
+  const [finished, removed] = await Promise.all([finishing, removing])
+  expect(finished).not.toContain('deadlock')
+  expect(removed).not.toContain('deadlock')
+  expect(orders(who)).toBe('0')
 })
 
 test('the bank lock moving while an order is placed: the order is refused', async () => {
