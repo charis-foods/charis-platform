@@ -480,7 +480,14 @@
 
   .forPage__band {
     flex-direction: column;
+    align-items: stretch;
     gap: 32px;
+  }
+
+  .forPage__bandSide,
+  .forPage__bandText {
+    flex: none;
+    width: 100%;
   }
 
   .distributorsPage .forPage__bandText {

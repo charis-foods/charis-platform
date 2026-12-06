@@ -832,7 +832,7 @@ for (const width of [800, 1024, MENU_BREAKPOINT - 1]) {
     expect(await page.locator('header').evaluate((header) => Array.from(header.querySelectorAll('*'), (e) => e.getBoundingClientRect()).filter((box) => box.width > 0 && (box.left < 0 || box.right > window.innerWidth)).length)).toBe(0)
     await expect(page.getByRole('navigation', { name: 'Main' })).toBeHidden()
     if (width === 800) {
-      expect(await page.locator('.header__logo').evaluate((logo) => (logo as HTMLImageElement).offsetHeight)).toBe(50)
+      expect(await page.locator('.header__logo').evaluate((logo) => logo instanceof HTMLImageElement ? logo.offsetHeight : 0)).toBe(50)
     }
     await page.getByRole('button', { name: 'Menu' }).click()
     const items = page.getByRole('navigation', { name: 'Menu' }).getByRole('link')

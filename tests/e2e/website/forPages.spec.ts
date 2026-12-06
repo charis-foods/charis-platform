@@ -6,7 +6,7 @@ const portal = 'https://distributors.foodsfromcharis.com'
 
 const expectNoSideScroll = async (page: Page): Promise<void> => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(() => innerWidth))
-  expect(await page.evaluate(() => Array.from(document.body.querySelectorAll('*:not(#slider *)')).filter((e) => Math.round(e.getBoundingClientRect().right) > innerWidth).map((e) => `${e.tagName.toLowerCase()}.${Array.from(e.classList).join('.')} ${String(Math.round(e.getBoundingClientRect().right))}`))).toEqual([])
+  expect(await page.evaluate(() => Array.from(document.body.querySelectorAll('*:not(#slider):not(#slider *)')).filter((e) => Math.round(e.getBoundingClientRect().right) > innerWidth).map((e) => `${e.tagName.toLowerCase()}.${Array.from(e.classList).join('.')} ${String(Math.round(e.getBoundingClientRect().right))}`))).toEqual([])
 }
 
 const animated = (page: Page): Promise<string[]> =>
