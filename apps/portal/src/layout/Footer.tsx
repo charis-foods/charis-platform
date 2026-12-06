@@ -18,7 +18,8 @@ const columns = [
     title: 'Company',
     links: [
       { label: 'About Us', href: `${websiteUrl}/about` },
-      { label: 'Distributors', href: `${websiteUrl}/where` },
+      { label: 'Where To Buy', href: `${websiteUrl}/where` },
+      { label: 'Become a distributor', href: '/register' },
       { label: 'Contact Us', href: `${websiteUrl}/contact` },
     ],
   },
@@ -35,7 +36,7 @@ export const Footer = (): ReactElement => (
       {columns.map(({ title, links }) => (
         <nav key={title} className="footer-column" aria-label={title}>
           <strong className="footer-title">{title}</strong>
-          {links.map(({ label, href }) => <a key={href} href={href}>{label}</a>)}
+          {links.map(({ label, href }) => href.startsWith('/') ? <Link key={href} to={href}>{label}</Link> : <a key={href} href={href}>{label}</a>)}
         </nav>
       ))}
     </div>

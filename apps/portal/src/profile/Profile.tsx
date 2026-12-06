@@ -11,7 +11,6 @@ import type { FieldErrors, Profile as Details } from '@charis/shared/lib/rpc'
 import { isAuthApiError } from '@supabase/supabase-js'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactElement, type SubmitEvent } from 'react'
-import { Link } from 'react-router-dom'
 import { z } from 'zod'
 import { useAccount } from '../auth/account'
 import { ApplicationFields } from '../auth/Application'
@@ -19,7 +18,20 @@ import { db } from '../auth/client'
 import { useProfile, type Profile as Saved } from '../data/data'
 import { Load } from '../data/Load'
 import { Page } from '../layout/Page'
+import { useResetLink } from '../auth/resetLink'
+import { useLinked } from '../supermarkets/data'
 import { PayoutAccountCard } from '../supermarkets/Pages'
+
+const ResetLink = ({ email }: Readonly<{ email: string }>): ReactElement => {
+  const reset = useResetLink(email)
+  return (
+    <>
+      <p><button type="button" className="link-button" disabled={reset.isPending} onClick={() => { reset.mutate() }}>Forgot it? Email me a reset link</button></p>
+      {reset.isSuccess && <p>We've emailed a reset link to {email}. Open it, set a new password, then change your phone number again.</p>}
+      {reset.isError && <p className="field-error">{tooManyTries(reset.error) ? tooMany : noConnection}</p>}
+    </>
+  )
+}
 
 const DetailsForm = ({ saved }: Readonly<{ saved: Saved }>): ReactElement => {
   const client = useQueryClient()
@@ -60,7 +72,7 @@ const DetailsForm = ({ saved }: Readonly<{ saved: Saved }>): ReactElement => {
       <ApplicationFields entries={entries} errors={errors} disabled={save.isPending} change={(changes) => { save.reset(); setEntries((now) => ({ ...now, ...changes })) }} email={<Field label="Email" help="Change it below">{(props) => <input {...props} readOnly value={saved.email} />}</Field>} />
       <p className="muted">Changes apply to new orders only. Invoices you already have keep the details they were issued with.</p>
       {save.isSuccess && <div className="panel panel-success" role="status">Saved. New orders will use these details.{phoneChanged ? ' Charis will keep calling your previous number until our team has checked this new one. We\'ll email you when it\'s confirmed.' : ''}</div>}
-      {save.isError && save.error instanceof NotAllowed && <div className="panel panel-waiting" role="status">{wrong ? 'That is not your password. ' : ''}To change your phone number, sign in again: enter your password and save. What you typed is kept. <Link to="/reset-password">Forgot it? Reset your password</Link><Field label="Your password">{(props) => <input {...props} type="password" autoComplete="current-password" value={password} onChange={(event) => { setPassword(event.target.value) }} />}</Field></div>}
+      {save.isError && save.error instanceof NotAllowed && <div className="panel panel-waiting" role="status">{wrong ? 'That is not your password. ' : ''}To change your phone number, sign in again: enter your password and save. What you typed is kept. <ResetLink email={saved.email} /><Field label="Your password">{(props) => <input {...props} type="password" autoComplete="current-password" value={password} onChange={(event) => { setPassword(event.target.value) }} />}</Field></div>}
       {save.isError && !(save.error instanceof Refused) && !(save.error instanceof NotAllowed) && <div className="panel panel-error" role="alert">{tooManyTries(save.error) ? tooMany : isAuthApiError(save.error) ? 'We couldn\'t sign you in just now. Try again in a few minutes, or reset your password.' : noConnection}</div>}
       <div className="actions"><button type="submit" className="button" disabled={save.isPending}>Save changes</button><button type="button" className="button button-secondary" disabled={save.isPending} onClick={() => { setEntries(start); setErrors({}); save.reset() }}>Cancel</button></div>
     </form>
@@ -133,6 +145,11 @@ const EmailForm = ({ now }: Readonly<{ now: string }>): ReactElement => {
   )
 }
 
+const Payout = ({ email }: Readonly<{ email: string }>): ReactElement | null => {
+  const linked = useLinked(true)
+  return linked.data === true ? <PayoutAccountCard email={email} /> : null
+}
+
 export const Profile = (): ReactElement => {
   const { signOut } = useAccount()
   const profile = useProfile()
@@ -149,7 +166,7 @@ export const Profile = (): ReactElement => {
             <div className="badges">{saved.approval_status === 'approved' ? <Badge words="Approved, you can order" look="confirmed" /> : <Badge words="Application under review" look="review" />}</div>
             <section className="card stack"><h2>Dealer reference</h2><strong className="reference">{saved.dealer_ref}</strong><p className="muted">Permanent. It doesn't change when you edit your profile.</p><CopyButton label="Copy reference" value={saved.dealer_ref} /></section>
             <section className="card stack"><h2>Business details</h2><DetailsForm key={saved.dealer_ref} saved={saved} /></section>
-            {saved.approval_status === 'approved' && <PayoutAccountCard email={saved.email} />}
+            {saved.approval_status === 'approved' && <Payout email={saved.email} />}
             <section className="card stack"><h2>Password</h2><PasswordForm /></section>
             <section className="card stack"><h2>Email</h2><EmailForm now={saved.email} /></section>
           </>

@@ -2986,7 +2986,7 @@ isOneToOne: false
                   ]
                 },"my_voided_payouts": {
                   Row: {
-                    "account_last4": string | null,"bank_name": string | null,"id": string,"method": string,"paid_on": string,"part_settled": boolean | null,"reference": string | null,"total_kobo": number,"void_reason": string | null,"voided_at": string | null
+                    "account_last4": string | null,"bank_name": string | null,"id": string,"method": string,"paid_on": string,"part_settled": boolean | null,"reference": string | null,"settled_kobo": number | null,"total_kobo": number,"void_reason": string | null,"voided_at": string | null
                   }
                   ComputedFields: never
                   Insert: {

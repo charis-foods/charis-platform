@@ -5,6 +5,7 @@ import { useOrders, useProfile } from '../data/data'
 import { Load } from '../data/Load'
 import { Page } from '../layout/Page'
 import { groupOf, OrderCard } from '../orders/Orders'
+import { Earnings } from './Earnings'
 
 export const Dashboard = (): ReactElement => {
   const profile = useProfile()
@@ -19,6 +20,7 @@ export const Dashboard = (): ReactElement => {
           </>
         )}
       </Load>
+      <Earnings />
       <div className="title-row"><h2>What needs doing</h2><Link to="/orders">See all orders</Link></div>
       <Load query={orders}>
         {(list) => {

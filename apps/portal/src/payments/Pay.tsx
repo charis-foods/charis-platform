@@ -15,6 +15,7 @@ import { attempts, type PaymentAttempt } from '../data/attempts'
 import { myAttempt, submitPayment, type FullOrder } from '../data/data'
 import { HowToPay, payable } from '../orders/HowToPay'
 import { Message, OrderScreen, Retry } from '../orders/parts'
+import { WithContact } from '../orders/contact'
 import { words } from '../orders/words'
 
 const types = ['application/pdf', 'image/jpeg', 'image/png']
@@ -224,7 +225,7 @@ const NextSteps = ({ days }: Readonly<{ days: number }>): ReactElement => (
     <h2 id="next-steps">What happens next</h2>
     <ol>
       {[['Payment under review', 'Charis checks the money has arrived in its bank account.'], ['Payment confirmed', "You get an email. If something doesn't match, we'll contact you."], ['Delivery date set', `At least ${String(days)} days after confirmation. You'll see it on your order.`]].map(([name, text], n) => (
-        <li key={name}><span className="chip" aria-hidden>{n + 1}</span><span><strong>{name}</strong>{text}</span></li>
+        <li key={name}><span className="step-number" aria-hidden>{n + 1}</span><span><strong>{name}</strong>{text}</span></li>
       ))}
     </ol>
   </aside>
@@ -251,7 +252,7 @@ export const Pay = (): ReactElement => {
                   </div>
                 </>
               )
-              : <div className="panel panel-waiting" role="status">{o.may_report ? words(o, false) : 'Preparing your invoice. You can report a payment once it is ready.'} <Link to={`/orders/${o.id}`}>View order</Link></div>}
+              : <div className="panel panel-waiting" role="status">{o.may_report ? <WithContact text={words(o, false)} /> : 'Preparing your invoice. You can report a payment once it is ready.'} <Link to={`/orders/${o.id}`}>View order</Link></div>}
           </>
         )
       }}

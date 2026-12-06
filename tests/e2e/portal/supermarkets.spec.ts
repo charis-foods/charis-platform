@@ -4,8 +4,107 @@ import { expect, test } from '../framework/fixtures'
 import { outletsDb } from '../framework/outlets'
 import { people } from '../framework/people'
 import { smDb } from '../framework/supermarkets'
+import { expectNoSideScroll, smallTargets } from '../framework/layout'
+import type { Distributor } from '../../auth/orders'
 
 const unique = (words: string): string => `${words} ${randomUUID().slice(0, 8)}`
+
+const linkedWithDue = async (paid: boolean): Promise<Readonly<{ who: Distributor; account: string; order: string }>> => {
+  const account = unique('E2E Mart')
+  const shop = smDb.shop(outletsDb.town('Rivers', unique('Duetown')), account)
+  smDb.forget(account)
+  const who = await people.distributor()
+  const order = smDb.seedOrder(account, shop, { distributor: who.distributorId, delivered: true, paid, branch: account, label: 'Rumuola' })
+  return { who, account, order }
+}
+
+test('item 2 and 23: the shop filter is readable pill chips, with the shop named once and "1 order"', async ({ portal }) => {
+  const { who, account } = await linkedWithDue(false)
+  await portal.signIn.as(who)
+  await portal.goto('/supermarkets')
+  const filter = portal.page.getByRole('group', { name: 'Filter by shop' })
+  const chip = filter.getByRole('button', { name: new RegExp(account) })
+  await expect(chip).toContainText(`${account} · `)
+  await expect(chip).toContainText(' · 1 order')
+  await expect(chip).not.toContainText(`${account} · ${account}`)
+  await expect(chip).not.toContainText('1 orders')
+  const box = await chip.boundingBox()
+  expect(box?.height ?? 0).toBeGreaterThanOrEqual(44)
+  expect(box?.width ?? 0).toBeGreaterThan(60)
+  await expect(chip).toHaveCSS('border-radius', '100px')
+  await chip.click()
+  await expect(chip).toHaveAttribute('aria-pressed', 'true')
+  await expect(chip).toHaveCSS('background-color', 'rgb(77, 70, 55)')
+  await expect(portal.page.locator('li.card').first()).toContainText(`${account}, Rumuola`)
+  await expect(portal.page.locator('li.card').first()).not.toContainText(`${account}, ${account}`)
+  await expect(portal.page.locator('section.card', { has: portal.page.getByRole('heading', { name: 'Waiting for the supermarket' }) })).toContainText('1 order')
+  await expect(portal.page.locator('section.card', { has: portal.page.getByRole('heading', { name: 'Paid to you' }) })).toContainText('0 payouts')
+  expect(await smallTargets(portal.page)).toEqual([])
+  await expectNoSideScroll(portal.page)
+})
+
+test('item 21: the dashboard shows money due, the next payout, the payout account step, and how Charis pays', async ({ portal }) => {
+  const { who } = await linkedWithDue(true)
+  await portal.signIn.as(who)
+  const card = portal.page.locator('section.card', { has: portal.page.getByRole('heading', { name: 'Supermarket earnings' }) })
+  await expect(card).toContainText('Due to you: ₦8,000.00 (1 order)')
+  await expect(card).toContainText('You\'ll receive ₦8,000.00 next payout')
+  await expect(card).toContainText('Add your payout account under Profile so Charis can pay you.')
+  await expect(card).toContainText('Charis pays your share into your payout account once the supermarket has paid its invoice in full. Charis will phone you to confirm this account before paying.')
+  await card.getByRole('link', { name: 'See My supermarkets' }).click()
+  await expect(portal.page).toHaveURL(/\/supermarkets$/)
+  const due = portal.page.locator('section.card', { has: portal.page.getByRole('heading', { name: 'Due to you' }) })
+  await expect(due).toContainText('You\'ll receive ₦8,000.00 next payout')
+  await expect(due).toContainText('1 order')
+  await expectNoSideScroll(portal.page)
+})
+
+test('item 21: a distributor with nothing due is told so, and one with no linked shop sees no card', async ({ portal }) => {
+  const { who } = await linkedWithDue(false)
+  await portal.signIn.as(who)
+  const card = portal.page.locator('section.card', { has: portal.page.getByRole('heading', { name: 'Supermarket earnings' }) })
+  await expect(card).toContainText('Nothing is due to you right now.')
+  await expect(card).not.toContainText('next payout')
+  await portal.header.signOut()
+  await portal.signIn.as(await people.distributor())
+  await expect(portal.page.getByRole('heading', { name: 'What needs doing' })).toBeVisible()
+  await expect(portal.page.getByRole('heading', { name: 'Supermarket earnings' })).toHaveCount(0)
+})
+
+test('B12: a failed request shows an error, never ₦0 paid or an empty list', async ({ portal }) => {
+  const { who } = await linkedWithDue(true)
+  await portal.signIn.as(who)
+  await portal.page.route(/\/rest\/v1\/(my_payouts|my_payout_lines|my_settlements|my_voided_payouts)/, (route) => route.fulfill({ status: 500, body: '{}' }))
+  await portal.goto('/supermarkets')
+  const paid = portal.page.locator('section.card', { has: portal.page.getByRole('heading', { name: 'Paid to you' }) })
+  await expect(paid.getByRole('alert')).toBeVisible({ timeout: 30_000 })
+  await expect(paid).not.toContainText('₦0.00')
+  await expect(paid).not.toContainText('0 payouts')
+  await portal.goto('/supermarkets/payouts')
+  await expect(portal.page.getByRole('alert').first()).toBeVisible({ timeout: 30_000 })
+  await expect(portal.page.getByText('No payouts yet.')).toHaveCount(0)
+  await expect(portal.page.getByRole('heading', { name: 'Settled outside the site' })).toBeVisible()
+  await expect(portal.page.getByRole('heading', { name: 'Voided payouts' })).toBeVisible()
+  await portal.page.unroute(/\/rest\/v1\/(my_payouts|my_payout_lines|my_settlements|my_voided_payouts)/)
+  await portal.page.getByRole('button', { name: 'Try again' }).first().click()
+  await expect(portal.page.getByText('No payouts yet.')).toBeVisible()
+})
+
+test('#41: a partly settled void shows its total plainly, how much is still settled outside the site, and neutral words', async ({ portal }) => {
+  const { who } = await linkedWithDue(true)
+  await portal.signIn.as(who)
+  await portal.page.route(/\/rest\/v1\/my_voided_payouts/, (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([
+    { id: randomUUID(), paid_on: '2026-12-01', total_kobo: 1600000, method: 'transfer', reference: 'REF-1', bank_name: 'GTBank', account_last4: '6789', voided_at: '2026-12-02T10:00:00+00:00', void_reason: 'Recorded twice', part_settled: true, settled_kobo: 800000 },
+    { id: randomUUID(), paid_on: '2026-12-01', total_kobo: 500000, method: 'cash', reference: null, bank_name: null, account_last4: null, voided_at: '2026-12-02T10:00:00+00:00', void_reason: 'Bounced', part_settled: false, settled_kobo: 0 },
+  ]) }))
+  await portal.goto('/supermarkets/payouts')
+  const part = portal.page.locator('li.card', { hasText: 'Recorded twice' })
+  await expect(part.locator('s')).toHaveCount(0)
+  await expect(part).toContainText('₦16,000.00')
+  await expect(part).toContainText('₦8,000.00 of this is still settled outside the site (listed above), so only the rest is shown again under My supermarkets.')
+  await expect(part).not.toContainText('due to you again')
+  await expect(portal.page.locator('li.card', { hasText: 'Bounced' }).locator('s')).toHaveText('₦5,000.00')
+})
 
 test('My supermarkets is hidden from a distributor with no linked shop', async ({ portal }) => {
   const who = await people.distributor()

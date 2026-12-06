@@ -1,4 +1,4 @@
-import { emailJustSent, noConnection, tooMany, tooManyTries } from '@charis/shared/auth/messages'
+import { noConnection, tooMany, tooManyTries } from '@charis/shared/auth/messages'
 import { Badge } from '@charis/shared/components/Badge'
 import { Field } from '@charis/shared/components/Field'
 import { call, NotAllowed, Refused } from '@charis/shared/lib/call'
@@ -8,11 +8,12 @@ import { useEffect, useState, type ReactElement, type SubmitEvent } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { z } from 'zod'
 import { db } from '../auth/client'
-import { normalEmail } from '../auth/draft'
+import { useResetLink } from '../auth/resetLink'
 import { Load } from '../data/Load'
 import { Page } from '../layout/Page'
-import { naira, paidBy, short, shareWords, shopName, useBranches, useLinked, usePayoutAccount, usePayoutLines, usePayouts, usePhoneUnconfirmed, shortAt, useSettlements, useShares, useVoidedPayouts, type PayoutAccount } from './data'
+import { paidBy, short, shareWords, useBranches, useLinked, usePayoutAccount, usePayoutLines, usePayouts, usePhoneUnconfirmed, shortAt, useSettlements, useShares, useVoidedPayouts, type PayoutAccount } from './data'
 import { readPayoutDraft, removePayoutDraft, savePayoutDraft } from './draft'
+import { counted, dueOf, howCharisPays, naira, nextPayout, placeName } from './words'
 
 const PhoneWaiting = (): ReactElement | null => {
   const unconfirmed = usePhoneUnconfirmed()
@@ -30,6 +31,10 @@ const NoAccount = (): ReactElement | null => {
   return <div className="panel panel-waiting" role="status">Add your payout account under <Link to="/profile">Profile</Link> so Charis can pay you.</div>
 }
 
+const Failed = ({ retry }: Readonly<{ retry: () => void }>): ReactElement => (
+  <div className="panel panel-error" role="alert">{noConnection} <button type="button" className="button button-secondary" onClick={retry}>Try again</button></div>
+)
+
 export const MySupermarkets = (): ReactElement => {
   const linked = useLinked(true)
   const shares = useShares()
@@ -46,28 +51,28 @@ export const MySupermarkets = (): ReactElement => {
       <Load query={shares}>
         {(list) => {
           const waiting = list.filter((s) => s.share_status === 'pending')
-          const due = list.filter((s) => s.share_status === 'due')
-          const adjust = list.filter((s) => s.share_status === 'adjusted').reduce((sum, s) => sum + s.owed_kobo, 0)
-          const dueTotal = due.reduce((sum, s) => sum + s.owed_kobo, 0)
+          const due = dueOf(list)
+          const line = nextPayout(due)
           const outside = list.reduce((sum, s) => sum + s.settled_outside_kobo, 0)
           return (
             <div className="cards">
-              <section className="card stack"><h2>Waiting for the supermarket</h2><strong>{naira(waiting.reduce((sum, s) => sum + s.share_kobo, 0))}</strong><span>{waiting.length} orders</span></section>
-              <section className="card stack"><h2>Due to you</h2><strong>{naira(dueTotal)}</strong><span>{due.length} orders</span>
-                {adjust < 0 && dueTotal > 0 && <span>You'll receive {naira(Math.max(dueTotal + adjust, 0))} next payout ({naira(dueTotal)} due, less {naira(-adjust)} adjustment)</span>}</section>
-              <section className="card stack"><h2>Paid to you</h2><strong>{naira((payouts.data ?? []).reduce((sum, p) => sum + p.total_kobo, 0))}</strong><span>{(payouts.data ?? []).length} payouts</span>
+              <section className="card stack"><h2>Waiting for the supermarket</h2><strong>{naira(waiting.reduce((sum, s) => sum + s.share_kobo, 0))}</strong><span>{counted(waiting.length, 'order')}</span></section>
+              <section className="card stack"><h2>Due to you</h2><strong>{naira(due.due)}</strong><span>{counted(due.count, 'order')}</span>
+                {line !== null && <span>{line}</span>}</section>
+              <section className="card stack"><h2>Paid to you</h2>
+                <Load query={payouts}>{(paid) => <><strong>{naira(paid.reduce((sum, p) => sum + p.total_kobo, 0))}</strong><span>{counted(paid.length, 'payout')}</span></>}</Load>
                 {outside > 0 && <span>Also {naira(outside)} settled outside the site</span>}</section>
             </div>
           )
         }}
       </Load>
-      <p className="muted">Charis pays your share once the supermarket has paid its invoice in full.</p>
+      <p className="muted">{howCharisPays}</p>
       <h2>Your shops</h2>
       <Load query={branches}>
         {(list) => list.length === 0 ? <p className="muted">No shop is linked to you.</p> : (
-          <div className="tabs" role="group" aria-label="Filter by shop">
-            <button type="button" className="chip" aria-pressed={shop === ''} onClick={() => { setShop('') }}>All shops</button>
-            {list.map((b) => <button key={b.outlet_id} type="button" className="chip" aria-pressed={shop === b.outlet_id} onClick={() => { setShop(b.outlet_id) }}>{b.account_name} · {shopName(b.branch_name, b.branch_label)} · {[b.town, b.state].filter((x) => x !== null).join(', ')} · {b.order_count} orders</button>)}
+          <div className="tabs shop-filter" role="group" aria-label="Filter by shop">
+            <button type="button" aria-pressed={shop === ''} onClick={() => { setShop('') }}>All shops</button>
+            {list.map((b) => <button key={b.outlet_id} type="button" aria-pressed={shop === b.outlet_id} onClick={() => { setShop(b.outlet_id) }}>{placeName(b.account_name, b.branch_name, b.branch_label)} · {[b.town, b.state].filter((x) => x !== null).join(', ')} · {counted(b.order_count, 'order')}</button>)}
           </div>
         )}
       </Load>
@@ -79,7 +84,7 @@ export const MySupermarkets = (): ReactElement => {
             <ul className="plain-list">
               {shown.map((s) => (
                 <li key={s.order_id} className="card stack">
-                  <strong>{s.invoice_number} · {s.account_name}, {shopName(s.branch_name, s.branch_label)}</strong>
+                  <strong>{s.invoice_number} · {placeName(s.account_name, s.branch_name, s.branch_label)}</strong>
                   <span>{s.delivered_on === null ? (s.delivery_status === 'cancelled' ? 'Cancelled' : s.delivery_date === null ? 'Not delivered yet' : `Delivery ${short(s.delivery_date)}`) : `Delivered ${short(s.delivered_on)}`} · {({ unpaid: 'Unpaid', part_paid: 'Part paid', paid: 'Paid', written_off: 'Not paid', cancelled: 'Cancelled' } as const)[s.payment_status]} · invoice {naira(s.invoice_total_kobo)}</span>
                   <span>Margin {naira(s.margin_kobo)} · your part of delivery −{naira(s.delivery_part_kobo)}{s.part_limited ? ' (limited to your margin)' : ''} · <strong>your share {naira(s.share_kobo)}</strong></span>
                   <span><strong>{shareWords(s)}</strong>{s.distributor_reason !== null && (s.share_status === 'adjusted' || s.share_status === 'pending' || s.share_status === 'due') ? ` · ${s.distributor_reason}` : ''}</span>
@@ -112,13 +117,16 @@ export const MyPayouts = (): ReactElement => {
                 <strong>{naira(p.total_kobo)} · {short(p.paid_on)}</strong>
                 <span>{p.reference ?? 'No reference'} · {paidBy(p)}</span>
                 <details><summary>What this covered</summary>
-                  <ul>{(lines.data ?? []).filter((l) => l.payout_id === p.id).map((l) => <li key={l.order_id}>{l.invoice_number}{l.branch_name === null ? '' : ` (${l.branch_name})`}: {naira(l.amount_kobo)}{l.reason === null ? '' : ` · ${l.reason}`}</li>)}</ul>
+                  <Load query={lines}>
+                    {(all) => <ul>{all.filter((l) => l.payout_id === p.id).map((l) => <li key={l.order_id}>{l.invoice_number}{l.branch_name === null ? '' : ` (${l.branch_name})`}: {naira(l.amount_kobo)}{l.reason === null ? '' : ` · ${l.reason}`}</li>)}</ul>}
+                  </Load>
                 </details>
               </li>
             ))}
           </ul>
         )}
       </Load>
+      {settled.data === undefined && settled.isError && !settled.isFetching && <><h2>Settled outside the site</h2><Failed retry={() => { void settled.refetch() }} /></>}
       {(settled.data ?? []).length > 0 && <>
         <h2>Settled outside the site</h2>
         <p className="muted">Charis settled these with you another way. They are not due to you, and nothing comes off a payout for them.</p>
@@ -131,16 +139,17 @@ export const MyPayouts = (): ReactElement => {
           ))}
         </ul>
       </>}
+      {voided.data === undefined && voided.isError && !voided.isFetching && <><h2>Voided payouts</h2><Failed retry={() => { void voided.refetch() }} /></>}
       {(voided.data ?? []).length > 0 && <>
         <h2>Voided payouts</h2>
         <p className="muted">Charis withdrew these payouts. The shares they covered are shown again under My supermarkets.</p>
         <ul className="plain-list">
           {(voided.data ?? []).map((p) => (
             <li key={p.id} className="card stack">
-              <strong><s>{naira(p.total_kobo)}</s> · {short(p.paid_on)} · <Badge words="Voided" look="cancelled" /></strong>
+              <strong>{p.part_settled ? naira(p.total_kobo) : <s>{naira(p.total_kobo)}</s>} · {short(p.paid_on)} · <Badge words="Voided" look="cancelled" /></strong>
               <span>{p.reference ?? 'No reference'} · {paidBy(p)}</span>
               <span>Reason: {p.void_reason ?? 'Not given'}</span>
-              {p.part_settled && <span>Part of this payout is still settled outside the site (listed above), so only the rest is due to you again.</span>}
+              {p.part_settled && <span>{naira(p.settled_kobo)} of this is still settled outside the site (listed above), so only the rest is shown again under My supermarkets.</span>}
             </li>
           ))}
         </ul>
@@ -168,12 +177,8 @@ export const PayoutAccountCard = ({ email }: Readonly<{ email: string }>): React
     if (bank === '' && otherBank === '' && name === '' && number === '' && !asking) removePayoutDraft(email)
     else savePayoutDraft(email, { bank, otherBank, name, number, confirming: asking })
   }, [asking, email, bank, otherBank, name, number])
-  const reset = useMutation({
-    mutationFn: async () => {
-      const { error } = await db.auth.resetPasswordForEmail(normalEmail(email), { redirectTo: `${location.origin}/update-password` })
-      if (error !== null && !emailJustSent(error)) throw error
-    },
-  })
+  const reset = useResetLink(email)
+  const [changing, setChanging] = useState(kept !== null)
   const [errors, setErrors] = useState<Readonly<Record<string, string>>>({})
   const saved: PayoutAccount | null = account.data ?? null
   const save = useMutation({
@@ -187,7 +192,7 @@ export const PayoutAccountCard = ({ email }: Readonly<{ email: string }>): React
       if (result === 'wrong_password') { setErrors({ password: 'That is not your password.' }); return }
       setPassword('')
       setAsking(false)
-      if (result === 'done') { removePayoutDraft(email); setBank(''); setOtherBank(''); setName(''); setNumber('') }
+      if (result === 'done') { removePayoutDraft(email); setBank(''); setOtherBank(''); setName(''); setNumber(''); setChanging(false) }
       await client.invalidateQueries()
     },
     onError: (error) => { if (error instanceof Refused) setErrors(Object.fromEntries(Object.entries(error.fields).map(([field, code]) => [field === 'bank' && bank === 'other' ? 'other' : field, code === 'too_long' ? 'This is too long. Shorten it.' : code === 'required' ? 'Fill this in.' : code === 'invalid' ? 'Check this.' : code]))) },
@@ -205,7 +210,8 @@ export const PayoutAccountCard = ({ email }: Readonly<{ email: string }>): React
         {(a) => a === null ? <p>No payout account yet.</p> : <><p><strong>{a.bank_name}</strong> · {a.account_name} · ••••{a.account_number.slice(-4)}</p><p className="muted">Last changed {new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Lagos', day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(a.changed_at))}</p>
           {a.phone_unconfirmed && <div className="panel panel-waiting" role="status">Charis will keep calling your previous number until our team has checked your new one. We'll email you when it's confirmed.</div>}</>}
       </Load>
-      <form className="form" noValidate onSubmit={(event: SubmitEvent) => { event.preventDefault(); if (check()) setAsking(true) }}>
+      {account.data !== undefined && saved !== null && !changing && <button type="button" className="button button-secondary button-start" onClick={() => { save.reset(); setChanging(true) }}>Change payout account</button>}
+      {account.data !== undefined && (saved === null || changing) && <form className="form" noValidate onSubmit={(event: SubmitEvent) => { event.preventDefault(); if (check()) setAsking(true) }}>
         <Field label="Bank" error={errors['bank']}>{(props) => <select {...props} value={bank} onChange={(event) => { setBank(event.target.value) }}><option value="">Choose your bank</option>{banks.map((b) => <option key={b} value={b}>{b}</option>)}<option value="other">Another bank (type its name)</option></select>}</Field>
         {bank === 'other' && <Field label="Bank name" error={errors['other']}>{(props) => <input {...props} autoComplete="off" value={otherBank} onChange={(event) => { setOtherBank(event.target.value) }} />}</Field>}
         <Field label="Account name" error={errors['name']}>{(props) => <input {...props} autoComplete="off" value={name} onChange={(event) => { setName(event.target.value) }} />}</Field>
@@ -222,15 +228,15 @@ export const PayoutAccountCard = ({ email }: Readonly<{ email: string }>): React
             <Field label="Your password" error={errors['password']}>{(props) => <input {...props} type="password" autoComplete="current-password" value={password} onChange={(event) => { setPassword(event.target.value) }} />}</Field>
             <div className="actions">
               <button type="button" className="button" disabled={save.isPending || password === ''} onClick={() => { setErrors({}); save.mutate() }}>Yes, save</button>
-              <button type="button" className="button button-secondary" disabled={save.isPending} onClick={() => { removePayoutDraft(email); setBank(''); setOtherBank(''); setName(''); setNumber(''); setAsking(false) }}>Go back</button>
+              <button type="button" className="button button-secondary" disabled={save.isPending} onClick={() => { removePayoutDraft(email); setBank(''); setOtherBank(''); setName(''); setNumber(''); setAsking(false); setChanging(false) }}>Go back</button>
             </div>
           </div>
         )}
-        {save.data === 'done' && <div className="panel panel-success" role="status">Payout account saved. We've emailed you to confirm the change.</div>}
         {save.data === 'stale' && <div className="panel panel-waiting" role="status">Your payout account was already changed. Check the details above. Nothing was saved.</div>}
         {save.isError && save.error instanceof NotAllowed && <div className="panel panel-error" role="alert">Sign in again to save this. What you typed is kept.</div>}
         {save.isError && !(save.error instanceof NotAllowed) && !(save.error instanceof Refused) && <div className="panel panel-error" role="alert">{tooManyTries(save.error) ? tooMany : isAuthApiError(save.error) ? 'We couldn\'t sign you in just now. Try again in a few minutes, or reset your password.' : noConnection} What you typed is kept.</div>}
-      </form>
+      </form>}
+      {save.data === 'done' && !changing && <div className="panel panel-success" role="status">Payout account saved. We've emailed you to confirm the change.</div>}
     </section>
   )
 }
