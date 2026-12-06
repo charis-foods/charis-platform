@@ -101,7 +101,7 @@ Permissions are enforced by the database on every request (`is_admin()`); hiding
 
 ### 5.4 Loans
 
-- A **loan** has: lender, date received, amount received, method, interest note (rate and terms as text), and optional files (the agreement).
+- A **loan** has: lender, date received, amount (the amount received, or the full amount borrowed when the lender kept a fee, below), method, interest note (rate and terms as text), and optional files (the agreement).
 - **Decision (owner, 6 December 2026):** the amount received is recorded as money in, but it is **not income** and does not count as profit.
 - Goods bought on credit are not a loan: the purchase is recorded as an expense when it is paid (owner, Q9). A loan is only money that came in.
 - A **repayment** has a date, the total paid, and how much of it was interest. The admin types the interest part (from the lender's statement); the rest reduces the loan. If the lender kept a fee before paying out, the loan is the full amount borrowed and the fee is recorded as an expense (Running the business › Bank charges) on the same day, so still owed matches the lender's statement (builder choice). Only the interest counts against profit.
