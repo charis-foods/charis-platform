@@ -212,7 +212,7 @@ The panel's colour says what the person should do, so it may differ from the bad
 - Background `#F8F8F8`, four columns:
   1. Logo (150px), "Charis Foods" (Nunito 700 32px), "Functional and wholesome foods." (400 16px)
   2. **Discover:** Premium Date Fruit Syrup, Multi Grain Cereal, Multi Grain Whole Meal, Oats Cereal Mix, Dates Seed Tea
-  3. **Company:** About Us, Blog, Where To Buy, Become a distributor, Contact Us (owner, 6 December 2026; the website already has these, and the portal footer is updated to match in a later batch)
+  3. **Company:** About Us, Blog, Where To Buy, Become a distributor, Contact Us (owner, 6 December 2026; the website already has these, and the portal footer is updated to match in a later batch). Phase 4 adds Distributors and Supermarkets after Where To Buy, and Distributor sign in at launch, on the website and portal footers (`docs/phase-4/DESIGN.md` §2.4, `docs/phase-4/ARCHITECTURE.md` §2).
   4. **Social:** Instagram, Facebook, Twitter as 40px yellow circles (in the portal, each inside a 44px link)
 - Bottom line: copyright, Nunito 400 16px.
 - On the site the footer is `100vh` tall. **In the portal, make it content height**, because a full-screen footer gets in the way on app pages. Links, and nothing else (four wait for Charis):
