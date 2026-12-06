@@ -1,15 +1,18 @@
-import { noConnection, tooMany, tooManyTries } from '@charis/shared/auth/messages'
+import { emailJustSent, noConnection, tooMany, tooManyTries } from '@charis/shared/auth/messages'
+import { Badge } from '@charis/shared/components/Badge'
 import { Field } from '@charis/shared/components/Field'
 import { call, NotAllowed, Refused } from '@charis/shared/lib/call'
 import { isAuthApiError } from '@supabase/supabase-js'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useState, type ReactElement, type SubmitEvent } from 'react'
+import { useEffect, useState, type ReactElement, type SubmitEvent } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { z } from 'zod'
 import { db } from '../auth/client'
+import { normalEmail } from '../auth/draft'
 import { Load } from '../data/Load'
 import { Page } from '../layout/Page'
-import { naira, short, shareWords, shopName, useBranches, useLinked, usePayoutAccount, usePayoutLines, usePayouts, usePhoneUnconfirmed, useShares, type PayoutAccount } from './data'
+import { naira, paidBy, short, shareWords, shopName, useBranches, useLinked, usePayoutAccount, usePayoutLines, usePayouts, usePhoneUnconfirmed, useShares, useVoidedPayouts, type PayoutAccount } from './data'
+import { readPayoutDraft, removePayoutDraft, savePayoutDraft } from './draft'
 
 const PhoneWaiting = (): ReactElement | null => {
   const unconfirmed = usePhoneUnconfirmed()
@@ -92,6 +95,7 @@ export const MyPayouts = (): ReactElement => {
   const linked = useLinked(true)
   const payouts = usePayouts()
   const lines = usePayoutLines()
+  const voided = useVoidedPayouts()
   if (linked.data === false) return <Navigate to="/" replace />
   return (
     <Page title="Payouts">
@@ -103,7 +107,7 @@ export const MyPayouts = (): ReactElement => {
             {list.map((p) => (
               <li key={p.id} className="card stack">
                 <strong>{naira(p.total_kobo)} · {short(p.paid_on)}</strong>
-                <span>{p.reference ?? 'No reference'} · {p.bank_name} ••••{p.account_last4}</span>
+                <span>{p.reference ?? 'No reference'} · {paidBy(p)}</span>
                 <details><summary>What this covered</summary>
                   <ul>{(lines.data ?? []).filter((l) => l.payout_id === p.id).map((l) => <li key={l.order_id}>{l.invoice_number}{l.branch_name === null ? '' : ` (${l.branch_name})`}: {naira(l.amount_kobo)}{l.reason === null ? '' : ` · ${l.reason}`}</li>)}</ul>
                 </details>
@@ -112,6 +116,19 @@ export const MyPayouts = (): ReactElement => {
           </ul>
         )}
       </Load>
+      {(voided.data ?? []).length > 0 && <>
+        <h2>Voided payouts</h2>
+        <p className="muted">Charis withdrew these payouts. The shares they covered are shown again under My supermarkets.</p>
+        <ul className="plain-list">
+          {(voided.data ?? []).map((p) => (
+            <li key={p.id} className="card stack">
+              <strong><s>{naira(p.total_kobo)}</s> · {short(p.paid_on)} · <Badge words="Voided" look="cancelled" /></strong>
+              <span>{p.reference ?? 'No reference'} · {paidBy(p)}</span>
+              <span>Reason: {p.void_reason ?? 'Not given'}</span>
+            </li>
+          ))}
+        </ul>
+      </>}
     </Page>
   )
 }
@@ -123,13 +140,24 @@ const resultSchema = z.object({ result: z.string(), version: z.number().nullable
 export const PayoutAccountCard = ({ email }: Readonly<{ email: string }>): ReactElement => {
   const client = useQueryClient()
   const account = usePayoutAccount()
-  const [bank, setBank] = useState('')
-  const [otherBank, setOtherBank] = useState('')
+  const [kept] = useState(() => readPayoutDraft(email))
+  const [bank, setBank] = useState(kept?.bank ?? '')
+  const [otherBank, setOtherBank] = useState(kept?.otherBank ?? '')
   const bankName = bank === 'other' ? otherBank.trim() : bank
-  const [name, setName] = useState('')
-  const [number, setNumber] = useState('')
+  const [name, setName] = useState(kept?.name ?? '')
+  const [number, setNumber] = useState(kept?.number ?? '')
   const [password, setPassword] = useState('')
-  const [asking, setAsking] = useState(false)
+  const [asking, setAsking] = useState(kept?.confirming === true)
+  useEffect(() => {
+    if (bank === '' && otherBank === '' && name === '' && number === '' && !asking) removePayoutDraft(email)
+    else savePayoutDraft(email, { bank, otherBank, name, number, confirming: asking })
+  }, [asking, email, bank, otherBank, name, number])
+  const reset = useMutation({
+    mutationFn: async () => {
+      const { error } = await db.auth.resetPasswordForEmail(normalEmail(email), { redirectTo: `${location.origin}/update-password` })
+      if (error !== null && !emailJustSent(error)) throw error
+    },
+  })
   const [errors, setErrors] = useState<Readonly<Record<string, string>>>({})
   const saved: PayoutAccount | null = account.data ?? null
   const save = useMutation({
@@ -143,7 +171,7 @@ export const PayoutAccountCard = ({ email }: Readonly<{ email: string }>): React
       if (result === 'wrong_password') { setErrors({ password: 'That is not your password.' }); return }
       setPassword('')
       setAsking(false)
-      if (result === 'done') { setBank(''); setOtherBank(''); setName(''); setNumber('') }
+      if (result === 'done') { removePayoutDraft(email); setBank(''); setOtherBank(''); setName(''); setNumber('') }
       await client.invalidateQueries()
     },
     onError: (error) => { if (error instanceof Refused) setErrors(Object.fromEntries(Object.entries(error.fields).map(([field, code]) => [field === 'bank' && bank === 'other' ? 'other' : field, code === 'too_long' ? 'This is too long. Shorten it.' : code === 'required' ? 'Fill this in.' : code === 'invalid' ? 'Check this.' : code]))) },
@@ -166,16 +194,19 @@ export const PayoutAccountCard = ({ email }: Readonly<{ email: string }>): React
         {bank === 'other' && <Field label="Bank name" error={errors['other']}>{(props) => <input {...props} autoComplete="off" value={otherBank} onChange={(event) => { setOtherBank(event.target.value) }} />}</Field>}
         <Field label="Account name" error={errors['name']}>{(props) => <input {...props} autoComplete="off" value={name} onChange={(event) => { setName(event.target.value) }} />}</Field>
         <Field label="Account number (10 digits)" error={errors['number']}>{(props) => <input {...props} inputMode="numeric" autoComplete="off" value={number} onChange={(event) => { setNumber(event.target.value) }} />}</Field>
+        {kept !== null && <p className="panel panel-neutral" role="status">We kept the payout account you were typing on this device. Check it, then save it.</p>}
         <p className="muted">Charis will phone you to confirm this account before paying.</p>
         {!asking && <button type="submit" className="button">{saved === null ? 'Save payout account' : 'Change payout account'}</button>}
         {asking && (
           <div className="confirm" role="group" aria-label="Confirm your payout account">
             <p>Save {bankName}, {name}, account number ending {number.replace(/\s/g, '').slice(-4)}? To protect your money, sign in again first.</p>
-            <p><Link to="/reset-password">Forgot it? Reset your password</Link></p>
+            <p><button type="button" className="link-button" disabled={reset.isPending} onClick={() => { reset.mutate() }}>Forgot it? Email me a reset link</button></p>
+            {reset.isSuccess && <p className="panel panel-neutral" role="status">We've emailed a reset link to {email}. Open it on this device and set a new password: what you typed here is kept for up to 1 hour from when you started typing.</p>}
+            {reset.isError && <p className="panel panel-error" role="alert">{tooManyTries(reset.error) ? tooMany : noConnection} What you typed is kept.</p>}
             <Field label="Your password" error={errors['password']}>{(props) => <input {...props} type="password" autoComplete="current-password" value={password} onChange={(event) => { setPassword(event.target.value) }} />}</Field>
             <div className="actions">
               <button type="button" className="button" disabled={save.isPending || password === ''} onClick={() => { setErrors({}); save.mutate() }}>Yes, save</button>
-              <button type="button" className="button button-secondary" disabled={save.isPending} onClick={() => { setAsking(false) }}>Go back</button>
+              <button type="button" className="button button-secondary" disabled={save.isPending} onClick={() => { removePayoutDraft(email); setBank(''); setOtherBank(''); setName(''); setNumber(''); setAsking(false) }}>Go back</button>
             </div>
           </div>
         )}

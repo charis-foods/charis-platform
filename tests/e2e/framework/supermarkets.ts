@@ -11,6 +11,7 @@ const forget = (account: string): void => {
       set local session_replication_role = replica;
       create temp table gone on commit drop as select o.id from public.sm_orders o join public.sm_accounts a on a.id = o.account_id where a.name = ${quoted(account)};
       delete from public.payout_lines where order_id in (select id from gone);
+      delete from public.sm_adjustment_settlements where order_id in (select id from gone);
       delete from public.sm_events where order_id in (select id from gone) or account_id in (select id from public.sm_accounts where name = ${quoted(account)});
       delete from public.sm_payments where order_id in (select id from gone);
       delete from public.sm_refunds where order_id in (select id from gone);
@@ -63,6 +64,12 @@ export const smDb = {
       commit;`)
     return id
   },
+  payOut: (distributorId: string, orderId: string, amount: number, method: 'transfer' | 'cash' | 'cheque'): string => sql(`begin;
+    insert into public.distributor_payouts (distributor_id, idempotency_key, request_hash, paid_on, method, reference, account_snapshot, phone_number_called, phone_confirmed, total_kobo, recorded_by, recorded_at)
+      values ('${distributorId}', gen_random_uuid(), 'seed', (now() at time zone 'Africa/Lagos')::date, '${method}', 'SEED-REF', '{"bank_name": "GTBank", "account_name": "Ada Foods", "account_number": "0123456789"}', '08031234567', true, ${String(amount)}, (select user_id from public.admins limit 1), now());
+    insert into public.payout_lines (payout_id, order_id, amount_kobo) select id, '${orderId}', ${String(amount)} from public.distributor_payouts where distributor_id = '${distributorId}' and request_hash = 'seed' order by recorded_at desc limit 1;
+    commit;
+    select id from public.distributor_payouts where distributor_id = '${distributorId}' and request_hash = 'seed' order by recorded_at desc limit 1;`).split('\n').at(-1) ?? '',
   shareStatus: (orderId: string): string => sql(`select private.sm_share_status(o) from public.sm_orders o where o.id = '${orderId}'`),
   syrupDistKobo: (): number => Number(sql(`select price_kobo from public.variant_prices where variant_id = '${variants.syrup}'`)),
 }

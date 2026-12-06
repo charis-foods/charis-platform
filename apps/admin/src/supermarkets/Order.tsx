@@ -296,6 +296,23 @@ const Simple = ({ title, action, confirm, words, done, destructive = false, call
   )
 }
 
+const SettleByHand = ({ o }: Readonly<{ o: SmOrder }>): ReactElement => {
+  const [note, setNote] = useState('')
+  const run = useRun('Adjustment settled by hand.')
+  return (
+    <Panel title="Settled by hand">
+      <p>Use this when the {money(-o.share_owed_kobo)} adjustment was settled outside the app, for example because no later payout covered it. It then no longer comes off a payout.</p>
+      <TextInput label="Note (staff only)" value={note} change={setNote} error={fieldError(run.errors, 'note')} />
+      {run.panel}
+      <p><strong>This cannot be undone.</strong> Afterwards this order's payout and returns can no longer be voided or corrected here. The whole payout it is in is then locked, not just this order.</p>
+      <Confirm action="Mark settled by hand" confirm="Yes, it is settled" destructive busy={run.busy} check={() => true}
+        run={() => { run.go(() => send('settle_sm_adjustment', { id: o.id, expected_version: o.version, note })) }}>
+        <p>{money(-o.share_owed_kobo)} is no longer owed by {o.distributor_name ?? 'the distributor'}. They see it as settled.</p>
+      </Confirm>
+    </Panel>
+  )
+}
+
 const Cancel = ({ o }: Readonly<{ o: SmOrder }>): ReactElement => {
   const [reason, setReason] = useState('')
   const [on, setOn] = useState(today())
@@ -402,6 +419,7 @@ const Body = ({ o, d }: Readonly<{ o: SmOrder; d: SmOrderDetail }>): ReactElemen
   const open = o.status === 'invoiced' || o.status === 'scheduled'
   const off = o.written_off_at !== null
   const paidOut = o.paid_out_kobo !== 0
+  const settled = d.events.some((e) => e.type === 'adjustment_settled')
   const voidReturn = (id: string) => (reason: string) => send('void_sm_return', { return_id: id, expected_version: o.version, reason })
   return (
     <>
@@ -426,7 +444,8 @@ const Body = ({ o, d }: Readonly<{ o: SmOrder; d: SmOrderDetail }>): ReactElemen
         <Work title="Lines">
           <ul className="plain-list">{d.lines.filter((l) => !l.removed).map((l) => <li key={l.line_no}>{l.product_name}, {l.variant_label} · ordered {l.qty_ordered}{l.qty_delivered === null ? '' : ` · delivered ${String(l.qty_delivered)}`}{l.qty_returned > 0 ? ` · returned ${String(l.qty_returned)}` : ''} · {money(l.sm_unit_price_kobo)}</li>)}</ul>
           {d.returns.map((r) => <div key={r.id} className="credit"><span>Return: line {r.line_no}, {r.qty} · {r.reason} · shown to distributor: {r.distributor_reason}{r.voided_at === null ? '' : ' · Undone'}</span>
-            {r.voided_at === null && !off && <Simple title="Void return" action="Void return" confirm="Yes, void it" words="The quantity counts as delivered again." done="Return voided." call={voidReturn(r.id)} />}</div>)}
+            {r.voided_at === null && !off && settled && <p className="muted">This order has an adjustment settled by hand, so this return cannot be voided. Handle it outside the app.</p>}
+            {r.voided_at === null && !off && !settled && <Simple title="Void return" action="Void return" confirm="Yes, void it" words="The quantity counts as delivered again." done="Return voided." call={voidReturn(r.id)} />}</div>)}
         </Work>
         <Work title="Money">
           <Facts rows={[['Invoice total', money(o.invoice_total_kobo)], ['Received', money(o.received_kobo)], ['Balance', o.balance_kobo < 0 ? `${o.account_name} owes ${money(-o.balance_kobo)}` : o.balance_kobo > 0 ? `Charis owes ${o.account_name} ${money(o.balance_kobo)} (credit). Refund it, or apply it to another order.` : 'Nothing owed']]} />
@@ -448,6 +467,8 @@ const Body = ({ o, d }: Readonly<{ o: SmOrder; d: SmOrderDetail }>): ReactElemen
           {o.distributor_id === null ? <p>No distributor on this order.</p> : <>
             <Facts rows={[['Distributor', <Link key="d" to={`/distributors/${o.distributor_id}`}>{o.distributor_name}</Link>], ['Margin', money(o.margin_kobo)], ['Their part of delivery', money(o.distributor_part_kobo)], ['Share', money(o.share_kobo)],
               ['Status', <Badge key="s" words={`${shareWords[o.share_status].words}${o.share_status === 'forfeited' && o.forfeit_cause !== null ? ` (${causeWords[o.forfeit_cause]})` : ''}${o.share_status === 'adjusted' ? ` · ${money(o.share_owed_kobo)} next payout` : ''}`} look={shareWords[o.share_status].look} />]]} />
+            {d.events.filter((e) => e.type === 'adjustment_settled').map((e) => <p key={e.id}>Adjustment of {money(typeof e.data['amount_kobo'] === 'number' ? e.data['amount_kobo'] : 0)} settled by hand on {lagosDay(e.at)}: {typeof e.data['reason'] === 'string' ? e.data['reason'] : ''}</p>)}
+            {o.share_status === 'adjusted' && <SettleByHand o={o} />}
           </>}
         </Work>
         <Work title="Delivery charge">

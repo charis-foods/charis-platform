@@ -70,7 +70,7 @@ const payoutSchema = z.object({
   id: z.uuid(), distributor_id: z.uuid(), paid_on: day, method: z.enum(['transfer', 'cash', 'cheque']), reference: z.string().nullable(), account_snapshot: z.object({ bank_name: z.string(), account_name: z.string(), account_number: z.string() }).loose(),
   phone_number_called: z.string().nullable(), trusted_phone_at_record: z.string().nullable(), account_changed_after_call: z.boolean(), phone_confirmed: z.boolean(), total_kobo: z.number(), corrects: z.uuid().nullable(),
   correct_reason: z.string().nullable(), version: z.number(), recorded_at: when, voided_at: when.nullable(), void_reason: z.string().nullable(),
-  lines: z.array(z.object({ order_id: z.uuid(), invoice_number: z.string(), amount_kobo: z.number() })),
+  lines: z.array(z.object({ order_id: z.uuid(), invoice_number: z.string(), amount_kobo: z.number() })), has_settlement: z.boolean(),
 })
 export type SmPayout = z.infer<typeof payoutSchema>
 const payoutAccountSchema = z.object({ distributor_id: z.uuid(), bank_name: z.string(), account_name: z.string(), account_number: z.string(), changed_at: when, version: z.number() })

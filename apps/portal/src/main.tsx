@@ -9,11 +9,13 @@ import { BrowserRouter } from 'react-router-dom'
 import { AccountProvider } from './auth/account'
 import { removeOldDrafts } from './auth/draft'
 import { AppRoutes } from './routes'
+import { removeOldPayoutDrafts } from './supermarkets/draft'
 
 const root = document.getElementById('root')
 if (root === null) throw new Error('The page has no root')
 
 removeOldDrafts()
+removeOldPayoutDrafts()
 const client = new QueryClient({ defaultOptions: { queries: { networkMode: 'always', retry: false }, mutations: { networkMode: 'always' } } })
 
 createRoot(root).render(

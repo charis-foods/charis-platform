@@ -12,13 +12,16 @@ const shareSchema = z.object({
   delivery_status: z.enum(['invoiced', 'scheduled', 'delivered', 'cancelled']), delivery_date: day.nullable(), delivered_on: day.nullable(),
   payment_status: z.enum(['cancelled', 'written_off', 'paid', 'unpaid', 'part_paid']), invoice_total_kobo: z.number(), margin_kobo: z.number(), delivery_part_kobo: z.number(), part_limited: z.boolean(),
   share_kobo: z.number(), owed_kobo: z.number(), paid_out_kobo: z.number(), share_status: z.enum(['none', 'paid_out', 'adjusted', 'forfeited', 'nothing', 'due', 'pending']),
-  forfeit_cause: z.enum(['closed', 'unlinked', 'written_off']).nullable(), distributor_reason: z.string().nullable(), paid_on: day.nullable(), outlet_id: z.uuid(),
+  forfeit_cause: z.enum(['closed', 'unlinked', 'written_off']).nullable(), distributor_reason: z.string().nullable(), paid_on: day.nullable(), outlet_id: z.uuid(), settled_kobo: z.number(),
 })
 export type Share = z.infer<typeof shareSchema>
 const branchSchema = z.object({ outlet_id: z.uuid(), account_name: z.string(), branch_name: z.string().nullable(), branch_label: z.string().nullable(), town: z.string().nullable(), state: z.string().nullable(), order_count: z.number() })
 export type Branch = z.infer<typeof branchSchema>
-const payoutSchema = z.object({ id: z.uuid(), paid_on: day, total_kobo: z.number(), reference: z.string().nullable(), bank_name: z.string(), account_last4: z.string(), recorded_at: when })
+const method = z.enum(['transfer', 'cash', 'cheque'])
+const payoutSchema = z.object({ id: z.uuid(), paid_on: day, total_kobo: z.number(), reference: z.string().nullable(), bank_name: z.string(), account_last4: z.string(), recorded_at: when, method })
 export type Payout = z.infer<typeof payoutSchema>
+const voidedSchema = z.object({ id: z.uuid(), paid_on: day, total_kobo: z.number(), method, reference: z.string().nullable(), bank_name: z.string().nullable(), account_last4: z.string().nullable(), voided_at: when, void_reason: z.string().nullable() })
+export type VoidedPayout = z.infer<typeof voidedSchema>
 const payoutLineSchema = z.object({ payout_id: z.uuid(), order_id: z.uuid(), invoice_number: z.string(), branch_name: z.string().nullable(), amount_kobo: z.number(), reason: z.string().nullable() })
 export type PayoutLine = z.infer<typeof payoutLineSchema>
 const accountSchema = z.object({ bank_name: z.string(), account_name: z.string(), account_number: z.string(), changed_at: when, version: z.number(), phone_unconfirmed: z.boolean() })
@@ -33,6 +36,8 @@ export const useBranches = (): UseQueryResult<readonly Branch[]> =>
   useRead(['sm-branches'], async () => rows(branchSchema, await db.from('my_sm_branches').select('*').order('account_name').throwOnError()))
 export const usePayouts = (): UseQueryResult<readonly Payout[]> =>
   useRead(['sm-payouts'], async () => rows(payoutSchema, await db.from('my_payouts').select('*').order('paid_on', { ascending: false }).throwOnError()))
+export const useVoidedPayouts = (): UseQueryResult<readonly VoidedPayout[]> =>
+  useRead(['sm-voided-payouts'], async () => rows(voidedSchema, await db.from('my_voided_payouts').select('*').order('voided_at', { ascending: false }).throwOnError()))
 export const usePayoutLines = (): UseQueryResult<readonly PayoutLine[]> =>
   useRead(['sm-payout-lines'], async () => rows(payoutLineSchema, await db.from('my_payout_lines').select('*').throwOnError()))
 export const usePayoutAccount = (): UseQueryResult<PayoutAccount | null> =>
@@ -48,7 +53,7 @@ export const shareWords = (s: Share): string => {
   switch (s.share_status) {
     case 'pending': return 'Waiting for the supermarket to pay'
     case 'due': return s.paid_out_kobo > 0 ? `Due to you again: +${naira(s.owed_kobo)}` : 'Due to you'
-    case 'paid_out': return s.paid_on === null ? 'Paid' : `Paid on ${short(s.paid_on)}`
+    case 'paid_out': return `${s.paid_on === null ? 'Paid' : `Paid on ${short(s.paid_on)}`}${s.settled_kobo > 0 ? `. Adjustment of ${naira(s.settled_kobo)} settled by hand` : ''}`
     case 'adjusted': return `Adjusted: −${naira(-s.owed_kobo)} off your next payout`
     case 'forfeited': return s.forfeit_cause === 'closed' ? 'Not paid: your account was closed' : s.forfeit_cause === 'unlinked' ? 'Not paid: this shop is no longer linked to you' : 'Not paid: the supermarket did not pay'
     case 'nothing':
@@ -61,4 +66,6 @@ export const naira = (kobo: number): string => formatter.format(kobo / 100)
 const shortDay = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Lagos', day: 'numeric', month: 'short' })
 export const short = (date: string): string => shortDay.format(new Date(`${date}T12:00:00Z`))
 export const shopName = (name: string | null, label: string | null): string => [name ?? 'Shop', label].filter((x) => x !== null && x !== '').join(', ')
+export const paidBy = (p: Readonly<{ method: 'transfer' | 'cash' | 'cheque'; bank_name: string | null; account_last4: string | null }>): string =>
+  (p.method === 'transfer' ? `Bank transfer to ${p.bank_name ?? 'your account'} ••••${p.account_last4 ?? ''}` : p.method === 'cash' ? 'Cash' : 'Cheque')
 export const usePhoneUnconfirmed = (): UseQueryResult<boolean> => useRead(['sm-phone'], async () => (await call(db, z.boolean().nullable(), 'my_phone_unconfirmed', {})) === true)
