@@ -98,7 +98,7 @@ Order and wording from PRD FR-41.
 
 - **Proposed** (PRD Q1 (a)): desktop menu Home, Our Products, About Us, Where To Buy, **Distributors**, **Supermarkets**, then the Get In Touch button. With seven items the menu text drops to 15px between 1025px and 1199px so it stays on one line; below 1025px the existing phone menu lists them in the same order.
 - The current page's menu item has the 3px `--charis-yellow` underline, as Where To Buy.
-- Footer: a new "Work with Charis" column with For distributors, For supermarkets, Become a distributor, Distributor sign in.
+- **Footer: the website's existing footer, unchanged** (`apps/website/src/components/Footer`; owner, 6 December 2026: "use the correct footer"): logo, "Charis Foods" and "Functional and wholesome foods."; Discover (the five products); Company (About US, Blog, Distributors, Contact Us); Social (yellow round Instagram, Facebook and Twitter icons); and the copyright line. The one change: Company's **Distributors** link, which today goes to Where To Buy, goes to the new `/distributors` page (**Proposed**, PRD Q15). No new footer column.
 
 ## 3. Ask Charis
 
@@ -203,7 +203,7 @@ Errors beside the field, as everywhere: "Write the main question", "Don't put pr
 | P4-4 | Slim card with a 4px yellow left border | §2.2 |
 | P4-5 | FAQ accordion | §2.2 |
 | P4-5a | "Two ways to earn" cards with the round "or" between them | §2.2 |
-| P4-6 | Footer column "Work with Charis" | §2.4 |
+| P4-6 | Withdrawn 6 December 2026: the existing footer is used unchanged | §2.4 |
 | P4-7 | Ask Charis round button and its first-load label pill | §3.1 |
 | P4-8 | Ask Charis panel, message bubbles and pills | §3.2 |
 | P4-9 | Admin Website answers screens with live preview | §4 |

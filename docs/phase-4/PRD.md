@@ -131,7 +131,7 @@ The owner, 6 December 2026: "i dont like this headers with the images on where t
 ### FR-42: Getting to the pages
 
 - **Proposed:** the menu gains **Distributors** and **Supermarkets**, after Where To Buy, on desktop and in the phone menu. See Q1 for other options.
-- The footer lists both pages.
+- The website's existing footer is used unchanged on both pages (owner, 6 December 2026: "use the correct footer"); its Company **Distributors** link goes to `/distributors` instead of Where To Buy (**Proposed**, Q15).
 - The Contact page's Distributor choice keeps going to the portal register page (PR #38); the Supermarket choice keeps its form. **Proposed:** a line under the switch, "New to Charis? Read about becoming a distributor" linking to `/distributors`.
 - Where To Buy's "We don't have shops for … yet" state keeps its Contact us and Become a distributor buttons; **Proposed:** Become a distributor links to `/distributors` instead of straight to the portal (Q2).
 - Both pages are added to the website's list of real pages (ARCHITECTURE §2 lists `/`, `/about`, `/where`, `/contact`, `/product/...`); that ARCHITECTURE change needs the owner's yes.
@@ -267,6 +267,7 @@ Answer each with the letter, or in your own words. Until answered, the **Propose
 | Q12 | The button name: "Ask Charis", or something else (for example "Questions?", "Help")? | | "Ask Charis" |
 | Q13 | Should the For distributors page show the distributor's earning formula ("supermarket price minus distributor price, less any delivery share"), or only "you earn on every order"? | (a) the formula, without numbers; (b) just "you earn" and "call us for details" | (a) |
 | Q14 | Distributor sign in: the website menu has no sign-in link yet (launch step 9 adds one). Add "Distributor sign in" on the For distributors page now? | (a) yes; (b) no | (a) |
+| Q15 | The footer's Company "Distributors" link goes to Where To Buy today. Point it at the new For distributors page, and add a "Supermarkets" link under it? | (a) Distributors to the new page, add Supermarkets; (b) Distributors to the new page only; (c) leave the footer exactly as it is | (a) |
 
 ## 13. Definition of done
 
