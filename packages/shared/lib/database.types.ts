@@ -845,6 +845,12 @@ isOneToOne: false
       foreignKeyName: "outlet_products_outlet_id_fkey"
       columns: ["outlet_id"]
 isOneToOne: false
+      referencedRelation: "admin_sm_outlet_choices"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "outlet_products_outlet_id_fkey"
+      columns: ["outlet_id"]
+isOneToOne: false
       referencedRelation: "outlets"
       referencedColumns: ["id"]
     },{
@@ -1293,14 +1299,14 @@ isOneToOne: true
                   ]
                 },"payout_lines": {
                   Row: {
-                    "amount_kobo": number,"order_id": string,"payout_id": string
+                    "amount_kobo": number,"order_id": string,"payout_id": string,"reason": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount_kobo": number,"order_id": string,"payout_id": string
+                    "amount_kobo": number,"order_id": string,"payout_id": string,"reason"?: string | null
                   }
                   Update: {
-                    "amount_kobo"?: number,"order_id"?: string,"payout_id"?: string
+                    "amount_kobo"?: number,"order_id"?: string,"payout_id"?: string,"reason"?: string | null
                   }
                   Relationships: [
                     {
@@ -1309,6 +1315,12 @@ isOneToOne: true
 isOneToOne: false
       referencedRelation: "admin_sm_orders"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payout_lines_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "admin_sm_restore_candidates"
+      referencedColumns: ["order_id"]
     },{
       foreignKeyName: "payout_lines_order_id_fkey"
       columns: ["order_id"]
@@ -1501,6 +1513,12 @@ isOneToOne: false
       foreignKeyName: "sm_adjustment_settlements_order_id_fkey"
       columns: ["order_id"]
 isOneToOne: false
+      referencedRelation: "admin_sm_restore_candidates"
+      referencedColumns: ["order_id"]
+    },{
+      foreignKeyName: "sm_adjustment_settlements_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
       referencedRelation: "admin_sm_stale_copies"
       referencedColumns: ["order_id"]
     },{
@@ -1605,6 +1623,12 @@ isOneToOne: true
       foreignKeyName: "sm_branches_outlet_id_fkey"
       columns: ["outlet_id"]
 isOneToOne: true
+      referencedRelation: "admin_sm_outlet_choices"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sm_branches_outlet_id_fkey"
+      columns: ["outlet_id"]
+isOneToOne: true
       referencedRelation: "outlets"
       referencedColumns: ["id"]
     }
@@ -1631,6 +1655,12 @@ isOneToOne: false
       foreignKeyName: "sm_credit_moves_from_order_id_fkey"
       columns: ["from_order_id"]
 isOneToOne: false
+      referencedRelation: "admin_sm_restore_candidates"
+      referencedColumns: ["order_id"]
+    },{
+      foreignKeyName: "sm_credit_moves_from_order_id_fkey"
+      columns: ["from_order_id"]
+isOneToOne: false
       referencedRelation: "admin_sm_stale_copies"
       referencedColumns: ["order_id"]
     },{
@@ -1651,6 +1681,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "admin_sm_orders"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sm_credit_moves_to_order_id_fkey"
+      columns: ["to_order_id"]
+isOneToOne: false
+      referencedRelation: "admin_sm_restore_candidates"
+      referencedColumns: ["order_id"]
     },{
       foreignKeyName: "sm_credit_moves_to_order_id_fkey"
       columns: ["to_order_id"]
@@ -1735,6 +1771,12 @@ isOneToOne: false
       foreignKeyName: "sm_events_order_id_fkey"
       columns: ["order_id"]
 isOneToOne: false
+      referencedRelation: "admin_sm_restore_candidates"
+      referencedColumns: ["order_id"]
+    },{
+      foreignKeyName: "sm_events_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
       referencedRelation: "admin_sm_stale_copies"
       referencedColumns: ["order_id"]
     },{
@@ -1773,6 +1815,12 @@ isOneToOne: false
       foreignKeyName: "sm_invoices_order_id_fkey"
       columns: ["order_id"]
 isOneToOne: false
+      referencedRelation: "admin_sm_restore_candidates"
+      referencedColumns: ["order_id"]
+    },{
+      foreignKeyName: "sm_invoices_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
       referencedRelation: "admin_sm_stale_copies"
       referencedColumns: ["order_id"]
     },{
@@ -1807,6 +1855,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "admin_sm_orders"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sm_order_lines_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "admin_sm_restore_candidates"
+      referencedColumns: ["order_id"]
     },{
       foreignKeyName: "sm_order_lines_order_id_fkey"
       columns: ["order_id"]
@@ -1897,6 +1951,12 @@ isOneToOne: false
       foreignKeyName: "sm_orders_outlet_id_fkey"
       columns: ["outlet_id"]
 isOneToOne: false
+      referencedRelation: "admin_sm_outlet_choices"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sm_orders_outlet_id_fkey"
+      columns: ["outlet_id"]
+isOneToOne: false
       referencedRelation: "outlets"
       referencedColumns: ["id"]
     }
@@ -1925,6 +1985,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "admin_sm_orders"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sm_payments_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "admin_sm_restore_candidates"
+      referencedColumns: ["order_id"]
     },{
       foreignKeyName: "sm_payments_order_id_fkey"
       columns: ["order_id"]
@@ -1967,6 +2033,12 @@ isOneToOne: false
       foreignKeyName: "sm_refunds_order_id_fkey"
       columns: ["order_id"]
 isOneToOne: false
+      referencedRelation: "admin_sm_restore_candidates"
+      referencedColumns: ["order_id"]
+    },{
+      foreignKeyName: "sm_refunds_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
       referencedRelation: "admin_sm_stale_copies"
       referencedColumns: ["order_id"]
     },{
@@ -1985,14 +2057,14 @@ isOneToOne: false
                   ]
                 },"sm_returns": {
                   Row: {
-                    "at": string,"by": string,"distributor_reason": string,"id": string,"line_no": number,"order_id": string,"qty": number,"reason": string,"void_reason": string | null,"voided_at": string | null,"voided_by": string | null
+                    "at": string,"by": string,"distributor_reason": string | null,"id": string,"line_no": number,"order_id": string,"qty": number,"reason": string,"void_reason": string | null,"voided_at": string | null,"voided_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "at": string,"by": string,"distributor_reason": string,"id"?: string,"line_no": number,"order_id": string,"qty": number,"reason": string,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
+                    "at": string,"by": string,"distributor_reason"?: string | null,"id"?: string,"line_no": number,"order_id": string,"qty": number,"reason": string,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
                   }
                   Update: {
-                    "at"?: string,"by"?: string,"distributor_reason"?: string,"id"?: string,"line_no"?: number,"order_id"?: string,"qty"?: number,"reason"?: string,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
+                    "at"?: string,"by"?: string,"distributor_reason"?: string | null,"id"?: string,"line_no"?: number,"order_id"?: string,"qty"?: number,"reason"?: string,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -2001,6 +2073,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "admin_sm_orders"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sm_returns_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "admin_sm_restore_candidates"
+      referencedColumns: ["order_id"]
     },{
       foreignKeyName: "sm_returns_order_id_fkey"
       columns: ["order_id"]
@@ -2394,6 +2472,12 @@ isOneToOne: true
       foreignKeyName: "sm_branches_outlet_id_fkey"
       columns: ["outlet_id"]
 isOneToOne: true
+      referencedRelation: "admin_sm_outlet_choices"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sm_branches_outlet_id_fkey"
+      columns: ["outlet_id"]
+isOneToOne: true
       referencedRelation: "outlets"
       referencedColumns: ["id"]
     }
@@ -2454,6 +2538,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "admin_sm_orders"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sm_invoices_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "admin_sm_restore_candidates"
+      referencedColumns: ["order_id"]
     },{
       foreignKeyName: "sm_invoices_order_id_fkey"
       columns: ["order_id"]
@@ -2532,9 +2622,23 @@ isOneToOne: false
       foreignKeyName: "sm_orders_outlet_id_fkey"
       columns: ["outlet_id"]
 isOneToOne: false
+      referencedRelation: "admin_sm_outlet_choices"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sm_orders_outlet_id_fkey"
+      columns: ["outlet_id"]
+isOneToOne: false
       referencedRelation: "outlets"
       referencedColumns: ["id"]
     }
+                  ]
+                },"admin_sm_outlet_choices": {
+                  Row: {
+                    "address": string | null,"branch_label": string | null,"id": string,"name": string | null,"phone_e164": string | null,"town_name": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
                   ]
                 },"admin_sm_owed": {
                   Row: {
@@ -2621,6 +2725,38 @@ isOneToOne: false
                   ComputedFields: never
                   Relationships: [
                     
+                  ]
+                },"admin_sm_restore_candidates": {
+                  Row: {
+                    "close_event_id": number,"distributor_id": string | null,"order_id": string
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "sm_events_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: false
+      referencedRelation: "admin_distributor_matches"
+      referencedColumns: ["distributor_id"]
+    },{
+      foreignKeyName: "sm_events_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: false
+      referencedRelation: "admin_distributor_matches"
+      referencedColumns: ["other_id"]
+    },{
+      foreignKeyName: "sm_events_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: false
+      referencedRelation: "admin_sm_payouts"
+      referencedColumns: ["distributor_id"]
+    },{
+      foreignKeyName: "sm_events_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: false
+      referencedRelation: "distributors"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"admin_sm_stale_copies": {
                   Row: {
@@ -2962,6 +3098,12 @@ isOneToOne: false
       foreignKeyName: "payout_lines_order_id_fkey"
       columns: ["order_id"]
 isOneToOne: false
+      referencedRelation: "admin_sm_restore_candidates"
+      referencedColumns: ["order_id"]
+    },{
+      foreignKeyName: "payout_lines_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
       referencedRelation: "admin_sm_stale_copies"
       referencedColumns: ["order_id"]
     },{
@@ -3046,6 +3188,12 @@ isOneToOne: false
       foreignKeyName: "sm_adjustment_settlements_order_id_fkey"
       columns: ["order_id"]
 isOneToOne: false
+      referencedRelation: "admin_sm_restore_candidates"
+      referencedColumns: ["order_id"]
+    },{
+      foreignKeyName: "sm_adjustment_settlements_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
       referencedRelation: "admin_sm_stale_copies"
       referencedColumns: ["order_id"]
     },{
@@ -3078,6 +3226,12 @@ isOneToOne: true
       foreignKeyName: "sm_branches_outlet_id_fkey"
       columns: ["outlet_id"]
 isOneToOne: true
+      referencedRelation: "admin_sm_outlet_choices"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sm_branches_outlet_id_fkey"
+      columns: ["outlet_id"]
+isOneToOne: true
       referencedRelation: "outlets"
       referencedColumns: ["id"]
     }
@@ -3098,6 +3252,12 @@ isOneToOne: false
       foreignKeyName: "sm_orders_outlet_id_fkey"
       columns: ["outlet_id"]
 isOneToOne: false
+      referencedRelation: "admin_sm_outlet_choices"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sm_orders_outlet_id_fkey"
+      columns: ["outlet_id"]
+isOneToOne: false
       referencedRelation: "outlets"
       referencedColumns: ["id"]
     }
@@ -3108,10 +3268,10 @@ isOneToOne: false
                   }
                   ComputedFields: never
                   Insert: {
-                           "account_last4"?: never,"bank_name"?: never,"id"?: string | null,"method"?: string | null,"paid_on"?: string | null,"part_settled"?: never,"reference"?: string | null,"total_kobo"?: number | null,"void_reason"?: string | null,"voided_at"?: string | null
+                           "account_last4"?: never,"bank_name"?: never,"id"?: string | null,"method"?: string | null,"paid_on"?: string | null,"part_settled"?: never,"reference"?: string | null,"settled_kobo"?: never,"total_kobo"?: number | null,"void_reason"?: string | null,"voided_at"?: string | null
                          }
                         Update: {
-                           "account_last4"?: never,"bank_name"?: never,"id"?: string | null,"method"?: string | null,"paid_on"?: string | null,"part_settled"?: never,"reference"?: string | null,"total_kobo"?: number | null,"void_reason"?: string | null,"voided_at"?: string | null
+                           "account_last4"?: never,"bank_name"?: never,"id"?: string | null,"method"?: string | null,"paid_on"?: string | null,"part_settled"?: never,"reference"?: string | null,"settled_kobo"?: never,"total_kobo"?: number | null,"void_reason"?: string | null,"voided_at"?: string | null
                          }
                         Relationships: [
                     
@@ -3221,7 +3381,7 @@ isOneToOne: false
 { Args: { "fields": Json }; Returns: Json
                            },
 "create_sm_order":
-{ Args: { "account_id": string,"delivery_charge": number,"distributor_part": number,"idem_key": string,"lines": Json,"outlet_id": string }; Returns: Json
+{ Args: { "account_id": string,"delivery_charge": number,"distributor_part": number,"idem_key": string,"lines": Json,"outlet_id": string,"shown_branch_version": number,"shown_distributor": string,"shown_prices": Json }; Returns: Json
                            },
 "create_variant":
 { Args: { "fields": Json,"product_id": string }; Returns: Json
@@ -3383,7 +3543,7 @@ isOneToOne: false
 { Args: { "confirm_possible_duplicate": boolean,"job_id": string }; Returns: Json
                            },
 "restore_forfeited_shares":
-{ Args: { "close_event_id": number,"distributor_id": string,"parts": Json,"reason": string }; Returns: Json
+{ Args: { "close_event_id": number,"distributor_id": string,"parts": Json,"reason": string,"shown_orders": (string)[] }; Returns: Json
                            },
 "restore_unlinked_shares":
 { Args: { "outlet_id": string,"reason": string,"unlink_event_id": number }; Returns: Json
