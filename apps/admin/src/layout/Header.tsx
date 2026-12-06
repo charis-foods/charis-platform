@@ -12,6 +12,7 @@ const items = [
   { to: '/outlets', label: 'Outlets', className: 'bar-link' },
   { to: '/website-answers', label: 'Website answers', className: 'bar-link' },
   { to: '/supermarkets/orders', label: 'Supermarkets', className: 'bar-link' },
+  { to: '/records', label: 'Business records', className: 'bar-link' },
   { to: '/orders', label: 'Orders', className: 'bar-link' },
   { to: '/notifications', label: 'Notifications', className: 'bar-link' },
   { to: '/settings', label: 'Settings', className: 'bar-link' },

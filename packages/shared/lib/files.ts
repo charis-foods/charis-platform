@@ -1,7 +1,7 @@
 import { readEnv } from './env'
 import type { Supabase } from './supabase'
 
-type Name = 'get-receipt' | 'invoice-pdf'
+type Name = 'get-receipt' | 'get-record-file' | 'invoice-pdf'
 type Body = Readonly<Record<string, string>>
 
 const ask = async (db: Supabase, env: unknown, name: Name, body: Body): Promise<Response> => {

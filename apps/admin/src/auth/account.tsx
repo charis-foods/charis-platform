@@ -3,6 +3,7 @@ import { call } from '@charis/shared/lib/call'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react'
 import { z } from 'zod'
+import { forgetRecordRequests } from '../records/forget'
 import { db } from './client'
 
 const statusSchema = z.object({ status: z.enum(['active', 'enrolling', 'not_staff']), has_factor: z.boolean() })
@@ -47,7 +48,7 @@ export const AccountProvider = ({ children }: Readonly<{ children: ReactNode }>)
       if (lastUser.current !== null && lastUser.current !== next) client.clear()
       lastUser.current = next
       setUserId(next)
-      if (next === null) endRecovery()
+      if (next === null) { endRecovery(); forgetRecordRequests() }
       else setLeft(false)
       setRecovery(inRecovery())
     })
@@ -58,6 +59,7 @@ export const AccountProvider = ({ children }: Readonly<{ children: ReactNode }>)
   const notStaff = typeof userId === 'string' && !recovery && query.data?.state === 'not_staff'
 
   const leave = useCallback((): void => {
+    forgetRecordRequests()
     void db.auth.signOut({ scope: 'local' }).then(endRecovery)
   }, [])
 
