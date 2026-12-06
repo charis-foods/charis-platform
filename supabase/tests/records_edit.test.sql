@@ -168,9 +168,13 @@ select is(pg_temp.mine('g1'), 'paid_out 0 0 400000', 'and never as due');
 select is(pg_temp.as_staff(format('select (voided_at is not null and kept_money)::text from public.admin_sm_payout_history where id = %L', (pg_temp.p('pg')).id)), 'true', 'staff see the void as kept money');
 select is(pg_temp.undo('g1', 'share', 'They did not keep it after all') ->> 'result', 'done', 'got the money, then undo of that settlement');
 select is(pg_temp.status('g1') || ' / ' || pg_temp.status('g2'), 'due 400000 / paid_out 0', 'gives that share due again, and only that one');
-select is(pg_temp.as_person('approved', format('select count(*) from public.my_voided_payouts where id = %L', (pg_temp.p('pg')).id)), '0', 'the payout is still not shown as withdrawn while a share stays settled');
+select is(pg_temp.as_person('approved', format('select void_reason || '' '' || part_settled from public.my_voided_payouts where id = %L', (pg_temp.p('pg')).id)), 'Recorded twice; the bank sent it once true', 'partial undo: the distributor now sees the payout as voided, with its reason, marked part settled');
+select is(pg_temp.as_person('approved', format('select string_agg(invoice_number, '','') from public.my_settlements where order_id in (%L, %L)', (pg_temp.o('g1')).id, (pg_temp.o('g2')).id)), (pg_temp.o('g2')).invoice_number, 'partial undo: the line still settled stays under Settled outside the site');
+select is(pg_temp.mine('g1') || ' / ' || pg_temp.mine('g2'), 'due 400000 0 0 / paid_out 0 0 400000', 'partial undo: one share due again, the other still settled');
+select is(pg_temp.as_staff(format('select kept_money || '' '' || kept_part_undone from public.admin_sm_payout_history where id = %L', (pg_temp.p('pg')).id)), 'true true', 'partial undo: staff see that they kept part of it');
 select is(pg_temp.undo('g2', 'share', 'Neither') ->> 'result', 'done', 'the second settlement is undone too');
-select is(pg_temp.as_person('approved', format('select void_reason from public.my_voided_payouts where id = %L', (pg_temp.p('pg')).id)), 'Recorded twice; the bank sent it once', 'then it reads as an ordinary voided payout');
+select is(pg_temp.as_person('approved', format('select void_reason || '' '' || part_settled from public.my_voided_payouts where id = %L', (pg_temp.p('pg')).id)), 'Recorded twice; the bank sent it once false', 'then it reads as an ordinary voided payout');
+select is(pg_temp.as_staff(format('select kept_money::text from public.admin_sm_payout_history where id = %L', (pg_temp.p('pg')).id)), 'false', 'and staff see it as an ordinary void: kept_money counts active settlements only');
 select is(pg_temp.payout('pg2', 'approved', pg_temp.line('g1', 400000) || pg_temp.line('g2', 400000)) ->> 'total_kobo', '800000', 'and both shares are payable');
 
 select is(pg_temp.new_order('h1', '00000000-0000-4000-8000-0000000000f1') ->> 'result', 'done', 'order h1');
@@ -252,14 +256,17 @@ select is(pg_temp.new_order('b1', '00000000-0000-4000-8000-0000000000f2') ->> 'r
 select is(pg_temp.deliver('b1') ->> 'result', 'done', 'b1 delivered');
 select is(pg_temp.pay('b1', 'FT-B1') ->> 'share_status', 'due', 'b1 due');
 select is(pg_temp.settle('b1') ->> 'result', 'done', 'b1 settled outside the site');
-select is(pg_temp.j(format('select public.set_branch_distributor(%L, null, %L, %s)', '00000000-0000-4000-8000-0000000000f2', 'shop sold', (select version from public.sm_branches where outlet_id = '00000000-0000-4000-8000-0000000000f2'))) ->> 'result', 'done', 'the branch is unlinked');
+select is(pg_temp.j(format('select public.set_branch_distributor(%L, null, %L, %s, 0)', '00000000-0000-4000-8000-0000000000f2', 'shop sold', (select version from public.sm_branches where outlet_id = '00000000-0000-4000-8000-0000000000f2'))) ->> 'forfeited', '0', 'forfeit figure: the branch is unlinked, and the settled share is not counted as unpaid or forfeited');
 select is(pg_temp.status('b1'), 'paid_out 0', 'unlinking leaves the settled share settled');
 select is(pg_temp.undo('b1', 'share') ->> 'result', 'done', 'undo the settlement after the unlink');
 select is(pg_temp.status('b1'), 'forfeited 0', 'forfeit rule: an unlinked distributor''s share is never due again');
 
 select is(pg_temp.new_order('c1', '00000000-0000-4000-8000-0000000000f1') ->> 'result', 'done', 'order c1');
 select is(pg_temp.pay('c1', 'FT-C1') ->> 'share_status', 'due', 'c1 due');
+create temp table preview_before as select pg_temp.as_staff(format('select public.admin_sm_forfeit_preview(%L)', (pg_temp.dist('approved')).id))::jsonb as p;
 select is(pg_temp.settle('c1') ->> 'result', 'done', 'c1 settled outside the site');
+select is(pg_temp.as_staff(format('select public.admin_sm_forfeit_preview(%L)', (pg_temp.dist('approved')).id))::jsonb,
+  jsonb_build_object('count', ((select p from preview_before) ->> 'count')::int - 1, 'total_kobo', ((select p from preview_before) ->> 'total_kobo')::bigint - 400000), 'forfeit figure: the close preview no longer counts the settled share');
 select is(pg_temp.j(format('select public.close_distributor(%L, %s, %L, null)', (pg_temp.dist('approved')).id, (pg_temp.dist('approved')).version, 'Closed')) ->> 'result', 'done', 'the distributor is closed');
 select is(pg_temp.status('c1'), 'paid_out 0', 'closing leaves the settled share settled');
 select is(pg_temp.undo('c1', 'share') ->> 'result', 'done', 'undo the settlement after the close');

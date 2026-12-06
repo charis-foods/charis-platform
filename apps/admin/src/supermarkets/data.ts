@@ -39,7 +39,7 @@ const refundSchema = z.object({ id: z.uuid(), amount_kobo: z.number(), refunded_
 const returnSchema = z.object({ id: z.uuid(), line_no: z.number(), qty: z.number(), reason: z.string(), distributor_reason: z.string(), at: when, voided_at: when.nullable() })
 const moveSchema = z.object({ id: z.uuid(), from_order_id: z.uuid(), to_order_id: z.uuid(), amount_kobo: z.number(), reason: z.string(), at: when, voided_at: when.nullable() })
 export type SmMove = z.infer<typeof moveSchema>
-const settlementSchema = z.object({ id: z.uuid(), kind: z.enum(['adjustment', 'share']), amount_kobo: z.number(), note: z.string(), by: z.uuid(), at: when, payout_id: z.uuid().nullable(), undone_at: when.nullable(), undone_by: z.uuid().nullable(), undo_reason: z.string().nullable() })
+const settlementSchema = z.object({ id: z.uuid(), kind: z.enum(['adjustment', 'share']), amount_kobo: z.number(), note: z.string(), by: z.uuid(), at: when, payout_id: z.uuid().nullable(), undone_at: when.nullable(), undone_by: z.uuid().nullable(), undo_reason: z.string().nullable(), distributor_payouts: z.object({ void_reason: z.string().nullable(), paid_on: day }).nullable() })
 export type SmSettlement = z.infer<typeof settlementSchema>
 const eventSchema = z.object({ id: z.number(), type: z.string(), actor_id: z.uuid().nullable(), at: when, data: z.record(z.string(), z.unknown()) })
 export type SmEvent = z.infer<typeof eventSchema>
@@ -72,7 +72,7 @@ const payoutSchema = z.object({
   id: z.uuid(), distributor_id: z.uuid(), paid_on: day, method: z.enum(['transfer', 'cash', 'cheque']), reference: z.string().nullable(), account_snapshot: z.object({ bank_name: z.string(), account_name: z.string(), account_number: z.string() }).loose(),
   phone_number_called: z.string().nullable(), trusted_phone_at_record: z.string().nullable(), account_changed_after_call: z.boolean(), phone_confirmed: z.boolean(), total_kobo: z.number(), corrects: z.uuid().nullable(),
   correct_reason: z.string().nullable(), version: z.number(), recorded_at: when, voided_at: when.nullable(), void_reason: z.string().nullable(),
-  lines: z.array(z.object({ order_id: z.uuid(), invoice_number: z.string(), amount_kobo: z.number() })), has_settlement: z.boolean(), kept_money: z.boolean(),
+  lines: z.array(z.object({ order_id: z.uuid(), invoice_number: z.string(), amount_kobo: z.number() })), has_settlement: z.boolean(), kept_money: z.boolean(), kept_part_undone: z.boolean(),
 })
 export type SmPayout = z.infer<typeof payoutSchema>
 const payoutAccountSchema = z.object({ distributor_id: z.uuid(), bank_name: z.string(), account_name: z.string(), account_number: z.string(), changed_at: when, version: z.number() })
@@ -128,7 +128,7 @@ export const useSmOrderDetail = (id: string): UseQueryResult<SmOrderDetail> =>
       db.from('sm_returns').select('id, line_no, qty, reason, distributor_reason, at, voided_at').eq('order_id', id).order('at').throwOnError(),
       db.from('sm_credit_moves').select('id, from_order_id, to_order_id, amount_kobo, reason, at, voided_at').or(`from_order_id.eq.${id},to_order_id.eq.${id}`).order('at').throwOnError(),
       db.from('sm_events').select('id, type, actor_id, at, data').eq('order_id', id).order('id', { ascending: false }).throwOnError(),
-      db.from('sm_adjustment_settlements').select('id, kind, amount_kobo, note, by, at, payout_id, undone_at, undone_by, undo_reason').eq('order_id', id).order('at').throwOnError(),
+      db.from('sm_adjustment_settlements').select('id, kind, amount_kobo, note, by, at, payout_id, undone_at, undone_by, undo_reason, distributor_payouts(void_reason, paid_on)').eq('order_id', id).order('at').throwOnError(),
     ])
     return { lines: rows(lineSchema, lines), invoices: rows(invoiceSchema, invoices), payments: rows(paymentSchema, payments), refunds: rows(refundSchema, refunds), returns: rows(returnSchema, returns), moves: rows(moveSchema, moves), events: rows(eventSchema, events), settlements: rows(settlementSchema, settlements) }
   })
@@ -230,6 +230,8 @@ export const shareWords: Readonly<Record<ShareStatus, Readonly<{ words: string; 
   none: { words: 'No distributor', look: 'awaiting' }, pending: { words: 'Pending', look: 'awaiting' }, due: { words: 'Due', look: 'confirmed' }, paid_out: { words: 'Paid out', look: 'delivered' },
   adjusted: { words: 'Adjusted', look: 'attention' }, nothing: { words: 'No share', look: 'awaiting' }, forfeited: { words: 'Forfeited', look: 'awaiting' },
 }
+export const shareLabel = (o: Readonly<{ share_status: ShareStatus; paid_out_kobo: number; settled_kobo: number }>): Readonly<{ words: string; look: 'awaiting' | 'confirmed' | 'delivered' | 'attention' | 'cancelled' }> =>
+  o.share_status === 'paid_out' && o.settled_kobo > 0 ? { words: o.paid_out_kobo > 0 ? 'Paid out, part settled outside the site' : 'Settled outside the site', look: 'delivered' } : shareWords[o.share_status]
 export const causeWords: Readonly<Record<'closed' | 'unlinked' | 'written_off', string>> = { closed: 'account closed', unlinked: 'branch unlinked', written_off: 'debt written off' }
 export const paymentWords: Readonly<Record<PaymentStatus, Readonly<{ words: string; look: 'awaiting' | 'confirmed' | 'attention' | 'cancelled' }>>> = {
   unpaid: { words: 'Unpaid', look: 'awaiting' }, part_paid: { words: 'Part paid', look: 'awaiting' }, paid: { words: 'Paid', look: 'confirmed' }, overpaid: { words: 'Paid', look: 'confirmed' },

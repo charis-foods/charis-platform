@@ -140,6 +140,7 @@ export const MyPayouts = (): ReactElement => {
               <strong><s>{naira(p.total_kobo)}</s> · {short(p.paid_on)} · <Badge words="Voided" look="cancelled" /></strong>
               <span>{p.reference ?? 'No reference'} · {paidBy(p)}</span>
               <span>Reason: {p.void_reason ?? 'Not given'}</span>
+              {p.part_settled && <span>Part of this payout is still settled outside the site (listed above), so only the rest is due to you again.</span>}
             </li>
           ))}
         </ul>

@@ -2448,14 +2448,14 @@ isOneToOne: false
                   ]
                 },"admin_sm_payout_history": {
                   Row: {
-                    "account_changed_after_call": boolean,"account_snapshot": NonNullable<Json>,"correct_reason": string | null,"corrects": string | null,"distributor_id": string,"has_settlement": boolean | null,"id": string,"idempotency_key": string,"kept_money": boolean | null,"lines": Json | null,"method": string,"paid_on": string,"phone_confirmed": boolean,"phone_number_called": string | null,"recorded_at": string,"recorded_by": string,"reference": string | null,"request_hash": string,"total_kobo": number,"trusted_phone_at_record": string | null,"version": number,"void_reason": string | null,"voided_at": string | null,"voided_by": string | null
+                    "account_changed_after_call": boolean,"account_snapshot": NonNullable<Json>,"correct_reason": string | null,"corrects": string | null,"distributor_id": string,"has_settlement": boolean | null,"id": string,"idempotency_key": string,"kept_money": boolean | null,"kept_part_undone": boolean | null,"lines": Json | null,"method": string,"paid_on": string,"phone_confirmed": boolean,"phone_number_called": string | null,"recorded_at": string,"recorded_by": string,"reference": string | null,"request_hash": string,"total_kobo": number,"trusted_phone_at_record": string | null,"version": number,"void_reason": string | null,"voided_at": string | null,"voided_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                           "account_changed_after_call"?: boolean | null,"account_snapshot"?: Json | null,"correct_reason"?: string | null,"corrects"?: string | null,"distributor_id"?: string | null,"has_settlement"?: never,"id"?: string | null,"idempotency_key"?: string | null,"kept_money"?: never,"lines"?: never,"method"?: string | null,"paid_on"?: string | null,"phone_confirmed"?: boolean | null,"phone_number_called"?: string | null,"recorded_at"?: string | null,"recorded_by"?: string | null,"reference"?: string | null,"request_hash"?: string | null,"total_kobo"?: number | null,"trusted_phone_at_record"?: string | null,"version"?: number | null,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
+                           "account_changed_after_call"?: boolean | null,"account_snapshot"?: Json | null,"correct_reason"?: string | null,"corrects"?: string | null,"distributor_id"?: string | null,"has_settlement"?: never,"id"?: string | null,"idempotency_key"?: string | null,"kept_money"?: never,"kept_part_undone"?: never,"lines"?: never,"method"?: string | null,"paid_on"?: string | null,"phone_confirmed"?: boolean | null,"phone_number_called"?: string | null,"recorded_at"?: string | null,"recorded_by"?: string | null,"reference"?: string | null,"request_hash"?: string | null,"total_kobo"?: number | null,"trusted_phone_at_record"?: string | null,"version"?: number | null,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
                          }
                         Update: {
-                           "account_changed_after_call"?: boolean | null,"account_snapshot"?: Json | null,"correct_reason"?: string | null,"corrects"?: string | null,"distributor_id"?: string | null,"has_settlement"?: never,"id"?: string | null,"idempotency_key"?: string | null,"kept_money"?: never,"lines"?: never,"method"?: string | null,"paid_on"?: string | null,"phone_confirmed"?: boolean | null,"phone_number_called"?: string | null,"recorded_at"?: string | null,"recorded_by"?: string | null,"reference"?: string | null,"request_hash"?: string | null,"total_kobo"?: number | null,"trusted_phone_at_record"?: string | null,"version"?: number | null,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
+                           "account_changed_after_call"?: boolean | null,"account_snapshot"?: Json | null,"correct_reason"?: string | null,"corrects"?: string | null,"distributor_id"?: string | null,"has_settlement"?: never,"id"?: string | null,"idempotency_key"?: string | null,"kept_money"?: never,"kept_part_undone"?: never,"lines"?: never,"method"?: string | null,"paid_on"?: string | null,"phone_confirmed"?: boolean | null,"phone_number_called"?: string | null,"recorded_at"?: string | null,"recorded_by"?: string | null,"reference"?: string | null,"request_hash"?: string | null,"total_kobo"?: number | null,"trusted_phone_at_record"?: string | null,"version"?: number | null,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
                          }
                         Relationships: [
                     {
@@ -2986,14 +2986,14 @@ isOneToOne: false
                   ]
                 },"my_voided_payouts": {
                   Row: {
-                    "account_last4": string | null,"bank_name": string | null,"id": string,"method": string,"paid_on": string,"reference": string | null,"total_kobo": number,"void_reason": string | null,"voided_at": string | null
+                    "account_last4": string | null,"bank_name": string | null,"id": string,"method": string,"paid_on": string,"part_settled": boolean | null,"reference": string | null,"total_kobo": number,"void_reason": string | null,"voided_at": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                           "account_last4"?: never,"bank_name"?: never,"id"?: string | null,"method"?: string | null,"paid_on"?: string | null,"reference"?: string | null,"total_kobo"?: number | null,"void_reason"?: string | null,"voided_at"?: string | null
+                           "account_last4"?: never,"bank_name"?: never,"id"?: string | null,"method"?: string | null,"paid_on"?: string | null,"part_settled"?: never,"reference"?: string | null,"total_kobo"?: number | null,"void_reason"?: string | null,"voided_at"?: string | null
                          }
                         Update: {
-                           "account_last4"?: never,"bank_name"?: never,"id"?: string | null,"method"?: string | null,"paid_on"?: string | null,"reference"?: string | null,"total_kobo"?: number | null,"void_reason"?: string | null,"voided_at"?: string | null
+                           "account_last4"?: never,"bank_name"?: never,"id"?: string | null,"method"?: string | null,"paid_on"?: string | null,"part_settled"?: never,"reference"?: string | null,"total_kobo"?: number | null,"void_reason"?: string | null,"voided_at"?: string | null
                          }
                         Relationships: [
                     

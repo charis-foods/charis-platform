@@ -10,7 +10,7 @@ import { DateInput, Facts, MoneyInput, SelectInput, TextInput, Tick } from '../u
 import { useNames } from '../data'
 import { Load } from '../ui/Load'
 import { Page, Work } from '../ui/Page'
-import { branchName, causeWords, phoneShown, deliveryWords, paymentWords, send, shareWords, useSmOrder, useSmOrderDetail, useSmOrders, type Reply, type SmOrder, type SmOrderDetail, type SmPayment, type SmSettlement } from './data'
+import { branchName, causeWords, phoneShown, deliveryWords, paymentWords, send, shareLabel, useSmOrder, useSmOrderDetail, useSmOrders, type Reply, type SmOrder, type SmOrderDetail, type SmPayment, type SmSettlement } from './data'
 import { LineEditor, linesFor, linesOk, type Line } from './Orders'
 import { fieldError, useRun } from './run'
 import { SmNav } from './SmNav'
@@ -324,7 +324,9 @@ const UndoSettlement = ({ o, s }: Readonly<{ o: SmOrder; s: SmSettlement }>): Re
   const [reason, setReason] = useState('')
   const run = useRun('Settlement undone.')
   const who = o.distributor_name ?? 'the distributor'
-  const what = s.kind === 'share' ? `The ${money(s.amount_kobo)} counts as not paid again: it can show as due to ${who} again.` : `The ${money(s.amount_kobo)} adjustment is held again and comes off a later payout.`
+  const lead = o.distributor_name ?? 'The distributor'
+  const payout = s.distributor_payouts
+  const what = `${s.kind === 'share' ? `The ${money(s.amount_kobo)} counts as not paid again: it can show as due to ${who} again.` : `The ${money(s.amount_kobo)} adjustment is held again and comes off a later payout.`}${payout === null ? '' : ` The payout dated ${shortDate(payout.paid_on)} will show to ${who} as voided, with its reason ("${payout.void_reason ?? ''}").`} ${lead} is not emailed about this${payout === null ? '.' : ', so tell them.'}`
   return (
     <Panel title={`Undo settlement of ${money(s.amount_kobo)}`}>
       <Reason value={reason} change={setReason} errors={run.errors} />
@@ -491,7 +493,7 @@ const Body = ({ o, d }: Readonly<{ o: SmOrder; d: SmOrderDetail }>): ReactElemen
         <Work title="Distributor share">
           {o.distributor_id === null ? <p>No distributor on this order.</p> : <>
             <Facts rows={[['Distributor', <Link key="d" to={`/distributors/${o.distributor_id}`}>{o.distributor_name}</Link>], ['Margin', money(o.margin_kobo)], ['Their part of delivery', money(o.distributor_part_kobo)], ['Share', money(o.share_kobo)],
-              ['Status', <Badge key="s" words={`${shareWords[o.share_status].words}${o.share_status === 'forfeited' && o.forfeit_cause !== null ? ` (${causeWords[o.forfeit_cause]})` : ''}${o.share_status === 'adjusted' ? ` · ${money(o.share_owed_kobo)} next payout` : ''}`} look={shareWords[o.share_status].look} />]]} />
+              ['Status', <Badge key="s" words={`${shareLabel(o).words}${o.share_status === 'forfeited' && o.forfeit_cause !== null ? ` (${causeWords[o.forfeit_cause]})` : ''}${o.share_status === 'adjusted' ? ` · ${money(o.share_owed_kobo)} next payout` : ''}`} look={shareLabel(o).look} />]]} />
             {d.settlements.map((s) => <div key={s.id} className="credit">
               <span>{settledWords(s)} on {lagosDay(s.at)}: {s.note}{s.undone_at === null ? '' : ` · Undone on ${lagosDay(s.undone_at)}: ${s.undo_reason ?? ''}`}</span>
               {s.undone_at === null && <UndoSettlement o={o} s={s} />}

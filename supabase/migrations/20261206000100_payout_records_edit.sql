@@ -281,6 +281,94 @@ begin
 end
 $$;
 
+create or replace function private.sm_unpaid_forfeitable(o public.sm_orders) returns boolean
+language sql stable security definer set search_path = ''
+as $$ select o.status <> 'cancelled' and o.forfeited_unlinked_at is null and o.written_off_at is null and private.sm_share(o) > private.sm_paid_out(o.id) + private.sm_settled(o.id) $$;
+
+create or replace function public.admin_sm_forfeit_preview(distributor_id uuid) returns jsonb
+language plpgsql stable security definer set search_path = ''
+as $$
+begin
+  if not public.is_admin() then raise exception 'not_allowed' using errcode = '42501'; end if;
+  return (select jsonb_build_object('count', count(*), 'total_kobo', coalesce(sum(private.sm_share(o) - private.sm_paid_out(o.id) - private.sm_settled(o.id)), 0))
+    from public.sm_orders o where o.distributor_id = admin_sm_forfeit_preview.distributor_id and o.forfeited_closed_at is null and private.sm_unpaid_forfeitable(o));
+end
+$$;
+
+create or replace function public.set_branch_distributor(outlet_id uuid, distributor_id uuid, reason text, expected_version int, shown_forfeit_kobo bigint default null) returns jsonb
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  me public.admins := private.require_admin();
+  peek public.sm_branches;
+  b public.sm_branches;
+  old_d public.distributors;
+  new_d public.distributors;
+  why text := private.sm_reason(reason, 'reason');
+  ev bigint;
+  forfeited int := 0;
+  forfeited_kobo bigint := 0;
+  now_at timestamptz := private.clock_now();
+begin
+  select * into peek from public.sm_branches x where x.outlet_id = set_branch_distributor.outlet_id;
+  if peek.outlet_id is null then raise exception 'not_found' using errcode = 'P0001'; end if;
+  if peek.distributor_id is not distinct from set_branch_distributor.distributor_id then
+    return jsonb_build_object('result', 'done', 'version', peek.version, 'unchanged', true);
+  end if;
+  if peek.distributor_id is not null and set_branch_distributor.distributor_id is not null and peek.distributor_id > set_branch_distributor.distributor_id then
+    new_d := private.sm_lock_distributor(set_branch_distributor.distributor_id, false);
+    old_d := private.sm_lock_distributor(peek.distributor_id, true);
+  else
+    old_d := private.sm_lock_distributor(peek.distributor_id, true);
+    new_d := private.sm_lock_distributor(set_branch_distributor.distributor_id, false);
+  end if;
+  select * into b from public.sm_branches x where x.outlet_id = set_branch_distributor.outlet_id for update;
+  if b.version is distinct from expected_version or b.distributor_id is distinct from peek.distributor_id then
+    return jsonb_build_object('result', 'stale', 'version', b.version);
+  end if;
+  if set_branch_distributor.distributor_id is not null and (new_d.id is null or new_d.approval_status <> 'approved') then
+    perform private.refuse('distributor_id', 'not_approved');
+  end if;
+  if b.distributor_id is not null then
+    perform 1 from public.sm_orders o where o.outlet_id = b.outlet_id and o.distributor_id = b.distributor_id order by o.id for update;
+    select count(*), coalesce(sum(private.sm_share(o) - private.sm_paid_out(o.id) - private.sm_settled(o.id)), 0) into forfeited, forfeited_kobo from public.sm_orders o
+    where o.outlet_id = b.outlet_id and o.distributor_id = b.distributor_id and o.status <> 'cancelled' and o.forfeited_unlinked_at is null
+      and o.written_off_at is null and o.forfeited_closed_at is null and private.sm_share(o) > private.sm_paid_out(o.id) + private.sm_settled(o.id);
+    if shown_forfeit_kobo is not null and shown_forfeit_kobo <> forfeited_kobo then
+      return jsonb_build_object('result', 'forfeit_changed', 'forfeited', forfeited, 'forfeited_kobo', forfeited_kobo);
+    end if;
+  end if;
+  ev := private.sm_event(b.account_id, null, b.outlet_id, b.distributor_id, null, 'branch_link_changed', 'internal',
+    jsonb_build_object('from', b.distributor_id, 'to', new_d.id, 'reason', why, 'forfeited', forfeited, 'forfeited_kobo', forfeited_kobo), now_at);
+  if b.distributor_id is not null then
+    update public.sm_orders o set forfeited_unlinked_at = now_at, forfeited_unlink_event = ev, version = o.version + 1, updated_at = now_at
+    where o.outlet_id = b.outlet_id and o.distributor_id = b.distributor_id and o.status <> 'cancelled' and o.forfeited_unlinked_at is null;
+  end if;
+  update public.sm_branches x set distributor_id = new_d.id, linked_since = case when new_d.id is not null then now_at end,
+    version = x.version + 1, updated_at = now_at
+  where x.outlet_id = b.outlet_id returning * into b;
+  return jsonb_build_object('result', 'done', 'version', b.version, 'forfeited', forfeited, 'forfeited_kobo', forfeited_kobo);
+end
+$$;
+
+create or replace view public.admin_sm_unlinks with (security_invoker = true) as
+  select e.id as event_id, e.outlet_id, e.account_id, e.distributor_id, d.business_name as distributor_name, e.at, e.data ->> 'reason' as reason,
+    (select count(*) from public.sm_orders o where o.forfeited_unlink_event = e.id) as forfeited_count,
+    coalesce((select sum(greatest(m.share - m.paid_out - o.settled, 0)) from (select x.*, coalesce((select sum(case s.kind when 'share' then s.amount_kobo else -s.amount_kobo end) from public.sm_adjustment_settlements s where s.order_id = x.id and s.undone_at is null), 0) as settled from public.sm_orders x where x.forfeited_unlink_event = e.id) o cross join lateral public.sm_money(o.id) m), 0)::bigint as forfeited_kobo
+  from public.sm_events e join public.distributors d on d.id = e.distributor_id
+  where (select public.is_admin()) and e.type = 'branch_link_changed';
+
+create or replace view public.admin_sm_closes with (security_invoker = true) as
+  select e.id as event_id, e.distributor_id, e.at,
+    (select min(r.at) from public.distributor_events r where r.distributor_id = e.distributor_id and r.type = 'reopened' and r.at >= e.at) as reopened_at,
+    (select count(*) from public.sm_orders o where o.forfeited_close_event = e.id) as forfeited_count,
+    coalesce((select sum(greatest(m.share - m.paid_out - o.settled, 0)) from (select x.*, coalesce((select sum(case s.kind when 'share' then s.amount_kobo else -s.amount_kobo end) from public.sm_adjustment_settlements s where s.order_id = x.id and s.undone_at is null), 0) as settled from public.sm_orders x where x.forfeited_close_event = e.id) o cross join lateral public.sm_money(o.id) m), 0)::bigint as forfeited_kobo,
+    (select count(*) from public.sm_orders o join public.sm_branches b on b.outlet_id = o.outlet_id and b.distributor_id = e.distributor_id
+      where o.distributor_id is null and o.status <> 'cancelled' and o.created_at >= e.at
+        and o.created_at <= coalesce((select min(r.at) from public.distributor_events r where r.distributor_id = e.distributor_id and r.type = 'reopened' and r.at >= e.at), 'infinity') and not exists (select 1 from public.payout_lines l where l.order_id = o.id)) as orders_meanwhile
+  from public.sm_events e
+  where (select public.is_admin()) and e.type = 'shares_forfeited';
+
 create or replace view public.my_sm_shares with (security_barrier = true) as
   select o.id as order_id, o.invoice_number, a.name as account_name, o.branch_snapshot ->> 'name' as branch_name, o.branch_snapshot ->> 'branch_label' as branch_label,
     o.branch_snapshot ->> 'town' as town, o.branch_snapshot ->> 'state' as state, o.status as delivery_status, o.delivery_date, o.delivered_on,
@@ -295,11 +383,13 @@ create or replace view public.my_voided_payouts with (security_barrier = true) a
   select p.id, p.paid_on, p.total_kobo, p.method, p.reference,
     case when p.method = 'transfer' then p.account_snapshot ->> 'bank_name' end as bank_name,
     case when p.method = 'transfer' then right(p.account_snapshot ->> 'account_number', 4) end as account_last4,
-    p.voided_at, p.void_reason
+    p.voided_at, p.void_reason,
+    exists (select 1 from public.sm_adjustment_settlements s where s.payout_id = p.id and s.undone_at is null) as part_settled
   from public.distributor_payouts p
   where p.distributor_id = public.approved_distributor_id() and p.voided_at is not null
     and not exists (select 1 from public.distributor_payouts c where c.corrects = p.id)
-    and not exists (select 1 from public.sm_adjustment_settlements s where s.payout_id = p.id and s.undone_at is null);
+    and (not exists (select 1 from public.sm_adjustment_settlements s where s.payout_id = p.id and s.undone_at is null)
+      or exists (select 1 from public.sm_adjustment_settlements s where s.payout_id = p.id and s.undone_at is not null));
 
 create view public.my_settlements with (security_barrier = true) as
   select s.id, s.order_id, o.invoice_number, o.branch_snapshot ->> 'name' as branch_name,
@@ -311,7 +401,8 @@ create or replace view public.admin_sm_payout_history with (security_invoker = t
   select p.*, (select coalesce(jsonb_agg(jsonb_build_object('order_id', l.order_id, 'invoice_number', o.invoice_number, 'amount_kobo', l.amount_kobo)), '[]')
     from public.payout_lines l join public.sm_orders o on o.id = l.order_id where l.payout_id = p.id) as lines,
     exists (select 1 from public.payout_lines l join public.sm_adjustment_settlements s on s.order_id = l.order_id where l.payout_id = p.id and s.undone_at is null) as has_settlement,
-    exists (select 1 from public.sm_adjustment_settlements s where s.payout_id = p.id) as kept_money
+    exists (select 1 from public.sm_adjustment_settlements s where s.payout_id = p.id and s.undone_at is null) as kept_money,
+    exists (select 1 from public.sm_adjustment_settlements s where s.payout_id = p.id and s.undone_at is not null) as kept_part_undone
   from public.distributor_payouts p where (select public.is_admin());
 
 create or replace view public.admin_sm_orders with (security_invoker = true) as

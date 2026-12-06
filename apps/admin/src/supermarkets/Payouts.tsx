@@ -9,7 +9,7 @@ import { kobo } from '../ui/check'
 import { DateInput, MoneyInput, SelectInput, TextInput, Tick } from '../ui/Inputs'
 import { Load } from '../ui/Load'
 import { Page, Work } from '../ui/Page'
-import { branchName, causeWords, forgetKey, keyFor, send, shareWords, useSmChecks, useSmCloses, useSmDistributorBranches, useSmDistributorOrders, useSmPayoutAccount, useSmPayoutRow, useSmPayoutRows, useSmPayouts, useSmUnassigned, type SmClose, type SmOrder, type SmPayout, type SmPayoutRow , type SmPayoutAccount} from './data'
+import { branchName, causeWords, forgetKey, keyFor, send, shareLabel, useSmChecks, useSmCloses, useSmDistributorBranches, useSmDistributorOrders, useSmPayoutAccount, useSmPayoutRow, useSmPayoutRows, useSmPayouts, useSmUnassigned, type SmClose, type SmOrder, type SmPayout, type SmPayoutRow , type SmPayoutAccount} from './data'
 import { fieldError, useRun } from './run'
 import { SmNav } from './SmNav'
 
@@ -219,7 +219,7 @@ const PayoutRow = ({ p, orders, correction, name }: Readonly<{ p: SmPayout; orde
   return (
     <li className="credit">
       <span><strong>{money(p.total_kobo)}</strong> · {shortDate(p.paid_on)} · {p.reference ?? 'no reference'} · {methodWords(p)}{p.corrects !== null ? ' · Correction' : ''}</span>
-      {p.voided_at !== null && <span>{correction !== undefined ? <><Badge words="Corrected" look="cancelled" /> {correction.correct_reason ?? ''}</> : p.kept_money ? <><Badge words="Voided: they kept the money" look="cancelled" /> {p.void_reason ?? ''} (the shares are settled outside the site; see each order)</> : <><Badge words="Voided" look="cancelled" /> {p.void_reason ?? ''} (the distributor sees this reason)</>}</span>}
+      {p.voided_at !== null && <span>{correction !== undefined ? <><Badge words="Corrected" look="cancelled" /> {correction.correct_reason ?? ''}</> : p.kept_money ? <><Badge words={p.kept_part_undone ? 'Voided: they kept part of it' : 'Voided: they kept the money'} look="cancelled" /> {p.void_reason ?? ''} ({p.kept_part_undone ? 'some shares are still settled outside the site, the rest are due again' : 'the shares are settled outside the site'}; see each order)</> : <><Badge words="Voided" look="cancelled" /> {p.void_reason ?? ''} (the distributor sees this reason)</>}</span>}
       <span className="muted">{p.lines.map((l) => `${l.invoice_number} ${money(l.amount_kobo)}`).join(' · ')}{p.phone_number_called === null ? '' : ` · called ${p.phone_number_called}`}{p.account_changed_after_call ? ' · Account changed after the call' : ''}</span>
       {p.voided_at === null && p.has_settlement && <p className="panel panel-waiting" role="status">{settledWords} {p.lines.map((l, n) => <span key={l.order_id}>{n > 0 ? ', ' : ''}<Link to={`/supermarkets/orders/${l.order_id}`}>{l.invoice_number}</Link></span>)}.</p>}
       {p.voided_at === null && !p.has_settlement && <>
@@ -239,6 +239,7 @@ const PayoutRow = ({ p, orders, correction, name }: Readonly<{ p: SmPayout; orde
         </div></details>
         <details className="action"><summary>Void</summary><div className="form">
           <p>Void takes this payout record off. Choose what happened to this money.</p>
+          <p className="muted">If an order is in two payouts, void the one {name} did not get before the one they got.</p>
           <fieldset className="field">
             <legend>What happened to this money?</legend>
             <label className="check"><input type="radio" name={group} checked={outcome === 'not_received'} aria-invalid={noOutcome && outcome === '' ? true : undefined} onChange={() => { setOutcome('not_received'); setNoOutcome(false) }} /><span>{name} did not get this money</span></label>
@@ -323,7 +324,7 @@ export const DistributorSupermarkets = ({ distributor, open }: Readonly<{ distri
             {(branches.data ?? []).length > 0 && <p>Linked branches: {(branches.data ?? []).map((b) => branchName(b.name, b.branch_label)).join(', ')}</p>}
             {account.data !== undefined && <p>Payout account: {account.data === null ? 'not added yet' : `${account.data.bank_name} ••••${account.data.account_number.slice(-4)}, last changed ${lagosDay(account.data.changed_at)}`}</p>}
             {list.length === 0 ? <p className="muted">No supermarket orders earn for this distributor.</p> : (
-              <ul className="plain-list">{list.map((o) => <li key={o.id}><Link to={`/supermarkets/orders/${o.id}`}>{o.invoice_number}</Link> · {o.account_name} · share {money(o.share_kobo)} · {shareWords[o.share_status].words}{o.share_status === 'forfeited' && o.forfeit_cause !== null ? ` (${causeWords[o.forfeit_cause]})` : ''}</li>)}</ul>
+              <ul className="plain-list">{list.map((o) => <li key={o.id}><Link to={`/supermarkets/orders/${o.id}`}>{o.invoice_number}</Link> · {o.account_name} · share {money(o.share_kobo)} · {shareLabel(o).words}{o.share_status === 'forfeited' && o.forfeit_cause !== null ? ` (${causeWords[o.forfeit_cause]})` : ''}</li>)}</ul>
             )}
             {open && <Link className="button button-secondary" to={`/supermarkets/payouts/${distributor}`}>Pay this distributor</Link>}
           </Work>
