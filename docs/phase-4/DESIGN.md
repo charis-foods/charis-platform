@@ -1,6 +1,6 @@
 # Phase 4 Design: For Distributors, For Supermarkets, and Ask Charis
 
-**Draft v6** | 6 December 2026 (v6: the Ask Charis button never covers a page button; loading and refresh states; How supplying works as numbered steps. v5: Who can apply gains the approval step; Our products reuses the products scroller; refused saves keep what was typed. v4: after the third review round: no new header styles; sign in in the footer from launch; reduced-motion rule with `!important`; per-page animation of step circles; a visible label in Ask Charis; admin wording for every refusal. v3: the header menu gains Distributors and Supermarkets (owner, 6 December 2026); reduced motion by CSS as PR #49; Ask Charis box sizes, states and pills settled after the second review round. v2: after the five-reviewer review; the owner approved the new styles in §6, kept the header menu, and chose the privacy line; Where To Buy's top moved to its own restyle, PR #49)
+**Draft v7** | 6 December 2026 (v7: the page top described as new; the overlap check moved to PR 3. v6: the Ask Charis button never covers a page button; loading and refresh states; How supplying works as numbered steps. v5: Who can apply gains the approval step; Our products reuses the products scroller; refused saves keep what was typed. v4: after the third review round: no new header styles; sign in in the footer from launch; reduced-motion rule with `!important`; per-page animation of step circles; a visible label in Ask Charis; admin wording for every refusal. v3: the header menu gains Distributors and Supermarkets (owner, 6 December 2026); reduced motion by CSS as PR #49; Ask Charis box sizes, states and pills settled after the second review round. v2: after the five-reviewer review; the owner approved the new styles in §6, kept the header menu, and chose the privacy line; Where To Buy's top moved to its own restyle, PR #49)
 **Read with:** `docs/DESIGN.md` (verified website styles; it wins on colour, size and state), `docs/phase-2/DESIGN.md` (Where To Buy, whose look these pages share), `docs/phase-4/PRD.md` (what to build; it wins on wording and behaviour), `docs/phase-4/mockups/` (it wins on layout).
 
 Every colour and size below is a `docs/DESIGN.md` token unless it is listed in §6, *New styles* (approved by the owner, 6 December 2026).
@@ -43,7 +43,7 @@ The owner: "use the same type of grids labels and frames used in the other pages
 
 | Use on the new pages | Website source to reuse | What it looks like |
 |---|---|---|
-| Page top | `AboutUs` (title left, photo right) | 64px Nunito 900 title, a small label above it, lead text, buttons; ringed photo |
+| Page top | new, built on `AboutUs`'s type and photo placement (title left, photo right); its own `data-aos` on text is not reused | 64px Nunito 900 title, a small label above it, lead text, buttons; ringed photo |
 | Small label over a big heading ("For distributors", "Getting started", "Earn as the middleman", "Already in stores") | `About` (`about__headerLearn` 18px 700 `#CAC3AB` over `about__headerText` 64px 700) | |
 | Centred section heading ("Two ways to earn with Charis", "Who can apply", "Questions", "Our products", "How supplying works") | `Why` (`why__header`, 46px 600) and `ProductsScroller` (`productsScroller__headerText`) | |
 | The two ways to earn; How supplying works (numbered: a yellow number circle in place of the icon, as the mockup) | `WhyCard` (360 by 340, 40px radius, 1px `#DCDCDC` border, 100px yellow circle on top, centred 24px title, 16px line) | the "or" circle sits between the two cards |
@@ -97,7 +97,7 @@ Order and wording from PRD FR-41.
 
 - The website's pill button, as `about__button`: brown (`--charis-brown`) with a 48px `--charis-yellow` circle holding a brown speech-bubble icon, and the words "Ask Charis" in white Nunito 700 16px. Fixed bottom right, 28px from the edges, with the site's soft shadow. On phones (under 650px) only the round icon shows, 16px from the edges. It never animates. While the box is open the same pill shows an X and the word "Close" (owner, 6 December 2026: "what about the chat", after the page rebuild in the site's own style; the button was missing from the rebuilt pages).
 - Accessible name "Ask Charis, open questions". Focus ring as every button (2px `--charis-brown`, 2px offset; on brown, the ring is `--charis-yellow`).
-- On phones it sits above the browser's bottom bar (`env(safe-area-inset-bottom)` added). It never covers a page button: page buttons that can sit at the bottom of the screen carry `data-bottom-cta`, and while one is in view (an IntersectionObserver) the button moves up 72px. On phones the two new pages' closing blocks also leave 96px below their button. PR 1 and PR 3 test at 375px that the button's box never meets a page-content button.
+- On phones it sits above the browser's bottom bar (`env(safe-area-inset-bottom)` added). It never covers a page button: page buttons that can sit at the bottom of the screen carry `data-bottom-cta`, and while one is in view (an IntersectionObserver) the button moves up 72px. On phones the two new pages' closing blocks also leave 96px below their button. PR 3 (which builds the button) tests at 375px, with the page scrolled to the bottom and with each `data-bottom-cta` scrolled to the foot of the screen, that the button's box never meets a page-content button.
 
 ### 3.2 The box (desktop)
 
@@ -191,7 +191,7 @@ Errors beside the field, as everywhere: "Write the main question", "Don't put pr
 
 | # | Style | Where |
 |---|---|---|
-| P4-1 | About Us page-top layout and scroll effects used on For distributors and For supermarkets (an existing website look, reused; listed so the owner sees it) | §1 |
+| P4-1 | The new page top for For distributors and For supermarkets, as drawn on the canvas: About Us's title and photo placement, plus a small label, the page's buttons and the yellow-ringed photo, which About Us does not have | §1 |
 | P4-2 | Numbered step circles (yellow, number in Nunito 900) | §2.1 |
 | P4-3 | Cream "How you earn" formula card | §2.2 |
 | P4-4 | Slim card with a 4px yellow left border | §2.2 |
