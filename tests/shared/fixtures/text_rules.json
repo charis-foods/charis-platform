@@ -1,0 +1,22 @@
+{
+  "keys": [
+    ["How do I pay?", "how do i pay"],
+    ["how do i pay", "how do i pay"],
+    ["  How   do I pay ?", "how do i pay"],
+    ["how do i pay??", "how do i pay"],
+    ["how do i pay?.", "how do i pay"],
+    ["Where can I buy Charis Foods!", "where can i buy charis foods"]
+  ],
+  "kept": [
+    ["text rules ab", true],
+    ["ab", false],
+    ["text rules call 0803 123 4567", false],
+    ["text rules +234 803 123 4567", false],
+    ["text rules (0803) 123-4567", false],
+    ["text rules 0803.123.4567", false],
+    ["text rules 123456", true],
+    ["text rules 1234567", false],
+    ["text rules mail me at a@b.co", false],
+    ["text rules I need 3 cartons and 4 packs", true]
+  ]
+}

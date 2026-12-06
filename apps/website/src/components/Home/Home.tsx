@@ -137,7 +137,7 @@ export default function Home(): ReactElement {
                 <p className="header3__headerContentText">
                   100% Natural and healthy foods with no added sugar
                 </p>
-                <a href="#products" style={{ textDecoration: "none" }}>
+                <a href="#products" style={{ textDecoration: "none" }} data-bottom-cta="">
                   <div className="header3__headerButton">
                     <div className="header3__headerIcon"></div>
                     <span className="header3__headerButtonText">
@@ -164,7 +164,7 @@ export default function Home(): ReactElement {
         <div className="home__mobileHeaderText">
           Enjoy functional and wholesome foods
         </div>
-        <a href="#products" style={{ textDecoration: "none" }}>
+        <a href="#products" style={{ textDecoration: "none" }} data-bottom-cta="">
           <div className="header3__headerButton">
             <div className="header3__headerIcon"></div>
             <span className="header3__headerButtonText">View our products</span>
