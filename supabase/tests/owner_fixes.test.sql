@@ -170,6 +170,23 @@ select is(pg_temp.status('h1'), 'nothing 0', 'the adjustment is taken: nothing i
 select is(pg_temp.j(format('select public.void_payout(%L, 1, %L, true)', (pg_temp.p('x2')).id, 'Never sent from the bank')) ->> 'result', 'done', 'H: that payout is voided');
 select is(pg_temp.status('h1') || ' / ' || pg_temp.status('h2'), 'adjusted -400000 / due 800000', 'H: the adjustment is held again and the share is due again');
 
+select is(pg_temp.new_order('wd1', '00000000-0000-4000-8000-0000000000f1') ->> 'result', 'done', 'order wd1');
+select is(pg_temp.pay('wd1', 'FT-WD1') ->> 'share_status', 'due', 'wd1 due');
+select is(pg_temp.payout('wd', 'approved', pg_temp.line('wd1', 400000)) ->> 'result', 'done', 'a payout recorded against distributor A');
+select is(pg_temp.status('wd1'), 'paid_out 0', 'A''s share is paid out');
+select is(pg_temp.j(format('select public.void_payout(%L, 1, %L, true)', (pg_temp.p('wd')).id, 'The money went to another distributor')) ->> 'result', 'done', 'round 2 (owner, 6 December 2026): voided with the tick "did not receive this money" and a reason');
+select is(pg_temp.status('wd1'), 'due 400000', 'round 2: A''s share is due again');
+
+select is(pg_temp.new_order('m1', '00000000-0000-4000-8000-0000000000f1') ->> 'result', 'done', 'order m1');
+select is(pg_temp.pay('m1', 'FT-M1') ->> 'share_status', 'due', 'm1 due');
+select is(pg_temp.new_order('m2', '00000000-0000-4000-8000-0000000000f1') ->> 'result', 'done', 'order m2');
+select is(pg_temp.pay('m2', 'FT-M2') ->> 'share_status', 'due', 'm2 due');
+select is(pg_temp.payout('mm', 'approved', pg_temp.line('m1', 400000) || pg_temp.line('m2', 400000)) ->> 'result', 'done', 'one payout for both');
+create temp table versions_before as select pg_temp.v('m1') as m1, pg_temp.v('m2') as m2;
+select is(pg_temp.j(format('select public.correct_payout(%L, 1, %L, %L, ''transfer'', null, %L)', (pg_temp.p('mm')).id, pg_temp.line('m1', 400000), '2026-10-01', 'only one was sent')) ->> 'result', 'done', 'the payout is corrected to take m2 off');
+select is(pg_temp.v('m1') > (select m1 from versions_before) and pg_temp.v('m2') > (select m2 from versions_before), true, 'ENGINEER-1: the correction raises the version of every order on the original payout, also the one taken off');
+select is(pg_temp.j(format('select public.settle_sm_adjustment(%L, %s, %L)', (pg_temp.o('m2')).id, (select m2 from versions_before), 'x')) ->> 'result', 'stale', 'so a settle screen opened before the correction is stale');
+
 select is(pg_temp.new_order('b1', '00000000-0000-4000-8000-0000000000f2') ->> 'result', 'done', 'order b1 for the other distributor');
 select is(pg_temp.pay('b1', 'FT-B1') ->> 'share_status', 'due', 'b1 due');
 select is(pg_temp.payout('r1', 'other', pg_temp.line('b1', 400000)) ->> 'result', 'done', 'b1 paid out');

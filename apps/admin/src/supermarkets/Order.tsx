@@ -304,7 +304,7 @@ const SettleByHand = ({ o }: Readonly<{ o: SmOrder }>): ReactElement => {
       <p>Use this when the {money(-o.share_owed_kobo)} adjustment was settled outside the app, for example because no later payout covered it. It then no longer comes off a payout.</p>
       <TextInput label="Note (staff only)" value={note} change={setNote} error={fieldError(run.errors, 'note')} />
       {run.panel}
-      <p><strong>This cannot be undone.</strong> Afterwards this order's payout and returns can no longer be voided or corrected here.</p>
+      <p><strong>This cannot be undone.</strong> Afterwards this order's payout and returns can no longer be voided or corrected here. The whole payout it is in is then locked, not just this order.</p>
       <Confirm action="Mark settled by hand" confirm="Yes, it is settled" destructive busy={run.busy} check={() => true}
         run={() => { run.go(() => send('settle_sm_adjustment', { id: o.id, expected_version: o.version, note })) }}>
         <p>{money(-o.share_owed_kobo)} is no longer owed by {o.distributor_name ?? 'the distributor'}. They see it as settled.</p>

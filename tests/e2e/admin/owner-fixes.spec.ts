@@ -40,14 +40,14 @@ test('a correction that leaves no share points staff to Void; staff void the pay
     expect(sql(`select voided_at is null from public.distributor_payouts where id = '${payout}'`)).toBe('t')
   })
 
-  await step('Void needs the money-not-sent tick and a reason', async () => {
+  await step('Void needs the tick "Ada Foods did not receive this money" and a reason', async () => {
     const drop = await openPanel(admin.page, 'Void')
-    await expect(drop.getByText('If the money did go out, do not void: use Correct.', { exact: false })).toBeVisible()
+    await expect(drop.getByText('Tick this only if Ada Foods did not get this money: it never went out, or it went to someone else. If it went to someone else, recover it outside the app. If they did receive it, do not void: use Correct to change the amounts.')).toBeVisible()
     await drop.getByLabel('Reason (the distributor sees this)').fill('Never sent from the bank')
     await admin.confirm('Void payout', 'Yes, void it')
-    await expect(drop.getByText('Tick this only if the money did not go out from the bank.')).toBeVisible()
+    await expect(drop.getByText('Tick this only if Ada Foods did not receive this money.')).toBeVisible()
     expect(sql(`select voided_at is null from public.distributor_payouts where id = '${payout}'`)).toBe('t')
-    await drop.getByLabel('The money did not go out from the bank').check()
+    await drop.getByLabel('Ada Foods did not receive this money').check()
     await admin.confirm('Void payout', 'Yes, void it')
     await expect(admin.text('Payout voided.')).toBeVisible()
     expect(sql(`select void_reason from public.distributor_payouts where id = '${payout}'`)).toBe('Never sent from the bank')
@@ -96,6 +96,7 @@ test('staff settle a held return adjustment by hand with a note; it leaves the p
   await step('Settled by hand needs a note, then clears the adjustment', async () => {
     const settle = await openPanel(admin.page, 'Settled by hand')
     await expect(settle.getByText('This cannot be undone.')).toBeVisible()
+    await expect(settle.getByText('The whole payout it is in is then locked, not just this order.', { exact: false })).toBeVisible()
     await admin.confirm('Mark settled by hand', 'Yes, it is settled')
     await expect(settle.getByText('Write a note saying how it was settled.')).toBeVisible()
     await settle.getByLabel('Note (staff only)').fill('Ada paid it back in cash')

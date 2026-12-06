@@ -197,7 +197,7 @@ const settledWords = 'An order in this payout has an adjustment settled by hand,
 
 const methodWords = (p: SmPayout): string => (p.method === 'transfer' ? `Bank transfer to ${p.account_snapshot.bank_name} ••••${p.account_snapshot.account_number.slice(-4)}` : p.method === 'cash' ? 'Cash' : 'Cheque')
 
-const PayoutRow = ({ p, orders, correction }: Readonly<{ p: SmPayout; orders: readonly SmOrder[]; correction: SmPayout | undefined }>): ReactElement => {
+const PayoutRow = ({ p, orders, correction, name }: Readonly<{ p: SmPayout; orders: readonly SmOrder[]; correction: SmPayout | undefined; name: string }>): ReactElement => {
   const [amounts, setAmounts] = useState<Readonly<Record<string, string>>>(Object.fromEntries(p.lines.map((l) => [l.order_id, String(l.amount_kobo / 100)])))
   const [on, setOn] = useState(p.paid_on)
   const [method, setMethod] = useState<string>(p.method)
@@ -236,9 +236,9 @@ const PayoutRow = ({ p, orders, correction }: Readonly<{ p: SmPayout; orders: re
           </Confirm>
         </div></details>
         <details className="action"><summary>Void</summary><div className="form">
-          <p>If the money did go out, do not void: use Correct. A payout sent to the wrong distributor is fixed with Correct, and getting the money back is handled outside the app.</p>
+          <p>Tick this only if {name} did not get this money: it never went out, or it went to someone else. If it went to someone else, recover it outside the app. If they did receive it, do not void: use Correct to change the amounts.</p>
           <TextInput label="Reason (the distributor sees this)" value={voidReason} change={setVoidReason} error={fieldError(drop.errors, 'reason')} />
-          <Tick checked={notSent} change={setNotSent} error={fieldError(drop.errors, 'money_not_sent') === undefined ? undefined : 'Tick this only if the money did not go out from the bank.'}>The money did not go out from the bank</Tick>
+          <Tick checked={notSent} change={setNotSent} error={fieldError(drop.errors, 'money_not_sent') === undefined ? undefined : `Tick this only if ${name} did not receive this money.`}>{name} did not receive this money</Tick>
           {drop.panel}
           <Confirm action="Void payout" confirm="Yes, void it" destructive busy={drop.busy} check={() => true}
             run={() => { drop.go(() => send('void_payout', { id: p.id, expected_version: p.version, reason: voidReason, money_not_sent: notSent })) }}><p>It stays listed as voided, with your reason. Its shares become due again and can go in a later payout. Shares of a closed or unlinked distributor stay forfeited. We'll email the distributor.</p></Confirm>
@@ -248,9 +248,9 @@ const PayoutRow = ({ p, orders, correction }: Readonly<{ p: SmPayout; orders: re
   )
 }
 
-export const PayoutHistory = ({ distributor, orders }: Readonly<{ distributor: string; orders: readonly SmOrder[] }>): ReactElement => {
+export const PayoutHistory = ({ distributor, orders, name }: Readonly<{ distributor: string; orders: readonly SmOrder[]; name: string }>): ReactElement => {
   const payouts = useSmPayouts(distributor)
-  return <Work title="Earlier payouts"><Load query={payouts}>{(list) => list.length === 0 ? <p className="muted">No payouts yet.</p> : <ul className="plain-list">{list.map((p) => <PayoutRow key={p.id} p={p} orders={orders} correction={list.find((x) => x.corrects === p.id)} />)}</ul>}</Load></Work>
+  return <Work title="Earlier payouts"><Load query={payouts}>{(list) => list.length === 0 ? <p className="muted">No payouts yet.</p> : <ul className="plain-list">{list.map((p) => <PayoutRow key={p.id} p={p} orders={orders} correction={list.find((x) => x.corrects === p.id)} name={name} />)}</ul>}</Load></Work>
 }
 
 export const PayoutPage = (): ReactElement => {
@@ -263,7 +263,7 @@ export const PayoutPage = (): ReactElement => {
       <Load query={row}>{(r) => <Load query={orders}>{(list) => <>
         <h2>{r?.business_name ?? 'Distributor'}</h2>
         <RecordPayout distributor={distributorId} row={r} orders={list} />
-        <PayoutHistory distributor={distributorId} orders={list} />
+        <PayoutHistory distributor={distributorId} orders={list} name={r?.business_name ?? 'The distributor'} />
       </>}</Load>}</Load>
     </Page>
   )
@@ -318,7 +318,7 @@ export const DistributorSupermarkets = ({ distributor, open }: Readonly<{ distri
           </Work>
           {open && <Restore distributor={distributor} />}
           {!open && list.length > 0 && <details className="action"><summary>Record a payout already sent</summary><RecordPayout distributor={distributor} row={row.data ?? null} orders={list} closed /></details>}
-          <PayoutHistory distributor={distributor} orders={list} />
+          <PayoutHistory distributor={distributor} orders={list} name={row.data?.business_name ?? 'The distributor'} />
         </div>
       )}
     </Load>

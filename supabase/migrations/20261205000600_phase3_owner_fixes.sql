@@ -36,6 +36,9 @@ begin
   select * into old from public.distributor_payouts x where x.id = correct_payout.id;
   if old.id is null then raise exception 'not_found' using errcode = 'P0001'; end if;
   d := private.sm_lock_distributor(old.distributor_id, false);
+  perform 1 from public.sm_orders x where x.id in (select l.order_id from public.payout_lines l where l.payout_id = old.id
+    union select (y ->> 'order_id')::uuid from jsonb_array_elements(case when jsonb_typeof(lines) = 'array' then lines else '[]' end) y
+      where (y ->> 'order_id') ~* '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$') order by x.id for update;
   select * into old from public.distributor_payouts x where x.id = correct_payout.id for update;
   if old.version is distinct from expected_version or old.voided_at is not null then return jsonb_build_object('result', 'stale', 'version', old.version); end if;
   perform private.sm_refuse_if_settled(array(select l.order_id from public.payout_lines l where l.payout_id = old.id));
@@ -44,6 +47,7 @@ begin
     perform private.refuse('lines', 'no_shares');
   end if;
   update public.distributor_payouts x set voided_at = now_at, voided_by = me.user_id, void_reason = 'Corrected: ' || why, version = x.version + 1 where x.id = old.id;
+  update public.sm_orders x set version = x.version + 1, updated_at = now_at where x.id in (select l.order_id from public.payout_lines l where l.payout_id = old.id);
   p := private.save_payout(d, gen_random_uuid(), 'correction:' || old.id, lines, old.phone_number_called, old.phone_confirmed, old.account_snapshot,
     old.account_changed_after_call, paid_on, method, reference, old.id, why, me.user_id, now_at,
     (select jsonb_object_agg(l.order_id::text, l.amount_kobo) from public.payout_lines l where l.payout_id = old.id and l.amount_kobo > 0));
