@@ -55,6 +55,8 @@ test('a supermarket order goes from entry to a paid-out share, a return comes of
     await admin.button('Add branch', true).click()
     await expect(admin.text('Branch added.')).toBeVisible()
     await expect(admin.main.getByRole('link', { name: shopName, exact: true })).toBeVisible()
+    await expect(admin.field('Pick a shop already in Outlets')).toBeHidden()
+    await admin.page.locator('summary', { hasText: '+ Add branch' }).click()
     await admin.field('Pick a shop already in Outlets').fill(`${shopName} Two`)
     await admin.field('Shop', true).selectOption(shopTwo)
     await admin.field('Earns on orders').last().selectOption(second.distributorId)
