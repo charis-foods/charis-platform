@@ -23,3 +23,7 @@ export const useAos = (): void => {
     })
   }, [])
 }
+
+export const refreshAos = (): void => {
+  AOS.refreshHard()
+}

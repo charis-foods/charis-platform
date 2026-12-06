@@ -1,6 +1,6 @@
 # Where To Buy (Phase 2): Screen Design
 
-**Draft v6** | 6 December 2026 (v6: a place with no shops reads "We don't have shops in Kano State yet.", owner, 6 December 2026; v5: the outlet card shows no phone, WhatsApp, email or website, and the admin's Contact section says it is for staff only, owner, 6 December 2026; v2: product filter in, no listing permission needed, every admin manages outlets; v3: no map positions; v4: the five-reviewer review of PR #21 and the owner's decisions of 4 December 2026: chips wrap on phones, no copying from distributor profiles, one not-found wording, phone rules for every screen, new styles listed for approval in §6)
+**Draft v7** | 6 December 2026 (v7: the page top in the About Us style with the ringed LadyWithABaby photo, shop cards in the site's Card and WhyCard look, more space, and only the photo and the cards' pin circles moving, owner, 6 December 2026; v6: a place with no shops reads "We don't have shops in Kano State yet.", owner, 6 December 2026; v5: the outlet card shows no phone, WhatsApp, email or website, and the admin's Contact section says it is for staff only, owner, 6 December 2026; v2: product filter in, no listing permission needed, every admin manages outlets; v3: no map positions; v4: the five-reviewer review of PR #21 and the owner's decisions of 4 December 2026: chips wrap on phones, no copying from distributor profiles, one not-found wording, phone rules for every screen, new styles listed for approval in §6)
 **Read with:** `docs/phase-2/PRD.md` (requirements), `docs/DESIGN.md` (verified fonts, colours, components: use only those values)
 
 This describes each screen for Phase 2: the public Where To Buy page on `foodsfromcharis.com`, and the new Outlets section in the staff admin. Clickable mockups: https://claude.ai/artifact/5pELrfVUwzjDgxJoGQzDHd (two pages: Website and Staff admin). A snapshot is saved in `docs/phase-2/mockups/`.
@@ -11,16 +11,16 @@ This describes each screen for Phase 2: the public Where To Buy page on `foodsfr
 
 The current `/where` page (`WhereTo.jsx`, `Distributor.jsx`) sets the look. Keep:
 
-- The cream hero (`--charis-cream-soft`) with the large Nunito 700 title "Where To Buy" in `--text-navy`, and the three hero images (`Where1/2/3.png`) on desktop.
-- The listing card idea: Charis logo on the left on desktop, name in Nunito 700, description in `--text-body`, and the 30px yellow-tint **icon chip** for location (`TiLocation`).
+- The About Us style page top (owner, 6 December 2026: "i dont like this headers with the images on where to buy and distributor etc.. it should look like about us.. with the scrolling effects and all.."; approved mockup https://claude.ai/artifact/5pELrfVUwzjDgxJoGQzDHd): the title, the lead line and the search card on the left, and the `LadyWithABaby.jpg` (a smaller copy of the site's `LadyWithABaby.png`) photo in the yellow-ringed circle on the right. No cream band and no corner product pictures.
+- The shop card in the site's own Card and WhyCard look (§2.5; owner, 6 December 2026: "use the font and style on home, about us, products and not just make up our own").
 - The site header and footer unchanged.
 
 Change:
 
 | Today | Phase 2 |
 |---|---|
-| Hero is `100vh` tall, so the list is below the fold | Hero is content height (about 420px desktop) with the **search card** sitting on it, so search is the first thing seen |
-| Cards are full-width with 70px padding, one per row | Two cards per row on desktop (one on tablet and mobile), 24–32px padding, `--radius-xl` corners, `--shadow-soft` |
+| Hero is `100vh` tall, so the list is below the fold | The About Us style top (§2.1): title, lead line and the **search card** on the left, the ringed photo on the right, so search is the first thing seen (owner, 6 December 2026) |
+| Cards are full-width with 70px padding, one per row | Cards 360px wide in the site's Card and WhyCard look, wrapping (three per row at 1440px, one on phones), `--radius-xl` corners, `--shadow-card` (§2.5; owner, 6 December 2026) |
 | Card name 30px | 24px (h3), so long names and branch labels fit |
 | Phone and address are plain text | No phone or other contact details on the card (owner, 6 December 2026); Get directions is a button |
 | "-" for missing phone | Row left out |
@@ -35,8 +35,8 @@ Change:
 ```
 ┌──────────────────────────── site header ─────────────────────────────┐
 │                                                                       │
-│                 Where To Buy                       (cream hero)       │
-│     Find a supermarket, store or distributor near you                 │
+│  Where To Buy             (title, lead and search on the left;        │
+│  Find a supermarket, store…  ringed photo on the right)   ( photo )   │
 │                                                                       │
 │   ┌─────────────────────── search card (white) ───────────────────┐   │
 │   │ Town, city or state          or choose a town                 │   │
@@ -44,7 +44,7 @@ Change:
 │   │ │ 📍 e.g. Port Harcourt or…  │ │ All towns   ▾ │ │ Search ● │   │   │
 │   │ └──────────────────────────┘ └───────────────┘ └──────────┘   │   │
 │   └───────────────────────────────────────────────────────────────┘   │
-│   (hero images sit behind/below the card edges on desktop only)       │
+│   (title, lead and search on the left; ringed photo on the right)     │
 ├───────────────────────────────────────────────────────────────────────┤
 │  9 shops that sell Charis Foods (or: 9 shops in Port Harcourt, Rivers │
 │                              with "Show all shops")                   │
@@ -58,10 +58,11 @@ Change:
 ├──────────────────────────── site footer ─────────────────────────────┤
 ```
 
-- Content width: the site's `10%` side padding, max 1200px.
+- Content width: max 1208px with 24px side padding, so three 360px cards and their 40px gaps share a row on desktop (owner, 6 December 2026: "Three per row"); 16px side padding on phones.
 - The search field takes at most 60 characters. Pressing Search with it empty keeps the shopper there and says under the field "Type a town, state or shop name."; with one letter it says "Type at least 2 letters." A refused search (`invalid_fields` on `q`) shows that field message, never the can't-load panel.
-- Hero (Decision, owner, 5 December 2026: "this page should have a better look"): compact, with the title and subtitle clear of the site header and the two product images beside it; no third image and no empty gap.
-- Search card: white, 28px radius, `--shadow-card`, 24px 28px padding, max width 960px, centred, overlapping the bottom of the hero by about 64px. On desktop the search field, the town list and Search sit in one row; below 1024px the field takes a row of its own; on phones they stack.
+- Page top (owner, 6 December 2026: "it should look like about us" and "we should have an image like the others in phase 4"): no cream band and no product pictures. Title "Where To Buy" in Nunito 900 64px and the 18px `--text-body` lead line "Find a supermarket, store or distributor near you that sells Charis Foods.", with the search card under them. On the right, `LadyWithABaby.jpg` (a smaller copy of the site's `LadyWithABaby.png`) in a 420px circle with a 22px `--charis-yellow` ring, 56px from the text. The photo fades in from the right; the title, lead line, search card and filter buttons never move (owner, 6 December 2026: "do not scroll where to buy its a lot", "dont scroll this"). Reduced motion turns all movement off.
+- Search card: white, 28px radius, `--shadow-card`, 24px padding, max width 820px, left-aligned under the lead line, with 200px below it before the results (owner, 6 December 2026). The search field takes a row of its own, with the town list and Search under it; on phones they stack.
+- Tablet (650px to 1024px): the page top stacks, with the photo first, centred, in a 340px ring, then the title, the lead line and the search card. Cards wrap to what fits (chosen in the build, PR #49, 6 December 2026).
 - Field: label above ("Town, city or state", Nunito 600 16px); input with `1px solid --charis-gold-line` (the site's outlined search style), `--radius-md`, 16px padding, location icon on the left, 18px text.
 - Search button: the site's **pill CTA** (brown pill, 48px yellow circle with a search icon, white Nunito 700 text). On mobile, it drops below the field at full width.
 - "or choose a town" (Decision, owner, 5 December 2026: "why not a dropdown of towns"): a native `<select>` styled as a field. First "All towns", then one group per state with outlets ("Rivers State"), holding "All of Rivers (9)" and each town with outlets and its count ("Port Harcourt (9)"). It shows the place being viewed; for a neighbourhood, a shop name or a place not in the list it shows that search as a greyed first entry ("Trans Amadi", "Shops named 'Kitchen World'"). Choosing "All towns" always shows every shop again.
@@ -83,7 +84,7 @@ Chip style (for the type and product filters, and the town chips in the not-foun
 
 ### 2.4 Results header and filters
 
-- Heading (h2, Nunito 700 30px; 24px on mobile): "9 shops in Port Harcourt, Rivers". Cards are ordered by area, then name. For a state: "9 shops in Rivers State", then results grouped under town sub-headings (h3) in alphabetical order.
+- Heading (h2, Nunito 700 40px; 30px on mobile; owner, 6 December 2026): "9 shops in Port Harcourt, Rivers". Cards are ordered by area, then name. For a state: "9 shops in Rivers State", then results grouped under town sub-headings (h3) in alphabetical order.
 - Neighbourhood search: "3 shops in Trans Amadi", grouped under town sub-headings when the area is in more than one town. Suggestions list matching areas as "Trans Amadi · 3 shops".
 - Shop-name search: "1 shop named 'Kitchen World'" (or "3 shops named 'Wide Choice'"), grouped under town sub-headings when they are in more than one town.
 - "Show all shops" (beside any place heading) goes back to every shop and clears the field.
@@ -93,34 +94,36 @@ Chip style (for the type and product filters, and the town chips in the not-foun
 
 ### 2.5 Outlet card
 
+Shop cards use the site's Card and WhyCard look (owner, 6 December 2026: "use the font and style on home, about us, products and not just make up our own"). The cards wrap and are spaced around the row, with rows 200px apart (140px on phones) and columns 40px apart (owner, 6 December 2026: "more space after each card row", "little more space"). Cards stay still; each card's yellow pin circle zooms in (grows from 60% and fades in), like the numbered step circles on the new distributor pages (owner, 6 December 2026: "the cards should not scroll they should just do the same effect done in phase 4").
+
 ```
-┌──────────────────────────────────────────────────────────────┐
-│  [logo]   Wide Choice Supermarket                [Supermarket]│
-│           Ada-George Road branch                              │
-│           General store                                       │
-│                                                               │
-│           (📍) Plot 170, Ada-George Road, Rumuochita,         │
-│                Port Harcourt, Rivers                          │
-│           (📞) 0806 917 5834                                  │
-│           (✉) shop@example.com   (🌐) Website ↗               │
-│           Usually stocks: Oats Cereal Mix · Date Fruit Syrup  │
-│                                                               │
-│           [ Get directions ↗ ]  [ WhatsApp ]                  │
-└──────────────────────────────────────────────────────────────┘
+┌──────────────────────────────┐
+│             (📍)             │
+│   Wide Choice Supermarket    │
+│        [Supermarket]         │
+│       Ada-George Road        │
+│        General store         │
+│  Plot 170, Ada-George Road,  │
+│ Rumuochita, Port Harcourt,   │
+│           Rivers             │
+│ Usually stocks: Oats Cereal  │
+│   Mix · Date Fruit Syrup     │
+│                              │
+│    [(➤) Get directions ]     │
+└──────────────────────────────┘
 ```
 
 | Part | Style |
 |---|---|
-| Card | White, 24px radius (20px mobile), a thin `#efe7cf` border and a light shadow, 22px 24px padding (20px mobile), tidier than before (Decision, owner, 5 December 2026: "a better look") |
-| Logo | Charis logo 48px wide, desktop only (hidden ≤649px as today). Later (not in Phase 2): the shop's own logo |
-| Name | Nunito 700 20px, `--text-strong` |
+| Card | White, 360px wide (330px on phones), at least 440px tall on desktop, `--radius-xl`, 1px white border, `--shadow-card`, 40px 28px 32px padding, everything centred |
+| Pin circle | 80px `--charis-yellow` circle with the `TiLocation` pin in `--text-strong`; the only part of the card that moves (`zoom-in`) |
+| Name | Nunito 600 24px, `--text-strong` |
 | Branch label | Nunito 600 16px, `--text-strong` |
-| Type badge | Top right (below name on mobile): `--charis-cream` background, `--charis-brown` text, Nunito 600 14px, `--radius-pill`. "Charis distributor" uses `--charis-yellow` background with `--text-strong` text |
-| Description | 16px `--text-body` (not the site's `#9A9A9A`) |
-| Info rows | Existing icon chip (30px, `--charis-yellow-tint`) + 16px `--text-body` text. Address wraps; town and state on the last line |
+| Type badge | Under the name: `--charis-cream` background, `--charis-brown` text, Nunito 600 14px, `--radius-md`. "Charis distributor" uses `--charis-yellow` background with `--text-strong` text |
+| Description and address | 16px `--text-body` (not the site's `#9A9A9A`, for contrast). Address, area, town and state in one line that wraps |
 | Contact details | None. The card never shows a phone, WhatsApp, email or website, even when staff have saved them (**Decision**, owner, 6 December 2026: "in Where To Buy page we should not put the phone numbers of the supermarkets.. I don't think they would want there numbers out", then "All contact details") |
 | Usually stocks | 14px `--text-body`, product names separated by " · ", only products currently switched on. Left out entirely when none are ticked or all ticked ones are off |
-| Get directions | Outlined button: `1px solid --charis-brown`, `--radius-md`, Nunito 600 16px, opens maps in a new tab, searched by the shop's name and address joined and encoded with `encodeURIComponent` (names contain "&"), external-link icon, accessible name "Get directions to Wide Choice Supermarket, Ada-George Road (opens in new tab)" |
+| Get directions | The site's `about__button` pill: `--charis-brown`, 40px radius, a `--charis-yellow` circle with a navigation icon, white Nunito 600 16px text. Opens maps in a new tab, searched by the shop's name and address joined and encoded with `encodeURIComponent` (names contain "&"), accessible name "Get directions to Wide Choice Supermarket, Ada-George Road (opens in new tab)" |
 
 The button is at least 44px high.
 
@@ -139,12 +142,12 @@ The button is at least 44px high.
 
 ### 2.7 Mobile (≤649px, must pass at 375px)
 
-- Hero: title 44px, subtitle 18px, hero images hidden (as today), 24px side padding.
+- Page top (owner, 6 December 2026): the photo first, centred, 260px with a 16px ring, then the title at 40px, the 18px lead line and the search card. 140px between the search card and the results, and between card rows.
 - Search card: full width minus 16px each side, 20px padding, Search button full width below the field.
 - After a search, the page scrolls to the results heading.
 - Filter chips (type and product) **wrap onto more lines**; nothing scrolls sideways, not even inside a strip (AC-21.8). Every product chip is visible.
 - "Show all shops" and every chip are at least 44px tall.
-- Cards one per row, logo hidden, type badge under the name.
+- Cards one per row, 330px wide, centred (owner, 6 December 2026).
 - Suggestions: the panel spans the search card's width; rows are at least 44px tall.
 - Empty, not found, loading and can't-load states: the same panels as desktop at full width, with their buttons full width and stacked.
 
@@ -263,11 +266,11 @@ Like Phase 1 (`docs/DESIGN.md` §9, DES-03), each style the website does not alr
 
 | # | Extension | Where |
 |---|---|---|
-| P2-1 | Search card overlapping the hero, with the pill Search button | §2.1 |
+| P2-1 | Search card under the title in the About Us style top, with the pill Search button, and the ringed photo (approved by the owner, 6 December 2026: "okay build this") | §2.1 |
 | P2-2 | Type-ahead suggestion panel | §2.2 |
 | P2-3 | Place chips and filter chips (selected: brown with a tick) | §2.3, §2.4 |
-| P2-4 | Outlet card with type badge; yellow "Charis distributor" badge | §2.5 |
-| P2-5 | Outlined Get directions button (the WhatsApp button was removed, 6 December 2026) | §2.5 |
+| P2-4 | Outlet card in the site's Card and WhyCard look with the 80px pin circle and type badge; yellow "Charis distributor" badge (approved by the owner, 6 December 2026: "okay build this") | §2.5 |
+| P2-5 | Get directions as the site's `about__button` pill (approved by the owner, 6 December 2026: "okay build this"; the WhatsApp button was removed the same day) | §2.5 |
 | P2-6 | Cream notice panel for empty and fallback states | §2.6 |
 | P2-7 | Grey placeholder cards while loading | §2.6 |
 | P2-8 | Admin outlet status badges (Published, Draft, Hidden) | §3.1 |
