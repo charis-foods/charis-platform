@@ -136,3 +136,8 @@
 .records .field input, .records .field select, .records .field textarea { max-width: 100%; box-sizing: border-box; }
 .records .field textarea { width: 100%; }
 .records .receipt, .records .receipt-image { max-width: 100%; }
+@media (max-width: 649px) {
+  .records .sm-table, .records .sm-table tbody { display: block; width: 100%; }
+  .records .sm-table td { box-sizing: border-box; width: 100%; overflow-wrap: anywhere; }
+  .records .records-report .sub td:first-child { padding-left: 0; }
+}

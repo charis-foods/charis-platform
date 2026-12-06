@@ -36,7 +36,7 @@ test('an expense with a receipt, a possible duplicate, an edit with a reason and
     await admin.as()
     await admin.goto('/records/entries/new')
     await step('Business records is in the staff menu and the form records an expense with a receipt', async () => {
-      if (isPhone(admin.page)) await expect(admin.page.getByLabel('Business records', { exact: true })).toBeVisible()
+      if (isPhone(admin.page)) await expect(admin.page.getByRole('combobox', { name: 'Business records', exact: true })).toBeVisible()
       else {
         await expect(admin.page.getByRole('navigation', { name: 'Admin', exact: true }).getByRole('link', { name: 'Business records' })).toBeVisible()
         await expect(admin.page.getByRole('navigation', { name: 'Business records' }).getByRole('link')).toHaveCount(7)
