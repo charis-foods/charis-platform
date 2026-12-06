@@ -13,18 +13,18 @@ export default function AboutUs(): ReactElement {
       <div className="aboutUs__imageContainer">
         <img
           src={aboutUsImage}
-          alt=""
+          alt="A man smiling over a bowl of cereal and fruit"
           className="aboutUs__image"
         />
         <div className="aboutUs__headerImages">
           <img
             src={syrup1Image}
-            alt=""
+            alt="Bottle of Charis Premium Date Fruit Syrup"
             className="aboutUs__headerImage"
           />
           <img
             src={oats1Image}
-            alt=""
+            alt="Pack of Charis Oats Cereal Mix"
             className="aboutUs__headerImage"
           />
         </div>
@@ -34,7 +34,7 @@ export default function AboutUs(): ReactElement {
         <div className="aboutUS__contentImageContainer">
           <img
             src={ladyWithABabyImage}
-            alt=""
+            alt="A smiling mother holding her young son"
             className="aboutUs__contentImage"
             data-aos="fade-up"
             data-aos-offset="300"

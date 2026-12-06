@@ -10,7 +10,7 @@ import { acts, useDistributor, useDistributors, useJobs, useNames, useOrders, us
 import { outletActs, problemWords, useLinks, type Links } from '../outlets/data'
 import { needed, say } from '../ui/check'
 import { Emails } from '../ui/Emails'
-import { AreaInput, TextInput } from '../ui/Inputs'
+import { AreaInput, Facts, TextInput } from '../ui/Inputs'
 import { Load } from '../ui/Load'
 import { useForfeitPreview } from '../supermarkets/data'
 import { DistributorSupermarkets } from '../supermarkets/Payouts'
@@ -105,6 +105,8 @@ const Account = ({ distributor: d, open }: Readonly<{ distributor: Distributor; 
   )
 }
 
+const reviewWords: Readonly<Record<'approved' | 'declined' | 'closed' | 'reopened', string>> = { approved: 'Approved', declined: 'Declined', closed: 'Account closed', reopened: 'Account reopened' }
+
 const isOpen = (order: ListedOrder): boolean => order.status !== 'delivered' && order.status !== 'cancelled'
 
 export const OrderRows = ({ orders }: Readonly<{ orders: readonly ListedOrder[] }>): ReactElement => (orders.length === 0 ? <p className="muted">Nothing here yet.</p> : (
@@ -127,7 +129,7 @@ export const DistributorPage = (): ReactElement => {
         {(d) => d === null ? <Work><p>There is no such distributor.</p></Work> : (
           <div className="columns">
             <div className="stack">
-              <Work title="Details"><Badge {...accountBadge[d.approval_status]} /><DistributorFacts distributor={d} />{d.status_message !== null && <p>They are told: “{d.status_message}”</p>}<Matches id={d.id} /></Work>
+              <Work title="Details"><Badge {...accountBadge[d.approval_status]} /><DistributorFacts distributor={d} /><Facts rows={[['Trusted number for payouts', d.trusted_phone === null ? 'None yet' : `${d.trusted_phone}, set ${lagosTime(d.trusted_phone_set_at ?? d.updated_at)} WAT (${d.trusted_phone_reason ?? 'no reason saved'})`]]} />{d.trusted_phone !== null && d.trusted_phone !== d.phone && <p>Their phone on file is now {d.phone}. Charis still calls {d.trusted_phone} before paying them.</p>}{d.status_message !== null && <p>They are told: “{d.status_message}”</p>}<Matches id={d.id} /></Work>
               <Work title="Orders"><Load query={orders}>{(list) => <OrderRows orders={list} />}</Load></Work>
               <Work title="Emails"><Load query={jobs}>{(list) => <Emails jobs={list} />}</Load></Work>
               <DistributorSupermarkets distributor={d.id} open={d.approval_status === 'approved'} />
@@ -136,7 +138,7 @@ export const DistributorPage = (): ReactElement => {
               <Account distributor={d} open={orders.isSuccess ? orders.data.filter(isOpen) : null} />
               <Work title="Decisions">
                 <Load query={reviews}>
-                  {(list) => list.length === 0 ? <p className="muted">Nothing here yet.</p> : <ul className="plain-list">{list.map((r) => <li key={r.id} className="event"><strong>{r.outcome[0]?.toUpperCase()}{r.outcome.slice(1)}</strong><span className="muted">{name(r.by)} · {lagosTime(r.at)}</span>{r.customer_message !== null && <span>Distributor sees: {r.customer_message}</span>}{r.internal_note !== null && <span>Admin only: {r.internal_note}</span>}</li>)}</ul>}
+                  {(list) => list.length === 0 ? <p className="muted">Nothing here yet.</p> : <ul className="plain-list">{list.map((r) => <li key={r.id} className="event"><strong>{reviewWords[r.outcome]}</strong><span className="muted">{name(r.by)} · {lagosTime(r.at)}</span>{r.customer_message !== null && <span>Distributor sees: {r.customer_message}</span>}{r.internal_note !== null && <span>Admin only: {r.internal_note}</span>}</li>)}</ul>}
                 </Load>
               </Work>
             </div>

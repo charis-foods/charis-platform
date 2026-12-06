@@ -37,7 +37,7 @@ const Events = ({ order: o }: Readonly<{ order: Order }>): ReactElement => {
         const data = dataSchema.safeParse(e.data).data ?? {}
         return (
           <li key={e.id} className="event">
-            <span className="badges"><strong>{titles[e.type] ?? e.type}</strong><Badge words={e.visibility === 'customer' ? 'Customer-visible' : 'Admin only'} look="awaiting" /></span>
+            <span className="badges"><strong>{titles[e.type] ?? 'Update'}</strong><Badge words={e.visibility === 'customer' ? 'Customer-visible' : 'Admin only'} look="awaiting" /></span>
             <span className="muted">{e.actor_role === 'admin' ? name(e.actor_id) : e.actor_role === 'distributor' ? o.business_name : 'System'} · {lagosTime(e.at)}</span>
             {data.amount_kobo !== undefined && <span>{money(data.amount_kobo)}</span>}
             {data.date !== undefined && <span>{dateWords(data.date)}</span>}

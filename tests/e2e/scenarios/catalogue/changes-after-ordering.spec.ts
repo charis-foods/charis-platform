@@ -29,8 +29,8 @@ test('renaming and repricing a product later leaves an existing order and its in
   await row.getByRole('button', { name: 'Save product' }).click()
   await expect.poll(() => catalogue.productName(product)).toBe(after)
   const edited = staff.settings.product(after)
-  await edited.getByLabel('Price of 1 kg (₦)').fill('2,000')
-  await edited.getByRole('button', { name: 'Save price of 1 kg' }).click()
+  await edited.getByLabel('Distributor price for 1 kg (₦)').fill('2,000')
+  await edited.getByRole('button', { name: 'Save distributor price for 1 kg' }).click()
   await expect(edited.getByText('Now ₦2,000.00')).toBeVisible()
   for (const path of [`/orders/${id}/invoice`, `/orders/${id}`]) {
     await portal.goto(path)
