@@ -11,7 +11,7 @@ This describes each screen for Phase 2: the public Where To Buy page on `foodsfr
 
 The current `/where` page (`WhereTo.jsx`, `Distributor.jsx`) sets the look. Keep:
 
-- The About Us style page top (Phase 4 FR-47; owner, 6 December 2026): the title, the lead line and the search card on the left, and the `LadyWithABaby.png` photo in the yellow-ringed circle on the right. No cream band and no corner product pictures.
+- The About Us style page top (owner, 6 December 2026: "i dont like this headers with the images on where to buy and distributor etc.. it should look like about us.. with the scrolling effects and all.."; approved mockup https://claude.ai/artifact/5pELrfVUwzjDgxJoGQzDHd): the title, the lead line and the search card on the left, and the `LadyWithABaby.png` photo in the yellow-ringed circle on the right. No cream band and no corner product pictures.
 - The shop card in the site's own Card and WhyCard look (§2.5; owner, 6 December 2026: "use the font and style on home, about us, products and not just make up our own").
 - The site header and footer unchanged.
 
@@ -20,7 +20,7 @@ Change:
 | Today | Phase 2 |
 |---|---|
 | Hero is `100vh` tall, so the list is below the fold | The About Us style top (§2.1): title, lead line and the **search card** on the left, the ringed photo on the right, so search is the first thing seen (owner, 6 December 2026) |
-| Cards are full-width with 70px padding, one per row | Cards 360px wide in the site's Card and WhyCard look, wrapping (two per row at 1440px, one on phones), `--radius-xl` corners, `--shadow-card` (§2.5; owner, 6 December 2026) |
+| Cards are full-width with 70px padding, one per row | Cards 360px wide in the site's Card and WhyCard look, wrapping (three per row at 1440px, one on phones), `--radius-xl` corners, `--shadow-card` (§2.5; owner, 6 December 2026) |
 | Card name 30px | 24px (h3), so long names and branch labels fit |
 | Phone and address are plain text | No phone or other contact details on the card (owner, 6 December 2026); Get directions is a button |
 | "-" for missing phone | Row left out |
@@ -58,10 +58,11 @@ Change:
 ├──────────────────────────── site footer ─────────────────────────────┤
 ```
 
-- Content width: max 1208px with 24px side padding, so three 360px cards and their 40px gaps share a row on desktop (owner, 6 December 2026); 16px side padding on phones.
+- Content width: max 1208px with 24px side padding, so three 360px cards and their 40px gaps share a row on desktop (owner, 6 December 2026: "Three per row"); 16px side padding on phones.
 - The search field takes at most 60 characters. Pressing Search with it empty keeps the shopper there and says under the field "Type a town, state or shop name."; with one letter it says "Type at least 2 letters." A refused search (`invalid_fields` on `q`) shows that field message, never the can't-load panel.
 - Page top (owner, 6 December 2026: "it should look like about us" and "we should have an image like the others in phase 4"): no cream band and no product pictures. Title "Where To Buy" in Nunito 900 64px and the 18px `--text-body` lead line "Find a supermarket, store or distributor near you that sells Charis Foods.", with the search card under them. On the right, `LadyWithABaby.png` in a 420px circle with a 22px `--charis-yellow` ring, 56px from the text. The photo fades in from the right; the title, lead line, search card and filter buttons never move (owner, 6 December 2026: "do not scroll where to buy its a lot", "dont scroll this"). Reduced motion turns all movement off.
 - Search card: white, 28px radius, `--shadow-card`, 24px padding, max width 820px, left-aligned under the lead line, with 200px below it before the results (owner, 6 December 2026). The search field takes a row of its own, with the town list and Search under it; on phones they stack.
+- Tablet (650px to 1024px): the page top stacks, with the photo first, centred, in a 340px ring, then the title, the lead line and the search card. Cards wrap to what fits (chosen in the build, PR #49, 6 December 2026).
 - Field: label above ("Town, city or state", Nunito 600 16px); input with `1px solid --charis-gold-line` (the site's outlined search style), `--radius-md`, 16px padding, location icon on the left, 18px text.
 - Search button: the site's **pill CTA** (brown pill, 48px yellow circle with a search icon, white Nunito 700 text). On mobile, it drops below the field at full width.
 - "or choose a town" (Decision, owner, 5 December 2026: "why not a dropdown of towns"): a native `<select>` styled as a field. First "All towns", then one group per state with outlets ("Rivers State"), holding "All of Rivers (9)" and each town with outlets and its count ("Port Harcourt (9)"). It shows the place being viewed; for a neighbourhood, a shop name or a place not in the list it shows that search as a greyed first entry ("Trans Amadi", "Shops named 'Kitchen World'"). Choosing "All towns" always shows every shop again.
@@ -93,7 +94,7 @@ Chip style (for the type and product filters, and the town chips in the not-foun
 
 ### 2.5 Outlet card
 
-Shop cards use the site's Card and WhyCard look (owner, 6 December 2026: "use the font and style on home, about us, products and not just make up our own"). The cards wrap and are spaced around the row, with rows 200px apart (140px on phones) and columns 40px apart (owner, 6 December 2026: "more space after each card row", "little more space"). Cards stay still; each card's yellow pin circle zooms in (grows from 60% and fades in), as the Phase 4 step circles do (owner, 6 December 2026: "the cards should not scroll they should just do the same effect done in phase 4").
+Shop cards use the site's Card and WhyCard look (owner, 6 December 2026: "use the font and style on home, about us, products and not just make up our own"). The cards wrap and are spaced around the row, with rows 200px apart (140px on phones) and columns 40px apart (owner, 6 December 2026: "more space after each card row", "little more space"). Cards stay still; each card's yellow pin circle zooms in (grows from 60% and fades in), like the numbered step circles on the new distributor pages (owner, 6 December 2026: "the cards should not scroll they should just do the same effect done in phase 4").
 
 ```
 ┌──────────────────────────────┐
