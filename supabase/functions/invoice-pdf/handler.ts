@@ -5,7 +5,7 @@ import { renderSupermarket, supermarketSchema } from './supermarket.ts'
 
 export type Dependencies = Readonly<{ env: Env; timeoutMs: number; assets: () => Promise<Assets> }>
 
-const requestSchema = z.object({ id: z.uuid(), action: z.enum(['make', 'download']).default('make'), kind: z.enum(['distributor', 'supermarket']).default('distributor') })
+const requestSchema = z.object({ id: z.uuid(), action: z.enum(['make', 'download', 'remake']).default('make'), kind: z.enum(['distributor', 'supermarket']).default('distributor') })
 
 type Kind = 'distributor' | 'supermarket'
 
@@ -25,11 +25,11 @@ const draw = (kind: Kind, saved: unknown, assets: Assets): { ready: boolean; byt
   return { ready: invoice.pdf_status === 'ready', bytes: () => render(invoice, assets) }
 }
 
-const make = async (server: Server, kind: Kind, id: string, { timeoutMs, assets }: Dependencies): Promise<number> => {
+const make = async (server: Server, kind: Kind, id: string, { timeoutMs, assets }: Dependencies, remake = false): Promise<number> => {
   const saved = await callDatabase(server, { name: names[kind].read, args: { id } }, timeoutMs)
   if (saved === null || saved === undefined) return 404
   const drawing = draw(kind, saved, await assets())
-  if (drawing.ready) return 204
+  if (drawing.ready !== remake) return remake ? 409 : 204
   const path = names[kind].path(id)
   if (await download(server, 'invoices', path, timeoutMs) === null) {
     await upload(server, 'invoices', path, await drawing.bytes(), 'application/pdf', timeoutMs)
@@ -37,7 +37,7 @@ const make = async (server: Server, kind: Kind, id: string, { timeoutMs, assets 
   const stored = await download(server, 'invoices', path, timeoutMs)
   if (stored === null) throw new Error('the stored PDF was not found')
   const sha256 = hex(new Uint8Array(await crypto.subtle.digest('SHA-256', stored)))
-  await callDatabase(server, { name: names[kind].finish, args: { id, sha256 } }, timeoutMs)
+  await callDatabase(server, { name: remake ? 'finish_sm_invoice_remake' : names[kind].finish, args: { id, sha256 } }, timeoutMs)
   return 204
 }
 
@@ -53,6 +53,7 @@ export const handle = async (request: Request, dependencies: Dependencies): Prom
   if (!body.success) return reply(request, server, 400)
   const { id, action, kind } = body.data
   try {
+    if (action === 'remake') return fromDatabase && kind === 'supermarket' ? reply(request, server, await make(server, kind, id, dependencies, true)) : reply(request, server, 403)
     if (!fromDatabase) {
       const allowed = await callDatabase(server, { name: action === 'make' ? names[kind].make : names[kind].download, args: { id }, ...(token === null ? {} : { token }) }, dependencies.timeoutMs)
       if (allowed !== true) return reply(request, server, 403)
