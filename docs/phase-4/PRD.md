@@ -1,6 +1,6 @@
 # Charis Website: Distributor and Supermarket Pages, and Ask Charis (Phase 4)
 
-**Product Requirements Document** | Draft v1 | 6 December 2026
+**Product Requirements Document** | Draft v2 | 6 December 2026 (v2: the owner accepted every answer in §12, "Accept all suggestions"; ready to build, `docs/phase-4/ARCHITECTURE.md`)
 **Read with:** `docs/PRD.md` (Phase 1, distributor portal), `docs/phase-2/PRD.md` (Where To Buy), `docs/phase-3/PRD.md` (supermarket orders and distributor earnings), `docs/DESIGN.md` (styles), `docs/phase-4/DESIGN.md` (screens for this phase), `docs/phase-4/mockups/`
 
 **Decision** marks something the owner has agreed. **Proposed** marks a recommendation waiting for the owner. The owner's open questions are collected in §12; nothing marked Proposed is built until it is answered.
@@ -163,7 +163,7 @@ In this order:
 1. **Price questions.** Any question about price, cost or how much (for example "how much is a carton of syrup") gets the fixed answer: "Prices are shown to approved distributors in their account. Register as a distributor to see them." with **Become a distributor**.
 2. **Staff answers.** The text is matched against each switched-on answer's main question and other ways of asking (ignoring case, punctuation and small words such as "the", "a", "how", "do"). The best match is shown if it is clearly better than the rest; otherwise "Did you mean:" with up to 3.
 3. **Shops in a place (live).** If the question names a town or state that Where To Buy knows ("where can I buy in Port Harcourt", "shops in Lagos"), the answer is built from the same public search as the Where To Buy page: "There are 9 shops that sell Charis Foods in Port Harcourt, Rivers." with up to 3 shop names and areas, and **See all shops** opening that place on Where To Buy. If the place has none: "We don't have shops in {place} yet." with **Contact us** and **Become a distributor**.
-4. **Products (live).** "What products do you sell?" lists the products that are switched on, each linking to its page.
+4. **Products.** "What products do you sell?" lists the products on the website's product pages, each linking to its page (builder's choice, ARCHITECTURE §6: the product pages are the website's own list).
 5. **No match:** as in FR-43.
 
 **Acceptance criteria**
@@ -245,11 +245,11 @@ None. Ask Charis sends no emails. The Contact page's existing forms are unchange
 | Two ways to earn, either or both: buy in bulk and resell, or bring Charis to supermarkets ("This should be or....  and earn by bringing Charis to supermarkets. we want people to know they can do either or both... it has to be clear") | **Decided 6 Dec 2026** |
 | Who can be a distributor: anyone, as long as they order and pay or introduce Charis to a supermarket ("this is wrong Anyone in Nigeria with a business that can receive deliveries... anyone can we dont care..as long as you pay or introduce us") | **Decided 6 Dec 2026** |
 | No prices, no shop contact details | **Decided** (Phase 1 rule; 6 Dec 2026) |
-| Everything in §12 | **Open** |
+| Everything in §12 | **Decided 6 Dec 2026** ("Accept all suggestions") |
 
 ## 12. Questions for the owner
 
-Answer each with the letter, or in your own words. Until answered, the **Proposed** option is what the mockups show.
+**Answered 6 December 2026:** the owner accepted every answer in the Proposed column ("Accept all suggestions"), so each Proposed answer below, and each **Proposed** rule elsewhere in this PRD, is now a **Decision**. Q4 was answered separately (anyone can apply).
 
 | # | Question | Options | Proposed |
 |---|---|---|---|
