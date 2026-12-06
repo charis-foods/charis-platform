@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Where To Buy — desktop</title>
+<title>Where To Buy, desktop (About Us style top, Phase 4 FR-47)</title>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -10,192 +10,251 @@
 <helmet>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;900&amp;display=swap">
 <style>
-body{margin:0;font-family:Nunito,system-ui,sans-serif;color:#2D2D2D;background:#fff}
-a{color:#4D4637}a:hover{color:#2D2D2D}
-a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid #4D4637;outline-offset:2px}
+:root{--charis-yellow:#FFD336;--charis-cream:#FFF6D6;--charis-brown:#4D4637;--charis-gold:#C99F0A;--charis-gold-line:#C6A42E;--text-strong:#2D2D2D;--text-body:#696666;--surface:#FFFFFF;--surface-alt:#F8F8F8;--border:#DCDCDC;--radius-pill:100px;--radius-xl:40px;--radius-lg:20px;--radius-md:15px;--shadow-card:0 10px 30px 5px rgba(212,212,212,0.69)}
+body{margin:0;font-family:Nunito,system-ui,sans-serif;color:var(--text-strong);background:var(--surface)}
+a{color:var(--charis-brown)}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--charis-brown);outline-offset:3px}
+.page{position:relative;overflow-x:hidden}
+.hdr{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px 10% 10px}
+.hdr__logo{height:56px;width:auto;display:block}
+.hdr__nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-weight:600;font-size:16px}
+.hdr__nav a{color:var(--text-strong);text-decoration:none;padding:10px}
+.hdr__nav a[aria-current="page"]{border-bottom:3px solid var(--charis-yellow)}
+.hdr__nav a.hdr__cta{background:var(--charis-brown);color:var(--surface);border-radius:var(--radius-md)}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px;box-sizing:border-box}
+.top{padding-top:10vh;display:flex;flex-direction:column;gap:18px}
+.top__title{margin:0;font-size:64px;font-weight:900;line-height:1.05;color:var(--text-strong)}
+.top__lead{margin:0;max-width:680px;font-size:18px;line-height:1.6;color:var(--text-body)}
+.search{position:relative;margin-top:8px;max-width:820px;box-sizing:border-box;background:var(--surface);border-radius:28px;box-shadow:var(--shadow-card);padding:24px 28px;display:flex;flex-direction:column;gap:12px}
+.search__row{display:flex;gap:12px;align-items:flex-end}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field--search{flex:2 1 0}
+.field--town{flex:1 1 0}
+.field label{font-weight:600;font-size:16px}
+.combo{position:relative}
+.combo svg{position:absolute;left:14px;top:50%;transform:translateY(-50%)}
+.input,.select{width:100%;min-height:52px;box-sizing:border-box;padding:14px 16px;border:1px solid var(--charis-gold-line);border-radius:var(--radius-md);font-family:Nunito,sans-serif;font-size:18px;color:var(--text-strong);background:var(--surface)}
+.input{padding-left:44px}
+.pill{flex:0 0 auto;display:inline-flex;align-items:center;gap:14px;min-height:52px;padding:6px 28px 6px 6px;border:0;border-radius:var(--radius-pill);background:var(--charis-brown);color:var(--surface);font-family:Nunito,sans-serif;font-weight:700;font-size:16px;cursor:pointer}
+.dot{width:40px;height:40px;border-radius:50%;background:var(--charis-yellow);display:inline-flex;align-items:center;justify-content:center;color:var(--text-strong)}
+.results{padding-top:200px}
+.results__top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:24px}
+.results__title{margin:0;font-size:40px;font-weight:700;color:var(--text-strong)}
+.textBtn{min-height:44px;padding:0 4px;border:0;background:none;color:var(--charis-brown);font-family:Nunito,sans-serif;font-size:16px;font-weight:700;text-decoration:underline;cursor:pointer}
+.filters{position:relative;display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
+.filters__label{font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{position:relative;min-height:44px;padding:10px 18px;border:1px solid var(--border);border-radius:var(--radius-pill);background:var(--surface);color:var(--text-strong);font-family:Nunito,sans-serif;font-weight:600;font-size:16px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--charis-brown);border-color:var(--charis-brown);color:var(--surface)}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;margin:32px 0 0;padding:0;list-style:none}
+.card{position:relative;display:flex;gap:18px;padding:28px;border:1px solid var(--surface);border-radius:var(--radius-xl);background:var(--surface);box-shadow:var(--shadow-card)}
+.card__logo{width:48px;height:auto;align-self:flex-start}
+.card__body{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1 1 auto}
+.card__top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:8px}
+.card__name{margin:0;font-size:20px;font-weight:700;color:var(--text-strong);overflow-wrap:anywhere}
+.card__branch{font-weight:600;font-size:16px}
+.card__desc{font-size:16px;color:var(--text-body)}
+.badge{padding:4px 12px;border-radius:var(--radius-pill);background:var(--charis-cream);color:var(--charis-brown);font-weight:600;font-size:14px;white-space:nowrap}
+.badge--charis{background:var(--charis-yellow);color:var(--text-strong)}
+.card__info{display:flex;align-items:center;gap:12px;min-height:44px;color:var(--text-body);overflow-wrap:anywhere}
+.icon{flex:0 0 36px;width:36px;height:36px;border-radius:50%;background:var(--charis-yellow);color:var(--text-strong);display:inline-flex;align-items:center;justify-content:center}
+.card__stocks{font-size:14px;color:var(--text-body)}
+.card__btn{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;min-height:44px;box-sizing:border-box;margin-top:8px;padding:0 18px;border:1px solid var(--charis-brown);border-radius:var(--radius-md);background:var(--surface);color:var(--charis-brown);font-weight:600;font-size:16px;text-decoration:none}
+.foot{padding:120px 0 180px;text-align:center;font-size:16px}
+.foot a{font-weight:700}
+.note{position:absolute;z-index:3;top:-13px;right:20px;display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border:1px dashed var(--charis-gold);border-radius:var(--radius-pill);background:var(--charis-cream);color:var(--charis-brown);font-size:12px;font-weight:700;line-height:20px;white-space:nowrap;pointer-events:none}
+.note--left{right:auto;left:0}
+.legend{margin:24px 10% 0;padding:10px 16px;border:1px dashed var(--charis-gold);border-radius:var(--radius-md);background:var(--charis-cream);color:var(--charis-brown);font-size:14px;line-height:1.5}
+.footer{width:100%;min-height:100vh;background:var(--surface-alt);display:flex;flex-direction:column;justify-content:space-between;box-sizing:border-box}
+.footer__top{display:flex;flex-direction:row;justify-content:space-around;margin-top:15vh}
+.footer__col{display:flex;flex-direction:column}
+.footer__logo{width:150px;height:auto}
+.footer__name{font-weight:700;font-size:32px;line-height:26px;margin:30px 0 0}
+.footer__tag{font-weight:400;font-size:16px;margin:30px 0 0}
+.footer__title{font-weight:700;font-size:16px}
+.footer__row{font-weight:400;font-size:16px;margin-top:20px;color:#000000;text-decoration:none;width:fit-content}
+.footer__socials{display:flex}
+.footer__social{font-size:18px;background:var(--charis-yellow);color:var(--surface);height:40px;width:40px;display:flex;align-items:center;justify-content:center;border-radius:40px;margin:40px 20px 40px 0}
+.footer__bottom{margin-bottom:40px;align-self:center;font-size:16px;text-align:center}
+.footer__bottom a{color:var(--charis-brown)}
+@media (max-width:1024px){.cards{grid-template-columns:minmax(0,1fr)}.search__row{flex-wrap:wrap}.field--search{flex:1 1 100%}.field--town{flex:1 1 auto}}
 </style>
 </helmet>
-<div style="font-family: Nunito, system-ui, sans-serif; color: #2D2D2D; background: #FFFFFF; min-height: 100vh">
-  <header style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 10% 10px">
-    <a href="#" aria-label="Charis Foods home"><img src="/_blob/645188515c320cccaf58dedd588ce69b" alt="Charis" style="height: 70px; width: auto; display: block"></a>
-    <nav aria-label="Main" style="display: flex; flex-wrap: wrap; align-items: center; gap: 28px; font-weight: 600; font-size: 16px">
-      <a href="#" style="color: #2D2D2D; text-decoration: none">Home</a>
-      <a href="#" style="color: #2D2D2D; text-decoration: none">Our Products</a>
-      <a href="#" style="color: #2D2D2D; text-decoration: none">About Us</a>
-      <a href="#" aria-current="page" style="color: #2D2D2D; text-decoration: none; border-bottom: 3px solid #FFD336; padding-bottom: 2px">Where To Buy</a>
-      <a href="#" style="background: #4D4637; color: #FFFFFF; text-decoration: none; border-radius: 15px; padding: 10px 16px">Get In Touch</a>
+<div class="page">
+  <header class="hdr">
+    <a href="#" aria-label="Charis Foods home"><img src="/_blob/645188515c320cccaf58dedd588ce69b" alt="Charis Foods home" class="hdr__logo"></a>
+    <nav class="hdr__nav" aria-label="Main">
+      <a href="#">Home</a>
+      <a href="#">Our Products</a>
+      <a href="#">About Us</a>
+      <a href="#" aria-current="page">Where To Buy</a>
+      <a href="#">Become a distributor</a>
+      <a href="#" class="hdr__cta">Get In Touch</a>
     </nav>
   </header>
 
-  <section style="position: relative; background: rgba(255, 246, 214, 0.55); padding: 56px 24px 120px; text-align: center; overflow: hidden">
-    <img src="/_blob/a99dc28ae2889eda01113cc88aa39773" alt="" style="position: absolute; left: 2%; bottom: 0; width: 230px; opacity: 0.95">
-    <img src="/_blob/baab9b4ec42572f184663e81977ec718" alt="" style="position: absolute; right: 2%; bottom: 0; width: 190px; opacity: 0.95">
-    <h1 style="margin: 0; font-size: 72px; font-weight: 700; color: #091A24; line-height: 1.05">Where To Buy</h1>
-    <p style="margin: 14px 0 0; font-size: 20px; color: #091A24; opacity: 0.75">Find a supermarket, store or distributor near you that sells Charis Foods</p>
-  </section>
+  <p class="legend" aria-hidden="true">Mockup note: a static picture cannot move. Items with a dashed <strong>Animates</strong> tag rise into view as the visitor scrolls (the site's AOS <code>fade-up</code>: 100px, 800ms, ease, the About Us strength), and again when scrolled back to. The filter buttons and the shop cards follow each other 100ms apart. The title, the lead line, the results heading, shop names and addresses never move. With reduced motion nothing moves. The tags and this note are not part of the page.</p>
 
-  <div style="max-width: 760px; margin: -84px auto 0; padding: 0 16px; position: relative">
-    <form onSubmit="{{ submit }}" role="search" style="background: #FFFFFF; border-radius: 40px; box-shadow: 0 10px 30px 5px rgba(212, 212, 212, 0.69); padding: 32px; display: flex; flex-direction: column; gap: 12px">
-      <label for="place" style="font-weight: 600; font-size: 16px">Town, city or state</label>
-      <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: stretch">
-        <div style="flex: 1 1 320px; position: relative">
-          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C6A42E" stroke-width="2" style="position: absolute; left: 16px; top: 18px"><path d="M12 21s-7-6.2-7-11a7 7 0 1 1 14 0c0 4.8-7 11-7 11z"></path><circle cx="12" cy="10" r="2.5"></circle></svg>
-          <input id="place" type="text" autocomplete="off" role="combobox" aria-expanded="{{ suggestOpen }}" aria-controls="place-list" value="{{ q }}" onChange="{{ typed }}" placeholder="e.g. Port Harcourt, Lagos, Abuja" style="width: 100%; box-sizing: border-box; font-family: Nunito, sans-serif; font-size: 18px; padding: 16px 16px 16px 46px; border: 1px solid #C6A42E; border-radius: 15px; color: #2D2D2D; background: #FFFFFF">
-          <sc-if value="{{ suggestOpen }}" hint-placeholder-val="{{ false }}">
-            <ul id="place-list" role="listbox" style="list-style: none; margin: 6px 0 0; padding: 6px; position: absolute; left: 0; right: 0; z-index: 5; background: #FFFFFF; border-radius: 15px; box-shadow: 0 0 2px 1px rgb(197, 197, 197)">
-              <sc-for list="{{ suggestions }}" as="s" hint-placeholder-count="2">
-                <li role="option"><button type="button" onClick="{{ s.pick }}" style="width: 100%; display: flex; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 0; border-radius: 10px; background: {{ s.bg }}; font-family: Nunito, sans-serif; font-size: 16px; color: #2D2D2D; cursor: pointer; text-align: left"><span><strong>{{ s.name }}</strong> <span style="color: #696666">{{ s.sub }}</span></span><span style="color: #696666">{{ s.count }}</span></button></li>
-              </sc-for>
-              <sc-if value="{{ noMatch }}" hint-placeholder-val="{{ false }}">
-                <li style="padding: 12px 14px; color: #696666; font-size: 16px">No places match “{{ q }}”. Check the spelling or choose a state.</li>
-              </sc-if>
-            </ul>
-          </sc-if>
+  <main class="wrap">
+    <section class="top">
+      <h1 class="top__title">Where To Buy</h1>
+      <p class="top__lead">Find a supermarket, store or distributor near you that sells Charis Foods.</p>
+      <form class="search" role="search">
+        <span class="note" aria-hidden="true">Animates: fade-up</span>
+        <div class="search__row">
+          <div class="field field--search">
+            <label for="place">Town, city or state</label>
+            <div class="combo">
+              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="#4D4637"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"></path></svg>
+              <input id="place" class="input" type="text" value="Port Harcourt" placeholder="e.g. Port Harcourt or Lagos">
+            </div>
+          </div>
+          <div class="field field--town">
+            <label for="town">or choose a town</label>
+            <select id="town" class="select"><option>Port Harcourt (9)</option></select>
+          </div>
+          <button type="submit" class="pill"><span class="dot" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2D2D2D" stroke-width="2.4"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg></span>Search</button>
         </div>
-        <button type="submit" style="display: inline-flex; align-items: center; gap: 14px; background: #4D4637; color: #FFFFFF; border: 0; border-radius: 100px; padding: 6px 28px 6px 6px; font-family: Nunito, sans-serif; font-weight: 700; font-size: 16px; cursor: pointer">
-          <span style="width: 48px; height: 48px; border-radius: 50%; background: #FFD336; display: inline-flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2D2D2D" stroke-width="2.4"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg></span>Search
-        </button>
+      </form>
+    </section>
+
+    <section class="results">
+      <div class="results__top">
+        <h2 class="results__title">9 shops in Port Harcourt, Rivers</h2>
+        <button type="button" class="textBtn">Show all shops</button>
       </div>
-      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 16px; color: #696666">
-        <label for="state">or choose a state</label>
-        <select id="state" onChange="{{ pickState }}" style="font-family: Nunito, sans-serif; font-size: 16px; padding: 10px 14px; border: 1px solid #DCDCDC; border-radius: 15px; color: #2D2D2D; background: #FFFFFF">
-          <option value="">Select state</option>
-          <option value="rivers">Rivers (9)</option>
-        </select>
+      <div class="filters" role="group" aria-label="Type">
+        <span class="note" aria-hidden="true">Animates: fade-up, each button 100ms after the one before</span>
+        <span class="filters__label">Type</span>
+        <div class="chips">
+          <button type="button" class="chip" aria-pressed="true"><span aria-hidden="true">✓ </span>All</button>
+          <button type="button" class="chip" aria-pressed="false">Supermarket 6</button>
+          <button type="button" class="chip" aria-pressed="false">Grocery store 2</button>
+          <button type="button" class="chip" aria-pressed="false">Other 1</button>
+        </div>
       </div>
-    </form>
-  </div>
-
-  <main style="max-width: 1200px; margin: 0 auto; padding: 48px 24px 64px">
-    <sc-if value="{{ browsing }}" hint-placeholder-val="{{ true }}">
-      <section aria-labelledby="places-h" style="text-align: center">
-        <h2 id="places-h" style="margin: 0 0 16px; font-size: 24px; font-weight: 700">Places with Charis stockists</h2>
-        <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 12px">
-          <button type="button" onClick="{{ pickPH }}" style="font-family: Nunito, sans-serif; font-weight: 600; font-size: 16px; padding: 10px 18px; min-height: 44px; border: 1px solid #DCDCDC; border-radius: 100px; background: #FFFFFF; color: #2D2D2D; cursor: pointer">Port Harcourt (9)</button>
+      <div class="filters" role="group" aria-label="Stocks">
+        <span class="filters__label">Stocks</span>
+        <div class="chips">
+          <button type="button" class="chip" aria-pressed="true"><span aria-hidden="true">✓ </span>Any product</button>
+          <button type="button" class="chip" aria-pressed="false">Premium Date Fruit Syrup</button>
+          <button type="button" class="chip" aria-pressed="false">Multi Grain Cereal</button>
+          <button type="button" class="chip" aria-pressed="false">Multi Grain Whole Meal</button>
+          <button type="button" class="chip" aria-pressed="false">Oats Cereal Mix</button>
+          <button type="button" class="chip" aria-pressed="false">Dates Seed Tea</button>
         </div>
-        <p style="margin: 28px 0 0; color: #696666; font-size: 16px">More towns appear here as Charis staff add shops.</p>
-      </section>
-    </sc-if>
-
-    <sc-if value="{{ showResults }}" hint-placeholder-val="{{ false }}">
-      <section aria-labelledby="res-h">
-        <div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px">
-          <h2 id="res-h" aria-live="polite" style="margin: 0; font-size: 30px; font-weight: 700">{{ heading }}</h2>
-          <button type="button" onClick="{{ reset }}" style="border: 0; background: none; padding: 8px 0; font-family: Nunito, sans-serif; font-size: 16px; font-weight: 600; color: #4D4637; text-decoration: underline; cursor: pointer">Change place</button>
-        </div>
-        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 20px">
-          <span style="font-weight: 600; font-size: 14px; color: #696666; width: 64px">Type</span>
-          <sc-for list="{{ typeChips }}" as="c" hint-placeholder-count="4">
-            <button type="button" aria-pressed="{{ c.on }}" onClick="{{ c.pick }}" style="font-family: Nunito, sans-serif; font-weight: 600; font-size: 15px; padding: 8px 16px; min-height: 44px; border-radius: 100px; cursor: pointer; border: 1px solid {{ c.border }}; background: {{ c.bg }}; color: {{ c.fg }}">{{ c.label }}</button>
-          </sc-for>
-        </div>
-        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px">
-          <span style="font-weight: 600; font-size: 14px; color: #696666; width: 64px">Stocks</span>
-          <sc-for list="{{ prodChips }}" as="c" hint-placeholder-count="5">
-            <button type="button" aria-pressed="{{ c.on }}" onClick="{{ c.pick }}" style="font-family: Nunito, sans-serif; font-weight: 600; font-size: 15px; padding: 8px 16px; min-height: 44px; border-radius: 100px; cursor: pointer; border: 1px solid {{ c.border }}; background: {{ c.bg }}; color: {{ c.fg }}">{{ c.label }}</button>
-          </sc-for>
-        </div>
-
-        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 28px; margin-top: 32px">
-          <sc-for list="{{ shops }}" as="o" hint-placeholder-count="4">
-            <article style="background: #FFFFFF; border-radius: 40px; box-shadow: 2px 2px 20px 2px rgb(204, 204, 204); padding: 28px; display: flex; gap: 22px">
-              <img src="/_blob/645188515c320cccaf58dedd588ce69b" alt="" style="width: 72px; height: auto; object-fit: contain; align-self: flex-start; margin-top: 4px">
-              <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px">
-                <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px">
-                  <div>
-                    <h3 style="margin: 0; font-size: 22px; font-weight: 700; line-height: 1.2">{{ o.name }}</h3>
-                    <sc-if value="{{ o.branch }}" hint-placeholder-val="{{ false }}"><div style="font-weight: 600; font-size: 16px; margin-top: 2px">{{ o.branch }} branch</div></sc-if>
-                  </div>
-                  <span style="flex: none; background: #FFF6D6; color: #4D4637; font-weight: 600; font-size: 14px; padding: 4px 12px; border-radius: 100px">{{ o.type }}</span>
-                </div>
-                <sc-if value="{{ o.desc }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: 16px; color: #696666">{{ o.desc }}</p></sc-if>
-                <div style="display: flex; gap: 10px; align-items: flex-start">
-                  <span aria-hidden="true" style="flex: none; width: 30px; height: 30px; border-radius: 30px; background: #FFD3362D; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="#E0B000"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"></path></svg></span>
-                  <span style="font-size: 16px; color: #696666; padding-top: 4px">{{ o.address }}, {{ o.area }}, Port Harcourt, Rivers</span>
-                </div>
-                <sc-if value="{{ o.phone }}" hint-placeholder-val="{{ true }}">
-                  <div style="display: flex; gap: 10px; align-items: center">
-                    <span aria-hidden="true" style="flex: none; width: 30px; height: 30px; border-radius: 30px; background: #FFD3362D; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="#E0B000"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11 11 0 0 0 3.6.6 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.6 3.6a1 1 0 0 1-.25 1z"></path></svg></span>
-                    <a href="{{ o.tel }}" style="font-size: 16px; color: #2D2D2D">{{ o.phone }}</a>
-                  </div>
-                </sc-if>
-                <p style="margin: 0; font-size: 14px; color: #696666"><strong style="color: #2D2D2D">Usually stocks:</strong> {{ o.stocks }}</p>
-                <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px">
-                  <a href="{{ o.maps }}" target="_blank" rel="noopener" aria-label="Get directions to {{ o.name }} (opens in new tab)" style="display: inline-flex; align-items: center; gap: 8px; min-height: 44px; box-sizing: border-box; padding: 10px 16px; border: 1px solid #4D4637; border-radius: 15px; font-weight: 600; font-size: 16px; color: #4D4637; text-decoration: none">Get directions <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"></path></svg></a>
-                </div>
-              </div>
-            </article>
-          </sc-for>
-        </div>
-        <sc-if value="{{ none }}" hint-placeholder-val="{{ false }}">
-          <p style="margin: 24px 0 0; padding: 20px 24px; background: #FFF6D6; border-radius: 20px; font-size: 16px">No shops match these filters. <button type="button" onClick="{{ clearFilters }}" style="border: 0; background: none; padding: 0; font-family: Nunito, sans-serif; font-size: 16px; font-weight: 700; color: #4D4637; text-decoration: underline; cursor: pointer">Clear filters</button></p>
-        </sc-if>
-      </section>
-    </sc-if>
-
-    <aside style="margin-top: 56px; padding: 28px; border-radius: 20px; background: #F8F8F8; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
-      <p style="margin: 0; font-size: 18px; font-weight: 600">Can't find a shop near you?</p>
-      <div style="display: flex; flex-wrap: wrap; gap: 12px">
-        <a href="#" style="background: #4D4637; color: #FFFFFF; text-decoration: none; border-radius: 15px; padding: 12px 18px; font-weight: 600">Contact us</a>
-        <a href="#" style="border: 1px solid #4D4637; color: #4D4637; text-decoration: none; border-radius: 15px; padding: 11px 18px; font-weight: 600">Become a distributor</a>
       </div>
-    </aside>
+
+      <ul class="cards">
+        <li class="card">
+          <span class="note" aria-hidden="true">Animates: fade-up (1st card)</span>
+          <img src="/_blob/645188515c320cccaf58dedd588ce69b" alt="" class="card__logo">
+          <div class="card__body">
+            <div class="card__top"><h3 class="card__name">Kitchen World</h3><span class="badge">Grocery store</span></div>
+            <div class="card__info"><span class="icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"></path></svg></span><span>1 Damiete Drive, Abuloma, Port Harcourt, Rivers</span></div>
+            <span class="card__stocks">Usually stocks: Oats Cereal Mix · Premium Date Fruit Syrup · Multi Grain Whole Meal</span>
+            <a href="#" class="card__btn">Get directions <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"></path></svg></a>
+          </div>
+        </li>
+        <li class="card">
+          <span class="note" aria-hidden="true">Animates: fade-up (+100ms)</span>
+          <img src="/_blob/645188515c320cccaf58dedd588ce69b" alt="" class="card__logo">
+          <div class="card__body">
+            <div class="card__top"><h3 class="card__name">Nengi Bio Super Market &amp; Services Ltd</h3><span class="badge">Grocery store</span></div>
+            <div class="card__info"><span class="icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"></path></svg></span><span>7 Rumukalagbor Road, off Elekahia Waterlines, Link Road, Elekahia, Port Harcourt, Rivers</span></div>
+            <span class="card__stocks">Usually stocks: Oats Cereal Mix · Multi Grain Cereal</span>
+            <a href="#" class="card__btn">Get directions <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"></path></svg></a>
+          </div>
+        </li>
+        <li class="card">
+          <span class="note" aria-hidden="true">Animates: fade-up (+200ms)</span>
+          <img src="/_blob/645188515c320cccaf58dedd588ce69b" alt="" class="card__logo">
+          <div class="card__body">
+            <div class="card__top"><h3 class="card__name">Wincare Supermarket</h3><span class="badge">Supermarket</span></div>
+            <span class="card__desc">General store</span>
+            <div class="card__info"><span class="icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"></path></svg></span><span>Plot 2B, 4th Street, Elekahia Housing Estate, Elekahia, Port Harcourt, Rivers</span></div>
+            <span class="card__stocks">Usually stocks: Oats Cereal Mix · Premium Date Fruit Syrup · Multi Grain Cereal</span>
+            <a href="#" class="card__btn">Get directions <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"></path></svg></a>
+          </div>
+        </li>
+        <li class="card">
+          <span class="note" aria-hidden="true">Animates: fade-up (+300ms)</span>
+          <img src="/_blob/645188515c320cccaf58dedd588ce69b" alt="" class="card__logo">
+          <div class="card__body">
+            <div class="card__top"><h3 class="card__name">Chanrais Supermarket</h3><span class="badge">Supermarket</span></div>
+            <div class="card__info"><span class="icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"></path></svg></span><span>13 Port Harcourt-Aba Expressway, New GRA, Port Harcourt, Rivers</span></div>
+            <span class="card__stocks">Usually stocks: Oats Cereal Mix · Premium Date Fruit Syrup · Multi Grain Cereal · Multi Grain Whole Meal · Dates Seed Tea</span>
+            <a href="#" class="card__btn">Get directions <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"></path></svg></a>
+          </div>
+        </li>
+        <li class="card">
+          <span class="note" aria-hidden="true">Animates: fade-up (+400ms)</span>
+          <img src="/_blob/645188515c320cccaf58dedd588ce69b" alt="" class="card__logo">
+          <div class="card__body">
+            <div class="card__top"><h3 class="card__name">Wide Choice Supermarket</h3><span class="badge">Supermarket</span></div>
+            <span class="card__branch">Ada-George Road</span>
+            <span class="card__desc">General store</span>
+            <div class="card__info"><span class="icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"></path></svg></span><span>Plot 170, Ada-George Road, Rumuochita, Port Harcourt, Rivers</span></div>
+            <span class="card__stocks">Usually stocks: Oats Cereal Mix · Premium Date Fruit Syrup · Multi Grain Cereal</span>
+            <a href="#" class="card__btn">Get directions <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"></path></svg></a>
+          </div>
+        </li>
+        <li class="card">
+          <span class="note" aria-hidden="true">Animates: fade-up (+500ms)</span>
+          <img src="/_blob/645188515c320cccaf58dedd588ce69b" alt="" class="card__logo">
+          <div class="card__body">
+            <div class="card__top"><h3 class="card__name">Next Cash and Carry Supermarket</h3><span class="badge">Supermarket</span></div>
+            <span class="card__desc">Nigeria's finest hypermart</span>
+            <div class="card__info"><span class="icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"></path></svg></span><span>Behind Pabod Brewery, Oginigba, Trans Amadi, Port Harcourt, Rivers</span></div>
+            <a href="#" class="card__btn">Get directions <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"></path></svg></a>
+          </div>
+        </li>
+      </ul>
+    </section>
+
+    <p class="foot">Can't find a shop near you? <a href="#">Contact us</a> · <a href="#">Become a distributor</a></p>
   </main>
 
-  <footer style="background: #F8F8F8; padding: 32px 10%; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; font-size: 16px; color: #696666">
-    <span><strong style="color: #2D2D2D">Charis Foods</strong> · Functional and wholesome foods.</span>
-    <span>© Charis Foods</span>
+  <footer class="footer">
+    <div class="footer__top">
+      <div class="footer__col">
+        <a href="#"><img src="/_blob/645188515c320cccaf58dedd588ce69b" alt="Charis Foods home" class="footer__logo"></a>
+        <p class="footer__name">Charis Foods</p>
+        <p class="footer__tag">Functional and wholesome foods.</p>
+      </div>
+      <nav class="footer__col" aria-label="Discover">
+        <span class="footer__title">Discover</span>
+        <a href="#" class="footer__row">Premium Date Fruit Syrup</a>
+        <a href="#" class="footer__row">Multi Grain Cereal</a>
+        <a href="#" class="footer__row">Multi Grain Whole Meal</a>
+        <a href="#" class="footer__row">Oats Cereal Mix</a>
+        <a href="#" class="footer__row">Dates Seed Tea</a>
+      </nav>
+      <nav class="footer__col" aria-label="Company">
+        <span class="footer__title">Company</span>
+        <a href="#" class="footer__row">About Us</a>
+        <a href="#" class="footer__row">Blog</a>
+        <a href="#" class="footer__row">Where To Buy</a>
+        <a href="#" class="footer__row">Become a distributor</a>
+        <a href="#" class="footer__row">Contact Us</a>
+      </nav>
+      <div class="footer__col">
+        <span class="footer__title">Social</span>
+        <div class="footer__socials">
+          <a href="#" class="footer__social" aria-label="Charis Foods on Instagram"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17.5" cy="6.5" r="1" fill="#FFFFFF"></circle></svg></a>
+          <a href="#" class="footer__social" aria-label="Charis Foods on Facebook"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M14 8h3V4h-3c-2.8 0-4 1.8-4 4.5V11H7v4h3v7h4v-7h3l1-4h-4V8.6c0-.4.3-.6.6-.6z"></path></svg></a>
+          <a href="#" class="footer__social" aria-label="Charis Foods on Twitter"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2"><path d="M22 5.9c-.7.3-1.5.5-2.3.6.8-.5 1.5-1.3 1.8-2.2-.8.5-1.7.8-2.6 1A4 4 0 0 0 12 8.9 11.4 11.4 0 0 1 3.6 4.6a4 4 0 0 0 1.2 5.4c-.6 0-1.3-.2-1.8-.5 0 2 1.4 3.6 3.2 4a4 4 0 0 1-1.8.1 4 4 0 0 0 3.8 2.8A8 8 0 0 1 2 18a11.3 11.3 0 0 0 6.2 1.8c7.4 0 11.4-6.1 11.4-11.4v-.5c.8-.6 1.5-1.3 2-2z"></path></svg></a>
+        </div>
+      </div>
+    </div>
+    <div class="footer__bottom">Charis Foods &copy; 2026. All rights reserved. Designed by <a href="#">Touchcore</a></div>
   </footer>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":2860}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":3200}}'>
 class Component extends DCLogic {
-  constructor(p) { super(p); this.state = { q: '', view: 'browse', type: 'All', prod: 'All', active: 0 }; }
   renderVals() {
-    const S = this.state;
-    const P = ['Oats Cereal Mix', 'Date Fruit Syrup', 'Multi Grain Cereal', 'Multi Grain Whole Meal', 'Dates Seed Tea'];
-    const shops = [
-      { name: 'Kitchen World', type: 'Grocery store', area: 'Abuloma', address: '1 Damiete Drive', phone: '0902 600 0840', p: [0, 1, 3] },
-      { name: 'Nengi Bio Super Market & Services Ltd', type: 'Grocery store', area: 'Elekahia', address: '7 Rumukalagbor Road, off Elekahia Waterlines, Link Road', phone: '0806 793 6230', p: [0, 2] },
-      { name: 'Wincare Supermarket', type: 'Supermarket', desc: 'General store', area: 'Elekahia', address: 'Plot 2B, 4th Street, Elekahia Housing Estate', phone: '0803 668 7187', p: [0, 1, 2, 3] },
-      { name: 'Chanrais Supermarket', type: 'Supermarket', area: 'New GRA', address: '13 Port Harcourt–Aba Expressway', phone: '0816 771 7359', p: [0, 1, 2, 3, 4] },
-      { name: 'Afor Market PHC', type: 'Other', desc: 'Food products supplier', area: 'Peter Odili Road', address: '1 Lydia Abam Close', phone: '0818 852 4117', p: [1, 4] },
-      { name: 'Nextime Supermarket', type: 'Supermarket', desc: 'General stores', area: 'Rumueme', address: 'Lenu Plaza, Sani Abacha Road, GRA Phase 3', phone: '0702 500 2009', p: [0, 1] },
-      { name: 'Wide Choice Supermarket', branch: 'Ada-George Road', type: 'Supermarket', desc: 'General store', area: 'Rumuochita', address: 'Plot 170, Ada-George Road', phone: '0806 917 5834', p: [0, 1, 2] },
-      { name: 'Livinchun Supermarket', type: 'Supermarket', desc: 'General store', area: 'Trans Amadi', address: 'Opposite Oando, 181 Peter Odili Road', phone: '', p: [0, 3] },
-      { name: 'Next Cash and Carry Supermarket', type: 'Supermarket', desc: 'Nigeria’s finest hypermart', area: 'Trans Amadi', address: 'Behind Pabod Brewery, Oginigba', phone: '0705 784 8364', p: [0, 1, 2, 3, 4] }
-    ].map((o) => ({ ...o, desc: o.desc || '', branch: o.branch || '', stocks: o.p.map((i) => P[i]).join(' · '), prods: o.p.map((i) => P[i]),
-      tel: o.phone ? 'tel:+234' + o.phone.replace(/\s/g, '').slice(1) : '',
-      maps: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(o.name + ', ' + o.address + ', ' + o.area + ', Port Harcourt') }));
-    const norm = (s) => s.toLowerCase().replace(/[.\-]/g, ' ').replace(/\s+/g, ' ').trim();
-    const q = norm(S.q);
-    const places = [{ name: 'Port Harcourt', sub: '· Rivers', keys: ['port harcourt', 'ph', 'phc'] }, { name: 'Rivers State', sub: '', keys: ['rivers', 'rivers state'] }];
-    const matches = q.length >= 2 ? places.filter((p) => p.keys.some((k) => k.startsWith(q) || q.startsWith(k))) : [];
-    const show = (v) => () => this.setState({ view: v, q: v === 'state' ? 'Rivers State' : 'Port Harcourt', type: 'All', prod: 'All' });
-    const chip = (on) => ({ on, bg: on ? '#4D4637' : '#FFFFFF', fg: on ? '#FFFFFF' : '#2D2D2D', border: on ? '#4D4637' : '#DCDCDC' });
-    const byType = shops.filter((o) => S.prod === 'All' || o.prods.includes(S.prod));
-    const list = byType.filter((o) => S.type === 'All' || o.type === S.type);
-    const types = ['All', 'Supermarket', 'Grocery store', 'Other'];
-    const where = S.view === 'state' ? 'Rivers State' : 'Port Harcourt, Rivers';
-    return {
-      q: S.q,
-      typed: (e) => this.setState({ q: e.target.value }),
-      suggestOpen: S.view === 'browse' && q.length >= 2,
-      suggestions: matches.map((p, i) => ({ name: p.name, sub: p.sub, count: '9 shops', bg: i === 0 ? '#FFF6D6' : '#FFFFFF', pick: show(p.name === 'Rivers State' ? 'state' : 'town') })),
-      noMatch: q.length >= 2 && matches.length === 0,
-      submit: (e) => { e.preventDefault(); if (matches.length) show(matches[0].name === 'Rivers State' ? 'state' : 'town')(); },
-      pickState: (e) => { if (e.target.value) show('state')(); },
-      pickPH: show('town'),
-      reset: () => this.setState({ view: 'browse', q: '' }),
-      browsing: S.view === 'browse',
-      showResults: S.view !== 'browse',
-      heading: (list.length === 1 ? '1 shop' : list.length + ' shops') + ' in ' + where,
-      typeChips: types.map((t) => ({ label: t === 'All' ? 'All ' + byType.length : t + ' ' + byType.filter((o) => o.type === t).length, ...chip(S.type === t), pick: () => this.setState({ type: t }) })).filter((c) => !c.label.endsWith(' 0')),
-      prodChips: ['All'].concat(P).map((p) => ({ label: p === 'All' ? 'Any product' : p, ...chip(S.prod === p), pick: () => this.setState({ prod: p }) })),
-      shops: list,
-      none: list.length === 0,
-      clearFilters: () => this.setState({ type: 'All', prod: 'All' })
-    };
+    return {};
   }
 }
 </script>
