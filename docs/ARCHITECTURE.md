@@ -18,6 +18,8 @@ All three are built from this repo. The portal and the admin share the Charis st
 
 **Phase 3 (supermarket orders and distributor earnings)** adds a **Supermarkets** section to the staff admin, where staff enter supermarket orders, deliveries, payments and distributor payouts, and **My supermarkets** and **Payouts** to the portal, where a linked distributor sees their shares and payouts and keeps a payout bank account. Supermarkets have no login. Its full design is `docs/phase-3/ARCHITECTURE.md`; this document records what it changes here. It is built (stage 9) and goes live after Phase 1 and Phase 2 are in production.
 
+**Phase 5 (business records)** adds a private ledger to the staff admin: admins record every naira that leaves the business and every naira that comes in other than sales (expenses, salaries, loans, machinery, owner money, other income), and the database works out monthly profit, cash and year reports, reading sales and payouts from the Phase 1 and Phase 3 tables. Distributors see none of it. Its full design is `docs/phase-5/ARCHITECTURE.md`; this document records what it changes here.
+
 This document describes how the platform is put together: the parts, where each business rule is enforced, the database, and how it is deployed. Where it adds to the PRD it is marked **Decision** (§14). Facts only Charis can supply are settings, never hard-coded.
 
 ---
@@ -42,7 +44,7 @@ The items below were considered and cut or simplified. Each can be added later w
 | A background job runner with automatic email retries | Saving an email job triggers the sending function straight away (a Supabase database webhook). Failed, stuck and uncertain emails are listed in the admin site with a Resend button (§9), which covers NOT-02/03 | Failed emails become common |
 | A separate discrepancy system | One status, *Payment needs attention*, with a reason category (no payment found, wrong receipt, short payment, other) and a message to the distributor. It already blocks scheduling (AC-07.4). Staff can reopen the review (§6.2) | Charis wants the app to allocate money itself |
 | Live-updating admin queues | Queues refresh when the page is focused and every 60 seconds | Staff ask for it |
-| Idempotency keys on every action | Keys for `place_order` and `submit_payment`. Other order actions send the version shown, so a repeat or a stale screen is refused (§7.2) | — |
+| Idempotency keys on every action | Keys for `place_order` and `submit_payment`. Other order actions send the version shown, so a repeat or a stale screen is refused (§7.2). Phase 5 business records are the exception: every write takes a request key (`docs/phase-5/ARCHITECTURE.md` §6.0) | — |
 | A cloud staging database | The local Supabase stack is the test environment. One cloud project (production) at launch | Real users exist and changes need a rehearsal |
 | Preview deploys | GitHub Actions (`.github/workflows/tests.yml`) runs every test suite on a fresh local Supabase stack for each pull request and each push to `main`; it deploys nothing | After the first deploy |
 | Automated screenshot comparison and a bundle-check script | Charis reviews screens against the mockups (DES-10). A one-line lint rule stops the apps importing each other | — |
@@ -51,7 +53,7 @@ The items below were considered and cut or simplified. Each can be added later w
 | VAT, discounts, invoice expiry, stock reservation | Not in this release (§14) | Charis decides |
 | Split staff roles and an invite feature | One admin role; the lead developer adds people (§5.4) | The team grows |
 | A secret key for the bank account lock | Only the database owner can change it (§5.5) | — |
-| Reports page | Queue counts and the DASH-06 totals on the admin home page | Charis asks for more figures |
+| Reports page | Queue counts and the DASH-06 totals on the admin home page; Phase 5 adds the business-records reports (`docs/phase-5/`) | Charis asks for more figures |
 
 What stays, because the PRD depends on it: database-enforced permissions, every state change in one checked and audited transaction, invoice snapshots, reported vs confirmed payment kept apart, the delivery clock starting at confirmation, the separate admin site, the admin second factor, and permission checks on every receipt and invoice download.
 
@@ -414,14 +416,17 @@ RLS decides **rows**. It cannot hide or protect **columns**, so admin-only data 
 | Phase 3: `sm_adjustment_settlements` (`id`, `order_id`, `kind`, `amount_kobo`, `note`, `by`, `at`, `payout_id`, `undone_at`, `undone_by`, `undo_reason`; rows never deleted, only the undo columns can be set, `keep_fixed`) | — | — (the share shows only the amounts, as `settled_kobo` and `settled_outside_kobo` in `my_sm_shares`, and through `my_settlements`; never the staff note) | read (RLS `admin_read`); written only by `settle_sm_order`, `settle_sm_adjustment`, `void_payout_outcome` ("got this money") and `undo_sm_settlement` (owner, 6 December 2026) |
 | Phase 3: `my_voided_payouts` (`security_barrier` view: `id`, `paid_on`, `total_kobo`, `method`, `reference`, `bank_name` and `account_last4` for a bank transfer only, `voided_at`, `void_reason`) | — | own payouts voided by `void_payout` or `void_payout_outcome`, with the reason, `part_settled` and `settled_kobo` (how much is still settled outside the site: its share settlements still active, between ₦0 and the payout total, owner, 6 December 2026); the original of a corrected payout is left out (its correction is in `my_payouts`), and so is a payout voided as "got this money" while all of its settlements are active (it is listed once any is undone) | — (staff read voided payouts through `admin_sm_payout_history`, which gives `kept_money` and `kept_part_undone`, active settlements only) (owner, 6 December 2026) |
 | Phase 3: `my_settlements` (`security_barrier` view: `id`, `order_id`, `invoice_number`, `branch_name`, `amount_kobo` signed, `settled_at`, `payout_paid_on`) | — | own active settlements outside the site, never the note | — (staff read `sm_adjustment_settlements`) (owner, 6 December 2026) |
+| Phase 5: `br_requests`, `br_category_groups`, `br_categories`, `br_payees`, `br_staff`, `br_loans`, `br_entries`, `br_entry_versions`, `br_files`, `br_months`, `br_month_events`, `br_change_history` | — | — | no direct access: read only through the `admin_br_*` functions and change only through the `br_*` functions, each checking `is_admin()` |
+| Storage `records` (Phase 5 receipts and loan papers) | — | — | insert into own folder (`<user id>/<request key>/<file id>`); no read, update or delete; opened only through `get-record-file` |
 
 - A closed account gets nothing. Declined accounts and people with no profile get nothing except `my_account_status()` (status; for a declined account its reason; Charis's contact details) and, with a verified email and no profile, `register_distributor`.
 - The cart policies check, on insert and update, that the cart belongs to `current_distributor_id()` and the variant is active; `qty` is an integer from 1 to 100,000 (a check constraint).
 - Browser roles have no insert, update or delete grant on any table except the two cart tables, so audit rows cannot be changed or removed through the API.
 - **Customer views** run with their owner's rights, are `security_barrier`, list their columns explicitly and filter by `approved_distributor_id()` in the view (`my_profile` by `current_distributor_id()`): `my_order_events` (only `visibility = 'customer'`; actor shown as "You" or "Charis"), `my_invoices`, `my_payment_confirmations` (time, earliest date), `my_balances` (invoice total, received, refunded, balance), `my_closures` (kind, amount refunded, date, customer message, whether a payment confirmation still stands), `my_deliveries` (dates, customer notes, actual date). None returns `reason` or `internal_note`.
 - **Admin views** use `security_invoker = true` and also `where is_admin()` (aggregates `having is_admin()`).
+- **Phase 5:** the `br_*` tables have no select, insert, update or delete grant for `anon` or `authenticated`. Admins read only through the `admin_br_*` functions and write only through the `br_*` functions, each checking `is_admin()` (`docs/phase-5/ARCHITECTURE.md` §4, §7).
 - `public_settings` exposes only `lead_time_days` and Charis's public contact details, to signed-in distributors.
-- **Grants fail closed.** The first migration revokes default privileges on tables, sequences and functions in `public` from `anon`, `authenticated` and `service_role`, and function `execute` from `PUBLIC` for the migration role everywhere. Each migration then grants exactly what is listed: `anon` only `locations` and, for Phase 2, execute on `search_outlets` and `outlet_places`, which return published shops' public fields only, and, for Phase 4, execute on `website_answers`, which returns answers that are on, and `record_unanswered`, the only `anon` write, which can add only bounded unanswered texts (`docs/phase-4/ARCHITECTURE.md` §3.3, §4) (it has no session to check); `authenticated` its RPCs, views and helpers; `service_role` only what the three Edge Functions need (`claim_notification_job`, `recheck_notification_job`, `finish_notification_job`, `finish_invoice_pdf` and their reads, executable by it alone). Trigger functions and every owner-only function live in a `private` schema that the API does not expose and `service_role` cannot use. pgTAP compares actual grants with the list, and checks that every table in §6.1 is in the table above.
+- **Grants fail closed.** The first migration revokes default privileges on tables, sequences and functions in `public` from `anon`, `authenticated` and `service_role`, and function `execute` from `PUBLIC` for the migration role everywhere. Each migration then grants exactly what is listed: `anon` only `locations` and, for Phase 2, execute on `search_outlets` and `outlet_places`, which return published shops' public fields only, and, for Phase 4, execute on `website_answers`, which returns answers that are on, and `record_unanswered`, the only `anon` write, which can add only bounded unanswered texts (`docs/phase-4/ARCHITECTURE.md` §3.3, §4) (it has no session to check); `authenticated` its RPCs, views and helpers; `service_role` only what the Edge Functions need (`claim_notification_job`, `recheck_notification_job`, `finish_notification_job`, `finish_invoice_pdf` and their reads, and Phase 5's `record_file`, executable by it alone). Trigger functions and every owner-only function live in a `private` schema that the API does not expose and `service_role` cannot use. pgTAP compares actual grants with the list, and checks that every table in §6.1 is in the table above.
 - RPCs return only fields their caller may read.
 
 ### 5.4 Admin sign-in and the lead developer's checklists
@@ -554,6 +559,8 @@ erDiagram
 
 **Phase 4 (For distributors, For supermarkets and Ask Charis)**: `website_answers`, `website_answer_events` (append-only), `unanswered_questions`; columns and rules in `docs/phase-4/ARCHITECTURE.md` §3.
 
+**Phase 5 (business records)** — `br_requests`, `br_category_groups`, `br_categories`, `br_payees`, `br_staff`, `br_loans`, `br_entries`, `br_entry_versions`, `br_files`, `br_months`, `br_month_events`, `br_change_history`; columns and rules in `docs/phase-5/ARCHITECTURE.md` §4. Report figures are worked out by `private.br_*` functions, never stored.
+
 **Money and quantity checks, enforced by the database.** Prices, credits, reported and refunded amounts are above zero. Refunds never exceed what was received. `bank_amount_kobo` is at least `amount_kobo`. Received is the sum of credits not voided. Minimum and increment are at least 1, and allowed quantities are minimum + k × increment. The screens turn typed naira into kobo with whole-number arithmetic (no floating point) and refuse more than two decimals.
 
 ### 6.2 Order status
@@ -636,6 +643,8 @@ Owner-only functions, in `private`: `open_admin_enrolment`, `activate_admin`, `s
 
 **Removing personal data (Decision): by hand, on request.** There is no built function in this release. The lead developer checks that no order is open and that any period the law or Charis requires has passed, then, recording each step and the request in a dated note kept with the owner notices: (1) closes the account if it is approved; (2) deletes its receipt files **through the Storage API** (Supabase says SQL leaves them behind); (3) replaces names, email, phone, address, payer, note and free text in the profile, events, snapshots' contact fields, submissions, credits, deliveries, notes, jobs, and the messages and reasons in reviews, closures and confirmations, and (Phase 2) the contact fields of any shop listing that holds their details and its `outlet_events.changes`, and (Phase 4) deletes any `unanswered_questions` row holding their words (`dismiss_unanswered`) and clears their details from any Website answer and its `website_answer_events.changes` (with the same removal setting), and (Phase 3) the person's `payout_accounts` and `payout_account_history` fields and `trusted_phone`, and the `phone_number_called` and `trusted_phone_at_record` numbers on `distributor_payouts`, keeping `distributor_payouts.account_snapshot` (a business record of money sent) with the number cut to its last four digits, for that person's rows only; when a supermarket asks, its contact name, phone and email on `sm_accounts` and the account snapshots on its orders are replaced the same way, and its invoices keep the business name; (4) deletes the Auth user (`distributors.user_id` is nullable, `on delete set null`; actor ids have no foreign key). Supabase's backups age out after 7 days. Amounts, dates, references, order lines and **issued invoice PDFs, with the buyer's name and address on them**, stay as business records (said in the terms; Charis's adviser confirms it before launch). The snapshots' immutability trigger allows only this owner step. It is rehearsed once in stage 6.
 
+**Phase 5 personal data:** for a former staff member or a payee, the same steps also cover the business records listed in `docs/phase-5/ARCHITECTURE.md` §8.4: amounts, dates, kinds, categories and months are kept; names, notes, references and reasons (and their copies inside the version, history and request records) are replaced with "Removed {payee id}"; their files are deleted through the Storage API. A lender's details are not removed while a loan from them is not paid off.
+
 ### 7.1 Date rules
 
 ```sql
@@ -659,6 +668,7 @@ earliest_delivery_date :=
 - **Bank account.** `set_bank_account_lock` and `set_bank_account` lock the lock and settings rows `for update`; `place_order`, `issue_revised_invoice` and `record_payment` (for a new invoice) lock them `for share`.
 - **Lock order** is always the caller's `admins` row, bank lock, settings, distributor, cart or order, then bank credits in sorted order (§7.4).
 - **Phase 2 outlets:** the caller's `admins` row, a transaction lock on the saved id (and on name and town), then distributor, outlet type, town, outlet (`docs/phase-2/ARCHITECTURE.md` §5).
+- **Phase 5 business records:** the caller's `admins` row, the request key, month locks lowest first, the loan row, staff rows in id order, then the entry or loan row (`docs/phase-5/ARCHITECTURE.md` §6.0).
 
 ### 7.3 Delivery zone matching
 
@@ -695,6 +705,7 @@ A row matching the profile's location wins over a row with only the state. No ma
 | `receipts` | **private** | payment evidence | path `{distributor_id}/{attempt_key}/{file_uuid}`; insert only, own folder, approved only; no browser read, update or delete; 10 MB; `application/pdf, image/jpeg, image/png` |
 | `invoices` | **private** | one PDF per invoice version | path `{invoice_id}.pdf`; written once by `invoice-pdf`; no browser access. A supermarket receipt is never stored: `invoice-pdf` makes it on each staff request (`docs/phase-3/ARCHITECTURE.md` §6.1) |
 | `product-images` | public read | catalogue photos | write by admins only |
+| `records` | **private** | Phase 5 receipts and loan agreements | path `{admin user id}/{request key}/{file uuid}`; insert only, own folder, admins only; no browser read, update or delete; 10 MB; `application/pdf, image/jpeg, image/png`; opened only through `get-record-file`; not in the backup (owner, 6 December 2026), see `docs/phase-5/ARCHITECTURE.md` §8 |
 
 **Viewing.** Signed links work for anyone who has them until they expire, which AC-05.9 does not allow, so none are used. `get-receipt` and `invoice-pdf` are called with the user's own session. Each asks the database as that user (`can_read_receipt`, `can_read_invoice`, or `can_make_invoice_pdf` to make one; §5.2), and only then reads the file with the server key and streams it with `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`. The address alone returns 401. Nothing can stop a permitted person sharing a file they downloaded. Emailed links always go to a page that requires sign-in (NOT-05, NOT-06).
 
@@ -707,6 +718,8 @@ A row matching the profile's location wins over a row with only the state. No ma
 - **Revisit this** if Charis needs receipts as dispute, audit or tax evidence.
 
 **If data is ever damaged:** put up the maintenance page, restore the latest good backup in the Supabase dashboard, and before reopening an admin checks every open order against the bank and cancels, with a message, any that is not certain. The lead developer moves the order, invoice and dealer number sequences forward so no number is used twice, and runs `check:auth`. Admins then re-check published and hidden Where To Buy shops, and (Phase 4) the Website answers, since changes after the backup are lost; unanswered questions since the backup are gone. Phase 3: supermarket invoice PDFs are not in the backup, so each current one is re-made with `issue_sm_invoice_copy`; `private.sm_account_ref_seq` is moved forward too; and before any supermarket work or payout, every supermarket order, delivery, return, payment, refund and write-off made since the backup is re-entered from the invoices sent, the delivery notes and the bank statement, each account's balance checked against them, and every distributor payout since the backup checked against the bank statement and re-entered if missing (`docs/phase-3/ARCHITECTURE.md` §13.1).
+
+**Phase 5 after a restore:** in this order, before any new record: finish the Phase 1 and Phase 3 re-entry and bank check above; write down, from the Months CSV kept outside the system, every month that was locked at the time of loss; reopen with the reason "Restored from backup" every month that came back locked and has records to re-enter; re-enter the Phase 5 records made since the backup; then lock again every month that was locked at the time of loss (with no saved CSV, every past month that has records), and run `check:auth` (`docs/phase-5/ARCHITECTURE.md` §8.3).
 
 ---
 
@@ -824,7 +837,7 @@ The website's move to Cloudflare (§11.4) is done in the same launch window as t
 | Server key: `SUPABASE_SECRET_KEYS` (the legacy service-role key is not used) | given to Edge Functions by Supabase | same | same | function fails |
 | Management token (read-only if Supabase offers it), CLI login, database password | password manager | not used | `check:auth`, `db push` | command stops |
 | `RESEND_BASE_URL` | function secret | the stand-in | never set | Resend's own address |
-| Auth: SMTP, site URL (the portal), redirect list (both sites, no localhost), email confirmation on, 12-character passwords, current password required, recent sign-in required, rate limits, TOTP on, secure email change on, manual linking on, 1-hour links | `config.toml` / dashboard | local | recorded values | `npm run check:auth` reads the project's settings through Supabase's management API, and the triggers, policies, grants (including Phase 2's and Phase 4's four `anon` functions and `anon`'s statement timeout) and buckets (§8), compares them with the recorded values and fails on any difference. It runs in the smoke check and every release |
+| Auth: SMTP, site URL (the portal), redirect list (both sites, no localhost), email confirmation on, 12-character passwords, current password required, recent sign-in required, rate limits, TOTP on, secure email change on, manual linking on, 1-hour links | `config.toml` / dashboard | local | recorded values | `npm run check:auth` reads the project's settings through Supabase's management API, and the triggers, policies, grants (including Phase 2's and Phase 4's four `anon` functions and `anon`'s statement timeout, and Phase 5's private `records` bucket with its insert-only policy and no read grant, `anon` refused on every `br_*` and `admin_br_*` object, and `get-record-file` refused without a session) and buckets (§8), compares them with the recorded values and fails on any difference. It runs in the smoke check and every release |
 | `EMAIL_FROM` | function secret | local value | a sending address on the verified domain | job marked failed |
 | `private.owner_contact` | database, by its owner | seed | lead developer | owner-only functions refuse |
 | Google OAuth client | Auth provider | optional | set | see the Google gate |
@@ -865,6 +878,7 @@ One `package-lock.json` is committed, versions are pinned, and `.node-version` f
 | Webhook stopped | unsent jobs and invoices not ready both grow | email owner, daily | check the Vault values and function logs; resend and retry |
 | `invoice-pdf` failing | "Preparing your invoice" stays | email owner, daily; distributors | Retry; redeploy the last good function |
 | `get-receipt` failing | receipt will not open | admins | accept nothing on an unseen receipt; redeploy the last good function |
+| `get-record-file` failing (Phase 5) | a business-records receipt will not open | admins | redeploy the last good function |
 | Bank account not ready | "Ordering is paused"; admin warning | admins | admin enters the approved account, or the lead developer sets the lock |
 | Upload fails | error beside the file; order unchanged | distributor | retry; nothing was submitted |
 | Admin unreachable (Access) | Access error | admins | lead developer checks the Access policy; the portal is unaffected |
@@ -895,6 +909,7 @@ One `package-lock.json` is committed, versions are pinned, and `.node-version` f
 - **Supabase production on the Pro plan (from $25/month).** Free projects pause after a week of inactivity and have no automatic backups, and the PRD requires "verified backup and restoration" (§11). Pro includes daily database backups with 7-day retention; stored receipts and invoices are not in them (§8). With no cloud staging project, that's the only regular Supabase cost.
 - Resend: free tier covers early volume; a verified sending domain (`foodsfromcharis.com`, DNS records added in Cloudflare) is required.
 - Vercel: none once the website has moved.
+- Phase 5 adds no service, vendor or job: its tables and the `records` bucket sit in the existing Supabase plan, watched with the rest.
 
 ### 11.3 Moving the domain's DNS to Cloudflare
 
@@ -998,6 +1013,7 @@ A table in `tests/README.md` maps every PRD acceptance criterion to a check here
 - **Email:** each Vault value missing leaves the event saved and the job pending; the §9 rule for each template: a newer email replaces an unsent one; an order change with no new email (a corrected credit, a refund) stops the old one and takes it out of the unsent list; after a cancellation or a refund only the closing email can be sent; a sent email stays in the history unchanged and cannot be resent; a corrected recipient; resend twice gives one replacement (NOT-01–03).
 - **Totals:** DASH-06 across a Lagos month boundary, after a void, a cancellation and a reopening.
 
+- **Phase 5:** access, every refusal, repeats, locks, figures, lists and files in pgTAP (`supabase/tests/business_records*.test.sql`), races in `tests/auth/business_records_concurrency`, and the `records` bucket in `tests/auth/business_records_storage`, as listed in `docs/phase-5/ARCHITECTURE.md` §10.
 - **Phase 3:** access, money, boundaries, the order cycle, payments, distributors, payouts, the statement, emails and profile checks listed in `docs/phase-3/ARCHITECTURE.md` §12; exact counts and oldest ages for `admin_sm_queue_counts`, like the Phase 1 queue-count check, are not yet tested (a follow-up; today only staff-only access to it is). The other follow-up tests are listed there too.
 - **Phase 4:** the rules, grants, unanswered-question bounds, matching examples and journeys listed in `docs/phase-4/ARCHITECTURE.md` §8.
 
@@ -1021,6 +1037,7 @@ Each stage delivers the portal and admin screens that go with it, so the stage c
 | 8. Phase 2, Where To Buy | outlet tables, the two public search functions, staff outlet functions, the 11 shops as drafts (**built**) | website `/where` page in `apps/website` (**built**, released with §11.4) | Outlets section (**built**) | `docs/phase-2/ARCHITECTURE.md` §8 |
 | 9. Phase 3, supermarket orders and distributor earnings | `sm_*` and payout tables, money functions, six distributor emails, `invoice-pdf` supermarket kind (**built**) | My supermarkets, Payouts, payout account (**built**) | Supermarkets section, distributor Supermarkets tab, home tiles (**built**) | `docs/phase-3/ARCHITECTURE.md` §13 |
 | 10. Phase 4, For distributors, For supermarkets and Ask Charis | `website_answers`, its history, `unanswered_questions`, two `anon` and five admin functions, the 12 starting answers | `/distributors`, `/supermarkets`, header and footer links (website and portal), Ask Charis in `apps/website` | Website answers section | `docs/phase-4/ARCHITECTURE.md` §8 |
+| 11. Phase 5, business records | the `br_*` tables, functions and reports, the private `records` bucket (database built in PR #54) | none | Business records (`/records/*`) and `get-record-file`, in the screens PR | `docs/phase-5/ARCHITECTURE.md` §11 |
 
 Within stage 1, staff sign-in was built in two parts, basic first; the second factor and the lead developer's functions followed, before the hosted proof below (§5.4).
 
@@ -1032,7 +1049,7 @@ The trigger and functions that write to the `auth` schema are proved first, in s
 
 ## 14. Decisions
 
-Phase 2 (Where To Buy) decisions of 3 and 4 December 2026 are in `docs/phase-2/ARCHITECTURE.md` §10 and `docs/phase-2/PRD.md` §11. Phase 3 (supermarket orders and distributor earnings) decisions of 4 and 5 December 2026 are in `docs/phase-3/ARCHITECTURE.md` §15 and `docs/phase-3/PRD.md` §11.
+Phase 2 (Where To Buy) decisions of 3 and 4 December 2026 are in `docs/phase-2/ARCHITECTURE.md` §10 and `docs/phase-2/PRD.md` §11. Phase 3 (supermarket orders and distributor earnings) decisions of 4 and 5 December 2026 are in `docs/phase-3/ARCHITECTURE.md` §15 and `docs/phase-3/PRD.md` §11. Phase 5 (business records) decisions of 6 December 2026 are in `docs/phase-5/ARCHITECTURE.md` §13 and `docs/phase-5/PRD.md` §11.
 
 The public website moved into this repo as `apps/website` (owner, 5 December 2026), so its Where To Buy tests run in CI with every other browser test and it is released from here as a third Cloudflare Worker (§11.4).
 

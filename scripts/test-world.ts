@@ -325,6 +325,68 @@ const supermarkets = async (staff: string, ada: Distributor, bola: Distributor):
   await rpc('void_payout_outcome', { id: twice, expected_version: version('distributor_payouts', twice), reason: 'Recorded twice, the bank sent it once', outcome: 'received' }, staff, 'done')
 }
 
+
+const businessRecords = async (staff: string): Promise<void> => {
+  const lastMonth = sql(`select (date_trunc('month', '${today}'::date) - interval '1 month')::date::text`)
+  const twoBack = sql(`select (date_trunc('month', '${today}'::date) - interval '2 months')::date::text`)
+  const day = (month: string, offset: number): string => sql(`select ('${month}'::date + ${String(offset)})::text`)
+  const category = (group: string, name: string): string => id(`select c.id from public.br_categories c join public.br_category_groups g on g.id = c.group_id where g.name = ${quoted(group)} and c.name = ${quoted(name)}`)
+  const key = (): string => randomUUID()
+  const entry = async (body: Body, request = key()): Promise<string> => z.uuid().parse((await rpc('br_record_entry', { request_key: request, ...body }, staff))['record_id'])
+  const loan = async (lender: string, on: string, amount: number): Promise<string> =>
+    z.uuid().parse((await rpc('br_record_loan', { request_key: key(), lender_payee_id: null, new_lender_name: lender, received_on: on, amount_kobo: amount, method: 'transfer', terms_note: null }, staff))['record_id'])
+  const monthVersion = (month: string): number => num(`select coalesce((select version from public.br_months where month = '${month}'), 0)`)
+  step('Business records two months ago: a loan from Ajo Group, the month locked and then reopened (reason: a late fuel receipt)')
+  const ajo = await loan('Ajo Group', day(twoBack, 2), 1000000)
+  await rpc('br_lock_month', { request_key: key(), month: twoBack, expected_version: 0 }, staff)
+  await rpc('br_reopen_month', { request_key: key(), month: twoBack, expected_version: monthVersion(twoBack), reason: 'A late fuel receipt' }, staff)
+  step('Business records last month: fuel (edited), salaries (one paid twice), a loan from Kudi, a leaver; locked, reopened and locked again')
+  const fuel = await entry({ kind: 'expense', paid_on: day(lastMonth, 4), amount_kobo: 2500000, category_id: category('Delivery and logistics', 'Fuel'), new_payee_name: 'Filling station, Trans-Amadi', method: 'cash', reference: null, note: '120 litres for the delivery van' })
+  await rpc('br_edit_entry', { request_key: key(), entry_id: fuel, expected_version: 1, paid_on: day(lastMonth, 4), amount_kobo: 2600000, category_id: category('Delivery and logistics', 'Fuel'), payee_id: id(`select payee_id from public.br_entries where id = '${fuel}'`),
+    new_payee_name: null, method: 'cash', reference: null, note: '125 litres for the delivery van', interest_kobo: null, reason: 'The receipt says 125 litres' }, staff)
+  const started = sql(`select ('${lastMonth}'::date - interval '3 months')::date::text`)
+  for (const [name, pay] of [['Ngozi Adeyemi', 30000000], ['Samuel Ibe', 20000000]] as const) {
+    await rpc('br_save_staff', { request_key: key(), staff_id: null, name, role_title: name === 'Ngozi Adeyemi' ? 'Sales' : 'Driver', usual_pay_kobo: pay, started_on: started, left_on: null, expected_version: null, reason: null }, staff)
+  }
+  const staffId = (name: string): string => id(`select s.id from public.br_staff s join public.br_payees p on p.id = s.payee_id where p.name = ${quoted(name)}`)
+  await rpc('br_record_salaries', { request_key: key(), salary_month: lastMonth, paid_on: day(lastMonth, 25), method: 'transfer',
+    lines: [{ staff_id: staffId('Ngozi Adeyemi'), amount_kobo: 30000000 }, { staff_id: staffId('Samuel Ibe'), amount_kobo: 20000000 }] }, staff)
+  await rpc('br_record_salaries', { request_key: key(), salary_month: lastMonth, paid_on: day(lastMonth, 26), method: 'cash',
+    lines: [{ staff_id: staffId('Ngozi Adeyemi'), amount_kobo: 5000000, note: 'Overtime for stocktaking', confirm_second: true }] }, staff)
+  await rpc('br_save_staff', { request_key: key(), staff_id: staffId('Samuel Ibe'), name: 'Samuel Ibe', role_title: 'Driver', usual_pay_kobo: 20000000, started_on: started, left_on: lastMonth, expected_version: 1, reason: null }, staff)
+  const kudi = await loan('Kudi Microfinance', day(lastMonth, 2), 50000000)
+  await rpc('br_lock_month', { request_key: key(), month: lastMonth, expected_version: 0 }, staff)
+  await rpc('br_reopen_month', { request_key: key(), month: lastMonth, expected_version: monthVersion(lastMonth), reason: 'Checking the overtime' }, staff)
+  await rpc('br_lock_month', { request_key: key(), month: lastMonth, expected_version: monthVersion(lastMonth) }, staff)
+  step('Business records this month: repayments (Ajo paid off), a generator with its receipt and a removed photo, a voided salary, owner money, a sale, a voided entry and a voided loan, and settings switched off')
+  await entry({ kind: 'loan_repayment', paid_on: today, amount_kobo: 2750000, loan_id: kudi, interest_kobo: 750000, method: 'transfer', reference: 'KUDI-001' })
+  await entry({ kind: 'loan_repayment', paid_on: today, amount_kobo: 1000000, loan_id: ajo, interest_kobo: 0, method: 'cash', reference: null })
+  const staffUser = id(`select id from auth.users where email = 'staff@example.test'`)
+  const receiptKey = key()
+  const receipt = `${staffUser}/${receiptKey}/${randomUUID()}`
+  await request(`/storage/v1/object/records/${receipt}`, { token: staff, type: 'image/png', body: Uint8Array.from(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64')) })
+  const generator = await entry({ kind: 'expense', paid_on: today, amount_kobo: 3600000, category_id: category('Machinery and equipment', 'Generators'), new_payee_name: 'Power Plus Ltd', method: 'transfer', reference: 'INV-778', note: '7.5 kVA generator', file_paths: [receipt] }, receiptKey)
+  const wrongKey = key()
+  const wrongPhoto = `${staffUser}/${wrongKey}/${randomUUID()}`
+  await request(`/storage/v1/object/records/${wrongPhoto}`, { token: staff, type: 'image/png', body: Uint8Array.from(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64')) })
+  await rpc('br_add_files', { request_key: wrongKey, entry_id: generator, loan_id: null, expected_version: 1, paths: [wrongPhoto] }, staff)
+  await rpc('br_remove_file', { request_key: key(), file_id: id(`select id from public.br_files where storage_path = '${wrongPhoto}'`), expected_version: 2, reason: 'Photo of the wrong invoice' }, staff)
+  const thisMonth = sql(`select date_trunc('month', '${today}'::date)::date::text`)
+  await rpc('br_record_salaries', { request_key: key(), salary_month: thisMonth, paid_on: today, method: 'cash', lines: [{ staff_id: staffId('Ngozi Adeyemi'), amount_kobo: 1000000, note: 'Advance' }] }, staff)
+  const advance = id(`select id from public.br_entries where kind = 'salary' and salary_month = '${thisMonth}'`)
+  await rpc('br_void_entry', { request_key: key(), entry_id: advance, expected_version: 1, reason: 'Recorded twice by mistake' }, staff)
+  await entry({ kind: 'owner_in', paid_on: today, amount_kobo: 5000000, method: 'transfer', reference: null, note: 'Owner topped up the account' })
+  await entry({ kind: 'other_income', paid_on: today, amount_kobo: 400000, category_id: category('Other income', 'Sale of old equipment'), new_payee_name: 'Scrap buyer', method: 'cash', reference: null, note: 'Old chest freezer' })
+  const wrong = await entry({ kind: 'expense', paid_on: today, amount_kobo: 99900, category_id: category('Running the business', 'Phone and internet'), new_payee_name: null, method: 'cash', reference: null, note: 'Data bundle' })
+  await rpc('br_void_entry', { request_key: key(), entry_id: wrong, expected_version: 1, reason: 'Recorded on the wrong day' }, staff)
+  const mistaken = await loan('Wrong Lender Co', today, 300000)
+  await rpc('br_void_loan', { request_key: key(), loan_id: mistaken, expected_version: 1, reason: 'Never taken' }, staff)
+  const welfare = category('People', 'Staff welfare')
+  await rpc('br_save_category', { request_key: key(), category_id: welfare, group_id: null, name: 'Staff welfare', active: false, expected_version: 1 }, staff)
+  const scrap = id(`select id from public.br_payees where name = 'Scrap buyer'`)
+  await rpc('br_save_payee', { request_key: key(), payee_id: scrap, name: 'Scrap buyer', kind: 'other', note: null, active: false, expected_version: 1 }, staff)
+}
+
 const expected = {
   distributors: 'Ada Foods approved,Bola Stores approved,Chidi Supplies pending,Dayo Ventures declined,Efe Traders closed',
   orders: [
@@ -348,6 +410,7 @@ const expected = {
   branches: 'Kitchen World Kitchen World none,Wide Choice Supermarket Ada-George Road Ada Foods,Wide Choice Supermarket Rumuepirikom Bola Stores',
   prices: 'TEST 500 g 1000000,TEST 500 ml 1400000',
   payoutAccounts: 'Ada Foods GTBank 6789,Bola Stores GTBank 7891',
+  records: 'two back reopened | last locked: expenses 57600000 loan_received 50000000 | this open: expenses 3600000 other_income 400000 interest 750000 repayments 3750000 owner_in 5000000 loan_received 0 | owed 48000000 | loans being_repaid,paid_off,voided | files 1 | removed files 1 | voided salaries 1 | left 1 | second salaries 1 | edited 1 | off: Scrap buyer, Staff welfare',
 } as const
 
 const check = (): void => {
@@ -366,8 +429,19 @@ const check = (): void => {
     supermarkets: sql(`select string_agg(o.status || ' ' || private.sm_payment_status(o) || ' ' || private.sm_share_status(o), ',' order by o.created_at) from public.sm_orders o`),
     payouts: sql(`select string_agg(method || case when voided_at is null then ' live' else ' voided' end, ',' order by recorded_at) from public.distributor_payouts`),
     settled: sql(`select count(*) from public.sm_adjustment_settlements`),
+    records: sql(`select 'two back ' || private.br_status(t) || ' | last ' || private.br_status(m) || ': expenses ' || (f ->> 'expenses') || ' loan_received ' || (f ->> 'loan_received')
+      || ' | this ' || private.br_status(n) || ': expenses ' || (g ->> 'expenses') || ' other_income ' || (g ->> 'other_income') || ' interest ' || (g ->> 'interest')
+      || ' repayments ' || (g ->> 'repayments') || ' owner_in ' || (g ->> 'owner_in') || ' loan_received ' || (g ->> 'loan_received') || ' | owed ' || (select sum(private.br_owed(l.id)) from public.br_loans l)
+      || ' | loans ' || (select string_agg(x ->> 'status', ',' order by x ->> 'status') from public.br_loans l, lateral private.br_loan_json(l) x)
+      || ' | files ' || (select count(*) from public.br_files where removed_at is null) || ' | removed files ' || (select count(*) from public.br_files where removed_at is not null)
+      || ' | voided salaries ' || (select count(*) from public.br_entries where kind = 'salary' and voided_at is not null) || ' | left ' || (select count(*) from public.br_staff where left_on is not null)
+      || ' | second salaries ' || (select count(*) from (select staff_id, salary_month from public.br_entries where kind = 'salary' and voided_at is null group by 1, 2 having count(*) > 1) x)
+      || ' | edited ' || (select count(distinct entry_id) from public.br_entry_versions where action = 'edited' and (row ->> 'kind') <> 'loan_received')
+      || ' | off: ' || (select string_agg(name, ', ' order by name) from (select name from public.br_categories where not active union all select name from public.br_payees where not active) x)
+      from (select (date_trunc('month', '${today}'::date) - interval '2 months')::date as t, (date_trunc('month', '${today}'::date) - interval '1 month')::date as m, date_trunc('month', '${today}'::date)::date as n) d,
+        lateral private.br_figures(d.m, private.br_month_end(d.m)) f, lateral private.br_figures(d.n, private.br_month_end(d.n)) g`),
   }
-  const parts: readonly (keyof typeof expected)[] = ['shops', 'distributors', 'orders', 'prices', 'payoutAccounts', 'accounts', 'branches', 'supermarkets', 'money', 'payouts', 'payoutMoney', 'settled']
+  const parts: readonly (keyof typeof expected)[] = ['shops', 'distributors', 'orders', 'prices', 'payoutAccounts', 'accounts', 'branches', 'supermarkets', 'money', 'payouts', 'payoutMoney', 'settled', 'records']
   const wrong = parts.filter((part) => found[part] !== expected[part])
   if (wrong.length > 0) throw new Error(`The test world came out different:\n${wrong.map((part) => `  ${part}\n    expected ${expected[part]}\n    found    ${found[part]}`).join('\n')}`)
 }
@@ -391,6 +465,7 @@ const main = async (): Promise<void> => {
   const bolaIn = { ...bola, token: await signIn(bola.email, env.TEST_DISTRIBUTOR_PASSWORD) }
   await distributorOrders(staff, signedIn, bolaIn)
   await supermarkets(staff, signedIn, bolaIn)
+  await businessRecords(staff)
   check()
   process.stdout.write([
     '',
@@ -402,6 +477,7 @@ const main = async (): Promise<void> => {
     '    chidi@world.test Chidi Supplies, application waiting',
     '    dayo@world.test  Dayo Ventures, declined',
     '    efe@world.test   Efe Traders, closed (cannot sign in)',
+    '  Business records: two months ago reopened, last month locked (edited fuel, salaries, a leaver, a loan), this month open (repayments, a paid-off loan, a voided loan, a generator with its receipt and a removed photo, a voided salary, owner money, a sale)',
     '',
   ].join('\n'))
 }
