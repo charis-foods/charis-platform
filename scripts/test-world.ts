@@ -325,6 +325,30 @@ const supermarkets = async (staff: string, ada: Distributor, bola: Distributor):
   await rpc('void_payout_outcome', { id: twice, expected_version: version('distributor_payouts', twice), reason: 'Recorded twice, the bank sent it once', outcome: 'received' }, staff, 'done')
 }
 
+
+const businessRecords = async (staff: string): Promise<void> => {
+  const lastMonth = sql(`select (date_trunc('month', '${today}'::date) - interval '1 month')::date::text`)
+  const lastDay = (offset: number): string => sql(`select ('${lastMonth}'::date + ${String(offset)})::text`)
+  const category = (group: string, name: string): string => id(`select c.id from public.br_categories c join public.br_category_groups g on g.id = c.group_id where g.name = ${quoted(group)} and c.name = ${quoted(name)}`)
+  const entry = async (body: Body): Promise<string> => z.uuid().parse((await rpc('br_record_entry', { request_key: randomUUID(), ...body }, staff))['record_id'])
+  step('Business records last month: fuel, two salaries and a loan from Kudi Microfinance, then the month locked')
+  await entry({ kind: 'expense', paid_on: lastDay(4), amount_kobo: 2500000, category_id: category('Delivery and logistics', 'Fuel'), new_payee_name: 'Filling station, Trans-Amadi', method: 'cash', reference: null, note: '120 litres for the delivery van' })
+  for (const [name, pay] of [['Ngozi Adeyemi', 30000000], ['Samuel Ibe', 20000000]] as const) {
+    await rpc('br_save_staff', { request_key: randomUUID(), staff_id: null, name, role_title: name === 'Ngozi Adeyemi' ? 'Sales' : 'Driver', usual_pay_kobo: pay, started_on: sql(`select ('${lastMonth}'::date - interval '3 months')::date::text`), left_on: null, expected_version: null, reason: null }, staff)
+  }
+  const lines = sql(`select json_agg(json_build_object('staff_id', s.id, 'amount_kobo', s.usual_pay_kobo) order by s.id) from public.br_staff s`)
+  await rpc('br_record_salaries', { request_key: randomUUID(), salary_month: lastMonth, paid_on: lastDay(25), method: 'transfer', lines: z.array(z.object({ staff_id: z.uuid(), amount_kobo: z.number() })).parse(JSON.parse(lines)) }, staff)
+  const loan = z.uuid().parse((await rpc('br_record_loan', { request_key: randomUUID(), lender_payee_id: null, new_lender_name: 'Kudi Microfinance', received_on: lastDay(2), amount_kobo: 50000000, method: 'transfer', terms_note: '12 months at 3% a month' }, staff))['record_id'])
+  await rpc('br_lock_month', { request_key: randomUUID(), month: lastMonth, expected_version: 0 }, staff)
+  step('Business records this month: a repayment with interest, a generator, owner money, an old freezer sold, and a voided entry')
+  await entry({ kind: 'loan_repayment', paid_on: today, amount_kobo: 2750000, loan_id: loan, interest_kobo: 750000, method: 'transfer', reference: 'KUDI-001' })
+  await entry({ kind: 'expense', paid_on: today, amount_kobo: 3600000, category_id: category('Machinery and equipment', 'Generators'), new_payee_name: 'Power Plus Ltd', method: 'transfer', reference: 'INV-778', note: '7.5 kVA generator' })
+  await entry({ kind: 'owner_in', paid_on: today, amount_kobo: 5000000, method: 'transfer', reference: null, note: 'Owner topped up the account' })
+  await entry({ kind: 'other_income', paid_on: today, amount_kobo: 400000, category_id: category('Other income', 'Sale of old equipment'), new_payee_name: 'Scrap buyer', method: 'cash', reference: null, note: 'Old chest freezer' })
+  const wrong = await entry({ kind: 'expense', paid_on: today, amount_kobo: 99900, category_id: category('Running the business', 'Phone and internet'), new_payee_name: null, method: 'cash', reference: null, note: 'Data bundle' })
+  await rpc('br_void_entry', { request_key: randomUUID(), entry_id: wrong, expected_version: 1, reason: 'Recorded on the wrong day' }, staff)
+}
+
 const expected = {
   distributors: 'Ada Foods approved,Bola Stores approved,Chidi Supplies pending,Dayo Ventures declined,Efe Traders closed',
   orders: [
@@ -348,6 +372,7 @@ const expected = {
   branches: 'Kitchen World Kitchen World none,Wide Choice Supermarket Ada-George Road Ada Foods,Wide Choice Supermarket Rumuepirikom Bola Stores',
   prices: 'TEST 500 g 1000000,TEST 500 ml 1400000',
   payoutAccounts: 'Ada Foods GTBank 6789,Bola Stores GTBank 7891',
+  records: 'last locked: expenses 52500000 loan_received 50000000 | this open: expenses 3600000 other_income 400000 interest 750000 repayments 2750000 owner_in 5000000 | owed 48000000',
 } as const
 
 const check = (): void => {
@@ -366,8 +391,13 @@ const check = (): void => {
     supermarkets: sql(`select string_agg(o.status || ' ' || private.sm_payment_status(o) || ' ' || private.sm_share_status(o), ',' order by o.created_at) from public.sm_orders o`),
     payouts: sql(`select string_agg(method || case when voided_at is null then ' live' else ' voided' end, ',' order by recorded_at) from public.distributor_payouts`),
     settled: sql(`select count(*) from public.sm_adjustment_settlements`),
+    records: sql(`select 'last ' || private.br_status(m) || ': expenses ' || (f ->> 'expenses') || ' loan_received ' || (f ->> 'loan_received')
+      || ' | this ' || private.br_status(n) || ': expenses ' || (g ->> 'expenses') || ' other_income ' || (g ->> 'other_income') || ' interest ' || (g ->> 'interest')
+      || ' repayments ' || (g ->> 'repayments') || ' owner_in ' || (g ->> 'owner_in') || ' | owed ' || (select sum(private.br_owed(l.id)) from public.br_loans l)
+      from (select (date_trunc('month', '${today}'::date) - interval '1 month')::date as m, date_trunc('month', '${today}'::date)::date as n) d,
+        lateral private.br_figures(d.m, private.br_month_end(d.m)) f, lateral private.br_figures(d.n, private.br_month_end(d.n)) g`),
   }
-  const parts: readonly (keyof typeof expected)[] = ['shops', 'distributors', 'orders', 'prices', 'payoutAccounts', 'accounts', 'branches', 'supermarkets', 'money', 'payouts', 'payoutMoney', 'settled']
+  const parts: readonly (keyof typeof expected)[] = ['shops', 'distributors', 'orders', 'prices', 'payoutAccounts', 'accounts', 'branches', 'supermarkets', 'money', 'payouts', 'payoutMoney', 'settled', 'records']
   const wrong = parts.filter((part) => found[part] !== expected[part])
   if (wrong.length > 0) throw new Error(`The test world came out different:\n${wrong.map((part) => `  ${part}\n    expected ${expected[part]}\n    found    ${found[part]}`).join('\n')}`)
 }
@@ -391,6 +421,7 @@ const main = async (): Promise<void> => {
   const bolaIn = { ...bola, token: await signIn(bola.email, env.TEST_DISTRIBUTOR_PASSWORD) }
   await distributorOrders(staff, signedIn, bolaIn)
   await supermarkets(staff, signedIn, bolaIn)
+  await businessRecords(staff)
   check()
   process.stdout.write([
     '',
@@ -402,6 +433,7 @@ const main = async (): Promise<void> => {
     '    chidi@world.test Chidi Supplies, application waiting',
     '    dayo@world.test  Dayo Ventures, declined',
     '    efe@world.test   Efe Traders, closed (cannot sign in)',
+    '  Business records: last month locked (fuel, two salaries, a loan), this month open (a repayment, a generator, owner money, a sale)',
     '',
   ].join('\n'))
 }

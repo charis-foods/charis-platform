@@ -12,6 +12,7 @@ Ordering system for Charis Foods distributors in Nigeria, and the public website
 - `docs/mockups/`: the agreed screens (`distributor/` for the portal, `admin/` for the admin app).
 - `docs/phase-2/`: Phase 2, Where To Buy (the website's shop finder and the admin Outlets section): its PRD, DESIGN, ARCHITECTURE and mockups.
 - `docs/phase-3/`: Phase 3, supermarket orders and distributor earnings (the admin Supermarkets section and the portal's My supermarkets and Payouts): its PRD, DESIGN, ARCHITECTURE and mockups.
+- `docs/phase-5/`: Phase 5, business records (the admin's private ledger of expenses, salaries, loans, machinery, owner money and other income, with monthly profit and cash reports): its PRD, DESIGN, ARCHITECTURE and mockups.
 
 ## Git
 - **Never push to `main`.** Always work on a branch, push the branch and open a pull request into `main`. This holds for every change, however small, including documents.
@@ -48,7 +49,7 @@ Ordering system for Charis Foods distributors in Nigeria, and the public website
 - Accepting a payment (`record_payment`, or `go_ahead_short`) saves the credits, the confirmation timestamp (`private.clock_now()`, ARCHITECTURE §7), the lead time in force, the audit event and the notification job **in one transaction**. The delivery clock starts only at that timestamp.
 - Keep **reported** payment (from the receipt) and **confirmed** payment (from the bank check) in separate tables and columns.
 - Invoices snapshot prices, quantities, buyer details and bank instructions at checkout. Later changes never rewrite them.
-- Receipts and invoice PDFs go in **private** Storage buckets with no browser read policy. They are opened only through `get-receipt` and `invoice-pdf`, which check permission on every request. No signed links.
+- Receipts and invoice PDFs go in **private** Storage buckets with no browser read policy. They are opened only through `get-receipt` and `invoice-pdf`, which check permission on every request. Phase 5 business-records files go in the private `records` bucket and are opened only through `get-record-file`, which checks permission on every request. No signed links.
 - **The bank account is locked in the database** (ARCHITECTURE §5.5). No app, admin, migration or service key can change or read the lock. An account is shown, and an invoice issued, only when the admin setting equals it. Account details never go in emails, except that a Phase 3 payout email shows the last four digits of the account paid (Decision, 4 Dec 2026).
 - **A distributor pays only from an issued invoice whose PDF is ready.** Revised invoices are issued by hand.
 - **Prices are hidden until approval.** Closed accounts cannot sign in or read anything.
