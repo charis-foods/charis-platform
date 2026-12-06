@@ -600,7 +600,10 @@ test('the keyboard can operate the switch, with a visible focus', async ({ page 
   await expect(link).toBeFocused()
   expect(await link.evaluate((e) => getComputedStyle(e).outlineStyle)).toBe('solid')
   await page.keyboard.press('Tab')
+  await expect(page.getByRole('link', { name: 'Read about becoming a distributor' })).toBeFocused()
+  await page.keyboard.press('Tab')
   await expect(stockist(page).getByLabel('Business name')).toBeFocused()
+  await page.keyboard.press('Shift+Tab')
   await page.keyboard.press('Shift+Tab')
   await page.keyboard.press('Shift+Tab')
   await expect(shopSwitch(page)).toBeFocused()
@@ -829,8 +832,7 @@ for (const width of [800, 1024, MENU_BREAKPOINT - 1]) {
     expect(await page.locator('header').evaluate((header) => Array.from(header.querySelectorAll('*'), (e) => e.getBoundingClientRect()).filter((box) => box.width > 0 && (box.left < 0 || box.right > window.innerWidth)).length)).toBe(0)
     await expect(page.getByRole('navigation', { name: 'Main' })).toBeHidden()
     if (width === 800) {
-      const logo = await page.locator('.header__logo').boundingBox()
-      expect(logo?.height).toBe(50)
+      expect(await page.locator('.header__logo').evaluate((logo) => (logo as HTMLImageElement).offsetHeight)).toBe(50)
     }
     await page.getByRole('button', { name: 'Menu' }).click()
     const items = page.getByRole('navigation', { name: 'Menu' }).getByRole('link')

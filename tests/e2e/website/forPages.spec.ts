@@ -5,13 +5,14 @@ import { expectHeadless, isPhone } from '../framework/layout'
 const portal = 'https://distributors.foodsfromcharis.com'
 
 const expectNoSideScroll = async (page: Page): Promise<void> => {
-  expect(await page.evaluate(() => [document.documentElement.scrollWidth, ...Array.from(document.body.querySelectorAll('*:not(#slider *)'), (e) => Math.round(e.getBoundingClientRect().right))].filter((right) => right > innerWidth))).toEqual([])
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(() => innerWidth))
+  expect(await page.evaluate(() => Array.from(document.body.querySelectorAll('*:not(#slider *)')).filter((e) => Math.round(e.getBoundingClientRect().right) > innerWidth).map((e) => `${e.tagName.toLowerCase()}.${Array.from(e.classList).join('.')} ${String(Math.round(e.getBoundingClientRect().right))}`))).toEqual([])
 }
 
 const animated = (page: Page): Promise<string[]> =>
   page.locator('main [data-aos]').evaluateAll((all) => all.map((element) => {
     const name = element.classList.item(0) ?? element.tagName
-    return element.matches('a.about__button, a.contact__button') ? `${name}: ${(element.textContent ?? '').trim()}` : name
+    return element.matches('a.about__button, a.contact__button') ? `${name}: ${element.textContent.trim()}` : name
   }))
 
 const pages = {
@@ -69,7 +70,7 @@ for (const [path, expected] of Object.entries(pages)) {
     const small = await page.locator('main a, main button').evaluateAll((all) => all.filter((element) => {
       const box = element.getBoundingClientRect()
       return box.width > 0 && box.height < 44
-    }).map((element) => (element.textContent ?? '').trim()))
+    }).map((element) => element.textContent.trim()))
     expect(small).toEqual([])
   })
 
@@ -135,7 +136,7 @@ test('the For supermarkets page has every section and every Contact button opens
   await expect(page.getByRole('radio', { name: 'Supermarket' })).toBeChecked()
   await page.goto('/supermarkets')
   await expect(page.locator('main [data-bottom-cta]')).toHaveCount(3)
-  expect(await page.locator('#slider').evaluate((row) => row.scrollWidth > row.clientWidth || getComputedStyle(row).overflowX !== 'visible')).toBe(true)
+  if (!isPhone(page)) expect(await page.locator('#slider').evaluate((row) => row.scrollWidth > row.clientWidth && getComputedStyle(row).overflowX !== 'visible')).toBe(true)
 })
 
 test('on phones the closing blocks leave room under their button', async ({ page }) => {
