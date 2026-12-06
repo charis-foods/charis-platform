@@ -23,8 +23,12 @@
 
 .forPage a:focus-visible,
 .forPage button:focus-visible {
-  outline: 3px solid var(--charis-brown);
+  outline: 2px solid var(--charis-brown);
   outline-offset: 3px;
+}
+
+.forPage .forPage__closing a:focus-visible {
+  outline-color: var(--charis-yellow);
 }
 
 .forPage__top {
@@ -398,6 +402,12 @@
   margin-top: 220px;
 }
 
+@media screen and (min-width: 650px) {
+  .forPage__products .productsScroller {
+    padding-top: 90px;
+  }
+}
+
 .forPage__products .productsScroller__headerText {
   margin: 0;
   font-size: 46px;
@@ -473,8 +483,13 @@
     gap: 32px;
   }
 
-  .forPage__bandText {
+  .distributorsPage .forPage__bandText {
     order: -1;
+  }
+
+  .forPage__button.about__button {
+    transform: none;
+    margin: 0;
   }
 
   .forPage__closing.contact {
