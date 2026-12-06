@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Edit a website answer</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;900&amp;display=swap">
+<style>
+body{margin:0;font-family:Nunito,system-ui,sans-serif;color:#2D2D2D;background:#fff}
+a{color:#4D4637}a:hover{color:#2D2D2D}
+</style>
+</helmet>
+<div style="width: 1440px; height: 1180px; box-sizing: border-box; font-family: Nunito, system-ui, sans-serif; color: #2D2D2D; background: #F2F2F2">
+  <div style="height: 28px; background: #FFD336; display: flex; align-items: center; padding: 0 24px; font-size: 13px; font-weight: 900; letter-spacing: 0.08em">CHARIS STAFF AREA</div>
+  <nav aria-label="Staff" style="height: 56px; background: #4D4637; display: flex; align-items: center; gap: 22px; padding: 0 24px; color: #FFFFFF; font-weight: 600; font-size: 15px">
+    <span style="background: #FFD336; color: #2D2D2D; border-radius: 12px; padding: 4px 10px; font-size: 13px; font-weight: 700">Staff admin</span>
+    <a href="#" style="color: #FFFFFF; text-decoration: none">Home</a><a href="#" style="color: #FFFFFF; text-decoration: none">Orders</a><a href="#" style="color: #FFFFFF; text-decoration: none">Distributors</a><a href="#" style="color: #FFFFFF; text-decoration: none">Supermarkets</a><a href="#" style="color: #FFFFFF; text-decoration: none">Outlets</a>
+    <a href="AdminAnswers.dc.html" aria-current="page" style="color: #FFFFFF; text-decoration: none; border-bottom: 3px solid #FFD336; padding-bottom: 2px">Website answers</a>
+    <a href="#" style="color: #FFFFFF; text-decoration: none">Settings</a>
+  </nav>
+  <main style="padding: 24px 32px; display: flex; flex-direction: column; gap: 16px">
+    <a href="AdminAnswers.dc.html" style="font-weight: 700; font-size: 15px">Back to Website answers</a>
+    <h1 style="margin: 0; font-size: 34px; font-weight: 900">Can I buy in quantity and resell?</h1>
+    <div style="display: flex; gap: 24px; align-items: flex-start">
+      <form style="flex: 0 0 60%; background: #FFFFFF; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 20px">
+        <div style="display: flex; flex-direction: column; gap: 6px"><label for="mq" style="font-weight: 700; font-size: 15px">Main question</label><input id="mq" value="Can I buy in quantity and resell?" style="min-height: 44px; border: 1px solid #8A8A8A; border-radius: 10px; padding: 0 12px; font-family: Nunito, sans-serif; font-size: 16px"><span style="font-size: 14px; color: #696666">33 / 120</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px"><label for="ow" style="font-weight: 700; font-size: 15px">Other ways people ask</label><textarea id="ow" rows="4" style="border: 1px solid #8A8A8A; border-radius: 10px; padding: 10px 12px; font-family: Nunito, sans-serif; font-size: 16px; line-height: 1.5">buy in bulk
+resell
+wholesale
+can i buy cartons and sell</textarea><span style="font-size: 14px; color: #696666">Up to 10, one per line, for example: become distributor, how to join</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px"><label for="an" style="font-weight: 700; font-size: 15px">Answer</label><textarea id="an" rows="6" style="border: 1px solid #8A8A8A; border-radius: 10px; padding: 10px 12px; font-family: Nunito, sans-serif; font-size: 16px; line-height: 1.5">Yes, that's what distributors do. Once approved, you order at distributor prices and resell at your own price. Each product has a minimum order, which you'll see when you order. You pay by bank transfer using your invoice, upload your receipt, and we confirm the payment. Prices are shown only to approved distributors.</textarea><span style="font-size: 14px; color: #696666">312 / 600. Plain text. No prices. Use the buttons below for links.</span></div>
+        <div style="display: flex; gap: 16px">
+          <label style="flex: 1; display: flex; flex-direction: column; gap: 6px; font-weight: 700; font-size: 15px">Button 1<select style="min-height: 44px; border: 1px solid #8A8A8A; border-radius: 10px; padding: 0 10px; font-family: Nunito, sans-serif; font-size: 16px"><option>Become a distributor</option></select></label>
+          <label style="flex: 1; display: flex; flex-direction: column; gap: 6px; font-weight: 700; font-size: 15px">Button 2<select style="min-height: 44px; border: 1px solid #8A8A8A; border-radius: 10px; padding: 0 10px; font-family: Nunito, sans-serif; font-size: 16px"><option>None</option></select></label>
+        </div>
+        <label style="display: flex; flex-direction: column; gap: 6px; font-weight: 700; font-size: 15px; max-width: 320px">Topic<select style="min-height: 44px; border: 1px solid #8A8A8A; border-radius: 10px; padding: 0 10px; font-family: Nunito, sans-serif; font-size: 16px"><option>Distributors</option></select></label>
+        <div style="display: flex; gap: 24px; align-items: flex-end">
+          <label style="display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 16px"><input type="checkbox" checked style="width: 22px; height: 22px">Show as a suggested question</label>
+          <label style="display: flex; flex-direction: column; gap: 6px; font-weight: 700; font-size: 15px">Order<input type="number" value="2" style="width: 90px; min-height: 44px; border: 1px solid #8A8A8A; border-radius: 10px; padding: 0 10px; font-family: Nunito, sans-serif; font-size: 16px"></label>
+        </div>
+        <span style="font-size: 14px; color: #696666; margin-top: -10px">Up to 6 suggested questions show when the box opens.</span>
+        <fieldset style="border: 0; padding: 0; margin: 0; display: flex; gap: 24px"><legend style="font-weight: 700; font-size: 15px; margin-bottom: 6px">Status</legend><label style="display: flex; align-items: center; gap: 8px; min-height: 44px"><input type="radio" name="st" checked style="width: 20px; height: 20px">On</label><label style="display: flex; align-items: center; gap: 8px; min-height: 44px"><input type="radio" name="st" style="width: 20px; height: 20px">Off</label></fieldset>
+        <div style="display: flex; gap: 12px; border-top: 1px solid #ECECEC; padding-top: 18px">
+          <button type="button" style="min-height: 44px; padding: 0 24px; border: 0; border-radius: 22px; background: #4D4637; color: #FFFFFF; font-family: Nunito, sans-serif; font-size: 16px; font-weight: 700">Save</button>
+          <button type="button" style="min-height: 44px; padding: 0 20px; border: 1px solid #4D4637; border-radius: 22px; background: #FFFFFF; color: #4D4637; font-family: Nunito, sans-serif; font-size: 16px; font-weight: 700">Cancel</button>
+          <button type="button" style="margin-left: auto; min-height: 44px; padding: 0 20px; border: 1px solid #4D4637; border-radius: 22px; background: #FFFFFF; color: #4D4637; font-family: Nunito, sans-serif; font-size: 16px; font-weight: 700">History</button>
+        </div>
+      </form>
+      <aside aria-label="How it looks on the website" style="flex: 1; position: sticky; top: 24px; background: #FFFFFF; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font-size: 18px">How it looks on the website</h2>
+        <div style="border: 1px solid #ECECEC; border-radius: 22px; overflow: hidden">
+          <div style="height: 48px; background: #4D4637; color: #FFFFFF; display: flex; align-items: center; padding: 0 14px; font-weight: 700">Ask Charis</div>
+          <div style="padding: 14px; display: flex; flex-direction: column; gap: 10px">
+            <p style="margin: 0; align-self: flex-end; max-width: 260px; padding: 10px 12px; background: #4D4637; color: #FFFFFF; border-radius: 18px 18px 6px 18px">Can I buy in quantity and resell?</p>
+            <p style="margin: 0; max-width: 300px; padding: 10px 12px; background: #FFF6D6; border-radius: 18px 18px 18px 6px; line-height: 1.5">Yes, that's what distributors do. Once approved, you order at distributor prices and resell at your own price. Each product has a minimum order, which you'll see when you order. You pay by bank transfer using your invoice, upload your receipt, and we confirm the payment. Prices are shown only to approved distributors.</p>
+            <span style="align-self: flex-start; display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border: 1px solid #4D4637; border-radius: 20px; color: #4D4637; font-weight: 600; font-size: 15px">Become a distributor</span>
+          </div>
+        </div>
+        <p style="margin: 0; font-size: 14px; color: #696666">An answer with "₦" or a number followed by "naira" is refused: "Don't put prices on the website."</p>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1180}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>
