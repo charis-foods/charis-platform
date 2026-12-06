@@ -24,13 +24,15 @@ const stopWords: Readonly<Record<string, string>> = {
   payment_refused: 'The corrected payment was refused. Check the reference and try again.',
   sign_in_again: 'Sign in again to save this.',
   branch_changed: 'The branch\'s distributor changed while you were saving. Check the branch and save again.',
+  settled_by_hand: 'This order has an adjustment settled by hand, so this cannot be done. Handle it outside the app.',
+  nothing_held: 'No adjustment is held on this order any more. Reload to see it.',
 }
 
 const fieldWords: Readonly<Record<string, string>> = {
   required: 'Fill this in.', invalid: 'Check this.', above_charge: 'Can\'t be more than the delivery charge.', above_margin: 'Can\'t be more than the distributor\'s margin.',
   no_distributor: 'This branch has no distributor, so their part must be ₦0.', no_price: 'This product has no supermarket price.', twice: 'This product is on the order twice.',
   above_credit: 'More than the credit held.', above_owed: 'More than that order owes.', other_account: 'Only orders of the same account.', not_theirs: 'An order here is not this distributor\'s.',
-  above_share: 'A line is more than the share still unpaid (a share is paid only once). The figures on screen are refreshed: check them and try again.', above_adjustment: 'An adjustment is larger than what is owed back. The figures on screen are refreshed: check them and try again.', total_not_positive: 'The payout must be above ₦0. The figures on screen are refreshed: check them and try again.', written_off: 'A written-off order earns no share, so it cannot be paid.',
+  above_share: 'A line is more than the share still unpaid (a share is paid only once). The figures on screen are refreshed: check them and try again.', above_adjustment: 'An adjustment is larger than what is owed back. The figures on screen are refreshed: check them and try again.', total_not_positive: 'The payout must be above ₦0. The figures on screen are refreshed: check them and try again.', written_off: 'A written-off order earns no share, so it cannot be paid.', no_shares: 'No share is left on this payout. To take the whole payout off, void it instead.',
   too_many_branches: 'An account with several branches can\'t switch to "each branch pays".', already_a_branch: 'This shop is already a branch of an account.', branch_account_has_one: 'A "branch pays" account has one branch. Make another account.',
   not_active: 'The account is closed.', not_a_branch: 'Choose one of this account\'s branches.', branch_incomplete: 'The shop needs a name, town, street address and phone first.', closed: 'The account is closed.',
 }
@@ -38,7 +40,7 @@ const fieldWords: Readonly<Record<string, string>> = {
 const invalidWords: Readonly<Record<string, string>> = {
   date: 'Pick today or a later date.', delivered_on: 'Not in the future, and not before the order was entered.', received_on: 'Not in the future.', refunded_on: 'Not in the future.',
   refund_on: 'Not in the future.', paid_on: 'Not in the future.', amount: 'Enter an amount above ₦0.', price_kobo: 'Enter a price above ₦0.', phone: 'Enter a Nigerian phone number, for example 0803 123 4567.',
-  received_by: 'Enter who received it.', number: 'Enter the 10-digit account number.', qty: 'A whole number, at least 1.', period: 'The "to" date cannot be in the future or before "from".',
+  received_by: 'Enter who received it.', number: 'Enter the 10-digit account number.', qty: 'A whole number, at least 1.', period: 'The "to" date cannot be in the future or before "from".', note: 'Write a note saying how it was settled.',
 }
 
 export const fieldError = (errors: Readonly<Record<string, string>>, field: string): string | undefined => {

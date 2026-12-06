@@ -30,5 +30,5 @@ export const saveDraft = (email: string, entries: Entries): void => {
 }
 export const readDraft = (email: string): Entries | null => read(prefix + normalEmail(email))
 export const removeDraft = (email: string): void => { localStorage.removeItem(prefix + normalEmail(email)) }
-export const removeDrafts = (): void => { Object.keys(localStorage).filter((name) => name.startsWith(prefix) || name.startsWith('charis-attempt:')).forEach((name) => { localStorage.removeItem(name) }) }
+export const removeDrafts = (): void => { Object.keys(localStorage).filter((name) => name.startsWith(prefix) || name.startsWith('charis-attempt:') || name.startsWith('charis-payout-draft:')).forEach((name) => { localStorage.removeItem(name) }) }
 export const removeOldDrafts = (): void => { drafts().filter((name) => read(name) === null).forEach((name) => { localStorage.removeItem(name) }) }

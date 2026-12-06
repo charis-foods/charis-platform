@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { Narrow } from '../layout/Page'
 import { useAccount } from './account'
 import { db } from './client'
+import { hasPayoutDraft } from '../supermarkets/draft'
 import { checkPasswords, noConnection, passwordError, tooMany, tooManyTries } from '@charis/shared/auth/messages'
 import { PasswordFields } from '@charis/shared/auth/Passwords'
 import { useFocusError } from '@charis/shared/auth/useFocusError'
@@ -17,12 +18,13 @@ export const UpdatePassword = (): ReactElement => {
   const form = useFocusError(attempt)
   const save = useMutation({
     mutationFn: async () => {
-      const { error } = await db.auth.updateUser({ password: entries.password })
+      const { data, error } = await db.auth.updateUser({ password: entries.password })
       if (error !== null) throw error
+      return data.user.email ?? ''
     },
-    onSuccess: () => {
+    onSuccess: (email) => {
       passwordSaved()
-      void navigate('/', { replace: true })
+      void navigate(email !== '' && hasPayoutDraft(email) ? '/profile' : '/', { replace: true })
     },
     onError: (error) => {
       const words = passwordError(error)
