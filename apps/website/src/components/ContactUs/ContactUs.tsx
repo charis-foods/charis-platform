@@ -197,9 +197,11 @@ export default function ContactUs(): ReactElement {
               </a>
             </div>
           </fieldset>
-          <p className="contact__newTo">
-            New to Charis? <Link to="/distributors">Read about becoming a distributor</Link>
-          </p>
+          {mode === "general" && (
+            <p className="contact__newTo">
+              New to Charis? <Link to="/distributors">Read about becoming a distributor</Link>
+            </p>
+          )}
           <p className="contact__required">All fields are required unless marked optional.</p>
           <fieldset className="contact__entry" disabled={sending}>
             <legend className="contact__visuallyHidden">Your message</legend>
