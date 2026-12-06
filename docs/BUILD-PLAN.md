@@ -34,7 +34,7 @@ Steps 9 to 11 are split the same way when we reach them.
 
 **Step 3 leaves out** the footer's copyright line, the blog and the three social links until Charis confirms them. `brand/` stays until the owner has seen the copies.
 
-**Step 4 is basic sign-up and sign-in.** Left for later: Google. The terms are the unapproved draft in `TERMS.md`. **Step 8 (hosted):** phone auto-confirm must be off (`[auth.sms] enable_confirmations = true` locally). With it on, sign-up tells anyone which emails have accounts. `check:auth` must check it, and the sign-up reply itself.
+**Step 4 is basic sign-up and sign-in.** Left for later: Google. The terms are `TERMS.md`, version 2026-12-06 (owner, 6 December 2026). **Step 8 (hosted):** phone auto-confirm must be off (`[auth.sms] enable_confirmations = true` locally). With it on, sign-up tells anyone which emails have accounts. `check:auth` must check it, and the sign-up reply itself.
 
 ## Built overnight, 1 December 2026 (for the owner to review)
 
