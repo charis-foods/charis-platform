@@ -133,3 +133,4 @@
   .table td, .table th { padding: 12px 0; }
   .table .amount { padding-left: 12px; }
 }
+.shop-filter button { max-width: 100%; text-align: left; overflow-wrap: anywhere; }

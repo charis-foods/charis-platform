@@ -5,11 +5,25 @@ import { expect, test } from '../framework/fixtures'
 import { mail } from '../framework/mail'
 import { people } from '../framework/people'
 import { step } from '../framework/step'
+import { outletsDb } from '../framework/outlets'
+import { smDb } from '../framework/supermarkets'
+import type { Distributor } from '../../auth/orders'
+import { randomUUID } from 'node:crypto'
 
-const drafts = (page: Page): Promise<number> => page.evaluate(() => Object.keys(localStorage).filter((name) => name.startsWith('charis-payout-draft:')).length)
+const linked = async (): Promise<Distributor> => {
+  const who = await people.distributor()
+  const tag = randomUUID().slice(0, 8)
+  const account = `E2E Payout Account ${tag}`
+  const shop = smDb.shop(outletsDb.town('Rivers', `Payouttown ${tag}`), `E2E Payout Shop ${tag}`)
+  smDb.forget(account)
+  smDb.seedOrder(account, shop, { distributor: who.distributorId })
+  return who
+}
+
+const drafts =(page: Page): Promise<number> => page.evaluate(() => Object.keys(localStorage).filter((name) => name.startsWith('charis-payout-draft:')).length)
 
 test('a payout account typed before a password reset is still there after it, and is cleared once saved', async ({ portal }) => {
-  const who = await people.distributor()
+  const who = await linked()
   await portal.signIn.as(who)
   const card = portal.page.locator('section.card', { has: portal.page.getByRole('heading', { name: 'Payout account' }) })
 
@@ -47,13 +61,56 @@ test('a payout account typed before a password reset is still there after it, an
     await expect(card.getByText('Payout account saved.', { exact: false })).toBeVisible()
     expect(sql(`select account_number from public.payout_accounts where distributor_id = '${who.distributorId}'`)).toBe('0123456789')
     expect(await drafts(portal.page)).toBe(0)
+  })
+
+  await step('Item 22: once saved, no empty bank form is left under it', async () => {
+    await expect(card.getByText('GTBank', { exact: false }).first()).toBeVisible()
+    await expect(card.getByText('••••6789', { exact: false })).toBeVisible()
+    await expect(card.getByLabel('Account name')).toHaveCount(0)
     await portal.page.reload()
+    await expect(card.getByText('••••6789', { exact: false })).toBeVisible()
+    await expect(card.getByLabel('Account name')).toHaveCount(0)
+    await expect(card.getByText('Payout account saved.', { exact: false })).toHaveCount(0)
+  })
+
+  await step('Change payout account opens an empty form, and Go back closes it again', async () => {
+    await card.getByRole('button', { name: 'Change payout account' }).click()
     await expect(card.getByLabel('Account name')).toHaveValue('')
+    await card.getByLabel('Bank', { exact: true }).selectOption('Kuda')
+    await card.getByLabel('Account name').fill('Ada Foods Ventures')
+    await card.getByLabel('Account number (10 digits)').fill('0123456780')
+    await card.getByRole('button', { name: 'Change payout account' }).click()
+    await card.getByRole('button', { name: 'Go back' }).click()
+    await expect(card.getByLabel('Account name')).toHaveCount(0)
+    await expect(card.getByRole('button', { name: 'Change payout account' })).toBeVisible()
   })
 })
 
-test('a payout account the distributor walks away from is not kept', async ({ portal }) => {
+test('item 19: a distributor with no linked shop has no payout account card', async ({ portal }) => {
   const who = await people.distributor()
+  await portal.signIn.as(who)
+  await portal.goto('/profile')
+  await expect(portal.page.getByRole('heading', { name: 'Business details' })).toBeVisible()
+  await expect(portal.page.getByRole('heading', { name: 'Payout account' })).toHaveCount(0)
+})
+
+test('S05: a signed-in distributor changing the phone gets a reset link by email, not the signed-out page', async ({ portal }) => {
+  const who = await people.distributor()
+  await portal.signIn.as(who)
+  sql(`update auth.sessions set created_at = now() - interval '1 hour' where user_id = '${who.id}'; update auth.mfa_amr_claims set created_at = now() - interval '1 hour' where session_id in (select id from auth.sessions where user_id = '${who.id}')`)
+  await portal.goto('/profile')
+  await portal.page.getByLabel('Phone number').fill('0803 999 1234')
+  await portal.page.getByRole('button', { name: 'Save changes' }).click()
+  await expect(portal.page.getByText('To change your phone number, sign in again', { exact: false })).toBeVisible()
+  await expect(portal.page.getByRole('link', { name: /Reset your password/ })).toHaveCount(0)
+  await portal.page.getByRole('button', { name: 'Forgot it? Email me a reset link' }).click()
+  await expect(portal.page.getByText('We\'ve emailed a reset link to', { exact: false })).toContainText(who.email)
+  await expect(portal.page).toHaveURL(/\/profile$/)
+  expect(await mail.latestLink(who.email)).toContain('type=recovery')
+})
+
+test('a payout account the distributor walks away from is not kept', async ({ portal }) => {
+  const who = await linked()
   await portal.signIn.as(who)
   const card = portal.page.locator('section.card', { has: portal.page.getByRole('heading', { name: 'Payout account' }) })
   await portal.goto('/profile')
@@ -70,7 +127,7 @@ test('a payout account the distributor walks away from is not kept', async ({ po
 })
 
 test('a payout account being typed survives the session ending, and comes back after signing in again', async ({ portal }) => {
-  const who = await people.distributor()
+  const who = await linked()
   await portal.signIn.as(who)
   const card = portal.page.locator('section.card', { has: portal.page.getByRole('heading', { name: 'Payout account' }) })
 

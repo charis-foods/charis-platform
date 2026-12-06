@@ -111,7 +111,7 @@ Every status is text, icon and colour. These are the only badge styles, in both 
 
 ### Order timeline
 
-Five steps: Order placed, Payment submitted, Payment confirmed, Delivery scheduled, Delivered. Every step has its name and, under it, its state in words: "Done", "Submitted", "In progress" (the current step), "Needs attention", "Cancelled" or "Upcoming". The current step also has `aria-current="step"`; a cancelled or delivered order has none. Dot styles:
+Five steps: Order placed, Payment submitted, Payment confirmed, Delivery scheduled, Delivered. Every step has its name and, under it, its state in words: "Done", "Submitted", "In progress" (the current step), "Needs attention", "Cancelled" or "Upcoming". Before any payment, the current step is "Payment submitted" and reads "Not yet", not "In progress", so it never claims a payment was submitted (owner, 6 December 2026); it keeps the current step's dot and `aria-current`. The current step also has `aria-current="step"`; a cancelled or delivered order has none. Dot styles:
 
 | Dot | Style |
 |---|---|

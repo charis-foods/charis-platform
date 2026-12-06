@@ -2,12 +2,12 @@ import type { ReactElement } from 'react'
 import { BiCheck, BiTime, BiX } from 'react-icons/bi'
 import type { OrderStatus } from '../lib/status'
 
-type Dot = 'done' | 'submitted' | 'current' | 'problem' | 'cancelled' | 'later'
+type Dot = 'done' | 'submitted' | 'awaiting' | 'current' | 'problem' | 'cancelled' | 'later'
 const names = ['Order placed', 'Payment submitted', 'Payment confirmed', 'Delivery scheduled', 'Delivered'] as const
-const words: Readonly<Record<Dot, string>> = { done: 'Done', submitted: 'Submitted', current: 'In progress', problem: 'Needs attention', cancelled: 'Cancelled', later: 'Upcoming' }
+const words: Readonly<Record<Dot, string>> = { done: 'Done', submitted: 'Submitted', awaiting: 'Not yet', current: 'In progress', problem: 'Needs attention', cancelled: 'Cancelled', later: 'Upcoming' }
 
 const rows: Readonly<Record<Exclude<OrderStatus, 'cancelled'>, readonly Dot[]>> = {
-  awaiting_payment: ['done', 'current', 'later', 'later', 'later'],
+  awaiting_payment: ['done', 'awaiting', 'later', 'later', 'later'],
   payment_under_review: ['done', 'submitted', 'current', 'later', 'later'],
   payment_needs_attention: ['done', 'problem', 'later', 'later', 'later'],
   payment_confirmed: ['done', 'done', 'done', 'current', 'later'],
@@ -28,14 +28,14 @@ export const steps = (status: OrderStatus, submitted: boolean, confirmed: boolea
 }
 
 const marks: Readonly<Record<Dot, (n: number) => ReactElement | string>> = {
-  done: () => <BiCheck size={20} />, submitted: () => <BiTime size={18} />, current: (n) => String(n), problem: () => '!', cancelled: () => <BiX size={20} />, later: (n) => String(n),
+  done: () => <BiCheck size={20} />, submitted: () => <BiTime size={18} />, awaiting: (n) => String(n), current: (n) => String(n), problem: () => '!', cancelled: () => <BiX size={20} />, later: (n) => String(n),
 }
 
 export const Timeline = (props: Readonly<{ status: OrderStatus; submitted: boolean; confirmed: boolean }>): ReactElement => (
   <ol className="timeline">
     {steps(props.status, props.submitted, props.confirmed).map(({ name, dot }, index) => (
-      <li key={name} aria-current={dot === 'current' ? 'step' : undefined}>
-        <span className={`dot dot-${dot}`} aria-hidden>{marks[dot](index + 1)}</span>
+      <li key={name} aria-current={dot === 'current' || dot === 'awaiting' ? 'step' : undefined}>
+        <span className={`dot dot-${dot === 'awaiting' ? 'current' : dot}`} aria-hidden>{marks[dot](index + 1)}</span>
         <span className="timeline-words"><strong>{name}</strong><span>{words[dot]}</span></span>
       </li>
     ))}

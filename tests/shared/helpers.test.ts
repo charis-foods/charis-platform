@@ -65,7 +65,7 @@ test.each(texts)('the words for %s are the architecture\'s', (wording, full, sho
   expect(clean(words({ ...order, wording }, false))).toBe(short === '' ? full : short)
 })
 
-const rows: readonly (readonly [OrderStatus, boolean, boolean, string])[] = [['awaiting_payment', false, false, 'done current later later later'], ['payment_under_review', true, false, 'done submitted current later later'], ['payment_needs_attention', true, false, 'done problem later later later'], ['payment_confirmed', true, true, 'done done done current later'],
+const rows: readonly (readonly [OrderStatus, boolean, boolean, string])[] = [['awaiting_payment', false, false, 'done awaiting later later later'], ['payment_under_review', true, false, 'done submitted current later later'], ['payment_needs_attention', true, false, 'done problem later later later'], ['payment_confirmed', true, true, 'done done done current later'],
   ['ready_for_delivery', true, true, 'done done done done current'], ['delivered', true, true, 'done done done done done'], ['cancelled', false, false, 'done cancelled'], ['cancelled', true, false, 'done submitted cancelled'], ['cancelled', true, true, 'done done done cancelled']]
 test.each(rows)('the timeline of %s (%s, %s)', (status, submitted, confirmed, dots) => { expect(steps(status, submitted, confirmed).map(({ dot }) => dot).join(' ')).toBe(dots) })
 test.each(orderStatusSchema.options.flatMap((status) => [null, 'short_payment', 'no_payment_found', 'wrong_receipt', 'other', 'unknown'].map((category) => [status, category] as const)))('a saved %s (%s) is green only when the payment is confirmed', (status, category) => {
