@@ -1,5 +1,6 @@
 import type { ReactElement } from "react";
 import { useAos } from "../../aos";
+import ProductWhere from "../ProductWhere/ProductWhere";
 import syrup1Image from "../../assets/Syrup1.png";
 import syrup2Image from "../../assets/Syrup2.png";
 import "./Syrup.css";
@@ -13,7 +14,7 @@ export default function Syrup(): ReactElement {
         <div className="headerMobileImageContainer">
           <img
             src={syrup1Image}
-            alt=""
+            alt="Bottle of Charis Premium Date Fruit Syrup"
             className="syrup__headerImage syrup__headerImageMobile"
             data-aos="fade-left"
           />
@@ -39,6 +40,7 @@ export default function Syrup(): ReactElement {
         </div>
         <img
           src={syrup1Image}
+          alt="Bottle of Charis Premium Date Fruit Syrup"
           className="syrup__headerImage"
           data-aos="fade-left"
         />
@@ -82,6 +84,7 @@ export default function Syrup(): ReactElement {
             Key Ingredients
           </h2>
           <p className="syrup__contentContentText">Dates</p>
+          <ProductWhere />
         </div>
       </div>
     </div>
