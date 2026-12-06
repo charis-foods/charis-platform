@@ -19,7 +19,7 @@ const pages = {
   '/distributors': {
     title: 'Become a Charis distributor | Charis Foods',
     h1: 'Become a Charis distributor',
-    h2: ['Two ways to earn with Charis', 'How it works', 'Earn by introducing supermarkets', 'Who can apply', 'Ready to start?'],
+    h2: ['Two ways to earn with Charis', 'How it works', 'Earn by introducing supermarkets', 'Who can apply', 'Questions', 'Ready to start?'],
     animated: [
       'about__button: Distributor sign in',
       'forPage__topPhoto',
@@ -112,7 +112,7 @@ test('the For distributors page has every section, its buttons and the agreed li
   await expect(main.getByText('Anyone can become a Charis distributor. Apply, and once Charis approves you, all you need to do is order and pay, or introduce us to a supermarket.')).toBeVisible()
   await expect(main.getByRole('link', { name: 'Read more' })).toHaveCount(2)
   await expect(main.locator('[data-bottom-cta]')).toHaveCount(4)
-  await expect(main.getByText('Questions', { exact: true })).toHaveCount(0)
+  await expect(main.getByRole('heading', { name: 'Questions', exact: true })).toBeVisible()
   expect(await page.evaluate(() => getComputedStyle(document.querySelector('.distributorsPage') ?? document.body).getPropertyValue('--charis-brown').trim())).toBe('#4d4637')
   const sides = await page.locator('.forPage__ways').evaluate((ways) => getComputedStyle(ways).flexDirection)
   expect(sides).toBe(isPhone(page) ? 'column' : 'row')

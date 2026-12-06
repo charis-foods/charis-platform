@@ -217,6 +217,7 @@ export default function ContactUs(): ReactElement {
           <button
             type="submit"
             className="contact__formButton"
+            data-bottom-cta=""
             disabled={sending}
           >
             {sending ? "Sending..." : mode === "supermarket" ? "Send enquiry" : "Submit"}
