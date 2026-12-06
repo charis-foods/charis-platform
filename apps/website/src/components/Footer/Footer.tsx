@@ -83,10 +83,7 @@ export default function Footer({ signIn = showFooterSignIn }: FooterProps): Reac
       </div>
 
       <div className="footer__bottom">
-        <span>
-          Charis Foods &copy; {year}. All rights reserved. Designed by{" "}
-          <a href="https://www.touchcore.com.ng" target="_blank" rel="noreferrer">Touchcore</a>
-        </span>
+        <span>Charis Foods &copy; {year}. All rights reserved.</span>
       </div>
     </footer>
   );
