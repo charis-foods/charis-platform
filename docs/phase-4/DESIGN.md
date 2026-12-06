@@ -1,6 +1,6 @@
 # Phase 4 Design: For Distributors, For Supermarkets, and Ask Charis
 
-**Draft v4** | 6 December 2026 (v4: after the third review round: no new header styles; sign in in the footer from launch; reduced-motion rule with `!important`; per-page animation of step circles; a visible label in Ask Charis; admin wording for every refusal. v3: the header menu gains Distributors and Supermarkets (owner, 6 December 2026); reduced motion by CSS as PR #49; Ask Charis box sizes, states and pills settled after the second review round. v2: after the five-reviewer review; the owner approved the new styles in §6, kept the header menu, and chose the privacy line; Where To Buy's top moved to its own restyle, PR #49)
+**Draft v5** | 6 December 2026 (v5: Who can apply gains the approval step; Our products reuses the products scroller; refused saves keep what was typed. v4: after the third review round: no new header styles; sign in in the footer from launch; reduced-motion rule with `!important`; per-page animation of step circles; a visible label in Ask Charis; admin wording for every refusal. v3: the header menu gains Distributors and Supermarkets (owner, 6 December 2026); reduced motion by CSS as PR #49; Ask Charis box sizes, states and pills settled after the second review round. v2: after the five-reviewer review; the owner approved the new styles in §6, kept the header menu, and chose the privacy line; Where To Buy's top moved to its own restyle, PR #49)
 **Read with:** `docs/DESIGN.md` (verified website styles; it wins on colour, size and state), `docs/phase-2/DESIGN.md` (Where To Buy, whose look these pages share), `docs/phase-4/PRD.md` (what to build; it wins on wording and behaviour), `docs/phase-4/mockups/` (it wins on layout).
 
 Every colour and size below is a `docs/DESIGN.md` token unless it is listed in §6, *New styles* (approved by the owner, 6 December 2026).
@@ -68,7 +68,7 @@ Order and wording from PRD FR-40.
 | Two ways to earn | Two equal cards side by side (yellow icon circle: `BsBoxSeam`, `FaHandshake`; a 14px uppercase "Way 1" / "Way 2" label; a 24px title; body; a link to its section below), with a 56px brown circle reading "or" in `--charis-yellow` Nunito 900 between them. Under them a cream pill, 20px Nunito 700, "Do one, or do both. It's up to you." | Cards stacked with the "or" circle (48px) centred between them; the pill below |
 | How it works | Six numbered steps, three per row | Stacked list |
 | Earn by introducing supermarkets | Two columns: steps on the left; on the right a cream card "How you earn" showing the formula as words: "Supermarket price − distributor price − your share of delivery = what you earn on each order" (no numbers), and the note about returns. Button **Call or message Charis** (outlined) | One column; the card after the steps |
-| Who can apply | "Anyone can become a Charis distributor. All you need to do is order and pay, or introduce us to a supermarket." in a slim white card with a yellow left border (4px) | Same |
+| Who can apply | "Anyone can become a Charis distributor. Apply, and once Charis approves you, all you need to do is order and pay, or introduce us to a supermarket." in a slim white card with a yellow left border (4px) | Same |
 | Questions | Accordion: each question a 20px Nunito 700 button with a chevron; the answer 16px below; buttons from the answer at the end. Live from the answers list (PRD FR-40, AC-40.3); the whole section, heading included, is left out when there are none or they can't load | Same, full width |
 | Closing band | "Ready to start?" with **Become a distributor** | Button full width |
 
@@ -81,7 +81,7 @@ Order and wording from PRD FR-41.
 | Section | Desktop | Phone |
 |---|---|---|
 | Page top (About Us style, §1) | Title "Stock Charis Foods in your store" on the left, lead text, one brown button **Contact us about stocking Charis**. On the right the family breakfast photo (`HomeImage2.png`) cropped into a circle with a 22px `--charis-yellow` ring and a thin outer ring, as About Us's photo | Photo circle first (260px), then title 40px, text, button full width |
-| Our products | Five product tiles in a row (picture on a cream circle, name below, links to the product page), the site's existing product card look | Two per row, the last centred |
+| Our products | The site's `ProductsScroller` (§2.1a): a row of the five product cards that scrolls sideways inside itself, each linking to its product page | Same; only the row scrolls, never the page (AC-41.3) |
 | How supplying works | Four numbered steps in a row | Stacked |
 | Already sold near you | One line and an outlined **Find shops on Where To Buy** button | Button full width |
 | Closing band | "Interested? Tell us about your store." with the brown Contact button | Full width |
@@ -170,7 +170,7 @@ Form, in order:
 7. **Status**: On / Off (radio).
 8. Footer bar: **Save** (brown), **Cancel**; on an existing answer also **History**.
 
-Errors beside the field, as everywhere: "Write the main question", "Don't put prices on the website.", "Another answer already has this question.", "Only 6 answers can be suggested. Untick one first.", "Another answer already uses this order. Choose a different number.", "Order must be 1 to 6.", "Each way of asking needs a real word, not just words like 'how do I'." (beside the field holding it), "Keep each way of asking to 2 to 80 characters.", "Up to 10 ways of asking.", "Keep the answer to 600 characters.", "Keep the main question to 3 to 120 characters."; anything else: "That didn't save. Try again." Above the form when someone else saved first: "{name} changed this answer at {time}. Reload to see their change before saving yours." with a **Reload** button.
+Errors beside the field, as everywhere: "Write the main question", "Don't put prices on the website.", "Another answer already has this question.", "Only 6 answers can be suggested. Untick one first.", "Another answer already uses this order. Choose a different number.", "Order must be 1 to 6.", "Each way of asking needs a real word, not just words like 'how do I'." (beside the field holding it), "Keep each way of asking to 2 to 80 characters.", "Up to 10 ways of asking.", "Keep the answer to 600 characters.", "Keep the main question to 3 to 120 characters."; anything else: "That didn't save. Try again." A refused save always keeps everything typed in the form. Above the form when someone else saved first: "{name} changed this answer at {time}. Reload to see their change before saving yours." with **Show their version** (opens it beside the form without clearing what was typed) and **Use their version** (replaces the form).
 
 ### 4.3 Questions with no answer (`/website-answers/unanswered`)
 
