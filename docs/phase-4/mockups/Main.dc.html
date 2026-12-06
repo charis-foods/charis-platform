@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Become a Charis distributor, desktop</title>
+<title>Become a Charis distributor</title>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -17,16 +17,76 @@ a:focus-visible,button:focus-visible{outline:2px solid #4D4637;outline-offset:2p
 [data-aos="fade-up"]{transform:translateY(100px)}
 [data-aos="zoom-in"]{transform:scale(.6)}
 [data-aos].aos-in{opacity:1;transform:none}
-[data-aos][data-aos-delay="100"].aos-in{transition-delay:.1s}
-[data-aos][data-aos-delay="200"].aos-in{transition-delay:.2s}
-[data-aos][data-aos-delay="300"].aos-in{transition-delay:.3s}
 @media (prefers-reduced-motion: reduce){[data-aos]{opacity:1;transform:none;transition:none}}
+.page{max-width:1440px;margin:0 auto}
+.side{padding-left:100px;padding-right:100px}
+.nav{display:flex;flex-wrap:wrap;align-items:center;gap:24px;font-weight:600;font-size:15px}
+.burger{display:none}
+.top{display:flex;align-items:center;gap:48px;padding-top:12vh}
+.top__text{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:20px}
+.top__photo{flex:1 1 0;min-width:0;display:flex;justify-content:center}
+.ring{display:block;width:420px;max-width:100%;aspect-ratio:1;border-radius:50%;border:22px solid #FFD336;box-shadow:0 0 0 14px #FFFFFF,0 0 0 15px #FFE48A;overflow:hidden;box-sizing:border-box}
+.h-page{margin:0;font-size:64px;font-weight:900;line-height:1.05;color:#2D2D2D}
+.h-sec{margin:0;font-size:46px;font-weight:600;color:#2D2D2D}
+.h-big{margin:0;font-size:64px;font-weight:700;color:#2D2D2D;line-height:1.05}
+.label{font-size:18px;font-weight:700;color:#CAC3AB}
+.lead{margin:0;font-size:18px;color:#696666;line-height:1.6}
+.btn{display:inline-flex;align-items:center;gap:10px;padding:10px 22px 10px 10px;border-radius:100px;background:#4D4637;color:#FFFFFF;font-weight:700;font-size:16px;text-decoration:none;width:fit-content}
+.btn__dot{width:40px;height:40px;border-radius:50%;background:#FFD336;display:inline-flex;align-items:center;justify-content:center}
+.btn--line{background:#FFFFFF;color:#4D4637;border:1px solid #4D4637;padding:9px 21px 9px 9px}
+.why{display:flex;flex-direction:column;align-items:center;gap:40px;margin-top:220px}
+.whyCards{display:flex;align-items:center;justify-content:center;gap:28px;flex-wrap:wrap}
+.whyCard{width:360px;max-width:100%;min-height:340px;border-radius:40px;border:1px solid #DCDCDC;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:32px 28px;box-sizing:border-box;text-align:center}
+.circle{width:100px;height:100px;border-radius:50%;background:#FFD336;display:flex;align-items:center;justify-content:center}
+.whyCard__title{font-size:24px;font-weight:600}
+.whyCard__text{font-size:16px;color:#696666;line-height:1.6}
+.or{width:72px;height:72px;border-radius:50%;background:#4D4637;color:#FFD336;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900}
+.pill{margin:0;font-size:20px;font-weight:700;background:#FFF6D6;border-radius:100px;padding:14px 28px;text-align:center}
+.steps{margin-top:220px;display:flex;flex-direction:column;gap:12px}
+.cards{display:flex;flex-wrap:wrap;justify-content:space-around;gap:40px 20px;margin-top:60px}
+.card{width:360px;max-width:100%;min-height:260px;border-radius:40px;border:1px solid #FFFFFF;box-shadow:0 10px 30px 5px rgba(212,212,212,.69);display:flex;flex-direction:column;align-items:center;gap:14px;padding:32px 28px;box-sizing:border-box;text-align:center}
+.num{width:60px;height:60px;border-radius:50%;background:#FFD336;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900}
+.card__title{font-size:24px;font-weight:600}
+.card__text{font-size:16px;color:#696666;line-height:1.6}
+.band{margin-top:220px;background:#FFF6D6;display:flex;align-items:center;gap:56px;padding-top:90px;padding-bottom:90px}
+.band__left{flex:1 1 0;min-width:0;display:flex;justify-content:center}
+.band__right{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:14px}
+.formula{width:400px;max-width:100%;background:#FFFFFF;border-radius:40px;box-shadow:0 10px 30px 5px rgba(212,212,212,.69);padding:36px;box-sizing:border-box}
+.who{margin-top:220px;display:flex;flex-direction:column;align-items:center;gap:20px;text-align:center}
+.who__text{margin:0;font-size:24px;font-weight:700;max-width:760px;line-height:1.5}
+.faq{margin-top:220px}
+.faq__box{margin-top:40px;border:1px solid #DCDCDC;border-radius:40px;padding:8px 32px}
+.faq__row{width:100%;min-height:72px;display:flex;justify-content:space-between;align-items:center;gap:16px;border:0;border-bottom:1px solid #EFEFEF;background:none;font-family:Nunito,sans-serif;font-size:20px;font-weight:700;color:#2D2D2D;text-align:left;cursor:pointer}
+.faq__row:last-child{border-bottom:0}
+.contact{margin:220px 150px 150px;border-radius:40px;background:#4D4637;padding:80px 50px 80px 100px;display:flex;flex-direction:column;gap:24px}
+.contact__text{margin:0;font-size:58px;font-weight:700;color:#FFFFFF;line-height:1.15}
+.contact__btn{display:inline-flex;align-items:center;gap:10px;padding:10px 20px 10px 10px;border-radius:100px;background:#FFD336;color:#4D4637;font-weight:700;font-size:16px;text-decoration:none;width:fit-content}
+.contact__dot{width:60px;height:60px;border-radius:50%;background:#FFFFFF}
+.footer{background:#F8F8F8;display:flex;flex-wrap:wrap;gap:48px;padding-top:40px;padding-bottom:40px;font-size:15px;color:#696666}
+.footer a{color:#696666}
+@media (max-width:1024px){.side{padding-left:48px;padding-right:48px}.contact{margin-left:48px;margin-right:48px}.h-page,.h-big{font-size:52px}}
+@media (max-width:649px){
+.side{padding-left:20px;padding-right:20px}
+.nav{display:none}.burger{display:inline-flex}
+.top{flex-direction:column-reverse;gap:24px;padding-top:24px}
+.ring{width:260px;border-width:16px}
+.h-page{font-size:40px}.h-big{font-size:34px}.h-sec{font-size:30px;text-align:center}
+.why,.steps,.band,.who,.faq{margin-top:140px}
+.or{width:56px;height:56px;font-size:18px}
+.pill{font-size:17px;border-radius:24px}
+.band{flex-direction:column;padding-top:56px;padding-bottom:56px;gap:32px}
+.band__right{order:-1}
+.who__text{font-size:20px}
+.faq__box{padding:4px 18px;border-radius:28px}.faq__row{font-size:17px}
+.contact{margin:140px 20px 72px;padding:48px 28px}.contact__text{font-size:28px}.contact__dot{width:44px;height:44px}
+.footer{flex-direction:column;gap:24px}
+}
 </style>
 </helmet>
-<div style="font-family: Nunito, system-ui, sans-serif; color: #2D2D2D; background: #FFFFFF">
-  <header style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 6% 10px">
+<div class="page" style="font-family: Nunito, system-ui, sans-serif; color: #2D2D2D; background: #FFFFFF">
+  <header class="side" style="display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 20px; padding-bottom: 10px">
     <a href="#" aria-label="Charis Foods home"><img src="/_blob/d5ac000bfef3cef76fca45686d698178" alt="Charis" style="height: 64px; width: auto; display: block"></a>
-    <nav aria-label="Main" style="display: flex; flex-wrap: wrap; align-items: center; gap: 24px; font-weight: 600; font-size: 15px">
+    <nav aria-label="Main" class="nav">
       <a href="#" style="color: #2D2D2D; text-decoration: none">Home</a>
       <a href="#" style="color: #2D2D2D; text-decoration: none">Our Products</a>
       <a href="#" style="color: #2D2D2D; text-decoration: none">About Us</a>
@@ -35,109 +95,98 @@ a:focus-visible,button:focus-visible{outline:2px solid #4D4637;outline-offset:2p
       <a href="Supermarkets.dc.html" style="color: #2D2D2D; text-decoration: none">Supermarkets</a>
       <a href="#" style="background: #4D4637; color: #FFFFFF; text-decoration: none; border-radius: 15px; padding: 10px 16px">Get In Touch</a>
     </nav>
+    <button type="button" class="burger" aria-label="Open menu" style="width: 44px; height: 44px; border: 0; background: none; align-items: center; justify-content: center"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#2D2D2D" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"></path></svg></button>
   </header>
 
-  <section style="display: flex; flex-wrap: wrap; align-items: center; gap: 40px; padding: 10vh 6% 24px 10%">
-    <div style="flex: 1 1 460px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
-      <h1 style="margin: 0; font-size: 64px; font-weight: 900; color: #2D2D2D; line-height: 1.05">Become a Charis distributor</h1>
-      <p style="margin: 0; max-width: 560px; font-size: 18px; color: #696666; line-height: 1.6">Buy Charis Foods in bulk at distributor prices and resell in your area, <strong style="color: #2D2D2D">or</strong> earn by bringing Charis to supermarkets. Do either, or both.</p>
-      <div style="display: flex; flex-wrap: wrap; gap: 16px; margin-top: 8px">
-        <a href="#" style="display: inline-flex; align-items: center; min-height: 52px; padding: 0 28px; border-radius: 100px; background: #4D4637; color: #FFFFFF; font-weight: 700; font-size: 17px; text-decoration: none">Become a distributor</a>
-        <a data-aos="fade-up" href="#" style="display: inline-flex; align-items: center; min-height: 52px; padding: 0 28px; border-radius: 100px; border: 1px solid #4D4637; color: #4D4637; background: #FFFFFF; font-weight: 700; font-size: 17px; text-decoration: none">Distributor sign in</a>
+  <section class="top side">
+    <div class="top__text">
+      <span class="label">For distributors</span>
+      <h1 class="h-page">Become a Charis distributor</h1>
+      <p class="lead">Buy Charis Foods in bulk at distributor prices and resell in your area, <strong style="color: #2D2D2D">or</strong> earn by bringing Charis to supermarkets. Do either, or both.</p>
+      <div style="display: flex; flex-wrap: wrap; gap: 14px; margin-top: 8px">
+        <a href="#" class="btn"><span class="btn__dot"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2D2D2D" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></span>Become a distributor</a>
+        <a data-aos="fade-up" href="#" class="btn btn--line"><span class="btn__dot"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2D2D2D" stroke-width="2.2"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 5-6 8-6s7 2 8 6"></path></svg></span>Distributor sign in</a>
       </div>
     </div>
-    <div data-aos="fade-up" style="flex: 1 1 420px; min-width: 0; display: flex; justify-content: center"><span style="display: block; width: 420px; height: 420px; border-radius: 50%; border: 22px solid #FFD336; box-shadow: 0 0 0 14px #FFFFFF, 0 0 0 15px #FFE48A; overflow: hidden; background: #FFFFFF"><img src="/_blob/481926b8d75be5aefab71c0d86820344" alt="" style="width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%"></span></div>
+    <div class="top__photo" data-aos="fade-up"><span class="ring"><img src="/_blob/481926b8d75be5aefab71c0d86820344" alt="" style="width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%"></span></div>
   </section>
 
-  <main style="max-width: 1120px; margin: 0 auto; padding: 200px 24px 180px 24px; display: flex; flex-direction: column; gap: 220px">
-    <section aria-labelledby="what">
-      <h2 id="what" style="margin: 0 0 24px; font-size: 40px; font-weight: 700">Two ways to earn with Charis</h2>
-      <div style="display: flex; align-items: stretch; gap: 20px">
-        <div style="flex: 1 1 0; background: #FFFFFF; border-radius: 28px; box-shadow: 0 10px 30px 5px rgba(212, 212, 212, 0.69); padding: 32px; display: flex; flex-direction: column; gap: 12px">
-          <span data-aos="zoom-in" style="width: 52px; height: 52px; border-radius: 50%; background: #FFD336; display: inline-flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2D2D2D" stroke-width="2"><path d="M3 7l9-4 9 4-9 4-9-4z"></path><path d="M3 7v10l9 4 9-4V7"></path><path d="M12 11v10"></path></svg></span>
-          <span style="font-size: 14px; font-weight: 700; color: #4D4637; text-transform: uppercase; letter-spacing: 0.06em">Way 1</span>
-          <h3 style="margin: 0; font-size: 24px; font-weight: 700">Buy in bulk and resell</h3>
-          <p style="margin: 0; font-size: 16px; color: #696666; line-height: 1.6">Order cartons and packs from Charis at distributor prices, pay, and sell them on in your area at your own price.</p>
-          <a href="#how" style="margin-top: auto; font-weight: 700">How ordering works</a>
-        </div>
-        <div data-aos="zoom-in" aria-hidden="true" style="flex: none; align-self: center; width: 56px; height: 56px; border-radius: 50%; background: #4D4637; color: #FFD336; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 900">or</div>
-        <div style="flex: 1 1 0; background: #FFFFFF; border-radius: 28px; box-shadow: 0 10px 30px 5px rgba(212, 212, 212, 0.69); padding: 32px; display: flex; flex-direction: column; gap: 12px">
-          <span data-aos="zoom-in" style="width: 52px; height: 52px; border-radius: 50%; background: #FFD336; display: inline-flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2D2D2D" stroke-width="2"><path d="M2 12l5-5 4 2 3-3 8 8-5 5-3-3-3 3z"></path></svg></span>
-          <span style="font-size: 14px; font-weight: 700; color: #4D4637; text-transform: uppercase; letter-spacing: 0.06em">Way 2</span>
-          <h3 style="margin: 0; font-size: 24px; font-weight: 700">Bring Charis to supermarkets</h3>
-          <p style="margin: 0; font-size: 16px; color: #696666; line-height: 1.6">Introduce a supermarket to Charis. Charis supplies it, and you earn on every order as the middleman. You don't need to buy any stock.</p>
-          <a href="#earn" style="margin-top: auto; font-weight: 700">How supermarket earnings work</a>
-        </div>
+  <section class="why side" aria-labelledby="ways">
+    <h2 id="ways" class="h-sec">Two ways to earn with Charis</h2>
+    <div class="whyCards">
+      <div class="whyCard">
+        <span class="circle" data-aos="zoom-in"><svg aria-hidden="true" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#2D2D2D" stroke-width="1.8"><path d="M3 7l9-4 9 4-9 4-9-4z"></path><path d="M3 7v10l9 4 9-4V7"></path><path d="M12 11v10"></path></svg></span>
+        <span class="whyCard__title">Buy in bulk and resell</span>
+        <span class="whyCard__text">Order cartons and packs at distributor prices, pay, and sell them on in your area at your own price.</span>
       </div>
-      <p style="margin: 24px 0 0; text-align: center; font-size: 20px; font-weight: 700; color: #2D2D2D; background: #FFF6D6; border-radius: 100px; padding: 14px 24px">Do one, or do both. It's up to you.</p>
-    </section>
-
-    <section aria-labelledby="how">
-      <h2 id="how" style="margin: 0 0 24px; font-size: 40px; font-weight: 700">How it works</h2>
-      <ol style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px 28px">
-        <li style="display: flex; gap: 16px"><span data-aos="zoom-in" style="flex: none; width: 40px; height: 40px; border-radius: 50%; background: #FFD336; display: inline-flex; align-items: center; justify-content: center; font-weight: 900">1</span><div><h3 style="margin: 4px 0 6px; font-size: 20px">Apply online</h3><p style="margin: 0; color: #696666; line-height: 1.6">Tell us about your business and where you are.</p></div></li>
-        <li style="display: flex; gap: 16px"><span data-aos="zoom-in" style="flex: none; width: 40px; height: 40px; border-radius: 50%; background: #FFD336; display: inline-flex; align-items: center; justify-content: center; font-weight: 900">2</span><div><h3 style="margin: 4px 0 6px; font-size: 20px">We review it</h3><p style="margin: 0; color: #696666; line-height: 1.6">Charis checks every application and lets you know.</p></div></li>
-        <li style="display: flex; gap: 16px"><span data-aos="zoom-in" style="flex: none; width: 40px; height: 40px; border-radius: 50%; background: #FFD336; display: inline-flex; align-items: center; justify-content: center; font-weight: 900">3</span><div><h3 style="margin: 4px 0 6px; font-size: 20px">Order in your account</h3><p style="margin: 0; color: #696666; line-height: 1.6">Once approved, see prices and order. Each product has a minimum order.</p></div></li>
-        <li style="display: flex; gap: 16px"><span data-aos="zoom-in" style="flex: none; width: 40px; height: 40px; border-radius: 50%; background: #FFD336; display: inline-flex; align-items: center; justify-content: center; font-weight: 900">4</span><div><h3 style="margin: 4px 0 6px; font-size: 20px">Pay by bank transfer</h3><p style="margin: 0; color: #696666; line-height: 1.6">Use your invoice, then upload your receipt.</p></div></li>
-        <li style="display: flex; gap: 16px"><span data-aos="zoom-in" style="flex: none; width: 40px; height: 40px; border-radius: 50%; background: #FFD336; display: inline-flex; align-items: center; justify-content: center; font-weight: 900">5</span><div><h3 style="margin: 4px 0 6px; font-size: 20px">We deliver</h3><p style="margin: 0; color: #696666; line-height: 1.6">Within 7 days of confirming your payment, sometimes sooner, depending on where you are and how much you order. Order early.</p></div></li>
-        <li style="display: flex; gap: 16px"><span data-aos="zoom-in" style="flex: none; width: 40px; height: 40px; border-radius: 50%; background: #FFD336; display: inline-flex; align-items: center; justify-content: center; font-weight: 900">6</span><div><h3 style="margin: 4px 0 6px; font-size: 20px">Resell</h3><p style="margin: 0; color: #696666; line-height: 1.6">Sell to shops and customers in your area.</p></div></li>
-      </ol>
-    </section>
-
-    <section aria-labelledby="earn" style="display: flex; flex-wrap: wrap; gap: 40px">
-      <div style="flex: 1 1 520px; min-width: 0">
-        <h2 id="earn" style="margin: 0 0 24px; font-size: 40px; font-weight: 700">Earn by introducing supermarkets</h2>
-        <ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 20px">
-          <li style="display: flex; gap: 16px"><span data-aos="zoom-in" style="flex: none; width: 40px; height: 40px; border-radius: 50%; background: #FFD336; display: inline-flex; align-items: center; justify-content: center; font-weight: 900">1</span><p style="margin: 8px 0 0; line-height: 1.6">Call Charis about the supermarket and agree a deal.</p></li>
-          <li style="display: flex; gap: 16px"><span data-aos="zoom-in" style="flex: none; width: 40px; height: 40px; border-radius: 50%; background: #FFD336; display: inline-flex; align-items: center; justify-content: center; font-weight: 900">2</span><p style="margin: 8px 0 0; line-height: 1.6">After its first orders, Charis links that branch to you.</p></li>
-          <li style="display: flex; gap: 16px"><span data-aos="zoom-in" style="flex: none; width: 40px; height: 40px; border-radius: 50%; background: #FFD336; display: inline-flex; align-items: center; justify-content: center; font-weight: 900">3</span><p style="margin: 8px 0 0; line-height: 1.6">You earn on every order Charis delivers to it.</p></li>
-          <li style="display: flex; gap: 16px"><span data-aos="zoom-in" style="flex: none; width: 40px; height: 40px; border-radius: 50%; background: #FFD336; display: inline-flex; align-items: center; justify-content: center; font-weight: 900">4</span><p style="margin: 8px 0 0; line-height: 1.6">Once the supermarket has paid that invoice in full, Charis calls you and pays into the bank account saved in your account.</p></li>
-          <li style="display: flex; gap: 16px"><span data-aos="zoom-in" style="flex: none; width: 40px; height: 40px; border-radius: 50%; background: #FFD336; display: inline-flex; align-items: center; justify-content: center; font-weight: 900">5</span><p style="margin: 8px 0 0; line-height: 1.6">Follow your supermarkets, earnings and payouts under "My supermarkets".</p></li>
-        </ol>
-        <a href="#" style="display: inline-flex; align-items: center; min-height: 48px; margin-top: 28px; padding: 0 24px; border-radius: 100px; border: 1px solid #4D4637; color: #4D4637; font-weight: 700; text-decoration: none">Call or message Charis</a>
+      <div class="or" aria-hidden="true" data-aos="zoom-in">or</div>
+      <div class="whyCard">
+        <span class="circle" data-aos="zoom-in"><svg aria-hidden="true" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#2D2D2D" stroke-width="1.8"><path d="M2 12l5-5 4 2 3-3 8 8-5 5-3-3-3 3z"></path></svg></span>
+        <span class="whyCard__title">Bring Charis to supermarkets</span>
+        <span class="whyCard__text">Introduce a supermarket. Charis supplies it, and you earn on every order as the middleman. No stock to buy.</span>
       </div>
-      <aside data-aos="fade-up" aria-label="How you earn" style="flex: 1 1 360px; min-width: 0; align-self: center; background: #FFF6D6; border-radius: 28px; padding: 32px; display: flex; flex-direction: column; gap: 16px">
-        <h3 style="margin: 0; font-size: 22px">How you earn on each order</h3>
-        <p style="margin: 0; font-size: 18px; font-weight: 700; line-height: 1.7">Supermarket price<br>− distributor price<br>− your share of delivery<br><span style="display: inline-block; margin-top: 6px; border-top: 2px solid #4D4637; padding-top: 6px">= what you earn</span></p>
-        <p style="margin: 0; font-size: 15px; color: #4D4637; line-height: 1.6">If goods are returned, your earnings on that order go down to match.</p>
-      </aside>
-    </section>
+    </div>
+    <p class="pill">Do one, or do both. It's up to you.</p>
+  </section>
 
-    <section aria-labelledby="who">
-      <h2 id="who" style="margin: 0 0 24px; font-size: 40px; font-weight: 700">Who can apply</h2>
-      <p style="margin: 0; max-width: 680px; font-size: 18px; color: #696666; line-height: 1.6; background: #FFFFFF; border: 1px solid #DCDCDC; border-left: 4px solid #FFD336; border-radius: 12px; padding: 18px 22px">Anyone can become a Charis distributor. All you need to do is order and pay, or introduce us to a supermarket.</p>
-    </section>
+  <section class="steps side" aria-labelledby="how">
+    <span class="label">Getting started</span>
+    <h2 id="how" class="h-big">How it works</h2>
+    <ol class="cards" style="list-style: none; padding: 0">
+      <li class="card"><span class="num" data-aos="zoom-in">1</span><span class="card__title">Apply online</span><span class="card__text">Tell us about your business and where you are.</span></li>
+      <li class="card"><span class="num" data-aos="zoom-in">2</span><span class="card__title">We review it</span><span class="card__text">Charis checks every application and lets you know.</span></li>
+      <li class="card"><span class="num" data-aos="zoom-in">3</span><span class="card__title">Order in your account</span><span class="card__text">Once approved, see prices and order. Each product has a minimum order.</span></li>
+      <li class="card"><span class="num" data-aos="zoom-in">4</span><span class="card__title">Pay by bank transfer</span><span class="card__text">Use your invoice, then upload your receipt.</span></li>
+      <li class="card"><span class="num" data-aos="zoom-in">5</span><span class="card__title">We deliver</span><span class="card__text">Within 7 days of confirming your payment, sometimes sooner. Order early.</span></li>
+      <li class="card"><span class="num" data-aos="zoom-in">6</span><span class="card__title">Resell</span><span class="card__text">Sell to shops and customers in your area.</span></li>
+    </ol>
+  </section>
 
-    <section aria-labelledby="faq">
-      <h2 id="faq" style="margin: 0 0 24px; font-size: 40px; font-weight: 700">Questions</h2>
-      <div style="display: flex; flex-direction: column; border-top: 1px solid #DCDCDC">
-        <div style="border-bottom: 1px solid #DCDCDC; padding: 4px 0">
-          <button type="button" aria-expanded="true" style="width: 100%; min-height: 56px; display: flex; justify-content: space-between; align-items: center; gap: 16px; border: 0; background: none; font-family: Nunito, sans-serif; font-size: 20px; font-weight: 700; color: #2D2D2D; text-align: left; cursor: pointer">Can I buy in quantity and resell?<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2D2D2D" stroke-width="2"><path d="M6 15l6-6 6 6"></path></svg></button>
-          <p style="margin: 0 0 12px; max-width: 760px; color: #696666; line-height: 1.6">Yes, that's what distributors do. Once approved, you order at distributor prices and resell at your own price. Each product has a minimum order, which you'll see when you order. You pay by bank transfer using your invoice, upload your receipt, and we confirm the payment. Prices are shown only to approved distributors.</p>
-          <a href="#" style="display: inline-flex; align-items: center; min-height: 44px; margin-bottom: 16px; padding: 0 18px; border-radius: 100px; border: 1px solid #4D4637; color: #4D4637; font-weight: 600; font-size: 15px; text-decoration: none">Become a distributor</a>
-        </div>
-        <div style="border-bottom: 1px solid #DCDCDC; padding: 4px 0"><button type="button" aria-expanded="false" style="width: 100%; min-height: 56px; display: flex; justify-content: space-between; align-items: center; gap: 16px; border: 0; background: none; font-family: Nunito, sans-serif; font-size: 20px; font-weight: 700; color: #2D2D2D; text-align: left; cursor: pointer">How long does delivery take?<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2D2D2D" stroke-width="2"><path d="M6 9l6 6 6-6"></path></svg></button></div>
-        <div style="border-bottom: 1px solid #DCDCDC; padding: 4px 0"><button type="button" aria-expanded="false" style="width: 100%; min-height: 56px; display: flex; justify-content: space-between; align-items: center; gap: 16px; border: 0; background: none; font-family: Nunito, sans-serif; font-size: 20px; font-weight: 700; color: #2D2D2D; text-align: left; cursor: pointer">Is there a minimum order?<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2D2D2D" stroke-width="2"><path d="M6 9l6 6 6-6"></path></svg></button></div>
-        <div style="border-bottom: 1px solid #DCDCDC; padding: 4px 0"><button type="button" aria-expanded="false" style="width: 100%; min-height: 56px; display: flex; justify-content: space-between; align-items: center; gap: 16px; border: 0; background: none; font-family: Nunito, sans-serif; font-size: 20px; font-weight: 700; color: #2D2D2D; text-align: left; cursor: pointer">If I introduce a supermarket, do I make money?<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2D2D2D" stroke-width="2"><path d="M6 9l6 6 6-6"></path></svg></button></div>
-        <div style="border-bottom: 1px solid #DCDCDC; padding: 4px 0"><button type="button" aria-expanded="false" style="width: 100%; min-height: 56px; display: flex; justify-content: space-between; align-items: center; gap: 16px; border: 0; background: none; font-family: Nunito, sans-serif; font-size: 20px; font-weight: 700; color: #2D2D2D; text-align: left; cursor: pointer">How do I get paid for a supermarket I introduce?<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2D2D2D" stroke-width="2"><path d="M6 9l6 6 6-6"></path></svg></button></div>
+  <section class="band side" aria-labelledby="earn">
+    <div class="band__left">
+      <div class="formula" data-aos="fade-up">
+        <span class="label">How you earn on each order</span>
+        <p style="margin: 14px 0 0; font-size: 22px; font-weight: 700; line-height: 1.8">Supermarket price<br>− distributor price<br>− your share of delivery<br><span style="display: inline-block; margin-top: 6px; border-top: 2px solid #4D4637; padding-top: 6px">= what you earn</span></p>
+        <p style="margin: 14px 0 0; font-size: 15px; color: #696666">If goods are returned, your earnings on that order go down to match.</p>
       </div>
-    </section>
+    </div>
+    <div class="band__right">
+      <span class="label">Earn as the middleman</span>
+      <h2 id="earn" class="h-big">Introduce supermarkets</h2>
+      <p class="lead">Call Charis about the supermarket and agree a deal. After its first orders, Charis links that branch to you, and you earn on every order Charis delivers to it.</p>
+      <p class="lead">Once the supermarket has paid that invoice in full, Charis calls you and pays into the bank account saved in your account. Follow it all under "My supermarkets".</p>
+      <a href="#" class="btn" style="margin-top: 8px"><span class="btn__dot"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2D2D2D" stroke-width="2"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"></path></svg></span>Call or message Charis</a>
+    </div>
+  </section>
 
-    <section style="background: #FFF6D6; border-radius: 28px; padding: 48px 24px; text-align: center">
-      <h2 style="margin: 0 0 20px; font-size: 30px; font-weight: 700">Ready to start?</h2>
-      <a data-aos="fade-up" href="#" style="display: inline-flex; align-items: center; min-height: 52px; padding: 0 28px; border-radius: 100px; background: #4D4637; color: #FFFFFF; font-weight: 700; font-size: 17px; text-decoration: none">Become a distributor</a>
-    </section>
-  </main>
+  <section class="who side" aria-labelledby="who">
+    <h2 id="who" class="h-sec">Who can apply</h2>
+    <p class="who__text">Anyone can become a Charis distributor. All you need to do is order and pay, or introduce us to a supermarket.</p>
+  </section>
 
-  <footer style="margin-top: 72px; background: #F8F8F8; padding: 40px 6%; display: flex; flex-wrap: wrap; gap: 48px; font-size: 15px; color: #696666">
-    <div style="display: flex; flex-direction: column; gap: 10px"><strong style="color: #2D2D2D">Charis Foods</strong><a href="#" style="color: #696666">About Us</a><a href="#" style="color: #696666">Where To Buy</a><a href="#" style="color: #696666">Contact</a></div>
-    <div style="display: flex; flex-direction: column; gap: 10px"><strong style="color: #2D2D2D">Work with Charis</strong><a href="#" style="color: #696666">For distributors</a><a href="Supermarkets.dc.html" style="color: #696666">For supermarkets</a><a href="#" style="color: #696666">Become a distributor</a><a href="#" style="color: #696666">Distributor sign in</a></div>
+  <section class="faq side" aria-labelledby="faq">
+    <h2 id="faq" class="h-sec">Questions</h2>
+    <div class="faq__box">
+      <button type="button" class="faq__row" aria-expanded="false">Can I buy in quantity and resell?<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2D2D2D" stroke-width="2"><path d="M6 9l6 6 6-6"></path></svg></button>
+      <button type="button" class="faq__row" aria-expanded="false">How long does delivery take?<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2D2D2D" stroke-width="2"><path d="M6 9l6 6 6-6"></path></svg></button>
+      <button type="button" class="faq__row" aria-expanded="false">Is there a minimum order?<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2D2D2D" stroke-width="2"><path d="M6 9l6 6 6-6"></path></svg></button>
+      <button type="button" class="faq__row" aria-expanded="false">If I introduce a supermarket, do I make money?<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2D2D2D" stroke-width="2"><path d="M6 9l6 6 6-6"></path></svg></button>
+      <button type="button" class="faq__row" aria-expanded="false">How do I get paid for a supermarket I introduce?<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2D2D2D" stroke-width="2"><path d="M6 9l6 6 6-6"></path></svg></button>
+    </div>
+  </section>
+
+  <section class="contact" aria-labelledby="ready">
+    <p id="ready" class="contact__text">Ready to start?</p>
+    <a data-aos="fade-up" href="#" class="contact__btn"><span class="contact__dot"></span>Become a distributor</a>
+  </section>
+
+  <footer class="footer side">
+    <div style="display: flex; flex-direction: column; gap: 10px"><strong style="color: #2D2D2D">Charis Foods</strong><a href="#">About Us</a><a href="#">Where To Buy</a><a href="#">Contact</a></div>
+    <div style="display: flex; flex-direction: column; gap: 10px"><strong style="color: #2D2D2D">Work with Charis</strong><a href="#">For distributors</a><a href="Supermarkets.dc.html">For supermarkets</a><a href="#">Become a distributor</a><a href="#">Distributor sign in</a></div>
   </footer>
-
-  <button type="button" aria-label="Ask Charis, open questions" style="position: fixed; right: 24px; bottom: 24px; width: 60px; height: 60px; border-radius: 50%; border: 0; background: #4D4637; box-shadow: 0 10px 30px 5px rgba(212, 212, 212, 0.69); display: inline-flex; align-items: center; justify-content: center; cursor: pointer"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="#FFD336"><path d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"></path><circle cx="8" cy="11" r="1.4" fill="#4D4637"></circle><circle cx="12" cy="11" r="1.4" fill="#4D4637"></circle><circle cx="16" cy="11" r="1.4" fill="#4D4637"></circle></svg></button>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":4900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":4600}}'>
 class Component extends DCLogic {
   componentDidMount() {
     const items = document.querySelectorAll('[data-aos]');

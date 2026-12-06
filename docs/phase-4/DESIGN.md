@@ -41,6 +41,25 @@ Every colour and size below is a `docs/DESIGN.md` token unless it is listed in Â
 - Numbered steps: a 40px `--charis-yellow` circle with the number in Nunito 900 `--text-strong`, then a 20px Nunito 700 step title and 16px body. Steps in a row of three on desktop (wrapping to a second row), stacked on phones.
 - A closing band: `--charis-cream` background, 28px radius, title 30px, one button, centred.
 
+### 2.1a Built from the website's own components (owner, 6 December 2026)
+
+The owner: "use the same type of grids labels and frames used in the other pages on the website and this is meant to be responsive.. it looks like yours is drawn across the whole screen follow the designs used in the other pages =.. in home, our products about us.. do not use where to buy..". So both pages are made of the patterns Home, Our Products and About Us already use, ideally the same React components and CSS, not new look-alikes:
+
+| Use on the new pages | Website source to reuse | What it looks like |
+|---|---|---|
+| Page top | `AboutUs` (title left, photo right) | 64px Nunito 900 title, a small label above it, lead text, buttons; ringed photo |
+| Small label over a big heading ("For distributors", "Getting started", "Earn as the middleman", "Already in stores") | `About` (`about__headerLearn` 18px 700 `#CAC3AB` over `about__headerText` 64px 700) | |
+| Centred section heading ("Two ways to earn with Charis", "Who can apply", "Questions", "Our products", "How supplying works") | `Why` (`why__header`, 46px 600) and `ProductsScroller` (`productsScroller__headerText`) | |
+| The two ways to earn; How supplying works | `WhyCard` (360 by 340, 40px radius, 1px `#DCDCDC` border, 100px yellow circle on top, centred 24px title, 16px line) | the "or" circle sits between the two cards |
+| How it works steps | `Card` (360 wide, 40px radius, the site's soft shadow), with a yellow number circle in place of the product picture | `cards`: flex wrap, space-around, side margins 100px |
+| Earn by introducing supermarkets; Sold near you | `About` band (full-width `#FFF6D6`, picture or card on one side, label, heading and text on the other) | the formula card takes the picture's place on For distributors |
+| Our products (For supermarkets) | `ProductsScroller` (46px heading, round yellow arrow, a row of product cards that scrolls sideways) | the same product cards and pictures |
+| Buttons | `about__button` (brown pill with a yellow circle icon) and `contact__button` (yellow pill with a white circle) | |
+| Closing call to action ("Ready to start?", "Interested? Tell us about your store.") | `Contact` block (brown, 40px radius, 58px white text, yellow pill button) | |
+| Margins and phones | the site's 100px side margins on desktop, 48px under 1025px, 20px and stacked under 650px (the site's 649px breakpoint) | one responsive layout, never drawn across the whole screen; content stops at 1440px |
+
+Where To Buy is **not** a pattern for these pages. In the mockups the desktop and phone frames of each page are the same responsive file.
+
 ### 2.2 For distributors (`/distributors`)
 
 Order and wording from PRD FR-40.
