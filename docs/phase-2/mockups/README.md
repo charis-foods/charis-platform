@@ -27,6 +27,7 @@ The admin and States mockups were drawn before the review of 4 December 2026; `M
 
 | Mockup | Shows | Build instead |
 |---|---|---|
+| `Main` | Cards spread across each row (`space-around`), so a short last row sits in the middle | Cards start at the left under the heading, and a single card or a short last row sits at the left (owner, 6 December 2026: "this should not be in the middle if it has just one supermarket"; DESIGN §2.5) |
 | `Main`, `PhoneResults` | Card address and stocks text in `#9A9A9A` | `--text-body` (`#696666`) for contrast, as `docs/DESIGN.md` §4 Cards says |
 | `Main`, `PhoneResults` | Search field and Search on one row, "or choose a town" as an inline label below | The search card's fields as built in Phase 2 (DESIGN §2.1): the field on its own row, then the labelled town list and Search |
 | `Main`, `PhoneResults` | Chips read "All (9)" and "Supermarket (6)" | "All" and "Supermarket 6", with a tick on the chosen chip (DESIGN §2.4) |

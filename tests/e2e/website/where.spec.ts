@@ -681,3 +681,24 @@ test('no side scroll at 375px, 800px and 1440px, with cards 360px wide, three to
     }
   }
 })
+
+const leftOf = async (page: Page, selector: string): Promise<number[]> => page.locator(selector).evaluateAll((items) => items.map((e) => e.getBoundingClientRect().left))
+
+test('result cards start at the left under the heading, alone or on a short last row', async ({ page }) => {
+  test.skip(isPhone(page), 'phones show one centred card per row')
+  await shopsInATown(page, 1)
+  const [heading] = await leftOf(page, '.whereTo__resultsTitle')
+  const [only] = await leftOf(page, '.outletCard')
+  expect(Math.abs((only ?? 0) - (heading ?? 0))).toBeLessThanOrEqual(2)
+  await shopsInATown(page, 4)
+  for (const width of [1440, 800]) {
+    await page.setViewportSize({ width, height: 900 })
+    await expect(async () => {
+      const [title] = await leftOf(page, '.whereTo__resultsTitle')
+      const cards = await leftOf(page, '.outletCard')
+      expect(cards).toHaveLength(4)
+      expect(Math.abs((cards[0] ?? 0) - (title ?? 0))).toBeLessThanOrEqual(2)
+      expect(Math.abs((cards[3] ?? 0) - (cards[0] ?? 0))).toBeLessThanOrEqual(2)
+    }).toPass()
+  }
+})
