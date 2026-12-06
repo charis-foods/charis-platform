@@ -128,12 +128,12 @@ export const useSmTabCounts = (filter: OrderFilter): UseQueryResult<Readonly<Rec
 export const useSmOrder = (id: string): UseQueryResult<SmOrder | null> =>
   useRead(['sm-order', id], async () => rows(orderSchema, await db.from('admin_sm_orders').select('*').eq('id', id).throwOnError())[0] ?? null)
 
-export type SmOrderDetail = Readonly<{ lines: readonly SmLine[]; invoices: readonly SmInvoice[]; payments: readonly SmPayment[]; refunds: readonly z.infer<typeof refundSchema>[]; returns: readonly z.infer<typeof returnSchema>[]; moves: readonly SmMove[]; events: readonly SmEvent[]; settlements: readonly SmSettlement[] }>
+export type SmOrderDetail = Readonly<{ version: number; lines: readonly SmLine[]; invoices: readonly SmInvoice[]; payments: readonly SmPayment[]; refunds: readonly z.infer<typeof refundSchema>[]; returns: readonly z.infer<typeof returnSchema>[]; moves: readonly SmMove[]; events: readonly SmEvent[]; settlements: readonly SmSettlement[] }>
 
 export const useSmOrderDetail = (id: string): UseQueryResult<SmOrderDetail> =>
   useRead(['sm-order-detail', id], async () => {
     const [lines, invoices, payments, refunds, returns, moves, events, settlements] = await Promise.all([
-      db.from('sm_order_lines').select('*').eq('order_id', id).order('line_no').throwOnError(),
+      db.from('sm_orders').select('version, sm_order_lines(*)').eq('id', id).order('line_no', { referencedTable: 'sm_order_lines' }).throwOnError(),
       db.from('sm_invoices').select('id, version_no, issued_at, reason, distributor_reason, cancelled, total_kobo, margin_kobo, received_at_issue_kobo, pdf_status, superseded_at').eq('order_id', id).order('version_no', { ascending: false }).throwOnError(),
       db.from('sm_payments').select('id, method, received_on, amount_kobo, bank_txn_ref, cheque_bank, cheque_number, manual_payer, manual_statement_line, manual_reason, bank_amount_kobo, note, at, by, corrects, voided_at, void_reason').eq('order_id', id).order('at').throwOnError(),
       db.from('sm_refunds').select('id, amount_kobo, refunded_on, note, reason, at, voided_at').eq('order_id', id).order('at').throwOnError(),
@@ -142,7 +142,8 @@ export const useSmOrderDetail = (id: string): UseQueryResult<SmOrderDetail> =>
       db.from('sm_events').select('id, type, actor_id, at, data').eq('order_id', id).order('id', { ascending: false }).throwOnError(),
       db.from('sm_adjustment_settlements').select('id, kind, amount_kobo, note, by, at, payout_id, undone_at, undone_by, undo_reason, distributor_payouts(void_reason, paid_on)').eq('order_id', id).order('at').throwOnError(),
     ])
-    return { lines: rows(lineSchema, lines), invoices: rows(invoiceSchema, invoices), payments: rows(paymentSchema, payments), refunds: rows(refundSchema, refunds), returns: rows(returnSchema, returns), moves: rows(moveSchema, moves), events: rows(eventSchema, events), settlements: rows(settlementSchema, settlements) }
+    const head = rows(z.object({ version: z.number(), sm_order_lines: z.array(lineSchema) }), lines)[0]
+    return { version: head?.version ?? -1, lines: head?.sm_order_lines ?? [], invoices: rows(invoiceSchema, invoices), payments: rows(paymentSchema, payments), refunds: rows(refundSchema, refunds), returns: rows(returnSchema, returns), moves: rows(moveSchema, moves), events: rows(eventSchema, events), settlements: rows(settlementSchema, settlements) }
   })
 
 export const useSmAccounts = (text = ''): UseQueryResult<readonly SmAccount[]> =>
@@ -259,4 +260,4 @@ export const deliveryWords: Readonly<Record<DeliveryStatus, Readonly<{ words: st
 export const phoneShown = (e164: string | null): string => (e164 === null ? '' : `0${e164.slice(4, 7)} ${e164.slice(7, 10)} ${e164.slice(10)}`)
 export const branchName = (name: string | null, label: string | null): string => [name ?? 'Branch', label].filter((x) => x !== null && x !== '').join(', ')
 
-export { forgetKey, keyFor } from './keys'
+export { forgetKey, keyFor, readBack } from './keys'

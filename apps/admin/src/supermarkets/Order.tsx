@@ -273,11 +273,11 @@ const Refund = ({ o }: Readonly<{ o: SmOrder }>): ReactElement => {
 const ChangeOrder = ({ o, d }: Readonly<{ o: SmOrder; d: SmOrderDetail }>): ReactElement => {
   const live = d.lines.filter((l) => !l.removed)
   const [draft, setDraft] = useState<Readonly<{ version: number; lines: readonly Line[] }> | null>(null)
-  const current = draft ?? { version: o.version, lines: live.map((l) => ({ key: l.line_no, variant: l.variant_id, qty: String(l.qty_ordered) })) }
+  const current = draft ?? { version: d.version, lines: live.map((l) => ({ key: l.line_no, variant: l.variant_id, qty: String(l.qty_ordered) })) }
   const [reason, setReason] = useState('')
   const run = useRun('Order changed and new invoice issued.')
   const [tried, setTried] = useState(false)
-  const outdated = draft !== null && draft.version !== o.version
+  const outdated = draft !== null && (draft.version !== o.version || draft.version !== d.version)
   return (
     <Panel title="Change order">
       <LineEditor lines={current.lines} change={(lines) => { setDraft({ version: current.version, lines }) }} errors={run.errors} showErrors={tried} fixed={Object.fromEntries(live.map((l) => [l.variant_id, l.sm_unit_price_kobo]))} />

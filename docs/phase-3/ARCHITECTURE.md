@@ -462,7 +462,7 @@ Decided by the owner on 5 December 2026, answering the second review (PRD §11, 
 | Restoring after a mistaken close also gives the distributor to unpaid orders entered for their branches during the closure | §6.3 |
 | A payout already sent is always recorded (closed distributor, no trusted number, another number, no saved account); no exception queue; mistakes corrected with a reason (revised 5 Dec 2026) | §6.5 |
 | No moving, re-pricing or reopening orders; no adding goods after money is recorded; no cancelling after delivery | §6.1 |
-| Orders given back by a restore carry half the delivery charge as the distributor's part, filled in for staff to confirm or change | §6.3 |
+| Orders given back by a restore carry the distributor's part that staff type for each order, with no default (changed by the owner, 6 December 2026; it was half the delivery charge, filled in for staff to confirm or change) | §6.3 |
 | The Phase 1 two-step confirmation is extended to the Phase 3 money actions (DESIGN §1) | DESIGN §1 |
 
 Decided by the owner on 5 December 2026, on the build review of PR #27 (PRD §11):

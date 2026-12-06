@@ -19,6 +19,7 @@ const openPanel = async (page: Page, name: string): Promise<Locator> => {
   }).toPass({ timeout: 20_000 })
   return found
 }
+const refetch = async (page: Page): Promise<void> => { await page.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); window.dispatchEvent(new Event('focus')) }) }
 const accountId = (name: string): string => sql(`select id from public.sm_accounts where name = '${name}'`)
 
 test('a new order refuses a price changed after the screen was shown, sizes with no unit cannot be picked, and the tabs show counts', async ({ admin }) => {
@@ -46,6 +47,9 @@ test('a new order refuses a price changed after the screen was shown, sizes with
     await admin.field('Delivery charge (Charis\'s cost, not on the invoice)').fill('0')
     await admin.button('Save and issue invoice').click()
     sql(`update public.variant_sm_prices set price_kobo = price_kobo + 100000 where variant_id = '${syrup}'`)
+    await refetch(admin.page)
+    await expect(admin.main.getByText('₦30,000.00').first()).toBeVisible()
+    await expect(admin.main.getByRole('group', { name: 'Confirm: Save and issue invoice' }).getByText('Invoice total ₦28,000.00', { exact: false })).toBeVisible()
     await admin.button('Yes, issue the invoice').click()
     await expect(admin.text('A price changed since this screen was shown. The figures are refreshed: check them and confirm again. No order was made.')).toBeVisible()
     expect(sql(`select count(*) from public.sm_orders o join public.sm_accounts a on a.id = o.account_id where a.name = '${account}'`)).toBe('1')
@@ -124,6 +128,30 @@ test('an old edit of an order\'s lines never overwrites newer lines, and an orde
   })
 })
 
+test('a change of lines is refused when only the order header has refreshed to a newer version (USER-1)', async ({ admin }) => {
+  const town = outletsDb.town('Rivers', unique('Headtown'))
+  const account = unique('E2E Head Account')
+  smDb.forget(account)
+  const order = smDb.seedOrder(account, smDb.shop(town, unique('E2E Head Shop')))
+  await admin.as()
+  await admin.goto(`/supermarkets/orders/${order}`)
+  const change = await openPanel(admin.page, 'Change order')
+  await admin.page.route((url) => url.pathname.endsWith('/rest/v1/sm_orders') && url.search.includes('sm_order_lines'), () => undefined)
+  sql(`begin;
+    insert into public.sm_order_lines (order_id, line_no, variant_id, product_name, variant_label, ordering_unit, units_per_ordering_unit, sm_unit_price_kobo, dist_unit_price_kobo, qty_ordered)
+      values ('${order}', 2, '${variants.oats}', 'Oats', 'TEST 1 kg', 'pack', 6, 900000, 750050, 1);
+    update public.sm_orders set version = version + 1 where id = '${order}';
+    commit;`)
+  await refetch(admin.page)
+  await change.getByLabel('Quantity').first().fill('3')
+  await expect(change.getByText('This order changed after you started editing its lines.', { exact: false })).toBeVisible()
+  await change.getByLabel('Reason (staff only)').fill('More syrup')
+  await admin.confirm('Issue changed invoice', 'Yes, issue it')
+  await expect(change.getByText('Nothing was changed.', { exact: false })).toBeVisible()
+  expect(sql(`select string_agg(line_no || ':' || qty_ordered || ':' || removed, ',' order by line_no) from public.sm_order_lines where order_id = '${order}'`)).toBe('1:2:false,2:1:false')
+  await admin.page.unrouteAll({ behavior: 'ignoreErrors' })
+})
+
 test('a further payment can be recorded after the invoice is settled, a changed method clears the tick, a refund clears its form, and a written-off order says why no copy is sent', async ({ admin }) => {
   const town = outletsDb.town('Rivers', unique('Paytown'))
   const [account, owing] = [unique('E2E Pay Account'), unique('E2E Off Account')]
@@ -135,11 +163,23 @@ test('a further payment can be recorded after the invoice is settled, a changed 
   await admin.as()
   await admin.goto(`/supermarkets/orders/${order}`)
 
-  await step('Moving the tick from a transfer to a cheque clears it (B14)', async () => {
+  await step('A changed method, reference, No reference or cheque number clears the tick (B14)', async () => {
     const pay = await openPanel(admin.page, 'Record a further payment')
-    await pay.getByLabel('I checked the bank and this money has arrived').check()
+    const bank = pay.getByLabel('I checked the bank and this money has arrived')
+    await bank.check()
+    await pay.getByLabel('Bank reference').fill('FT-CHANGED')
+    await expect(bank).not.toBeChecked()
+    await bank.check()
+    await pay.getByLabel('No reference on the bank line').check()
+    await expect(bank).not.toBeChecked()
+    await pay.getByLabel('No reference on the bank line').uncheck()
+    await bank.check()
     await pay.getByLabel('Cheque', { exact: true }).check()
-    await expect(pay.getByLabel('This cheque has cleared')).not.toBeChecked()
+    const cleared = pay.getByLabel('This cheque has cleared')
+    await expect(cleared).not.toBeChecked()
+    await cleared.check()
+    await pay.getByLabel('Cheque number').fill('000123')
+    await expect(cleared).not.toBeChecked()
   })
 
   await step('Record a separate payment on a settled order (B07)', async () => {
@@ -149,6 +189,19 @@ test('a further payment can be recorded after the invoice is settled, a changed 
     await admin.confirm('Record payment', 'Yes, record it')
     await expect(admin.text('Payment recorded.')).toBeVisible()
     expect(sql(`select private.sm_received('${order}')`)).toBe('3300000')
+  })
+
+  await step('A refund confirmed after the order changed is refused as stale (B13)', async () => {
+    const refund = await openPanel(admin.page, 'Refund credit')
+    await refund.getByLabel('Amount', { exact: true }).fill('3000')
+    await refund.getByLabel('Reason (staff only)').fill('Paid twice')
+    await refund.getByLabel('I have sent this money back').check()
+    await refund.getByRole('button', { name: 'Record refund' }).click()
+    sql(`update public.sm_orders set version = version + 1 where id = '${order}'`)
+    await refetch(admin.page)
+    await refund.getByRole('button', { name: 'Yes, record it' }).click()
+    await expect(refund.getByText('Nothing was changed.', { exact: false })).toBeVisible()
+    expect(sql(`select count(*) from public.sm_refunds where order_id = '${order}'`)).toBe('0')
   })
 
   await step('After a partial refund the form is cleared, so it cannot be recorded twice (B13)', async () => {

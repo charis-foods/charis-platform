@@ -105,13 +105,36 @@ select is(pg_temp.payout('p1', 'approved', jsonb_build_array(pg_temp.line('r1', 
 select is(pg_temp.ret('r1', 'First reason') ->> 'result', 'done', 'a return on r1 after its payout');
 select is(pg_temp.payout('p2', 'approved', jsonb_build_array(pg_temp.line('r2', 1200000), pg_temp.line('r1', -400000)), '2026-09-25') ->> 'result', 'done',
   'a later payout, dated earlier, takes r1''s adjustment off');
-select is(pg_temp.ret('r1', 'Second reason') ->> 'result', 'done', 'a second return on r1');
+select pg_temp.at('2026-10-01T14:00:00Z');
+select is(pg_temp.ret('r1', 'Second reason') ->> 'result', 'done', 'a second return on r1, an hour later');
 select is(pg_temp.as_person('approved', format('select reason from public.my_payout_lines where payout_id = %L and order_id = %L', (pg_temp.p('p2')).id, (pg_temp.o('r1')).id)), 'First reason',
   'S01: the earlier deduction keeps the reason it was recorded with');
 select is(pg_temp.staff_view(format('select l ->> ''reason'' from public.admin_sm_payout_history h cross join jsonb_array_elements(h.lines) l where h.id = %L and l ->> ''order_id'' = %L', (pg_temp.p('p2')).id, (pg_temp.o('r1')).id)),
   'First reason', 'S01: and staff see it in the payout history');
+select is((select tgenabled::text from pg_trigger where tgname = 'keep_fixed' and tgrelid = 'public.payout_lines'::regclass), 'O', 'OPS-1: payout lines are fixed records again after the migration');
+alter table public.payout_lines disable trigger keep_fixed;
+update public.payout_lines set reason = null where payout_id = (pg_temp.p('p2')).id;
+alter table public.payout_lines enable trigger keep_fixed;
+select is(private.fill_payout_line_reasons() >= 1, true, 'OPS-1: the backfill fills a payout line recorded before the reason column, although payout lines are fixed records');
+select is((select reason from public.payout_lines where payout_id = (pg_temp.p('p2')).id and order_id = (pg_temp.o('r1')).id), 'First reason',
+  'USER-2: the backfill gives the reason as it was when the payout was recorded, not the later return''s');
+select is((select reason from public.payout_lines where payout_id = (pg_temp.p('p2')).id and order_id = (pg_temp.o('r2')).id), null, 'a share line gets no reason');
+select is((select tgenabled::text from pg_trigger where tgname = 'keep_fixed' and tgrelid = 'public.payout_lines'::regclass), 'O', 'OPS-1: and the fixed-record rule is on again after it');
+select throws_ok(format('update public.payout_lines set reason = %L where payout_id = %L', 'changed', (pg_temp.p('p2')).id), 'P0001', 'fixed_record', 'a payout line still cannot be changed');
 select is(pg_temp.staff_view(format('select last_paid_on || '' '' || last_total_kobo from public.admin_sm_payouts where distributor_id = %L', (pg_temp.dist('approved')).id)), '2026-10-01 1200000',
   'S02: the last payout''s date and amount come from the same payout');
+
+select is(pg_temp.new_order('v1', 'Wide Choice Supermarket', '00000000-0000-4000-8000-0000000000f1', 1) ->> 'result', 'done', 'v1');
+select is(pg_temp.deliver('v1', 1) ->> 'result', 'done', 'v1 delivered');
+select is(pg_temp.pay('v1', 2400000) ->> 'share_status', 'due', 'v1 paid');
+select is(pg_temp.payout('pv', 'approved', jsonb_build_array(pg_temp.line('v1', 200000)), '2026-10-01') ->> 'result', 'done', 'half of v1''s share paid out');
+select is(pg_temp.j(format('select public.settle_sm_order(%L, %s, %L)', (pg_temp.o('v1')).id, pg_temp.v('v1'), 'Rest paid in cash')) ->> 'result', 'done', 'the rest settled outside the site');
+select is(pg_temp.j(format('select public.void_payout_outcome(%L, %s, %L, %L)', (pg_temp.p('pv')).id, (pg_temp.p('pv')).version, 'Wrong', 'not_received')) ->> 'error', 'ERR settled_by_hand',
+  'Note 2: while a settlement is active the payout cannot be voided');
+select is(pg_temp.j(format('select public.undo_sm_settlement(%L, %s, %L)', (select id from public.sm_adjustment_settlements where order_id = (pg_temp.o('v1')).id and undone_at is null), pg_temp.v('v1'), 'Not paid after all')) ->> 'result', 'done', 'the settlement is undone in full');
+select is(pg_temp.staff_view(format('select has_settlement from public.admin_sm_payout_history where id = %L', (pg_temp.p('pv')).id)), 'false', 'Note 2: the payout no longer counts as settled, so Void is offered');
+select is(pg_temp.j(format('select public.void_payout_outcome(%L, %s, %L, %L)', (pg_temp.p('pv')).id, (pg_temp.p('pv')).version, 'Wrong', 'not_received')) ->> 'result', 'done',
+  'Note 2: after a full undo the payout can be voided');
 
 select is(pg_temp.new_order('s1', 'Wide Choice Supermarket', '00000000-0000-4000-8000-0000000000f2', 1) ->> 'result', 'done', 's1 for the other distributor');
 select is(pg_temp.deliver('s1', 1) ->> 'result', 'done', 's1 delivered');
@@ -124,8 +147,8 @@ select is(pg_temp.staff_view(format('select forfeited_count || '' '' || forfeite
 
 select is(pg_temp.new_order('r3', 'Wide Choice Supermarket', '00000000-0000-4000-8000-0000000000f1', 1) ->> 'result', 'done', 'r3, not yet paid for');
 select is(pg_temp.j(format('select public.set_branch_distributor(%L, null, %L, %s)', '00000000-0000-4000-8000-0000000000f1', 'shop sold', (select version from public.sm_branches where outlet_id = '00000000-0000-4000-8000-0000000000f1'))) ->> 'result', 'done', 'the branch is unlinked');
-select is(pg_temp.staff_view('select forfeited_count || '' '' || forfeited_kobo from public.admin_sm_unlinks where outlet_id = ''00000000-0000-4000-8000-0000000000f1'''), '3 1600000',
-  'S03: the unlink counts only the unpaid shares it forfeited (b01g, k2 and r3), not paid ones or adjustments, and the total is never negative');
+select is(pg_temp.staff_view('select forfeited_count || '' '' || forfeited_kobo from public.admin_sm_unlinks where outlet_id = ''00000000-0000-4000-8000-0000000000f1'''), '4 2000000',
+  'S03: the unlink counts only the unpaid shares it forfeited (b01g, k2, r3 and v1), not paid ones or adjustments, and the total is never negative');
 
 select is(pg_temp.new_order('n1', 'Kitchen World', '00000000-0000-4000-8000-0000000000f3', 1) ->> 'result', 'done', 'n1');
 select is(pg_temp.pay('n1', 1000000) ->> 'result', 'done', 'part of n1 paid before delivery');

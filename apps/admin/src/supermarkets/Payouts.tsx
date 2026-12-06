@@ -9,7 +9,7 @@ import { kobo } from '../ui/check'
 import { DateInput, MoneyInput, SelectInput, TextInput, Tick } from '../ui/Inputs'
 import { Load } from '../ui/Load'
 import { Page, Work } from '../ui/Page'
-import { branchName, causeWords, forgetKey, keyFor, send, shareLabel, useSmChecks, useSmCloses, useSmDistributorBranches, useSmDistributorOrders, useSmPayoutAccount, useSmPayoutRow, useSmPayoutRows, useSmPayouts, useSmRestoreCandidates, useSmUnassigned, type SmClose, type SmOrder, type SmPayout, type SmPayoutRow , type SmPayoutAccount} from './data'
+import { branchName, causeWords, forgetKey, keyFor, readBack, send, shareLabel, useSmChecks, useSmCloses, useSmDistributorBranches, useSmDistributorOrders, useSmPayoutAccount, useSmPayoutRow, useSmPayoutRows, useSmPayouts, useSmRestoreCandidates, useSmUnassigned, type SmClose, type SmOrder, type SmPayout, type SmPayoutRow , type SmPayoutAccount} from './data'
 import { fieldError, useRun } from './run'
 import { SmNav } from './SmNav'
 
@@ -187,7 +187,11 @@ export const RecordPayout = ({ distributor, row, orders, closed = false }: Reado
           onOpen={(open) => { setSnap(open ? request() : null) }}
           run={() => {
             const args = snap ?? request()
-            run.go(() => send('record_payout', { idem_key: keyFor('sm-payout', args), ...args }), () => { forgetKey('sm-payout', args); setPicked({}); setHeld({}); setReference(''); setCalled(''); setTicked(false); setPinned(null); setOther(false); setTyped({ bank_name: '', account_name: '', account_number: '' }) })
+            run.go(async () => {
+              const outcome = await send('record_payout', { idem_key: await keyFor('sm-payout', args), ...args })
+              if (readBack(outcome.kind)) await forgetKey('sm-payout', args)
+              return outcome
+            }, () => { setPicked({}); setHeld({}); setReference(''); setCalled(''); setTicked(false); setPinned(null); setOther(false); setTyped({ bank_name: '', account_name: '', account_number: '' }) })
           }}>
           <p>{money(shown.lines.reduce((sum, l) => sum + l.amount, 0))} sent on {shortDate(shown.paid_on)}{shown.account_typed === null ? (saved === null ? '' : ` to ${saved.bank_name} ••••${saved.account_number.slice(-4)}`) : ` to ${shown.account_typed.bank_name} ••••${shown.account_typed.account_number.slice(-4)}`}. You phoned {shown.phone_called ?? ''} and confirmed the account.</p>
         </Confirm>

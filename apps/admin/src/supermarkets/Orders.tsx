@@ -8,7 +8,7 @@ import { kobo } from '../ui/check'
 import { DateInput, MoneyInput, SelectInput, TextInput } from '../ui/Inputs'
 import { Load } from '../ui/Load'
 import { Page, Work } from '../ui/Page'
-import { phoneShown, branchName, deliveryWords, forgetKey, keyFor, paymentWords, send, shareLabel, useApprovedDistributors, useSmAccounts, useSmBranches, useSmOrders, useSmPrices, useSmTabCounts, useStates, type OrderFilter, type SmOrder } from './data'
+import { phoneShown, branchName, deliveryWords, forgetKey, keyFor, paymentWords, readBack, send, shareLabel, useApprovedDistributors, useSmAccounts, useSmBranches, useSmOrders, useSmPrices, useSmTabCounts, useStates, type OrderFilter, type SmOrder } from './data'
 import { fieldError, useRun } from './run'
 import { SmNav } from './SmNav'
 
@@ -109,6 +109,8 @@ export const LineEditor = ({ lines, change, errors, fixed, showErrors = false }:
 export const linesFor = (lines: readonly Line[]): { variant_id: string; qty: number }[] =>
   lines.filter((l) => l.variant !== '').map((l) => ({ variant_id: l.variant, qty: /^\d+$/.test(l.qty.trim()) ? Number(l.qty) : -1 }))
 
+type Frozen = Readonly<{ request: { account_id: string; outlet_id: string; lines: { variant_id: string; qty: number }[]; delivery_charge: number; distributor_part: number }; shown_prices: Record<string, { sm: number | null; dist: number | null }>; shown_distributor: string | null; shown_branch_version: number; total: number; margin: number }>
+
 export const NewOrder = (): ReactElement => {
   const navigate = useNavigate()
   const accounts = useSmAccounts()
@@ -142,6 +144,13 @@ export const NewOrder = (): ReactElement => {
   const account_ = (accounts.data ?? []).find((a) => a.id === account)
   const [tried, setTried] = useState(false)
   const suggested = Math.min(Math.floor(chargeKobo / 2), totals.margin)
+  const [snap, setSnap] = useState<Frozen | null>(null)
+  const freeze = (): Frozen | null => {
+    if (chosen === undefined) return null
+    const request = { account_id: account, outlet_id: branch, lines: linesFor(lines), delivery_charge: chargeKobo, distributor_part: partKobo }
+    const shown_prices = Object.fromEntries(request.lines.map((l) => { const p = (prices.data ?? []).find((x) => x.id === l.variant_id); return [l.variant_id, { sm: p?.sm_kobo ?? null, dist: p?.dist_kobo ?? null }] }))
+    return { request, shown_prices, shown_distributor: linked ? chosen.distributor_id : null, shown_branch_version: chosen.version, total: totals.total, margin: totals.margin }
+  }
   return (
     <Page title="New supermarket order">
       <SmNav />
@@ -172,14 +181,18 @@ export const NewOrder = (): ReactElement => {
           </div>
           {run.panel}
           <Confirm action="Save and issue invoice" confirm="Yes, issue the invoice" busy={run.busy} check={() => { setTried(true); return account !== '' && branch !== '' && chosen !== undefined && !chargeBad && !partBad && linesOk(lines) }}
+            onOpen={(open) => { setSnap(open ? freeze() : null) }}
             run={() => {
-              if (chosen === undefined) return
-              const request = { account_id: account, outlet_id: branch, lines: linesFor(lines), delivery_charge: chargeKobo, distributor_part: partKobo }
-              const shown_prices = Object.fromEntries(request.lines.map((l) => { const p = (prices.data ?? []).find((x) => x.id === l.variant_id); return [l.variant_id, { sm: p?.sm_kobo ?? null, dist: p?.dist_kobo ?? null }] }))
-              const idem = keyFor('sm-new-order', request)
-              run.go(() => send('create_sm_order', { idem_key: idem, ...request, shown_prices, shown_distributor: linked ? chosen.distributor_id : null, shown_branch_version: chosen.version }), (reply) => { forgetKey('sm-new-order', request); if (typeof reply.id === 'string') void navigate(`/supermarkets/orders/${reply.id}`) })
+              const sent = snap ?? freeze()
+              if (sent === null) return
+              run.go(async () => {
+                const idem = await keyFor('sm-new-order', sent.request)
+                const outcome = await send('create_sm_order', { idem_key: idem, ...sent.request, shown_prices: sent.shown_prices, shown_distributor: sent.shown_distributor, shown_branch_version: sent.shown_branch_version })
+                if (readBack(outcome.kind)) await forgetKey('sm-new-order', sent.request)
+                return outcome
+              }, (reply) => { if (typeof reply.id === 'string') void navigate(`/supermarkets/orders/${reply.id}`) })
             }}>
-            <p>Invoice total {money(totals.total)}, delivery charge {money(chargeKobo)}{linked ? `, distributor carries ${money(partKobo)}, distributor share ${money(Math.max(0, totals.margin - partKobo))}` : ''}.</p>
+            {snap !== null && <p>Invoice total {money(snap.total)}, delivery charge {money(snap.request.delivery_charge)}{snap.shown_distributor !== null ? `, distributor carries ${money(snap.request.distributor_part)}, distributor share ${money(Math.max(0, snap.margin - snap.request.distributor_part))}` : ''}.</p>}
           </Confirm>
         </Work>
       </div>

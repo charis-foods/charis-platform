@@ -206,7 +206,7 @@ The Phase 1 price table gains a **Supermarket price** column beside **Distributo
 
 The Phase 1 distributor page gains a **Supermarkets** tab: linked branches, shares by status, payouts, and the payout account (read only, with when it was last changed).
 
-The Supermarkets tab also has **Record a payout already sent** (for a closed distributor, §2.6). After a reopen it shows **Restore shares** for each close ("Shares forfeited when this account closed on 3 Dec: 4, ₦61,000; and 2 orders entered while it was closed"). The panel lists those 2 orders, each with "Their part of delivery" filled in at half the charge (at most the margin) for staff to confirm or change, and a reason.
+The Supermarkets tab also has **Record a payout already sent** (for a closed distributor, §2.6). After a reopen it shows **Restore shares** for each close ("Shares forfeited when this account closed on 3 Dec: 4, ₦61,000; and 2 orders entered while it was closed"). The panel lists those 2 orders, each with "Their part of delivery" starting empty for staff to type (₦0 or more, at most the charge and the margin), and a reason. The confirmation lists the orders and their parts, and the restore is refused if the orders to give back differ from that list (owner, 6 December 2026).
 
 ## 3. Distributor portal
 

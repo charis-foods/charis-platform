@@ -57,8 +57,7 @@ begin
   if a.id is null or a.status <> 'active' then perform private.refuse('account_id', 'not_active'); end if;
   select * into b from public.sm_branches x where x.outlet_id = create_sm_order.outlet_id for share;
   if b.outlet_id is null or b.account_id <> a.id then perform private.refuse('outlet_id', 'not_a_branch'); end if;
-  if b.distributor_id is distinct from d.id then raise exception 'branch_changed' using errcode = 'P0001'; end if;
-  if b.version is distinct from shown_branch_version or (case when d.approval_status = 'approved' then d.id end) is distinct from shown_distributor then
+  if b.distributor_id is distinct from d.id or b.version is distinct from shown_branch_version or (case when d.approval_status = 'approved' then d.id end) is distinct from shown_distributor then
     return jsonb_build_object('result', 'changed', 'what', 'branch');
   end if;
   for r in select * from private.sm_read_lines(lines) loop
@@ -232,8 +231,24 @@ grant execute on function public.restore_forfeited_shares(uuid, bigint, jsonb, t
 
 alter table public.payout_lines add column reason text;
 
-update public.payout_lines l set reason = (select i.distributor_reason from public.sm_invoices i where i.order_id = l.order_id and i.distributor_reason is not null order by i.version_no desc limit 1)
-where l.amount_kobo < 0;
+create function private.fill_payout_line_reasons() returns int
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  filled int;
+begin
+  alter table public.payout_lines disable trigger keep_fixed;
+  update public.payout_lines l set reason = (select i.distributor_reason from public.sm_invoices i join public.distributor_payouts p on p.id = l.payout_id
+      where i.order_id = l.order_id and i.distributor_reason is not null and i.issued_at <= p.recorded_at order by i.version_no desc limit 1)
+  where l.amount_kobo < 0 and l.reason is null;
+  get diagnostics filled = row_count;
+  alter table public.payout_lines enable trigger keep_fixed;
+  return filled;
+end
+$$;
+revoke all on function private.fill_payout_line_reasons() from public, anon, authenticated, service_role;
+
+select private.fill_payout_line_reasons();
 
 create or replace function private.save_payout(d public.distributors, key uuid, hash text, lines jsonb, phone_called text, phone_confirmed boolean,
   account jsonb, changed boolean, paid_on date, method text, reference text, corrects uuid, correct_reason text, me uuid, now_at timestamptz, allowed jsonb default null) returns public.distributor_payouts
