@@ -1,6 +1,6 @@
 # Business Records (Phase 5): Screen Design
 
-**Draft v7** | 6 December 2026 (v7: review round 6 of PR #52: CSV lists, edits keeping a switched-off category, words for new records in a locked month, the principal tile; v6: review round 5 of PR #52: voided records read-only, Lock again confirmed, the locked message on choosing a date, Save waits for uploads, phone screens keep every control, method starts empty, saved messages, payee kind change, more words; v5: review round 4 of PR #52: owner money form, typed payee suggestions, possible duplicate, row highlight colour; v4: review round 3 of PR #52: Record a repayment stays available, files on the loan page, the Loans CSV, phone cards for machinery and the pay list at 375px, the Phase 1 HEIC words, the payee kind, one row per month, buttons disabled while sending; v3: review round 2 of PR #52: the docs/DESIGN.md receipt picker, removed and missing receipts, locked loans, every editable field, salary ticks starting empty, both salary months, phone versions of every screen, decimal money fields, new payees, words; v2: the five-reviewer review of PR #52 and the owner's answers of 6 December 2026: the edit screen, every reopen listed, locked-month messages, reasons checked before the confirmation, already-paid salaries, the staff and loan forms, removing a receipt, phone cards, native date fields, receipts from camera, photos or files, the `docs/DESIGN.md` button, tab, confirmation and title styles)
+**Draft v8** | 6 December 2026 (v8: review round 7 of PR #52: the sales and payouts lists, the Counted column, staff payees read-only, history on loans, staff, payees and categories, locked words for new records, more words; v7: review round 6 of PR #52: CSV lists, edits keeping a switched-off category, words for new records in a locked month, the principal tile; v6: review round 5 of PR #52: voided records read-only, Lock again confirmed, the locked message on choosing a date, Save waits for uploads, phone screens keep every control, method starts empty, saved messages, payee kind change, more words; v5: review round 4 of PR #52: owner money form, typed payee suggestions, possible duplicate, row highlight colour; v4: review round 3 of PR #52: Record a repayment stays available, files on the loan page, the Loans CSV, phone cards for machinery and the pay list at 375px, the Phase 1 HEIC words, the payee kind, one row per month, buttons disabled while sending; v3: review round 2 of PR #52: the docs/DESIGN.md receipt picker, removed and missing receipts, locked loans, every editable field, salary ticks starting empty, both salary months, phone versions of every screen, decimal money fields, new payees, words; v2: the five-reviewer review of PR #52 and the owner's answers of 6 December 2026: the edit screen, every reopen listed, locked-month messages, reasons checked before the confirmation, already-paid salaries, the staff and loan forms, removing a receipt, phone cards, native date fields, receipts from camera, photos or files, the `docs/DESIGN.md` button, tab, confirmation and title styles)
 **Read with:** `docs/phase-5/PRD.md` (requirements), `docs/phase-5/ARCHITECTURE.md` (how it is built), `docs/DESIGN.md` (verified fonts, colours, components: use only those values)
 
 This describes each screen of the new **Business records** section in the staff admin. Clickable mockups: https://claude.ai/artifact/Xc82bhkFnzuQcxycN6FnzX (one page, twelve screens; press Play on a screen marked interactive). A snapshot is saved in `docs/phase-5/mockups/`. Where the mockups and this document differ, this document and `docs/DESIGN.md` win.
@@ -35,7 +35,7 @@ All names, amounts and dates in this document and the mockups are made-up exampl
 - **Confirmations** (to be added to `docs/DESIGN.md` §4 and §9 in the build PR, under the owner's build mandate of 6 December 2026; until then this list is the rule for Phase 5) use the `docs/DESIGN.md` in-place two-step confirmation (cream panel, radius 15px, the action named on the button, "Go back") for: void an entry, void a loan, remove a receipt, lock a month (the first time and "Lock again"), reopen a month, and record another salary for someone already paid. Destructive ones (void, remove) use the destructive button. Saving an entry, a loan, a repayment, an edit or the salaries is guarded by the form itself, with no extra step.
 - **Reasons.** Edit, void, remove, reopen and a staff pay change ask for a reason in a labelled field. The button stays enabled; pressing it with the reason empty shows "Say why. A reason is needed." beside the field and does not move to the confirmation.
 - **Voided records** are read-only: Edit, Void, Remove and the picker are disabled (shown, never hidden), with "Voided. Record it again to change it or add a receipt."
-- **Locked months.** Anything dated in a locked month (an entry, a salary, a loan or a repayment) shows the cream waiting panel "{Month} is locked. Reopen it on Months to change this entry or its receipts." ("this loan" for a loan) with a link to Months, and its Edit, Void, Remove and Add buttons are disabled (shown, never hidden) before anything is typed. On a new entry, salary, loan or repayment the panel appears as soon as a date (or salary month) in a locked month is chosen, and Save is disabled until the date is changed. A save that still meets a lock gets the same words. A salary needs both its salary month and its paid month open (owner, 6 December 2026).
+- **Locked months.** A saved record dated in a locked month (an entry, a salary, a loan or a repayment) shows the cream waiting panel "{Month} is locked. Reopen it on Months to change this entry or its receipts." ("this loan" for a loan) with a link to Months, and its Edit, Void, Remove and Add buttons are disabled (shown, never hidden) before anything is typed. On a new entry, salary, loan or repayment the panel appears as soon as a date (or salary month) in a locked month is chosen, with the §3 "New record dated in a locked month" words (salaries: "Refused, salary in a locked month"), and Save is disabled until the date is changed. A save that still meets a lock gets the same words. A salary needs both its salary month and its paid month open (owner, 6 December 2026).
 - **Row highlight.** A chosen or hovered row uses `--charis-cream`; no other tint is added.
 - **Phone forms.** Every form not drawn at phone width (record a loan, edit an entry or loan, record a repayment, the staff form) follows `PhoneRecord.dc.html`: one column, full-width fields and buttons; the build's 375px Playwright run checks each.
 - **Sending.** Every button that saves is disabled while its request is sent, and a repeat of the same request returns the first result. Save entry, Save loan and Save salaries also stay disabled while any receipt is Waiting or Uploading, with "Wait for the receipts to upload." beside the button.
@@ -51,12 +51,13 @@ All names, amounts and dates in this document and the mockups are made-up exampl
 - Opens on the last full month. Month select, the month's status badge with who locked it and when, a two-button switch **Profit** / **Cash in and out**, and **Download CSV**.
 - Three figure tiles. Profit: Income, Spending (expenses, payouts and loan interest), and Profit or Loss for the month, with a line naming any machinery bought that month. Cash: Money in, Money out, and the net.
 - The table lists income, then each expense group with its total and its categories under it, then distributor payouts (with any payout voided as "got this money" named) and loan interest, then the result. Every row is a link to the records behind it: entries, payments received and refunds, or payouts.
-- When sales or payouts changed after the month was locked, a waiting panel above the table says by how much and why. If the month was ever reopened, a line says when it was last reopened and why, with a link to Months.
+- When sales or payouts changed after the month was locked, a waiting panel above the table says by how much, with a link to the sales or payouts list (§2.11). If the month was ever reopened, a line says when it was last reopened and why, with a link to Months.
 
 ### 2.2 Entries (`/records/entries`), `Entries.dc.html`
 - Filters: search, month, kind, group or category, Show voided. Totals for what is shown: out and in.
 - Columns: date, what (the note, with group › category under it), paid to or from, method, number of files, out, in. Voided rows show only when asked, with the Voided badge and the reason.
 - **+ Record** and **Download CSV**. 25 rows, then "Show more". On phones, cards.
+- Opened from a report figure, the list shows a **Counted** column (for the loan interest line, the interest part) and its total, which equals the figure; the CSV includes it.
 
 ### 2.3 Record an entry (`/records/entries/new`), `RecordEntry.dc.html`
 - "What is it?" pills: Expense, Other income, Loan repayment, Owner money in, Owner money out. Salaries and new loans have their own screens, linked from the page's intro.
@@ -66,7 +67,7 @@ All names, amounts and dates in this document and the mockups are made-up exampl
 - If the database answers "possible duplicate", the panel lists the matching entry (date, amount, payee, who recorded it) with a link, and a tick "This is a different payment"; Save then records it.
 - A Loan repayment shows the loan (with what is still owed; voided loans are not offered) and the interest part (`inputmode="decimal"`) instead of category and payee.
 - Choosing an **Other** category makes the note required and says so beside it.
-- A date in a locked month is refused on save with the locked-month words and a link to Months.
+- As soon as a date in a locked month is chosen, the locked panel shows and Save is disabled (§1).
 
 ### 2.4 One entry (`/records/entries/:id`), `EntryDetail.dc.html`
 - The details, the note, the receipts (each opens through `get-record-file`; a missing one says "File missing"), then **Edit** and **Void**.
@@ -106,8 +107,13 @@ All names, amounts and dates in this document and the mockups are made-up exampl
 ### 2.10 Categories and payees (`/records/settings`), `Categories.dc.html`
 - Two tabs: **Categories** and **Payees**.
 - **Categories:** add a category to a group (a name already in that group is refused beside the field); each group lists its categories with their number of entries, an On or Switched off badge, **Rename** and **Switch off** (or **Switch on**). System categories (each group's **Other**, and People › **Salaries and wages**) can be renamed but say "Always on". Loan interest is not a category. Nothing is deleted.
-- **Payees:** add a payee (name and kind: supplier, lender or other, starting on Supplier; a name already used is refused); each payee shows its kind, number of entries and what was paid to it this year, with **Rename**, **Change kind** (Supplier, Lender, Other) and **Switch off**. Staff are added on Salaries, and a payee can also be added while recording an entry.
-- Every change is kept with who, when, before and after.
+- **Payees:** staff payees are listed read-only with "Managed on Salaries" (no Rename, Change kind or Switch off). Add a payee (name and kind: supplier, lender or other, starting on Supplier; a name already used is refused); each payee shows its kind, number of entries and what was paid to it this year, with **Rename**, **Change kind** (Supplier, Lender, Other) and **Switch off**. Staff are added on Salaries, and a payee can also be added while recording an entry.
+- Every change is kept with who, when, before and after, and each category and payee row has a **History** link listing them. The loan page and each pay-list row have the same History list.
+
+### 2.11 Sales and payouts behind a figure (`/records/sales`, `/records/payouts`)
+- Opened from a sales or payouts figure on the monthly report. Sales: each Phase 1 credit and refund (distributor orders) or Phase 3 payment and refund (supermarket orders) in the month, with date, order or account, amount, a refund shown as minus, and a link to the order. Payouts: each payout, with distributor, date and amount, and each payout voided as "got this money" marked so, with its counted lines.
+- A Counted total that equals the figure, **Download CSV**, and phone cards.
+- The "changed since locked" panel gives only the amount and links here; the reason for a change is on the order or payout itself.
 
 ## 3. Words
 
@@ -141,5 +147,10 @@ All names, amounts and dates in this document and the mockups are made-up exampl
 | Stale save | "Changed by {name} at {time}. Reload to see it." |
 | Receipt upload failed | "Receipt not saved. Add it again." |
 | Receipt object missing | "File missing" |
+| Profit or loss of ₦0.00 | "Broke even: ₦0.00" (and "In equals out: ₦0.00" for net cash) |
+| Refused, loan date after its first repayment | "The loan date can't be after its first repayment ({date})." |
+| Refused, staff dates would drop a paid month | "{Name} has a salary for {month}. Keep that month inside their dates." |
+| Refused, locking a future month | "Only this month or an earlier one can be locked." |
+| Refused, staff name already a payee | "{Name} is already a payee. Rename that payee first, or pick a different name." |
 | Empty month | "Nothing recorded for {month} yet." |
 | Report error | "The report couldn't load. Try again." (never ₦0.00) |
