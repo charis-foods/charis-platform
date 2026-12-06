@@ -589,3 +589,73 @@ test('a shop staff publish shows to a new visitor, and one they hide does not', 
   await expect(hidden.getByRole('heading', { level: 3, name: shop })).toHaveCount(0)
   await hidden.context().close()
 })
+
+const shopsInATown = async (page: Page, count: number): Promise<string> => {
+  const town = unique('Looktown')
+  const townId = outletsDb.town('Rivers', town)
+  for (let i = 0; i < count; i += 1) {
+    const id = outletsDb.outlet(townId, unique(`Look Shop ${String(i)}`), 'published')
+    if (i === 0) outletsDb.kind(id, 'pharmacy')
+  }
+  await page.goto(`/where?state=rivers&town=${slug(town)}`)
+  await expect(page.getByRole('heading', { level: 2, name: `${String(count)} ${count === 1 ? 'shop' : 'shops'} in ${town}, Rivers` })).toBeVisible()
+  return town
+}
+
+test('the page top has the title, the lead line and the ringed photo, with no cream band or corner pictures', async ({ page }) => {
+  await shopsInATown(page, 1)
+  await page.evaluate(() => { window.scrollTo(0, 0) })
+  const top = page.locator('.whereTo__top')
+  await expect(top.getByRole('heading', { level: 1, name: 'Where To Buy' })).toBeVisible()
+  await expect(top.getByText('Find a supermarket, store or distributor near you that sells Charis Foods.', { exact: true })).toBeVisible()
+  await expect(top.getByRole('img')).toHaveCount(1)
+  await expect(top.getByRole('img', { name: 'A smiling mother holding her young son' })).toHaveAttribute('src', /LadyWithABaby/)
+  await expect(page.locator('img[src*="Where1"], img[src*="Where2"], .whereTo__header, .whereTo__images')).toHaveCount(0)
+  expect(await top.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgba(0, 0, 0, 0)')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveCSS('font-size', isPhone(page) ? '40px' : '64px')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveCSS('font-weight', '900')
+  await expect(page.getByRole('combobox', { name: 'Town, city or state' })).toBeInViewport()
+  await page.waitForTimeout(1000)
+  const photo = await page.locator('.whereTo__ring').boundingBox()
+  const title = await page.getByRole('heading', { level: 1 }).boundingBox()
+  expect(photo !== null && title !== null && (isPhone(page) ? photo.y + photo.height <= title.y : photo.x >= title.x + title.width)).toBe(true)
+})
+
+test('only the photo and the shop pin circles animate, and new results animate too', async ({ page }) => {
+  await shopsInATown(page, 3)
+  expect(await page.locator('[data-aos]').evaluateAll((items) => items.map((e) => `${e.classList.item(0) ?? ''} ${e.getAttribute('data-aos') ?? ''}`))).toEqual(['whereTo__photo fade-left', 'outletCard__icon zoom-in', 'outletCard__icon zoom-in', 'outletCard__icon zoom-in'])
+  for (const still of ['.outletCard', '.whereTo__search', '.whereTo__search *', '.whereTo__filters', '.whereTo__filters *', '.whereTo__chip', 'h1', 'h2', 'h3', 'p', 'label', '.outletCard__directions', '.outletCard__place']) {
+    expect(await page.locator(still).evaluateAll((items) => items.filter((e) => e.hasAttribute('data-aos') || e.closest('[data-aos]') !== null).length), still).toBe(0)
+  }
+  const types = page.getByRole('group', { name: 'Type' })
+  await types.getByRole('button', { name: /^Pharmacy/ }).click()
+  await expect(page.locator('.outletCard')).toHaveCount(1)
+  await types.getByRole('button', { name: 'All', exact: true }).click()
+  await expect(page.locator('.outletCard')).toHaveCount(3)
+  await expect(page.locator('.outletCard__icon.aos-init')).toHaveCount(3)
+  const last = page.locator('.outletCard__icon').last()
+  await last.scrollIntoViewIfNeeded()
+  await page.evaluate(() => { window.scrollBy(0, 300) })
+  await expect(last).toHaveClass(/aos-animate/)
+  await expect(last).toHaveCSS('opacity', '1')
+  await expect(page.locator('body')).toHaveAttribute('data-aos-duration', '800')
+})
+
+test('with reduced motion nothing moves', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await shopsInATown(page, 3)
+  await page.evaluate(() => { window.scrollTo(0, 0) })
+  expect(await page.locator('.whereTo [data-aos]').count()).toBe(4)
+  expect(await page.locator('.whereTo [data-aos]').evaluateAll((items) => items.map((e) => getComputedStyle(e)).filter((style) => style.opacity !== '1' || style.transform !== 'none' || style.transitionDuration !== '0s').length)).toBe(0)
+})
+
+test('no side scroll at 375px, 800px and 1440px, with cards 360px wide on desktop', async ({ page }) => {
+  await shopsInATown(page, 4)
+  for (const width of isPhone(page) ? [375] : [800, 1440]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.evaluate(() => { window.scrollTo(0, document.documentElement.scrollHeight) })
+    await page.waitForTimeout(1200)
+    await expectNoSideScroll(page)
+    expect(await page.locator('.outletCard').evaluateAll((cards) => cards.map((card) => Math.round(card.getBoundingClientRect().width)))).toEqual(Array.from({ length: 4 }, () => (width === 375 ? 330 : 360)))
+  }
+})
