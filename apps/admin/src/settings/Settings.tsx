@@ -25,14 +25,14 @@ const sections = [['general', 'General'], ['bank', 'Bank account'], ['products',
 const whole = (text: string): number | null => (/^\d{1,6}$/.test(text.trim()) && Number(text) > 0 ? Number(text) : null)
 
 const General = ({ saved }: Readonly<{ saved: Saved }>): ReactElement => {
-  const [v, setV] = useState({ days: String(saved.lead_time_days), contact_phone: saved.contact_phone ?? '', contact_email: saved.contact_email ?? '', seller_legal_name: saved.seller_legal_name ?? '', seller_rc_number: saved.seller_rc_number ?? '', seller_address: saved.seller_address ?? '', recipients: saved.notification_recipients.join('\n') })
+  const [v, setV] = useState({ days: String(saved.lead_time_days), contact_phone: saved.contact_phone ?? '', contact_email: saved.contact_email ?? '', seller_legal_name: saved.seller_legal_name ?? '', seller_rc_number: saved.seller_rc_number ?? '', seller_address: saved.seller_address ?? '', charis_tin: saved.charis_tin ?? '', recipients: saved.notification_recipients.join('\n') })
   const action = useAction()
   const set = (changes: Partial<typeof v>): void => { setV((now) => ({ ...now, ...changes })) }
   const recipients = v.recipients.split(/[\s,;]+/).filter((r) => r !== '')
   const save = (): void => {
     const missing = { ...needed({ contact_phone: v.contact_phone, contact_email: v.contact_email, seller_legal_name: v.seller_legal_name, seller_rc_number: v.seller_rc_number, seller_address: v.seller_address }), ...((whole(v.days) ?? 0) < 7 ? { lead_time_days: 'invalid' } : {}), ...(recipients.length === 0 ? { notification_recipients: 'invalid' } : {}) }
     action.setErrors(missing)
-    if (Object.keys(missing).length === 0) action.run(acts.settings({ lead_time_days: Number(v.days), contact_phone: v.contact_phone, contact_email: v.contact_email, seller_legal_name: v.seller_legal_name, seller_rc_number: v.seller_rc_number, seller_address: v.seller_address, notification_recipients: recipients }, saved.version))
+    if (Object.keys(missing).length === 0) action.run(acts.settings({ lead_time_days: Number(v.days), contact_phone: v.contact_phone, contact_email: v.contact_email, seller_legal_name: v.seller_legal_name, seller_rc_number: v.seller_rc_number, seller_address: v.seller_address, charis_tin: v.charis_tin.trim() === '' ? null : v.charis_tin, notification_recipients: recipients }, saved.version))
   }
   const e = action.errors
   return (
@@ -42,6 +42,7 @@ const General = ({ saved }: Readonly<{ saved: Saved }>): ReactElement => {
         <TextInput label="Lead time, calendar days" mode="numeric" value={v.days} change={(days) => { set({ days }) }} error={say(e, 'lead_time_days', 'Enter 7 or more')} help="At least 7. Changes never move an order already confirmed." />
         <TextInput label="Seller legal name" value={v.seller_legal_name} change={(seller_legal_name) => { set({ seller_legal_name }) }} error={say(e, 'seller_legal_name', 'This cannot be empty')} />
         <TextInput label="RC number" value={v.seller_rc_number} change={(seller_rc_number) => { set({ seller_rc_number }) }} error={say(e, 'seller_rc_number', 'This cannot be empty')} />
+        <TextInput label="Charis TIN (optional)" value={v.charis_tin} change={(charis_tin) => { set({ charis_tin }) }} error={say(e, 'charis_tin', 'Check the TIN: up to 40 characters')} help="Printed on supermarket invoices and receipts when it is filled in. Leave it empty to leave it off. Invoices already issued keep what they show." />
         <AreaInput label="Seller address" value={v.seller_address} change={(seller_address) => { set({ seller_address }) }} error={say(e, 'seller_address', 'This cannot be empty')} />
         <TextInput label="Contact phone" type="tel" value={v.contact_phone} change={(contact_phone) => { set({ contact_phone }) }} error={say(e, 'contact_phone', 'This cannot be empty')} />
         <TextInput label="Contact email" type="email" value={v.contact_email} change={(contact_email) => { set({ contact_email }) }} error={say(e, 'contact_email', 'This cannot be empty')} />

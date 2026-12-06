@@ -142,11 +142,14 @@ test('an empty search asks for a place; an unknown place offers contact and beco
   await expect(none).toHaveText([`No suggestions for “${nowhere}”. Press Search to see where Charis is sold.`])
   await none.click()
   await expect(page.locator('.whereTo__results').getByText(`We don't have shops for “${nowhere}” yet.`, { exact: true })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Become a distributor' }).first()).toHaveAttribute('href', 'https://distributors.foodsfromcharis.com/register')
+  await expect(page.locator('.whereTo__results').getByRole('link', { name: 'Become a distributor' })).toHaveAttribute('href', '/distributors')
+  await expect(page.locator('.whereTo__footerNote').getByRole('link', { name: 'Become a distributor' })).toHaveAttribute('href', '/distributors')
   await expect(page.getByRole('link', { name: 'Contact us' }).first()).toHaveAttribute('href', '/contact')
   await expect(page.getByText('Choose a town below, or contact us.')).toBeVisible()
   await page.getByRole('button', { name: `${town} (1)` }).click()
   await expect(page.getByRole('heading', { level: 2, name: `1 shop in ${town}, Rivers` })).toBeVisible()
+  await expect(page.locator('.whereTo__footerNote').getByRole('link', { name: 'Become a distributor' })).toHaveAttribute('href', '/distributors')
+  await expect(page.locator('.whereTo__results').getByRole('link', { name: 'Become a distributor' })).toHaveCount(0)
   await expectNoSideScroll(page)
 })
 
@@ -500,7 +503,8 @@ test('a state with no shops says so and offers contact', async ({ page }) => {
   await page.getByRole('button', { name: 'Search', exact: true }).click()
   await expect(page).toHaveURL(/\/where\?state=zamfara$/)
   await expect(page.locator('.whereTo__results').getByText('We don\'t have shops in Zamfara State yet.', { exact: true })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Become a distributor' }).first()).toHaveAttribute('href', 'https://distributors.foodsfromcharis.com/register')
+  await expect(page.locator('.whereTo__results').getByRole('link', { name: 'Become a distributor' })).toHaveAttribute('href', '/distributors')
+  await expect(page.locator('.whereTo__footerNote').getByRole('link', { name: 'Become a distributor' })).toHaveAttribute('href', '/distributors')
   await expect(page.getByRole('heading', { level: 2, name: /0 shops/ })).toHaveCount(0)
 })
 
@@ -530,7 +534,8 @@ test('old links to a place or shop with no shops say so plainly', async ({ page 
   const code = randomUUID().slice(0, 8)
   await page.goto(`/where?area=nowhere-close-${code}`)
   await expect(page.locator('.whereTo__results').getByText(`We don't have shops in Nowhere Close ${code.charAt(0).toUpperCase()}${code.slice(1)} yet.`, { exact: true })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Become a distributor' }).first()).toHaveAttribute('href', 'https://distributors.foodsfromcharis.com/register')
+  await expect(page.locator('.whereTo__results').getByRole('link', { name: 'Become a distributor' })).toHaveAttribute('href', '/distributors')
+  await expect(page.locator('.whereTo__footerNote').getByRole('link', { name: 'Become a distributor' })).toHaveAttribute('href', '/distributors')
 })
 
 test('the state fallback says "Here is 1" for a single shop', async ({ page }) => {

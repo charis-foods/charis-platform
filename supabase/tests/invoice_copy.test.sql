@@ -103,7 +103,7 @@ select is(pg_temp.readable('c6'), 'true', 'and that one can be downloaded');
 select is(pg_temp.as_staff(format('select public.sm_invoice_for_pdf(%L)', (pg_temp.cur('c1')).id)), 'ERR permission denied for function sm_invoice_for_pdf', 'staff cannot read the PDF data directly');
 select is((public.sm_invoice_for_pdf((pg_temp.cur('c1')).id) ->> 'first_issued_at')::timestamptz, (select issued_at from public.sm_invoices where order_id = (pg_temp.o('c1')).id and version_no = 1), 'item 10: the PDF data has the first issue date');
 select is(((public.sm_invoice_for_pdf((pg_temp.cur('c1')).id) -> 'previous') - 'issued_at'::text) - 'lines'::text,
-  '{"version_no": 2, "cancelled": false, "total_kobo": 4800000, "received_kobo": 1000000}'::jsonb, 'and the version it replaces');
+  '{"version_no": 2, "cancelled": false, "total_kobo": 4800000, "received_kobo": 1000000, "lpo_number": null}'::jsonb, 'and the version it replaces');
 select is(public.sm_invoice_for_pdf((pg_temp.cur('c1')).id) -> 'previous' -> 'lines',
   '[{"product_name": "Syrup", "variant_label": "500 ml", "ordering_unit": "carton", "units_per_ordering_unit": 12, "qty": 2, "sm_unit_price_kobo": 2400000}]'::jsonb, 'with its lines and no staff-only figures');
 select is(public.sm_invoice_for_pdf((select id from public.sm_invoices where order_id = (pg_temp.o('c1')).id and version_no = 1)) -> 'previous', 'null'::jsonb, 'a first version replaces nothing');

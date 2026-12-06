@@ -53,7 +53,7 @@ export type Order = ListedOrder & z.infer<typeof orderSchema>
 
 const adminSchema = z.object({ user_id: z.uuid(), display_name: z.string(), email: z.string(), status: z.enum(['enrolling', 'active', 'removed']) })
 const settingsSchema = z.object({
-  lead_time_days: z.number(), contact_phone: z.string().nullable(), contact_email: z.string().nullable(), seller_legal_name: z.string().nullable(), seller_rc_number: z.string().nullable(), seller_address: z.string().nullable(),
+  lead_time_days: z.number(), contact_phone: z.string().nullable(), contact_email: z.string().nullable(), seller_legal_name: z.string().nullable(), seller_rc_number: z.string().nullable(), seller_address: z.string().nullable(), charis_tin: z.string().nullable(),
   notification_recipients: z.array(z.string()), bank_name: z.string().nullable(), bank_account_name: z.string().nullable(), bank_account_number: z.string().nullable(), version: z.number(),
 })
 export type Settings = z.infer<typeof settingsSchema>
@@ -186,7 +186,7 @@ export const acts = {
     call(client, actedSchema, name, { id, expected_version: version, customer_message: message, internal_note: note }),
   close: (id: string, version: number, message: string, note: string, hide: boolean, shown: readonly string[], forfeit: number | null): Act => (client) =>
     call(client, actedSchema, 'close_distributor', { id, expected_version: version, customer_message: message, internal_note: note, hide_linked_outlets: hide, shown_outlet_ids: [...shown], shown_forfeit_kobo: forfeit }),
-  settings: (fields: Readonly<{ lead_time_days: number; contact_phone: string; contact_email: string; seller_legal_name: string; seller_rc_number: string; seller_address: string; notification_recipients: string[] }>, version: number): Act => (client) =>
+  settings: (fields: Readonly<{ lead_time_days: number; contact_phone: string; contact_email: string; seller_legal_name: string; seller_rc_number: string; seller_address: string; charis_tin: string | null; notification_recipients: string[] }>, version: number): Act => (client) =>
     call(client, actedSchema, 'update_settings', { fields, expected_version: version }),
   removeAdmin: (target: string, reason: string): Act => (client) => call(client, actedSchema, 'remove_admin', { target, reason }),
   bank: (bank: string, name: string, number: string, version: number): Act => (client) => call(client, actedSchema, 'set_bank_account', { bank, name, number, expected_version: version }),

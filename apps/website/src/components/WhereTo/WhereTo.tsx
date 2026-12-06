@@ -5,7 +5,6 @@ import { TiLocation } from 'react-icons/ti'
 import { FiSearch, FiNavigation } from 'react-icons/fi'
 import { directions, isRefusedText, places, search, type Option, type Outlet, type Places, type SearchParams, type SearchResult } from './api'
 import './WhereTo.css'
-import { portalRegister } from '../../distributorSignUp'
 import { refreshAos, useAos } from '../../aos'
 
 type Key = 'q' | 'state' | 'town' | 'name' | 'area' | 'type' | 'product'
@@ -99,7 +98,7 @@ function Missing({ nothing }: Readonly<{ nothing: Nothing }>): ReactElement {
       <p>Tell us where you'd like to buy Charis, or sell it yourself in your area.</p>
       <div className="whereTo__noticeActions">
         <Link className="whereTo__pill" to="/contact"><span className="whereTo__pillDot" aria-hidden>→</span>Contact us</Link>
-        <a className="outletCard__button" href={portalRegister}>Become a distributor</a>
+        <Link className="outletCard__button" to="/distributors">Become a distributor</Link>
       </div>
     </div>
   )
@@ -451,7 +450,7 @@ export default function WhereTo(): ReactElement {
         )}
 
         <section className="whereTo__footerNote">
-          <p>Can't find a shop near you? <Link to="/contact">Contact us</Link> · <a href={portalRegister}>Become a distributor</a></p>
+          <p>Can't find a shop near you? <Link to="/contact">Contact us</Link> · <Link to="/distributors">Become a distributor</Link></p>
         </section>
       </div>
     </div>

@@ -1,11 +1,12 @@
 import { z } from 'zod'
 import { callDatabase, download, parseJson, readServer, readToken, reply, sameSecret, upload, type Env, type Server } from '../_shared/server.ts'
+import { receiptSchema, renderReceipt } from './receipt.ts'
 import { render, snapshotSchema, type Assets } from './render.ts'
 import { renderSupermarket, supermarketSchema } from './supermarket.ts'
 
 export type Dependencies = Readonly<{ env: Env; timeoutMs: number; assets: () => Promise<Assets> }>
 
-const requestSchema = z.object({ id: z.uuid(), action: z.enum(['make', 'download', 'remake']).default('make'), kind: z.enum(['distributor', 'supermarket']).default('distributor') })
+const requestSchema = z.object({ id: z.uuid(), action: z.enum(['make', 'download', 'remake', 'receipt']).default('make'), kind: z.enum(['distributor', 'supermarket']).default('distributor') })
 
 type Kind = 'distributor' | 'supermarket'
 
@@ -23,6 +24,13 @@ const draw = (kind: Kind, saved: unknown, assets: Assets): { ready: boolean; byt
   }
   const invoice = snapshotSchema.parse(saved)
   return { ready: invoice.pdf_status === 'ready', bytes: () => render(invoice, assets) }
+}
+
+const receipt = async (server: Server, id: string, token: string, { timeoutMs, assets }: Dependencies): Promise<Uint8Array<ArrayBuffer> | number> => {
+  if (await callDatabase(server, { name: 'can_read_sm_receipt', args: { id }, token }, timeoutMs) !== true) return 403
+  const saved = await callDatabase(server, { name: 'sm_receipt_for_pdf', args: { id } }, timeoutMs)
+  if (saved === null || saved === undefined) return 409
+  return renderReceipt(receiptSchema.parse(saved), await assets())
 }
 
 const make = async (server: Server, kind: Kind, id: string, { timeoutMs, assets }: Dependencies, remake = false): Promise<number> => {
@@ -53,6 +61,11 @@ export const handle = async (request: Request, dependencies: Dependencies): Prom
   if (!body.success) return reply(request, server, 400)
   const { id, action, kind } = body.data
   try {
+    if (action === 'receipt') {
+      if (fromDatabase || token === null || kind !== 'supermarket') return reply(request, server, 403)
+      const made = await receipt(server, id, token, dependencies)
+      return typeof made === 'number' ? reply(request, server, made) : reply(request, server, 200, made, { 'content-type': 'application/pdf', 'content-disposition': 'attachment; filename="receipt.pdf"' })
+    }
     if (action === 'remake') return fromDatabase && kind === 'supermarket' ? reply(request, server, await make(server, kind, id, dependencies, true)) : reply(request, server, 403)
     if (!fromDatabase) {
       const allowed = await callDatabase(server, { name: action === 'make' ? names[kind].make : names[kind].download, args: { id }, ...(token === null ? {} : { token }) }, dependencies.timeoutMs)
