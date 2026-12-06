@@ -1,3 +1,4 @@
+import { Confirm } from '@charis/shared/components/Confirm'
 import { lagosTime } from '@charis/shared/lib/dates'
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState, type ReactElement } from 'react'
@@ -21,12 +22,12 @@ const saidSchema = z.object({ said: z.string() })
 export const Unanswered = (): ReactElement => {
   const list = useUnanswered()
   const action = useAction()
+  const { show } = useNotice()
   const notice = useNotice()
   const client = useQueryClient()
   const location = useLocation()
   const navigate = useNavigate()
   const [days, setDays] = useState('30')
-  const [asking, setAsking] = useState(false)
   const [clearing, setClearing] = useState(false)
   const said = saidSchema.safeParse(location.state).data?.said
   useEffect(() => {
@@ -37,7 +38,6 @@ export const Unanswered = (): ReactElement => {
   const dismissAll = (): void => {
     setClearing(true)
     void dismissOlder(Number(days)).then(async (count) => {
-      setAsking(false)
       await client.invalidateQueries()
       notice.show({ look: 'success', words: `Dismissed ${String(count)} ${count === 1 ? 'question' : 'questions'}.` })
     }, () => {
@@ -57,17 +57,10 @@ export const Unanswered = (): ReactElement => {
             {found.count >= 5000 && <div className="panel panel-yellow" role="status">The list is full, so new questions aren't being kept. Dismiss old ones to make room.</div>}
             {found.count > 0 && (
               <div className="search">
-                <SelectInput label="Dismiss all" value={days} change={(v) => { setDays(v); setAsking(false) }} disabled={busy} options={ages} />
-                <button type="button" className="button button-secondary" disabled={busy} onClick={() => { setAsking(true) }}>Dismiss all</button>
-              </div>
-            )}
-            {asking && (
-              <div className="answer-ask" role="alertdialog" aria-label="Dismiss all">
-                <p>{confirmWords(days)}</p>
-                <div className="actions">
-                  <button type="button" className="button" disabled={busy} onClick={dismissAll}>Yes, dismiss</button>
-                  <button type="button" className="button button-secondary" disabled={busy} onClick={() => { setAsking(false) }}>No, keep them</button>
-                </div>
+                <SelectInput label="Which questions" value={days} change={setDays} disabled={busy} options={ages} />
+                <Confirm action="Dismiss all" confirm="Yes, dismiss" destructive busy={busy} check={() => true} run={dismissAll}>
+                  <p>{confirmWords(days)}</p>
+                </Confirm>
               </div>
             )}
             {(found.rows ?? []).length === 0 ? <p className="muted">No questions waiting.</p> : (
@@ -82,7 +75,7 @@ export const Unanswered = (): ReactElement => {
                       <span className="muted"><span className="answer-row-label">Last asked </span>{lagosTime(row.last_at)}</span>
                       <span className="unanswered-actions">
                         <Link className="button" to={`/website-answers/new?from=${encodeURIComponent(row.text_key)}`}>Write an answer<span className="visually-hidden">: {row.text}</span></Link>
-                        <button type="button" className="link-button" disabled={busy} onClick={() => { action.run(answerActs.dismiss(row.text_key)) }}>Dismiss<span className="visually-hidden">: {row.text}</span></button>
+                        <button type="button" className="link-button" disabled={busy} onClick={() => { action.run(async (client) => { const r = await answerActs.dismiss(row.text_key)(client); show(null); return r }) }}>Dismiss<span className="visually-hidden">: {row.text}</span></button>
                       </span>
                     </li>
                   ))}

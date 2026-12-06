@@ -22,7 +22,7 @@ const AnswerRow = ({ answer: a }: Readonly<{ answer: Answer }>): ReactElement =>
     <Link className="row-link" to={`/website-answers/${a.id}`}>
       <strong className="answer-row-question">{a.question}</strong>
       <span className="answer-row-cell"><span className="answer-row-label">Topic</span>{topicWords[a.topic] ?? a.topic}</span>
-      <span className="answer-row-cell"><span className="answer-row-label">Suggested</span>{a.active && a.suggested_order !== null ? `Suggested ${String(a.suggested_order)}` : ''}</span>
+      <span className="answer-row-cell"><span className="answer-row-label">Suggested</span>{a.active && a.suggested_order !== null ? `Suggested ${String(a.suggested_order)}` : 'No'}</span>
       <span className="answer-row-cell"><span className="answer-row-label">Status</span><Badge words={a.active ? 'On' : 'Off'} look={a.active ? 'confirmed' : 'awaiting'} /></span>
       <span className="answer-row-cell muted"><span className="answer-row-label">Last changed</span>{a.last_changed_at === null ? '' : lagosTime(a.last_changed_at)}{a.last_changed_by === null ? '' : ` · ${a.last_changed_by}`}</span>
     </Link>
