@@ -204,7 +204,7 @@ test('two edits of one entry: the second is stale', async () => {
 
 test('narrowing a person\'s dates racing a salary for the month being dropped: one wins, never both', async () => {
   const who = await staff()
-  const m = month()
+  const m = `${month().slice(0, 4)}-${String(randomInt(2, 13)).padStart(2, '0')}`
   const name = `Person ${randomUUID()}`
   const person = staffMember(who, name, `${m.slice(0, 4)}-01-01`)
   const [a, b] = await race(salary(who, person, m, `${m}-25`),
