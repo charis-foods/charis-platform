@@ -4,7 +4,7 @@ import { checkMenu, expectHeadless, expectNoSideScroll, expectNunito, isPhone, l
 const pages = [
   { path: '/sign-in', title: 'Sign in', heading: 'Welcome back', background: 'rgba(255, 246, 214, 0.3)' },
   { path: '/register', title: 'Become a distributor', heading: 'Become a Charis distributor', background: 'rgba(255, 246, 214, 0.3)' },
-  { path: '/terms', title: 'Terms and privacy', heading: 'Distributor terms and privacy notice', background: 'rgba(255, 246, 214, 0.3)' },
+  { path: '/terms', title: 'Terms and privacy', heading: 'Distributor terms and privacy notice', background: 'rgba(0, 0, 0, 0)' },
   { path: '/reset-password', title: 'Reset your password', heading: 'Reset your password', background: 'rgba(255, 246, 214, 0.3)' },
   { path: '/nowhere', title: 'Page not found', heading: 'Page not found', background: 'rgba(0, 0, 0, 0)' },
 ] as const

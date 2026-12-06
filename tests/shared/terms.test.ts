@@ -18,3 +18,11 @@ test('TERMS.md has the same notice and clauses as the portal', () => {
   expect(termsNotice).toContain(`Version ${termsVersion}.`)
   for (const { title, text } of [...terms, ...privacy]) expect(doc).toContain(`**${title}** ${text}`)
 })
+
+test('no Terms text, notice or version a person reads says "draft"', () => {
+  for (const { title, text } of [...terms, ...privacy]) expect(`${title} ${text}`).not.toMatch(/draft/i)
+  expect(termsNotice).not.toMatch(/draft/i)
+  expect(termsVersion).not.toMatch(/draft/i)
+  expect(doc).not.toMatch(/draft/i)
+  expect(readFileSync('docs/mockups/distributor/Terms.dc.html', 'utf8')).not.toMatch(/draft/i)
+})
