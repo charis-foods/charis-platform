@@ -193,7 +193,7 @@ create function public.can_read_sm_receipt(id uuid) returns boolean
 language sql stable security definer set search_path = ''
 as $$ select public.is_admin() and coalesce((select private.sm_receipt_ok(o) from public.sm_orders o where o.id = can_read_sm_receipt.id), false) $$;
 
-revoke all on function public.can_read_sm_receipt(uuid) from public, anon, authenticated;
+revoke all on function public.can_read_sm_receipt(uuid) from public, anon, authenticated, service_role;
 grant execute on function public.can_read_sm_receipt(uuid) to authenticated;
 
 create function public.sm_receipt_for_pdf(id uuid) returns jsonb
@@ -217,7 +217,7 @@ as $$
   where o.id = sm_receipt_for_pdf.id and private.sm_receipt_ok(o)
 $$;
 
-revoke all on function public.sm_receipt_for_pdf(uuid) from public, anon, authenticated;
+revoke all on function public.sm_receipt_for_pdf(uuid) from public, anon, authenticated, service_role;
 grant execute on function public.sm_receipt_for_pdf(uuid) to service_role;
 
 create or replace view public.admin_sm_orders with (security_invoker = true) as

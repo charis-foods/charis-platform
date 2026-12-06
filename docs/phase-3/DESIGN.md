@@ -202,7 +202,7 @@ Payout page (`/supermarkets/payouts/:distributorId`):
 
 ### 2.7 Settings: prices and Charis TIN
 
-Settings, General gains **Charis TIN (optional)** under RC number, with the help "Printed on supermarket invoices and receipts while it is saved. Leave it empty to leave it off. Invoices already issued keep what they show." A change shows in Change history as "Charis TIN" (owner, 6 December 2026).
+Settings, General gains **Charis TIN (optional)** under RC number, with the help "Printed on supermarket invoices and receipts when it is filled in. Leave it empty to leave it off. Invoices already issued keep what they show." A change shows in Change history as "Charis TIN" (owner, 6 December 2026).
 
 The Phase 1 price table gains a **Supermarket price** column beside **Distributor price**, and a **Margin** column (supermarket − distributor) for reading. A row where the margin is zero or less shows a warning icon and "Distributors earn nothing on this product."
 
