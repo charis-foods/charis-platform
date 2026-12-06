@@ -85,8 +85,10 @@ const units = [['', 'Choose'], ['unit', 'Unit'], ['pack', 'Pack'], ['carton', 'C
 const VariantForm = ({ productId, variant, zones, done }: Readonly<{ productId: string; variant: Variant | null; zones: readonly Zone[]; done?: () => void }>): ReactElement => {
   const [v, setV] = useState({ label: variant?.label ?? '', unit: variant?.ordering_unit ?? '', units: variant?.units_per_ordering_unit?.toString() ?? '', min: variant?.min_qty?.toString() ?? '', step: variant?.qty_increment?.toString() ?? '', available: variant?.available ?? false })
   const [price, setPrice] = useState(naira(variant?.variant_prices?.price_kobo ?? null))
-  const action = useAction(done)
-  const priceAction = useAction()
+  const [ruleVersion, setRuleVersion] = useState(variant?.version ?? null)
+  const [priceVersion, setPriceVersion] = useState(variant?.variant_prices?.version ?? null)
+  const action = useAction((acted) => { if (typeof acted.version === 'number') setRuleVersion(acted.version); done?.() })
+  const priceAction = useAction((acted) => { if (typeof acted.version === 'number') setPriceVersion(acted.version) })
   const restrict = useAction()
   const set = (changes: Partial<typeof v>): void => { setV((now) => ({ ...now, ...changes })) }
   const e = action.errors
@@ -95,13 +97,13 @@ const VariantForm = ({ productId, variant, zones, done }: Readonly<{ productId: 
     action.setErrors(missing)
     if (Object.keys(missing).length > 0) return
     const fields = { label: v.label, ordering_unit: unitSchema.safeParse(v.unit).data ?? null, units_per_ordering_unit: whole(v.units), min_qty: whole(v.min), qty_increment: whole(v.step), available: v.available }
-    const act: Act = (client) => variant === null ? call(client, actedSchema, 'create_variant', { product_id: productId, fields }) : call(client, actedSchema, 'update_variant', { id: variant.id, fields, expected_version: variant.version })
+    const act: Act = (client) => variant === null ? call(client, actedSchema, 'create_variant', { product_id: productId, fields }) : call(client, actedSchema, 'update_variant', { id: variant.id, fields, expected_version: ruleVersion })
     action.run(act)
   }
   const savePrice = (): void => {
     const value = parseNaira(price)
     if (variant === null || value === null || value === 0) { priceAction.setErrors({ price_kobo: 'invalid' }); return }
-    priceAction.run((client) => call(client, actedSchema, 'update_price', { variant_id: variant.id, price_kobo: value, expected_version: variant.variant_prices?.version ?? null }))
+    priceAction.run((client) => call(client, actedSchema, 'update_price', { variant_id: variant.id, price_kobo: value, expected_version: priceVersion }))
   }
   return (
     <fieldset className="credit">

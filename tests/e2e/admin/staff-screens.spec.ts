@@ -166,3 +166,34 @@ test('saving one part of a variant keeps what was typed in another part', async 
   await expect(variant.getByText('Now ₦1,234.00')).toBeVisible()
   await expect(variant.getByLabel('Minimum')).toHaveValue('4')
 })
+
+test('a variant changed by another admin after the form opened is refused, in each part, and their change stays', async ({ admin }) => {
+  const name = `Stale variant ${randomUUID().slice(0, 8)}`
+  catalogue.retireAfter(name)
+  const variantId = catalogue.addVariant(catalogue.addProduct(name, 'Tests'), '1 kg', 100000)
+  const minimum = (): string => sql(`select min_qty from public.product_variants where id = '${variantId}'`)
+  const price = (): string => sql(`select price_kobo from public.variant_prices where variant_id = '${variantId}'`)
+  await admin.as()
+  await admin.settings.open('products')
+  const product = admin.settings.product(name)
+  await product.locator('summary').click()
+  const variant = admin.settings.variant(product, '1 kg')
+  const stale = admin.text('This changed since you opened it. Nothing was changed. Check the details and try again.')
+
+  await step('Ordering rules: another admin saves first, so this save is refused', async () => {
+    await variant.getByLabel('Distributor price for 1 kg (₦)').fill('1,500')
+    await variant.getByLabel('Minimum').fill('6')
+    sql(`update public.product_variants set min_qty = 9, version = version + 1 where id = '${variantId}'`)
+    await variant.getByRole('button', { name: 'Save ordering rules for 1 kg' }).click()
+    await expect(stale).toBeVisible()
+    expect(minimum()).toBe('9')
+    await expect(variant.getByLabel('Distributor price for 1 kg (₦)')).toHaveValue('1,500')
+  })
+
+  await step('Distributor price: another admin saves first, so this save is refused', async () => {
+    sql(`update public.variant_prices set price_kobo = 200000, version = version + 1 where variant_id = '${variantId}'`)
+    await variant.getByRole('button', { name: 'Save distributor price for 1 kg' }).click()
+    await expect(stale).toBeVisible()
+    expect(price()).toBe('200000')
+  })
+})

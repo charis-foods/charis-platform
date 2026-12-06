@@ -45,7 +45,24 @@ select is((pg_temp.ord('alert_cx')).status, 'cancelled', 'the order is cancelled
 select is(pg_temp.alerts('alert_cx'), 'cleared', 'a cancelled order that was under review has no open "Payment submitted" alert');
 select is(pg_temp.act('reopen_order', 'alert_cx', ', ''Customer asked'', ''Your order is open again''') ->> 'result', 'done', 'staff reopen it');
 select is((pg_temp.ord('alert_cx')).status, 'payment_under_review', 'with its receipt it goes back to review');
-select is(pg_temp.alerts('alert_cx'), 'cleared', 'reopening raises no new "Payment submitted" alert: the alert is only for a new receipt');
+select is(pg_temp.alerts('alert_cx'), 'cleared,open', 'reopening back to review with a receipt raises a new open "Payment submitted" alert (owner, 6 December 2026)');
+
+select pg_temp.new_order('alert_void');
+select pg_temp.submit('alert_void');
+select is(pg_temp.record('alert_void') ->> 'status', 'payment_confirmed', 'a payment is confirmed');
+select is(pg_temp.alerts('alert_void'), 'cleared', 'and its alert cleared');
+select is(pg_temp.void('alert_void') ->> 'result', 'done', 'staff void the credit');
+select is((pg_temp.ord('alert_void')).status, 'payment_under_review', 'the correction sends the order back to review');
+select is(pg_temp.alerts('alert_void'), 'cleared,open', 'a correction back to review raises a new open alert');
+select is(pg_temp.record('alert_void') ->> 'status', 'payment_confirmed', 'confirmed again');
+select is(pg_temp.alerts('alert_void'), 'cleared,cleared', 'which clears it again');
+
+select pg_temp.new_order('alert_twice');
+select pg_temp.submit('alert_twice');
+select pg_temp.submit('alert_twice', key => gen_random_uuid());
+select is((select count(*)::int from public.admin_notifications where order_id = (pg_temp.ord('alert_twice')).id and type = 'payment_submitted' and read_at is null), 1, 'a second receipt while one alert is open adds no second open alert');
+select is((select count(*)::int from public.admin_notifications where order_id = (pg_temp.ord('alert_flag')).id and type = 'payment_submitted' and read_at is null), 1, 'a resubmission after a flag leaves exactly one open alert');
+select is((select title from public.admin_notifications where order_id = (pg_temp.ord('alert_cx')).id and read_at is null), 'Payment submitted: ' || (pg_temp.ord('alert_cx')).invoice_number, 'the new alert names the invoice');
 
 select * from finish();
 rollback;
