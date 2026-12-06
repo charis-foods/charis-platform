@@ -161,7 +161,7 @@ test('a contact form that cannot be sent says so and keeps what was typed', asyn
   await expect(contactForm(page).getByLabel('Full name')).toHaveValue('Ada Test')
 })
 
-test('the contact page shows only Phone and Email at the top, and a link beside the switch leads to becoming a distributor', async ({ page }) => {
+test('the contact page shows only Phone and Email at the top, and the switch links to becoming a distributor', async ({ page }) => {
   await expectHeadless(page)
   await page.goto('/contact')
   await expect(page.getByText('Rumuodara', { exact: false })).toHaveCount(0)
@@ -171,11 +171,11 @@ test('the contact page shows only Phone and Email at the top, and a link beside 
   await expect(page.getByText('Sell Charis products in your area')).toHaveCount(0)
   const switchGroup = page.getByRole('group', { name: 'What is your message about?' })
   await expect(switchGroup.getByRole('radio')).toHaveCount(2)
-  await expect(switchGroup.getByRole('link')).toHaveCount(0)
-  await expect(contactForm(page).getByText('Want to sell Charis in your area? Become a distributor', { exact: true })).toBeVisible()
+  await expect(contactForm(page).getByText('Want to sell Charis in your area?')).toHaveCount(0)
   await expect(contactForm(page).getByText('All fields are required unless marked optional.', { exact: true })).toBeVisible()
-  const link = contactForm(page).getByRole('link', { name: 'Become a distributor' })
+  const link = switchGroup.getByRole('link', { name: 'Distributor', exact: true })
   await expect(link).toHaveAttribute('href', 'https://distributors.foodsfromcharis.com/register')
+  await expect(link).not.toHaveAttribute('target')
   expect((await link.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44)
   const [phone, email] = await page.locator('.contactUs__item').evaluateAll((items) => items.map((e) => { const box = e.getBoundingClientRect(); return { left: box.left, right: box.right, top: box.top } }))
   if (phone === undefined || email === undefined) throw new Error('Phone and Email items are missing')
@@ -377,7 +377,7 @@ for (const [label, reply] of [['succeeds', '{"success":true}'], ['fails', '{"suc
     await fillStockist(page)
     await stockist(page).getByRole('button', { name: 'Send enquiry' }).click()
     await expect(stockist(page).getByRole('button', { name: 'Sending...' })).toBeDisabled()
-    const link = contactForm(page).getByRole('link', { name: 'Become a distributor' })
+    const link = contactForm(page).getByRole('link', { name: 'Distributor', exact: true })
     await expect(link).toHaveAttribute('aria-disabled', 'true')
     await link.dispatchEvent('click')
     await expect(page).toHaveURL(/\/contact\?type=supermarket$/)
@@ -439,7 +439,7 @@ test('a send with no reply ends in the error after 15 seconds, keeping what was 
   await expect(stockist(page).getByRole('button', { name: 'Send enquiry' })).toBeEnabled()
   await expect(generalSwitch(page)).toBeEnabled()
   await expect(shopSwitch(page)).toBeEnabled()
-  await expect(contactForm(page).getByRole('link', { name: 'Become a distributor' })).not.toHaveAttribute('aria-disabled', 'true')
+  await expect(contactForm(page).getByRole('link', { name: 'Distributor', exact: true })).not.toHaveAttribute('aria-disabled', 'true')
   expect(sent).toHaveLength(1)
   await page.unrouteAll({ behavior: 'ignoreErrors' })
 })
@@ -539,6 +539,51 @@ for (const [label, reply] of [['succeeds', '{"success":true}'], ['fails', '{"suc
   })
 }
 
+test('what was typed survives a visit to the Distributor page and Back, and a successful send clears it', async ({ page }) => {
+  await page.route('https://distributors.foodsfromcharis.com/**', async (route) => {
+    await route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>Register</title><h1>Register</h1>' })
+  })
+  await page.route('https://api.web3forms.com/submit', async (route) => {
+    await route.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true}' })
+  })
+  await fillContact(page)
+  await shopSwitch(page).check()
+  const form = stockist(page)
+  await form.getByLabel('Business name').fill(typed['Business name'])
+  await form.getByLabel('Your name').fill(typed['Your name'])
+  await form.getByLabel('Phone').fill(typed.Phone)
+  await form.getByLabel('Email').fill(typed.Email)
+  await form.getByLabel('Business type').selectOption(typed['Business type'])
+  await form.getByLabel('Town and state').fill(typed['Town and state'])
+  await form.getByLabel('Message').fill(typed.Message)
+  await contactForm(page).getByRole('link', { name: 'Distributor', exact: true }).click()
+  await expect(page).toHaveURL('https://distributors.foodsfromcharis.com/register')
+  await expect(page.getByRole('heading', { name: 'Register' })).toBeVisible()
+  await page.goBack()
+  await expect(page).toHaveURL(/\/contact\?type=supermarket$/)
+  await expect(shopSwitch(page)).toBeChecked()
+  for (const [label, value] of Object.entries(typed)) await expect(stockist(page).getByLabel(label)).toHaveValue(value)
+  await generalSwitch(page).check()
+  for (const [label, value] of Object.entries(general)) await expect(contactForm(page).getByLabel(label)).toHaveValue(value)
+  await contactForm(page).getByRole('link', { name: 'Distributor', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Register' })).toBeVisible()
+  await page.goBack()
+  await expect(page).toHaveURL(/\/contact$/)
+  await expect(generalSwitch(page)).toBeChecked()
+  for (const [label, value] of Object.entries(general)) await expect(contactForm(page).getByLabel(label)).toHaveValue(value)
+  await contactForm(page).getByRole('button', { name: 'Submit' }).click()
+  await expect(page.getByText('Thanks for reaching out.', { exact: false })).toBeVisible()
+  await page.reload()
+  for (const label of Object.keys(general)) await expect(contactForm(page).getByLabel(label)).toHaveValue('')
+  await shopSwitch(page).check()
+  for (const [label, value] of Object.entries(typed)) await expect(stockist(page).getByLabel(label)).toHaveValue(value)
+  await stockist(page).getByRole('button', { name: 'Send enquiry' }).click()
+  await expect(page.getByText('Thank you. We will contact you soon.')).toBeVisible()
+  await page.reload()
+  for (const label of Object.keys(typed)) await expect(stockist(page).getByLabel(label)).toHaveValue('')
+  expect(await page.evaluate(() => window.sessionStorage.length)).toBe(0)
+})
+
 test('the keyboard can operate the switch, with a visible focus', async ({ page }) => {
   await page.goto('/contact')
   await generalSwitch(page).focus()
@@ -548,7 +593,7 @@ test('the keyboard can operate the switch, with a visible focus', async ({ page 
   await expect(stockist(page).getByLabel('Business name')).toBeVisible()
   expect(await page.locator('.contact__switchInput:focus-visible + .contact__switchText').evaluate((e) => getComputedStyle(e).outlineStyle)).toBe('solid')
   await page.keyboard.press('Tab')
-  const link = contactForm(page).getByRole('link', { name: 'Become a distributor' })
+  const link = contactForm(page).getByRole('link', { name: 'Distributor', exact: true })
   await expect(link).toBeFocused()
   expect(await link.evaluate((e) => getComputedStyle(e).outlineStyle)).toBe('solid')
   await page.keyboard.press('Tab')
@@ -704,6 +749,48 @@ test('when an arrow has nowhere to go, focus moves to the other arrow', async ({
   await page.keyboard.press('Enter')
   await expect(previous).toBeDisabled()
   await expect(next).toBeFocused()
+})
+
+const pausedClock = async (page: Page): Promise<void> => {
+  await page.clock.install({ time: new Date('2026-12-06T08:00:00Z') })
+  await page.clock.pauseAt(new Date('2026-12-06T08:00:01Z'))
+}
+
+const activeSlide = (page: Page): Promise<number> => page.locator('.slide').evaluateAll((slides) => slides.findIndex((slide) => slide.classList.contains('active')) + 1)
+
+test('focus on "View our products" is not lost while the pictures would rotate', async ({ page }) => {
+  await pausedClock(page)
+  await page.goto('/')
+  if (isPhone(page)) {
+    const view = page.locator('.home__mobile').getByRole('link', { name: 'View our products' })
+    await view.focus()
+    await page.clock.runFor(6000)
+    await expect(view).toBeFocused()
+    return
+  }
+  for (const slide of [2, 3]) {
+    await page.clock.runFor(5100)
+    await expect.poll(() => activeSlide(page)).toBe(slide)
+  }
+  const view = page.locator('.slide.active').getByRole('link', { name: 'View our products' })
+  await view.focus()
+  await page.clock.runFor(6000)
+  await expect(view).toBeFocused()
+  expect(await activeSlide(page)).toBe(3)
+})
+
+test('the pictures stop rotating after an arrow is pressed, and never rotate with reduced motion', async ({ page }) => {
+  test.skip(isPhone(page), 'the picture arrows are not shown on a phone')
+  await pausedClock(page)
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Next picture' }).click()
+  await page.locator('body').evaluate(() => { if (document.activeElement instanceof HTMLElement) document.activeElement.blur() })
+  await page.clock.runFor(16_000)
+  expect(await activeSlide(page)).toBe(2)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  await page.clock.runFor(16_000)
+  expect(await activeSlide(page)).toBe(1)
 })
 
 for (const width of [800, 1024]) {

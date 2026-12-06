@@ -6,6 +6,7 @@ import { useSearchParams } from "react-router-dom";
 import { portalRegister } from "../../distributorSignUp";
 import GeneralFields, { checkGeneral, emptyGeneral, firstGeneralError, generalMessage, type GeneralErrors, type GeneralField, type GeneralValues } from "./GeneralFields";
 import StockistFields, { checkStockist, emptyStockist, firstStockistError, stockistMessage, type StockistErrors, type StockistField, type StockistValues } from "./StockistFields";
+import { readKept, writeKept } from "./kept";
 import { sendToWeb3Forms } from "./web3forms";
 
 type Mode = "general" | "supermarket";
@@ -23,9 +24,10 @@ export default function ContactUs(): ReactElement {
   const fromAddress = modeOf(searchParams.get("type"));
   const [mode, setMode] = useState<Mode>(fromAddress);
   const [addressMode, setAddressMode] = useState<Mode>(fromAddress);
-  const [general, setGeneral] = useState<GeneralValues>(emptyGeneral);
+  const [kept] = useState(readKept);
+  const [general, setGeneral] = useState<GeneralValues>(kept.general);
   const [generalErrors, setGeneralErrors] = useState<GeneralErrors>({});
-  const [stockist, setStockist] = useState<StockistValues>(emptyStockist);
+  const [stockist, setStockist] = useState<StockistValues>(kept.stockist);
   const [stockistErrors, setStockistErrors] = useState<StockistErrors>({});
   const [status, setStatus] = useState<Status | null>(null);
   const [held, setHeld] = useState(false);
@@ -53,6 +55,10 @@ export default function ContactUs(): ReactElement {
   useEffect(() => {
     if (status?.state === "success" || status?.state === "error") statusMessage.current?.focus();
   }, [status]);
+
+  useEffect(() => {
+    writeKept({ general, stockist });
+  }, [general, stockist]);
 
   const switchTo = (next: Mode): void => {
     if (sending) return;
@@ -175,20 +181,19 @@ export default function ContactUs(): ReactElement {
                   </span>
                 </label>
               ))}
+              <a
+                className="contact__switchLink"
+                href={portalRegister}
+                aria-disabled={sending ? true : undefined}
+                onClick={(e) => { if (sending) e.preventDefault() }}
+              >
+                <span className="contact__switchText">
+                  Distributor
+                  <MdArrowForward aria-hidden="true" className="contact__switchArrow" />
+                </span>
+              </a>
             </div>
           </fieldset>
-          <p className="contact__distributor">
-            Want to sell Charis in your area?{" "}
-            <a
-              className="contact__distributorLink"
-              href={portalRegister}
-              aria-disabled={sending ? true : undefined}
-              onClick={(e) => { if (sending) e.preventDefault() }}
-            >
-              Become a distributor
-              <MdArrowForward aria-hidden="true" className="contact__switchArrow" />
-            </a>
-          </p>
           <p className="contact__required">All fields are required unless marked optional.</p>
           <fieldset className="contact__entry" disabled={sending}>
             <legend className="contact__visuallyHidden">Your message</legend>

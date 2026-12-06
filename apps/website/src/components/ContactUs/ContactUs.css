@@ -222,7 +222,7 @@
 }
 
 .contactUs__itemLink:focus-visible,
-.contact__distributorLink:focus-visible,
+.contact__switchLink:focus-visible,
 .contact__formStatus:focus-visible,
 .contact__formButton:focus-visible,
 .contact__fields input:focus-visible,
@@ -254,7 +254,7 @@
 
 .contact__switchOptions {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
   padding: 6px;
   border-radius: 15px;
@@ -312,27 +312,22 @@
   font-size: 22px;
 }
 
-.contact__distributor {
-  margin: 0 0 10px;
-  font-family: "Inter";
-  font-size: 16px;
-  color: #000000;
+.contact__switchLink {
+  display: flex;
+  min-width: 0;
+  border-radius: 11px;
+  text-decoration: none;
 }
 
-.contact__distributorLink {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 56px;
-  color: #4d4637;
-  font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.contact__distributorLink[aria-disabled="true"] {
+.contact__switchLink[aria-disabled="true"] {
   cursor: wait;
   opacity: 0.6;
+}
+
+.contact__switchLink:not([aria-disabled="true"]):hover .contact__switchText {
+  background: rgba(255, 255, 255, 0.4);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .contact__required {
@@ -387,7 +382,7 @@
 
 .contact__grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px 2%;
 }
 
