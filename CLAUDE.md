@@ -3,7 +3,7 @@
 Ordering system for Charis Foods distributors in Nigeria, and the public website. One repo, three web apps, one Supabase database:
 - **Distributor portal** (`apps/portal`) at `distributors.foodsfromcharis.com`, linked from the public website.
 - **Staff admin** (`apps/admin`) at `admin.foodsfromcharis.com`, for Charis staff only and not linked from any public page.
-- **Public website** (`apps/website`) at `foodsfromcharis.com`: the home, about, contact and product pages and Where To Buy, with no sign-in. Ported on 5 December 2026 from `charis-foods/charis-website`, which was archived (read-only) the same day: this is the only website repo, and every website change is made here. Until launch, Vercel keeps serving the old repo's last build at `foodsfromcharis.com`; at launch the domain moves to `apps/website` (ARCHITECTURE §11.4). The whole website builds and is tested locally and in CI from this repo.
+- **Public website** (`apps/website`) at `foodsfromcharis.com`: the home, about, contact and product pages, Where To Buy, and (Phase 4) For distributors and For supermarkets with Ask Charis, with no sign-in. Ported on 5 December 2026 from `charis-foods/charis-website`, which was archived (read-only) the same day: this is the only website repo, and every website change is made here. Until launch, Vercel keeps serving the old repo's last build at `foodsfromcharis.com`; at launch the domain moves to `apps/website` (ARCHITECTURE §11.4). The whole website builds and is tested locally and in CI from this repo.
 
 ## Read first
 - `docs/PRD.md`: the requirements. Work one requirement (FR-xx) at a time and check its acceptance criteria.
@@ -12,6 +12,7 @@ Ordering system for Charis Foods distributors in Nigeria, and the public website
 - `docs/mockups/`: the agreed screens (`distributor/` for the portal, `admin/` for the admin app).
 - `docs/phase-2/`: Phase 2, Where To Buy (the website's shop finder and the admin Outlets section): its PRD, DESIGN, ARCHITECTURE and mockups.
 - `docs/phase-3/`: Phase 3, supermarket orders and distributor earnings (the admin Supermarkets section and the portal's My supermarkets and Payouts): its PRD, DESIGN, ARCHITECTURE and mockups.
+- `docs/phase-4/`: Phase 4, the website's For distributors and For supermarkets pages and Ask Charis (a free question box whose answers staff keep in the admin's Website answers section): its PRD, DESIGN, ARCHITECTURE and mockups.
 
 ## Git
 - **Never push to `main`.** Always work on a branch, push the branch and open a pull request into `main`. This holds for every change, however small, including documents.
@@ -31,7 +32,7 @@ Ordering system for Charis Foods distributors in Nigeria, and the public website
 
 ## Structure
 - `apps/portal/`: distributor routes (`/`, `/products`, `/cart`, `/orders`, `/orders/:id`, `/orders/:id/invoice`, `/orders/:id/pay`, `/profile`, `/register`, `/sign-in`, `/complete-profile`, `/reset-password`, `/update-password`, `/terms`, and Phase 3's `/supermarkets` and `/supermarkets/payouts`). Header and Footer match the website (DESIGN.md section 4); links to public pages go to pages that exist there (ARCHITECTURE §2).
-- `apps/admin/`: staff routes (`/`, `/applications`, `/orders`, `/orders/:id` and its review, reconcile, schedule and complete screens, `/distributors`, `/outlets/*`, `/supermarkets/*` (Phase 3: orders, accounts, Who owes us, payouts), `/notifications`, `/settings/*`). Staff layout from the admin mockups: yellow "CHARIS STAFF AREA" strip, brown bar, grey work surface. There is one staff role, **admin**. Admins sign in with email and password (no Google) plus a second factor (ARCHITECTURE §5.4); other accounts are turned away.
+- `apps/admin/`: staff routes (`/`, `/applications`, `/orders`, `/orders/:id` and its review, reconcile, schedule and complete screens, `/distributors`, `/outlets/*`, `/supermarkets/*` (Phase 3: orders, accounts, Who owes us, payouts), `/notifications`, `/settings/*`, and Phase 4's `/website-answers/*`). Staff layout from the admin mockups: yellow "CHARIS STAFF AREA" strip, brown bar, grey work surface. There is one staff role, **admin**. Admins sign in with email and password (no Google) plus a second factor (ARCHITECTURE §5.4); other accounts are turned away.
 - `packages/shared/`: only what both apps need: CSS tokens and base styles, shared components, Supabase client factory, typed RPC wrappers, generated database types, money/date/status helpers, and the on-screen invoice view.
 - **Apps never import from each other.** The portal build must contain no admin code, and the website's `src` imports nothing from `packages/shared`.
 - `supabase/`: ONE database for all the apps. `migrations/` holds all schema, RLS policies and database functions as SQL migrations. Never change the database by hand, except through the owner-only functions and hand steps listed in ARCHITECTURE §7. Migrations must stay compatible with the apps currently live, because the apps deploy separately from the database.
