@@ -12,9 +12,9 @@
 <style>
 body{margin:0;font-family:Nunito,system-ui,sans-serif;color:#2D2D2D;background:#fff}
 a{color:#4D4637}a:hover{color:#2D2D2D}
-[data-aos]{opacity:0;transition:opacity .7s ease}
-[data-aos].aos-in{opacity:1}
-@media (prefers-reduced-motion: reduce){[data-aos]{opacity:1;transition:none}}
+[data-aos]{opacity:0;transform:translateY(40px);transition:opacity .8s ease,transform .8s ease}
+[data-aos].aos-in{opacity:1;transform:none}
+@media (prefers-reduced-motion: reduce){[data-aos]{opacity:1;transform:none;transition:none}}
 </style>
 </helmet>
 <div style="width: 390px; min-height: 2700px; box-sizing: border-box; font-family: Nunito, system-ui, sans-serif; color: #2D2D2D; background: #FFFFFF; position: relative">
@@ -23,8 +23,8 @@ a{color:#4D4637}a:hover{color:#2D2D2D}
     <button type="button" aria-label="Open menu" style="width: 44px; height: 44px; border: 0; background: none; display: inline-flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#2D2D2D" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"></path></svg></button>
   </header>
 
-  <section style="padding: 24px 16px 8px; display: flex; flex-direction: column; gap: 18px">
-    <div data-aos="fade" style="display: flex; justify-content: center"><span style="display: block; width: 260px; height: 260px; border-radius: 50%; border: 16px solid #FFD336; overflow: hidden"><img src="/_blob/f29aafde7c20b36740070c64b22bc349" alt="" style="width: 100%; height: 100%; object-fit: cover; object-position: 60% 50%"></span></div>
+  <section data-aos="fade-up" style="padding: 24px 16px 8px; display: flex; flex-direction: column; gap: 18px">
+    <div style="display: flex; justify-content: center"><span style="display: block; width: 260px; height: 260px; border-radius: 50%; border: 16px solid #FFD336; overflow: hidden"><img src="/_blob/f29aafde7c20b36740070c64b22bc349" alt="" style="width: 100%; height: 100%; object-fit: cover; object-position: 60% 50%"></span></div>
     <div style="display: flex; flex-direction: column; gap: 14px">
       <h1 style="margin: 0; font-size: 40px; font-weight: 900; color: #2D2D2D; line-height: 1.1">Stock Charis Foods in your store</h1>
       <p style="margin: 0; font-size: 17px; color: #696666; line-height: 1.6">Wholesome breakfast and family foods your customers already ask for.</p>
@@ -33,18 +33,18 @@ a{color:#4D4637}a:hover{color:#2D2D2D}
   </section>
 
   <main style="padding: 40px 16px; display: flex; flex-direction: column; gap: 48px">
-    <section>
+    <section data-aos="fade-up">
       <h2 style="margin: 0 0 18px; font-size: 30px">Our products</h2>
       <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px">
-        <a href="#" data-aos="fade" style="display: flex; flex-direction: column; align-items: center; gap: 8px; text-decoration: none; color: #2D2D2D"><span style="width: 130px; height: 130px; border-radius: 50%; background: #FFF6D6; display: flex; align-items: center; justify-content: center"><img src="/_blob/b6c2c7fef313721aa5e9041ce892e4b8" alt="" style="height: 100px"></span><strong style="text-align: center">Date Fruit Syrup</strong></a>
-        <a href="#" data-aos="fade" style="display: flex; flex-direction: column; align-items: center; gap: 8px; text-decoration: none; color: #2D2D2D"><span style="width: 130px; height: 130px; border-radius: 50%; background: #FFF6D6; display: flex; align-items: center; justify-content: center"><img src="/_blob/3f28ee83f93d84dbb78c764cb4cd3601" alt="" style="height: 100px"></span><strong style="text-align: center">Oats Cereal Mix</strong></a>
-        <a href="#" data-aos="fade" style="display: flex; flex-direction: column; align-items: center; gap: 8px; text-decoration: none; color: #2D2D2D"><span style="width: 130px; height: 130px; border-radius: 50%; background: #FFF6D6; display: flex; align-items: center; justify-content: center"><img src="/_blob/3bd59b2aedcdcba667dfb0f67e83f9fb" alt="" style="height: 100px"></span><strong style="text-align: center">Multigrain Cereal</strong></a>
-        <a href="#" data-aos="fade" style="display: flex; flex-direction: column; align-items: center; gap: 8px; text-decoration: none; color: #2D2D2D"><span style="width: 130px; height: 130px; border-radius: 50%; background: #FFF6D6; display: flex; align-items: center; justify-content: center"><img src="/_blob/57a73c900ceb0fd0764db8518b065794" alt="" style="height: 100px"></span><strong style="text-align: center">Multigrain Wholemeal</strong></a>
-        <a href="#" data-aos="fade" style="grid-column: 1 / span 2; display: flex; flex-direction: column; align-items: center; gap: 8px; text-decoration: none; color: #2D2D2D"><span style="width: 130px; height: 130px; border-radius: 50%; background: #FFF6D6; display: flex; align-items: center; justify-content: center"><img src="/_blob/ac0c499772661b44513aad71f068b924" alt="" style="height: 100px"></span><strong style="text-align: center">Dates Seed Tea</strong></a>
+        <a href="#" style="display: flex; flex-direction: column; align-items: center; gap: 8px; text-decoration: none; color: #2D2D2D"><span style="width: 130px; height: 130px; border-radius: 50%; background: #FFF6D6; display: flex; align-items: center; justify-content: center"><img src="/_blob/b6c2c7fef313721aa5e9041ce892e4b8" alt="" style="height: 100px"></span><strong style="text-align: center">Date Fruit Syrup</strong></a>
+        <a href="#" style="display: flex; flex-direction: column; align-items: center; gap: 8px; text-decoration: none; color: #2D2D2D"><span style="width: 130px; height: 130px; border-radius: 50%; background: #FFF6D6; display: flex; align-items: center; justify-content: center"><img src="/_blob/3f28ee83f93d84dbb78c764cb4cd3601" alt="" style="height: 100px"></span><strong style="text-align: center">Oats Cereal Mix</strong></a>
+        <a href="#" style="display: flex; flex-direction: column; align-items: center; gap: 8px; text-decoration: none; color: #2D2D2D"><span style="width: 130px; height: 130px; border-radius: 50%; background: #FFF6D6; display: flex; align-items: center; justify-content: center"><img src="/_blob/3bd59b2aedcdcba667dfb0f67e83f9fb" alt="" style="height: 100px"></span><strong style="text-align: center">Multigrain Cereal</strong></a>
+        <a href="#" style="display: flex; flex-direction: column; align-items: center; gap: 8px; text-decoration: none; color: #2D2D2D"><span style="width: 130px; height: 130px; border-radius: 50%; background: #FFF6D6; display: flex; align-items: center; justify-content: center"><img src="/_blob/57a73c900ceb0fd0764db8518b065794" alt="" style="height: 100px"></span><strong style="text-align: center">Multigrain Wholemeal</strong></a>
+        <a href="#" style="grid-column: 1 / span 2; display: flex; flex-direction: column; align-items: center; gap: 8px; text-decoration: none; color: #2D2D2D"><span style="width: 130px; height: 130px; border-radius: 50%; background: #FFF6D6; display: flex; align-items: center; justify-content: center"><img src="/_blob/ac0c499772661b44513aad71f068b924" alt="" style="height: 100px"></span><strong style="text-align: center">Dates Seed Tea</strong></a>
       </div>
     </section>
 
-    <section>
+    <section data-aos="fade-up">
       <h2 style="margin: 0 0 18px; font-size: 30px">How supplying works</h2>
       <ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 18px">
         <li style="display: flex; gap: 14px"><span style="flex: none; width: 36px; height: 36px; border-radius: 50%; background: #FFD336; display: inline-flex; align-items: center; justify-content: center; font-weight: 900">1</span><p style="margin: 6px 0 0; line-height: 1.55"><strong>Tell us about your store</strong> using the Supermarket form.</p></li>
@@ -54,13 +54,13 @@ a{color:#4D4637}a:hover{color:#2D2D2D}
       </ol>
     </section>
 
-    <section style="border: 1px solid #DCDCDC; border-radius: 22px; padding: 22px">
+    <section data-aos="fade-up" style="border: 1px solid #DCDCDC; border-radius: 22px; padding: 22px">
       <h2 style="margin: 0 0 6px; font-size: 22px">Already sold near you</h2>
       <p style="margin: 0 0 14px; color: #696666">See the supermarkets and stores that sell Charis Foods today.</p>
       <a href="#" style="display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: 100px; border: 1px solid #4D4637; color: #4D4637; font-weight: 700; text-decoration: none">Find shops on Where To Buy</a>
     </section>
 
-    <section style="background: #FFF6D6; border-radius: 22px; padding: 32px 16px; text-align: center">
+    <section data-aos="fade-up" style="background: #FFF6D6; border-radius: 22px; padding: 32px 16px; text-align: center">
       <h2 style="margin: 0 0 16px; font-size: 24px">Interested? Tell us about your store.</h2>
       <a href="#" style="display: flex; align-items: center; justify-content: center; min-height: 52px; border-radius: 100px; background: #4D4637; color: #FFFFFF; font-weight: 700; text-decoration: none">Contact us about stocking Charis</a>
     </section>
