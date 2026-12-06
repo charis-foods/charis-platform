@@ -432,6 +432,15 @@ Every test runs on the local stack; browser tests are explicitly headless.
 23. **"Live again since"** in the admin for a re-published post, from `last_published_at`; readers keep seeing and ordering by the first publish date (§3.2).
 24. **Picture extension follows the saved type** (§8.2).
 25. **Worker logs on** (`observability`), and the `run_worker_first: true` fallback's cost and way back stated (§7.4, §10).
+26. **Stale replies also carry `by_me`** (true when the caller made the last change), so the admin picks the DESIGN §3.8 words without comparing names (PR 1).
+27. **More detail keys:** `required`, `too_short`, `too_long` and `invalid` (an unknown topic) beside §4.2's; a picture with an empty description and an author photo outside `authors/{caller}/` are `bad_picture`; an author photo's file is not checked for existence (PR 1).
+28. **Marks patterns** (the contract for PR 2 and PR 3, written into `blog_marks.json`'s `about` and its expected blocks): a picture is a whole line `![description](address)` (spaces or tabs around allowed); a link is `[words](address)` with non-empty words and an address with no space or `)`; bold `**x**` and italic `*x*` hold no `*` and no line break and may hold links; lines of one paragraph or quote are joined with a line break; consecutive lines of one kind make one block (PR 1).
+29. **Slugs also drop combining accent marks** (U+0300 to U+036F) before the `translate()`, so tone marks typed as separate characters go too ("Adébáyọ̀ Ọlá" to `adebayo-ola`); the `post-`/`author-` fallback takes `-2` like any other slug when two ids share their first 8 characters (PR 1).
+30. **Typed public arguments:** a malformed `before_at` or `before_id` is refused by the API with 400 and no cache header before the function runs; "bad arguments" in §5.3 means well-typed values that match nothing (PR 1).
+31. **An id that never existed** answers the error `not_found` from publish, take down and delete draft (a save creates it) (PR 1).
+32. **`admin_blog_posts`** gives `status_line` worded in SQL with Lagos dates ("Taken down {date} by {name}" uses the admin's display name), `author_on_staff` (for "(no longer on staff)"), `unpublished_by_name`, `last_changed_at` and `last_changed_by`; `published` and `unpublished` events carry empty `changes`; `save_blog_author` answers `{result, id, version}` and `my_blog_author()` gives the slug (PR 1).
+33. **Table checks back the rules:** a live or taken down row must hold every publish field and 200 characters, the first-publish fields are set together, and only a taken down row has `unpublished_at` (PR 1).
+34. **`database.types.ts`:** `expected_version` of `save_blog_post` and `save_blog_author` is edited to `number | null` after `db:types`, as `save_website_answer`'s, since a create sends null (PR 1).
 
 ## 13. Additions to the main docs
 

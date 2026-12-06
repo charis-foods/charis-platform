@@ -100,7 +100,7 @@ delete from private.owner_contact where true;
 select is(pg_temp.try('select pg_temp.lock(''5555555555'')'), 'P0001 owner_contact_missing', 'with nobody to tell, the lock does not move');
 select is((select account_number from private.bank_account_lock), '0123456789', 'it did not move');
 
-select is((select string_agg(policyname || ':' || cmd, ' ' order by policyname) from pg_policies where schemaname = 'storage' and tablename = 'objects'), 'product_images_admin_insert:INSERT product_images_admin_select:SELECT receipts_insert:INSERT records_insert:INSERT', 'these are the only storage rules');
-select is((select string_agg(id || ':' || public || ':' || file_size_limit || ':' || array_to_string(allowed_mime_types, ','), ' ' order by id) from storage.buckets), 'invoices:false:10485760:application/pdf product-images:true:10485760:image/jpeg,image/png receipts:false:10485760:application/pdf,image/jpeg,image/png records:false:10485760:application/pdf,image/jpeg,image/png', 'and these the buckets');
+select is((select string_agg(policyname || ':' || cmd, ' ' order by policyname) from pg_policies where schemaname = 'storage' and tablename = 'objects'), 'blog_images_admin_insert:INSERT blog_images_admin_select:SELECT product_images_admin_insert:INSERT product_images_admin_select:SELECT receipts_insert:INSERT records_insert:INSERT', 'these are the only storage rules');
+select is((select string_agg(id || ':' || public || ':' || file_size_limit || ':' || array_to_string(allowed_mime_types, ','), ' ' order by id) from storage.buckets), 'blog-images:true:5242880:image/jpeg,image/png invoices:false:10485760:application/pdf product-images:true:10485760:image/jpeg,image/png receipts:false:10485760:application/pdf,image/jpeg,image/png records:false:10485760:application/pdf,image/jpeg,image/png', 'and these the buckets');
 select * from finish();
 rollback;
