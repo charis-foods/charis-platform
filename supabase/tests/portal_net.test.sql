@@ -26,8 +26,8 @@ create function pg_temp.o(n text) returns public.sm_orders language sql as $$ se
 create function pg_temp.v(n text) returns int language sql as $$ select (pg_temp.o(n)).version $$;
 create function pg_temp.status(n text) returns text language sql as $$ select private.sm_share_status(o) || ' ' || private.sm_owed(o) from public.sm_orders o where o.id = (pg_temp.o(n)).id $$;
 create function pg_temp.new_order(n text, qty int) returns jsonb language sql as $$
-  select pg_temp.j(format('select public.create_sm_order(%L, %L, %L, %L, 0, 0)', md5(n)::uuid, (select id from public.sm_accounts where name = 'Wide Choice Supermarket'), '00000000-0000-4000-8000-0000000000f1',
-    jsonb_build_array(jsonb_build_object('variant_id', '00000000-0000-4000-8000-000000000b01', 'qty', qty))))
+  select pg_temp.j(pg_temp.sm_order_sql(md5(n)::uuid, (select id from public.sm_accounts where name = 'Wide Choice Supermarket'), '00000000-0000-4000-8000-0000000000f1',
+    jsonb_build_array(jsonb_build_object('variant_id', '00000000-0000-4000-8000-000000000b01', 'qty', qty)), 0, 0))
 $$;
 create function pg_temp.deliver(n text, qty int) returns jsonb language sql as $$
   select pg_temp.j(format('select public.mark_sm_delivered(%L, %s, %L, %L, %L, null, null)', (pg_temp.o(n)).id, pg_temp.v(n), '2026-10-01', 'Store keeper', jsonb_build_object('1', qty)))
@@ -104,8 +104,8 @@ insert into public.outlets (id, name, branch_label, town_id, address, phone_e164
   ('00000000-0000-4000-8000-0000000000f2', 'Wide Choice', 'Rumuola', '00000000-0000-4000-8000-0000000000e1', '2 Rumuola Road', '+2348010000002', 'draft', now(), now());
 select is(pg_temp.j(format('select public.add_sm_branch(%L, %L, %L, 2, false)', (select id from public.sm_accounts), '00000000-0000-4000-8000-0000000000f2', (pg_temp.dist('other')).id)) ->> 'result', 'done', 'round 2: a branch for another distributor');
 create function pg_temp.order_for_other(n text, qty int) returns jsonb language sql as $$
-  select pg_temp.j(format('select public.create_sm_order(%L, %L, %L, %L, 0, 0)', md5(n)::uuid, (select id from public.sm_accounts where name = 'Wide Choice Supermarket'), '00000000-0000-4000-8000-0000000000f2',
-    jsonb_build_array(jsonb_build_object('variant_id', '00000000-0000-4000-8000-000000000b01', 'qty', qty))))
+  select pg_temp.j(pg_temp.sm_order_sql(md5(n)::uuid, (select id from public.sm_accounts where name = 'Wide Choice Supermarket'), '00000000-0000-4000-8000-0000000000f2',
+    jsonb_build_array(jsonb_build_object('variant_id', '00000000-0000-4000-8000-000000000b01', 'qty', qty)), 0, 0))
 $$;
 create function pg_temp.pay_other(key text, lines jsonb) returns jsonb language sql as $$
   select pg_temp.j(format('select public.record_payout(%L, %L, %L, ''08031234567'', true, null, %L, ''2026-10-01'', ''transfer'', %L)', md5(key)::uuid, (pg_temp.dist('other')).id, lines,

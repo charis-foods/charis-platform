@@ -33,7 +33,7 @@ const stopWords: Readonly<Record<string, string>> = {
 
 const fieldWords: Readonly<Record<string, string>> = {
   required: 'Fill this in.', invalid: 'Check this.', above_charge: 'Can\'t be more than the delivery charge.', above_margin: 'Can\'t be more than the distributor\'s margin.',
-  no_distributor: 'This branch has no distributor, so their part must be ₦0.', no_price: 'This product has no supermarket price.', twice: 'This product is on the order twice.',
+  no_distributor: 'This branch has no distributor, so their part must be ₦0.', no_price: 'This product has no supermarket price.', no_unit: 'This size has no ordering unit or pack size. Set them in Settings first.', twice: 'This product is on the order twice.',
   above_credit: 'More than the credit held.', above_owed: 'More than that order owes.', other_account: 'Only orders of the same account.', not_theirs: 'An order here is not this distributor\'s.',
   above_share: 'A line is more than the share still unpaid (a share is paid only once). The figures on screen are refreshed: check them and try again.', above_adjustment: 'An adjustment is larger than what is owed back. The figures on screen are refreshed: check them and try again.', total_not_positive: 'The payout must be above ₦0. The figures on screen are refreshed: check them and try again.', written_off: 'A written-off order earns no share, so it cannot be paid.', no_shares: 'No share is left on this payout. To take the whole payout off, void it instead.',
   too_many_branches: 'An account with several branches can\'t switch to "each branch pays".', already_a_branch: 'This shop is already a branch of an account.', branch_account_has_one: 'A "branch pays" account has one branch. Make another account.',
@@ -69,6 +69,8 @@ const replyWords = (reply: Reply): ReactElement | null => {
     case 'similar': return <div className="panel panel-waiting" role="status">A transfer for the same amount on the same day is already recorded on {named}. If this is a different transfer, tick each order below, say why, and record again. Nothing was saved.</div>
     case 'key_reused': return <div className="panel panel-error" role="alert">This was already saved with different details. Reload before trying again.</div>
     case 'forfeit_changed': return <div className="panel panel-waiting" role="status">The shares that would be forfeited changed while you were deciding{typeof reply.forfeited_kobo === 'number' ? `: now ${String(reply.forfeited ?? 0)} shares, ${money(reply.forfeited_kobo)}` : ''}. Check the new figure and confirm again. Nothing was changed.</div>
+    case 'changed': return <div className="panel panel-waiting" role="status">{reply['what'] === 'branch' ? 'The branch\'s distributor changed' : 'A price changed'} since this screen was shown. The figures are refreshed: check them and confirm again. No order was made.</div>
+    case 'orders_changed': return <div className="panel panel-waiting" role="status">The orders to give back changed while you were deciding. The list is refreshed: check it and confirm again. Nothing was changed.</div>
     case 'outlets_changed': return <div className="panel panel-waiting" role="status">The shops linked to this account changed. Check again. Nothing was changed.</div>
     case 'refused': return <div className="panel panel-error" role="alert">Not done:{typeof reply.open_orders === 'number' && reply.open_orders > 0 ? ` ${String(reply.open_orders)} orders not complete.` : ''}{typeof reply.unpaid_shares === 'number' && reply.unpaid_shares > 0 ? ` ${String(reply.unpaid_shares)} shares not yet paid out.` : ''}{typeof reply.credit_kobo === 'number' && reply.credit_kobo > 0 ? ` ${money(reply.credit_kobo)} credit held.` : ''}</div>
     default: return <div className="panel panel-error" role="alert">Not done. Reload and try again.</div>
@@ -101,7 +103,7 @@ export const useRun = (doneWords: string | ((reply: Reply) => string) = 'Saved.'
       if (result.kind === 'reply' && result.reply.result === 'done') show(result.reply.replayed === true
         ? { look: 'success', words: `This order was already saved earlier as ${result.reply.invoice_number ?? 'an invoice'}. No new order was made.` }
         : { look: 'success', words: typeof doneWords === 'string' ? doneWords : doneWords(result.reply) })
-      if (result.kind === 'reply' && ['done', 'stale', 'forfeit_changed'].includes(result.reply.result)) await client.invalidateQueries()
+      if (result.kind === 'reply' && ['done', 'stale', 'forfeit_changed', 'changed', 'orders_changed'].includes(result.reply.result)) await client.invalidateQueries()
       if (result.kind === 'stopped' || result.kind === 'refused') await client.invalidateQueries()
       if (result.kind === 'reply' && result.reply.result === 'done') done?.(result.reply)
     }).finally(() => { setBusy(false) })

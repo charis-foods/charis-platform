@@ -5,7 +5,7 @@ import { lagosTime } from '@charis/shared/lib/dates'
 import { useEffect, useState, type ReactElement } from 'react'
 import { FiNavigation } from 'react-icons/fi'
 import { TiLocation } from 'react-icons/ti'
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { z } from 'zod'
 import { useDistributors, usePlaces, useProducts } from '../data'
 import { say } from '../ui/check'
@@ -130,6 +130,12 @@ const Linker = ({ value, name, change, disabled }: Readonly<{ value: string; nam
   )
 }
 
+const useForAccount = (): string | null => {
+  const [search] = useSearchParams()
+  const account = search.get('account')
+  return account !== null && z.uuid().safeParse(account).success ? account : null
+}
+
 const arrivedSchema = z.object({ problems: z.array(z.string()).optional(), typed: z.object({ fields: z.record(z.string(), z.string()), products: z.array(z.string()) }).optional(), said: z.string().optional() })
 
 const Form = ({ outlet }: Readonly<{ outlet: Outlet | null }>): ReactElement => {
@@ -139,6 +145,7 @@ const Form = ({ outlet }: Readonly<{ outlet: Outlet | null }>): ReactElement => 
   const [sent, setSent] = useState<OutletFields>(opened)
   const [openedProducts, setOpenedProducts] = useState<readonly string[]>(outlet?.product_ids ?? [])
   const location = useLocation()
+  const forAccount = useForAccount()
   const arrived = arrivedSchema.safeParse(location.state).data
   const [first] = useState(arrived)
   const typedArrived = first?.typed !== undefined
@@ -173,7 +180,7 @@ const Form = ({ outlet }: Readonly<{ outlet: Outlet | null }>): ReactElement => 
   const carry = action.failure?.code === 'publish_blocked' ? { problems: action.failure.detail.problems }
     : action.result?.result === 'stale' ? { typed: { fields, products } }
     : action.result?.result === 'done' ? { said: action.result.status === 'published' ? 'Published.' : 'Saved.' } : null
-  useEffect(() => { if (created) void navigate(`/outlets/${id}`, { replace: true, state: carry }) }, [created, carry, id, navigate])
+  useEffect(() => { if (created) void navigate(`/outlets/${id}${forAccount === null ? '' : `?account=${forAccount}`}`, { replace: true, state: carry }) }, [created, carry, id, navigate, forAccount])
   const duplicate = action.failure?.code === 'duplicate' ? action.failure.detail : null
   const stateTowns = (towns.data ?? []).filter((t) => t.state === state)
   const typeName = (types.data ?? []).find((t) => t.id === fields.type_id)?.name ?? ''
@@ -339,10 +346,11 @@ const Form = ({ outlet }: Readonly<{ outlet: Outlet | null }>): ReactElement => 
 
 const Existing = ({ id }: Readonly<{ id: string }>): ReactElement => {
   const outlet = useOutlet(id)
+  const forAccount = useForAccount()
   const [tab, setTab] = useState<'details' | 'history'>('details')
   return (
     <Page title="Outlet" heading={outlet.data?.name ?? 'Outlet'}>
-      <Link to="/outlets">← All outlets</Link>
+      {forAccount === null ? <Link to="/outlets">← All outlets</Link> : <Link to={`/supermarkets/accounts/${forAccount}?add=${id}`}>← Back to the supermarket account to add this shop as a branch</Link>}
       <div className="tabs" role="group" aria-label="Show">
         <button type="button" className="chip" aria-pressed={tab === 'details'} onClick={() => { setTab('details') }}>Details</button>
         <button type="button" className="chip" aria-pressed={tab === 'history'} onClick={() => { setTab('history') }}>History</button>
@@ -357,6 +365,7 @@ const Existing = ({ id }: Readonly<{ id: string }>): ReactElement => {
 
 export const OutletEdit = (): ReactElement => {
   const id = useParams()['id']
-  if (id === undefined) return <Page title="Add outlet"><Link to="/outlets">← All outlets</Link><Form outlet={null} /></Page>
+  const forAccount = useForAccount()
+  if (id === undefined) return <Page title="Add outlet">{forAccount === null ? <Link to="/outlets">← All outlets</Link> : <Link to={`/supermarkets/accounts/${forAccount}`}>← Back to the supermarket account</Link>}<Form outlet={null} /></Page>
   return <Existing key={id} id={id} />
 }
