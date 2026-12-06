@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import { z } from 'zod'
+import { ownGateway, stackProject } from './gateway.ts'
 
 const password = z.string().regex(/^[A-Za-z0-9_-]{12,72}$/)
 const env = z.object({
@@ -9,6 +10,7 @@ const env = z.object({
   TEST_STAFF_PASSWORD: password,
   TEST_DISTRIBUTOR_PASSWORD: password,
 }).parse(process.env)
+const project = stackProject(process.env)
 
 const set = (emails: string, value: string): string => `update auth.users set encrypted_password = extensions.crypt('${value}', extensions.gen_salt('bf'))
   where email in (${emails}) and (coalesce(encrypted_password, '') = '' or encrypted_password <> extensions.crypt('${value}', encrypted_password));`
@@ -36,7 +38,8 @@ from auth.users u where u.email in ('staff@example.test', 'staff-two@example.tes
 update public.admins a set factor_id = f.id from auth.mfa_factors f
 where f.user_id = a.user_id and f.status = 'verified' and a.status = 'active' and a.factor_id is distinct from f.id
   and a.email in ('staff@example.test', 'staff-two@example.test');
+${ownGateway(project)}
 commit;`
 
-execFileSync('docker', ['exec', '-i', z.string().regex(/^supabase_db_[a-z0-9]+$/).default('supabase_db_charis').parse(process.env['CHARIS_DB_CONTAINER']), 'psql', '-U', 'postgres', '-d', 'postgres', '-Atq', '-v', 'ON_ERROR_STOP=1'], { input: statement, stdio: ['pipe', 'ignore', 'inherit'] })
-console.log('Local passwords and the webhook secret are set from .env.local, and the seeded staff have a second code')
+execFileSync('docker', ['exec', '-i', `supabase_db_${project}`, 'psql', '-U', 'postgres', '-d', 'postgres', '-Atq', '-v', 'ON_ERROR_STOP=1'], { input: statement, stdio: ['pipe', 'ignore', 'inherit'] })
+console.log(`Local passwords and the webhook secret are set from .env.local, the seeded staff have a second code, and functions are called through supabase_kong_${project}`)
