@@ -1,6 +1,6 @@
 # Charis Business Records: Phase 5
 
-**Product Requirements Document** | Draft v7 | 6 December 2026 (v7: review round 5 of PR #52: the locked message as soon as a locked date is chosen, the duplicate match; v6: review round 4 of PR #52: owner money has no category or payee, a possible-duplicate warning, typed payees suggested, the reason rule in §9; v5: review round 3 of PR #52: salaries counted in the month paid, a salary's person and month fixed, voided loans owe nothing, the Loans CSV, the outcome wording, §1, §5, §6; v4: review round 2 of PR #52 and the owner's answer of 6 December 2026 that a salary needs both its months open (D6); "got this money" payouts counted by their real amount; repayments refused on a voided loan; the pay list includes the start and leaving months; salary ticks start empty; loans not dated after today; builder choices marked as such; the share of expenses; the CSV sign, §5, §6, §7, §11; v3: the five-reviewer review of PR #52 and the owner's answers of 6 December 2026: every Proposed rule accepted, payouts voided as "got this money" counted, locked months covering every record, system categories, the edit screen, every reopen shown, §5, §6, §7, §11; v2: the owner's answers to §11, 6 December 2026: every admin, cash basis, machinery counted when paid, no lending, no automatic delivery charge, past records, locked months that can be reopened, no bank balances, bills recorded when paid, "Other" for anything missing)
+**Product Requirements Document** | Draft v8 | 6 December 2026 (v8: review round 6 of PR #52: one duplicate rule, which lists download, CSV of every matching row; v7: review round 5 of PR #52: the locked message as soon as a locked date is chosen, the duplicate match; v6: review round 4 of PR #52: owner money has no category or payee, a possible-duplicate warning, typed payees suggested, the reason rule in §9; v5: review round 3 of PR #52: salaries counted in the month paid, a salary's person and month fixed, voided loans owe nothing, the Loans CSV, the outcome wording, §1, §5, §6; v4: review round 2 of PR #52 and the owner's answer of 6 December 2026 that a salary needs both its months open (D6); "got this money" payouts counted by their real amount; repayments refused on a voided loan; the pay list includes the start and leaving months; salary ticks start empty; loans not dated after today; builder choices marked as such; the share of expenses; the CSV sign, §5, §6, §7, §11; v3: the five-reviewer review of PR #52 and the owner's answers of 6 December 2026: every Proposed rule accepted, payouts voided as "got this money" counted, locked months covering every record, system categories, the edit screen, every reopen shown, §5, §6, §7, §11; v2: the owner's answers to §11, 6 December 2026: every admin, cash basis, machinery counted when paid, no lending, no automatic delivery charge, past records, locked months that can be reopened, no bank balances, bills recorded when paid, "Other" for anything missing)
 **Read with:** `docs/PRD.md` (Phase 1), `docs/phase-3/PRD.md` (supermarket orders and payouts), `docs/ARCHITECTURE.md`, `docs/DESIGN.md`
 
 **Decision** marks something the owner has agreed. On 6 December 2026 the owner accepted every rule this document first wrote as Proposed (review of PR #52, D1), and later said "just build and merge". Every rule here is decided by the owner except those marked **Builder choice**, which the owner can change. The owner's answers are collected in §11.
@@ -145,7 +145,7 @@ Each figure opens the list of records behind it: entries, payments received, ref
 - **Spending by category:** any date range, highest first, with each category's share of total expenses (machinery included; payouts and loan interest are not categories).
 - **Loans:** every loan with what is still owed, and the total owed (on the Loans page, with its own CSV download).
 - **Machinery:** every machinery entry in a year, with the total.
-- **Download:** each report and each list downloads as a CSV file for an accountant, with the same figures as the screen: amounts in naira with two decimals, a loss as a negative number with the word "Loss" beside it, and the monthly report with both its profit and cash views.
+- **Download:** the monthly report, Entries (including every list opened from a report figure), the loans list and the three Reports sections download as a CSV file for an accountant, holding every row that matches the current filters (not only the rows on screen) with the same figures as the screen: amounts in naira with two decimals, a loss as a negative number with the word "Loss" beside it, and the monthly report with both its profit and cash views.
 
 ### 6.3 Money already in the system
 
@@ -164,7 +164,7 @@ Each figure opens the list of records behind it: entries, payments received, ref
 ### FR-51: Record an expense or other income
 - **AC-51.1:** the form asks for the fields in §5.1; amount and date are checked before saving; the payee can be picked or added.
 - **AC-51.2:** receipts are stored in a private bucket and opened only through a function that checks `is_admin()` on every request, as for Phase 1 receipts.
-- **AC-51.3:** a double click or a lost reply never records the entry (or a salary batch, or a loan) twice. An entry with the same kind, date and amount, and the same payee (or, without a payee, the same reference), as one already recorded is shown with that match and saved only when the admin ticks "This is a different payment" (builder choice). Typing a payee suggests the existing names that match.
+- **AC-51.3:** a double click or a lost reply never records the entry (or a salary batch, or a loan) twice. An entry that matches one already recorded (kind, date and amount are equal and either both payees are set and equal, or at least one side has no payee and both references are set and equal; otherwise no warning) is shown with that match and saved only when the admin ticks "This is a different payment" (builder choice). Typing a payee suggests the existing names that match.
 - **AC-51.4:** a record dated in a locked month is refused, naming the month and pointing to Months.
 
 ### FR-52: Edit or void an entry
@@ -186,7 +186,7 @@ Each figure opens the list of records behind it: entries, payments received, ref
 ### FR-56: Reports
 - **AC-56.1:** the reports in §6, worked out by the database, never from figures sent by the browser.
 - **AC-56.2:** every report figure matches the sum of the records it opens, sales and payouts included.
-- **AC-56.3:** CSV downloads contain exactly what the screen shows.
+- **AC-56.3:** CSV downloads contain every row matching the screen's filters, with the same columns and figures as the screen.
 
 ## 8. Notifications
 
