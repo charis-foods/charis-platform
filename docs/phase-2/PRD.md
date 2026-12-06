@@ -152,7 +152,7 @@ Each card shows:
 **Acceptance criteria**
 
 - **AC-22.1:** If the town has no outlets but its state does, the page says so and shows the state's outlets: "No shops in Ikeja yet. Here are 4 in Lagos State."
-- **AC-22.2:** If neither has any, the page says so plainly and offers: "Contact us" (to the Contact page) and "Become a distributor" (to the distributor portal; Phase 4 FR-42 changes this one to the website's `/distributors`).
+- **AC-22.2:** If neither has any, the page says so plainly and offers: "Contact us" (to the Contact page) and "Become a distributor" (to the distributor portal; Phase 4 FR-42 changes this one, and the note at the foot of the page, to the website's `/distributors`).
 - **AC-22.3:** If typed text matches no town, state or shop we list, the page says "We don't have shops for 'Xyzville' yet." with "Choose a town below, or contact us.", chips for the towns that have shops, and the Contact us and Become a distributor links (Phase 4 FR-42 sends this Become a distributor to the website's `/distributors`). The page never tells a shopper they misspelled a place, because the place may be real and simply not listed yet. While typing, a suggestion list with no match shows one row: "No suggestions for '…'. Press Search to see where Charis is sold." This is true whether the place is unknown or a real town with no shops yet; Search then shows the right result (AC-22.1 to AC-22.3).
 - **AC-22.4:** While loading, the page shows placeholder cards rather than a blank space.
 - **AC-22.5:** If the database can't be reached, the page shows a friendly message with a "Try again" button and the Contact link. It never shows a technical error.
