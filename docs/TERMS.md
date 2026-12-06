@@ -19,4 +19,3 @@
 3. **Who sees it:** Charis staff and the companies that run the portal for us (hosting, database and email), and Google if you sign in with it.
 4. **How long:** [CHARIS TO SUPPLY]
 5. **Your rights:** you can ask to see or correct your data, or ask us to remove your personal details. We keep order and payment records, including issued invoices with the name and address on them. Contact [EMAIL].
-6. **Website visitors (Ask Charis):** when Ask Charis can't answer a question, we keep only the words typed (we try never to keep a phone number or email address, and nothing else about the visitor) so staff can add answers. Only Charis staff see them, and they are deleted after about 90 days (the next time staff open the admin or someone asks a new question). [CHARIS'S ADVISER TO CONFIRM THIS WORDING BEFORE LAUNCH]
