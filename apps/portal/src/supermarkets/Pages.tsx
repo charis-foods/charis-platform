@@ -11,7 +11,7 @@ import { db } from '../auth/client'
 import { normalEmail } from '../auth/draft'
 import { Load } from '../data/Load'
 import { Page } from '../layout/Page'
-import { naira, paidBy, short, shareWords, shopName, useBranches, useLinked, usePayoutAccount, usePayoutLines, usePayouts, usePhoneUnconfirmed, useShares, useVoidedPayouts, type PayoutAccount } from './data'
+import { naira, paidBy, short, shareWords, shopName, useBranches, useLinked, usePayoutAccount, usePayoutLines, usePayouts, usePhoneUnconfirmed, shortAt, useSettlements, useShares, useVoidedPayouts, type PayoutAccount } from './data'
 import { readPayoutDraft, removePayoutDraft, savePayoutDraft } from './draft'
 
 const PhoneWaiting = (): ReactElement | null => {
@@ -49,12 +49,14 @@ export const MySupermarkets = (): ReactElement => {
           const due = list.filter((s) => s.share_status === 'due')
           const adjust = list.filter((s) => s.share_status === 'adjusted').reduce((sum, s) => sum + s.owed_kobo, 0)
           const dueTotal = due.reduce((sum, s) => sum + s.owed_kobo, 0)
+          const outside = list.reduce((sum, s) => sum + s.settled_outside_kobo, 0)
           return (
             <div className="cards">
               <section className="card stack"><h2>Waiting for the supermarket</h2><strong>{naira(waiting.reduce((sum, s) => sum + s.share_kobo, 0))}</strong><span>{waiting.length} orders</span></section>
               <section className="card stack"><h2>Due to you</h2><strong>{naira(dueTotal)}</strong><span>{due.length} orders</span>
                 {adjust < 0 && dueTotal > 0 && <span>You'll receive {naira(Math.max(dueTotal + adjust, 0))} next payout ({naira(dueTotal)} due, less {naira(-adjust)} adjustment)</span>}</section>
-              <section className="card stack"><h2>Paid to you</h2><strong>{naira((payouts.data ?? []).reduce((sum, p) => sum + p.total_kobo, 0))}</strong><span>{(payouts.data ?? []).length} payouts</span></section>
+              <section className="card stack"><h2>Paid to you</h2><strong>{naira((payouts.data ?? []).reduce((sum, p) => sum + p.total_kobo, 0))}</strong><span>{(payouts.data ?? []).length} payouts</span>
+                {outside > 0 && <span>Also {naira(outside)} settled outside the site</span>}</section>
             </div>
           )
         }}
@@ -96,6 +98,7 @@ export const MyPayouts = (): ReactElement => {
   const payouts = usePayouts()
   const lines = usePayoutLines()
   const voided = useVoidedPayouts()
+  const settled = useSettlements()
   if (linked.data === false) return <Navigate to="/" replace />
   return (
     <Page title="Payouts">
@@ -116,6 +119,18 @@ export const MyPayouts = (): ReactElement => {
           </ul>
         )}
       </Load>
+      {(settled.data ?? []).length > 0 && <>
+        <h2>Settled outside the site</h2>
+        <p className="muted">Charis settled these with you another way. They are not due to you, and nothing comes off a payout for them.</p>
+        <ul className="plain-list">
+          {(settled.data ?? []).map((x) => (
+            <li key={x.id} className="card stack">
+              <strong>{x.amount_kobo > 0 ? `Share of ${naira(x.amount_kobo)}` : `Adjustment of ${naira(-x.amount_kobo)}`} · {x.invoice_number}{x.branch_name === null ? '' : ` (${x.branch_name})`}</strong>
+              <span>Settled outside the site on {shortAt(x.settled_at)}{x.payout_paid_on === null ? '' : `. This was recorded as a payout dated ${short(x.payout_paid_on)}`}</span>
+            </li>
+          ))}
+        </ul>
+      </>}
       {(voided.data ?? []).length > 0 && <>
         <h2>Voided payouts</h2>
         <p className="muted">Charis withdrew these payouts. The shares they covered are shown again under My supermarkets.</p>
@@ -125,6 +140,7 @@ export const MyPayouts = (): ReactElement => {
               <strong><s>{naira(p.total_kobo)}</s> · {short(p.paid_on)} · <Badge words="Voided" look="cancelled" /></strong>
               <span>{p.reference ?? 'No reference'} · {paidBy(p)}</span>
               <span>Reason: {p.void_reason ?? 'Not given'}</span>
+              {p.part_settled && <span>Part of this payout is still settled outside the site (listed above), so only the rest is due to you again.</span>}
             </li>
           ))}
         </ul>

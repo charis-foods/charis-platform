@@ -58,14 +58,37 @@
   z-index: 999;
 }
 
-.left__arrow {
-  cursor: pointer;
-  transform: scale(var(--scale));
-}
-
+.left__arrow,
 .right__arrow {
   cursor: pointer;
   transform: scale(var(--scale));
+  border: none;
+  padding: 0;
+  background: transparent;
+  display: flex;
+}
+
+.left__arrow:disabled,
+.right__arrow:disabled {
+  visibility: hidden;
+}
+
+.home__visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.left__arrow:focus-visible,
+.right__arrow:focus-visible {
+  outline: 2px solid #4d4637;
+  outline-offset: 3px;
 }
 .header3 {
   width: 100%;

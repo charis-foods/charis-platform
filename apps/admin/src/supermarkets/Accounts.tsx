@@ -1,13 +1,14 @@
 import { Confirm } from '@charis/shared/components/Confirm'
 import { CopyButton } from '@charis/shared/components/CopyButton'
-import { lagosDay } from '@charis/shared/lib/dates'
+import { lagosDay, shortDate, today } from '@charis/shared/lib/dates'
 import { money } from '@charis/shared/lib/money'
 import { useState, type ReactElement, type SubmitEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { saveBlob } from '../files'
 import { AreaInput, DateInput, Facts, SelectInput, TextInput } from '../ui/Inputs'
 import { Load } from '../ui/Load'
 import { Page, Work } from '../ui/Page'
-import { branchName, phoneShown, send, useApprovedDistributors, useSmDistributorOrders, useOutletChoices, useSmAccount, useSmAccounts, useSmBranches, useSmStatement, useSmUnlinks, useStates, type SmAccount, type SmBranch } from './data'
+import { branchName, phoneShown, send, useApprovedDistributors, useSmDistributorOrders, useOutletChoices, useSmAccount, useSmAccounts, useSmBranches, useSmStatement, useSmUnlinks, useStates, type SmAccount, type SmBranch, type SmStatement } from './data'
 import { OrderList } from './Orders'
 import { fieldError, useRun } from './run'
 import { SmNav } from './SmNav'
@@ -126,8 +127,8 @@ const forfeitWords = (name: string, count: number, kobo: number): string => `${n
 
 const useForfeit = (b: SmBranch): Readonly<{ ready: boolean; count: number; kobo: number }> => {
   const orders = useSmDistributorOrders(b.distributor_id ?? '')
-  const unpaid = (orders.data ?? []).filter((o) => o.outlet_id === b.outlet_id && o.share_kobo > o.paid_out_kobo && o.forfeited_closed_at === null && o.forfeited_unlinked_at === null && o.written_off_at === null && o.status !== 'cancelled')
-  return { ready: b.distributor_id === null || orders.isSuccess, count: unpaid.length, kobo: unpaid.reduce((sum, o) => sum + o.share_kobo - o.paid_out_kobo, 0) }
+  const unpaid = (orders.data ?? []).filter((o) => o.outlet_id === b.outlet_id && o.share_kobo > o.paid_out_kobo + o.settled_kobo && o.forfeited_closed_at === null && o.forfeited_unlinked_at === null && o.written_off_at === null && o.status !== 'cancelled')
+  return { ready: b.distributor_id === null || orders.isSuccess, count: unpaid.length, kobo: unpaid.reduce((sum, o) => sum + o.share_kobo - o.paid_out_kobo - o.settled_kobo, 0) }
 }
 
 const BranchForfeit = ({ branch: b }: Readonly<{ branch: SmBranch }>): ReactElement => {
@@ -204,24 +205,47 @@ const Unlinks = ({ account }: Readonly<{ account: string }>): ReactElement | nul
   )
 }
 
-const Statement = ({ account }: Readonly<{ account: string }>): ReactElement => {
+const balanceWords = (k: number): string => (k < 0 ? `${money(-k)} owed` : k > 0 ? `${money(k)} credit` : money(0))
+const chargeWords = (k: number): string => (k === 0 ? '' : k < 0 ? `Credit ${money(-k)}` : money(k))
+
+const csvCell = (value: string): string => `"${value.replace(/"/g, '""')}"`
+
+const statementCsv = (s: SmStatement): string => [
+  ['Date', 'What', 'Invoice', 'Branch', 'Reference', 'Charge', 'Payment', 'Balance'],
+  ...(s.opening_kobo === null ? [] : [['', 'Balance brought forward', '', '', '', '', '', balanceWords(s.opening_kobo)]]),
+  ...s.rows.map((r) => [lagosDay(r.at), r.what, r.invoice_number, r.branch_label ?? r.branch ?? '', r.reference ?? '', chargeWords(r.charge_kobo), r.payment_kobo === 0 ? '' : money(r.payment_kobo), balanceWords(r.balance_kobo)]),
+].map((row) => row.map(csvCell).join(',')).join('\r\n')
+
+const Statement = ({ account: a }: Readonly<{ account: SmAccount }>): ReactElement => {
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
-  const statement = useSmStatement(account, from, to)
+  const statement = useSmStatement(a.id, from, to)
+  const period = from === '' && to === '' ? 'All dates' : `${from === '' ? 'The start' : shortDate(from)} to ${to === '' ? shortDate(today()) : shortDate(to)}`
   return (
     <Work title="Statement">
-      <div className="search"><DateInput label="From" value={from} change={setFrom} /><DateInput label="To" value={to} change={setTo} /></div>
+      <div className="search no-print"><DateInput label="From" value={from} change={setFrom} /><DateInput label="To" value={to} change={setTo} /></div>
       <Load query={statement}>
         {(s) => (
-          <div className="table-wrap">
-            <table className="table sm-table">
-              <caption className="visually-hidden">Account statement</caption>
-              <thead><tr><th scope="col">Date</th><th scope="col">What</th><th scope="col">Branch</th><th scope="col">Charge</th><th scope="col">Payment</th><th scope="col">Balance</th></tr></thead>
-              <tbody>
-                {s.opening_kobo !== null && <tr><td colSpan={5}>Balance brought forward</td><td data-label="Balance">{money(s.opening_kobo)}</td></tr>}
-                {s.rows.map((r, n) => <tr key={`${r.at}-${String(n)}`}><td data-label="Date">{lagosDay(r.at)}</td><td data-label="What">{r.what}</td><td data-label="Branch">{r.branch ?? ''}</td><td data-label="Charge">{r.charge_kobo === 0 ? '' : money(r.charge_kobo)}</td><td data-label="Payment">{r.payment_kobo === 0 ? '' : money(r.payment_kobo)}</td><td data-label="Balance">{money(r.balance_kobo)}</td></tr>)}
-              </tbody>
-            </table>
+          <div className="print-area">
+            <div className="actions no-print">
+              <button type="button" className="button button-secondary" onClick={() => { window.print() }}>Print statement</button>
+              <button type="button" className="button button-secondary" onClick={() => { saveBlob(new Blob([`\uFEFF${statementCsv(s)}`], { type: 'text/csv;charset=utf-8' }), `${a.account_ref}-statement.csv`) }}>Download statement (CSV)</button>
+            </div>
+            <div className="print-only">
+              <h2>Statement for {a.name}</h2>
+              <p>Account reference {a.account_ref} · {period} · Printed {shortDate(today())}</p>
+            </div>
+            <div className="table-wrap table-box" tabIndex={0} role="region" aria-label="Statement table">
+              <table className="table sm-table">
+                <caption className="visually-hidden">Account statement</caption>
+                <thead><tr><th scope="col">Date</th><th scope="col">What</th><th scope="col">Invoice</th><th scope="col">Branch</th><th scope="col">Reference</th><th scope="col">Charge</th><th scope="col">Payment</th><th scope="col">Balance</th></tr></thead>
+                <tbody>
+                  {s.opening_kobo !== null && <tr><td colSpan={7}>Balance brought forward</td><td data-label="Balance">{balanceWords(s.opening_kobo)}</td></tr>}
+                  {s.rows.map((r, n) => <tr key={`${r.at}-${String(n)}`}><td data-label="Date">{lagosDay(r.at)}</td><td data-label="What">{r.what}</td><td data-label="Invoice">{r.invoice_number}</td><td data-label="Branch">{r.branch_label ?? r.branch ?? ''}</td><td data-label="Reference">{r.reference ?? ''}</td><td data-label="Charge">{chargeWords(r.charge_kobo)}</td><td data-label="Payment">{r.payment_kobo === 0 ? '' : money(r.payment_kobo)}</td><td data-label="Balance">{balanceWords(r.balance_kobo)}</td></tr>)}
+                </tbody>
+              </table>
+            </div>
+            {s.rows.length === 0 && <p className="muted">Nothing in these dates.</p>}
           </div>
         )}
       </Load>
@@ -280,7 +304,7 @@ export const AccountPage = (): ReactElement => {
               <Unlinks account={a.id} />
             </>
           )}
-          {tab === 'statement' && <Statement account={a.id} />}
+          {tab === 'statement' && <Statement account={a} />}
           {tab === 'orders' && <Work title="Orders"><OrderList filter={{ tab: 'all', text: '', state: '', distributor: '', account: a.id }} /></Work>}
           {tab === 'edit' && <Work title="Edit account"><AccountForm account={a} /></Work>}
         </Page>

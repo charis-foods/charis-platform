@@ -7,6 +7,7 @@ import { cream, day, height, inner, line, margin, money, soft, strong, unitWord,
 const { PDFDocument } = lib
 
 const kobo = z.int()
+const lineSchema = z.object({ product_name: z.string(), variant_label: z.string(), ordering_unit: z.enum(['unit', 'pack', 'carton']), units_per_ordering_unit: z.int(), qty: z.int(), sm_unit_price_kobo: kobo })
 export const supermarketSchema = z.object({
   id: z.uuid(),
   kind: z.literal('supermarket'),
@@ -18,19 +19,54 @@ export const supermarketSchema = z.object({
   account: z.object({ account_ref: z.string(), name: z.string(), contact_name: z.string(), phone: z.string(), email: z.string().nullable(), billing_address: z.string(), state: z.string() }),
   branch: z.object({ name: z.string(), branch_label: z.string().nullable(), address: z.string(), town: z.string().nullable(), state: z.string().nullable(), phone: z.string().nullable() }),
   seller: z.object({ legal_name: z.string(), rc_number: z.string().nullable(), address: z.string().nullable(), phone: z.string().nullable(), email: z.string().nullable() }),
-  lines: z.array(z.object({ product_name: z.string(), variant_label: z.string(), ordering_unit: z.enum(['unit', 'pack', 'carton']), units_per_ordering_unit: z.int(), qty: z.int(), sm_unit_price_kobo: kobo, line_total_kobo: kobo })),
+  lines: z.array(lineSchema.extend({ line_total_kobo: kobo })),
   total_kobo: kobo,
   received_kobo: kobo,
   due_kobo: kobo,
   bank: z.object({ bank_name: z.string(), account_name: z.string(), account_number: z.string() }).nullable(),
   delivered_on: z.iso.date().nullable(),
   pdf_status: z.enum(['pending', 'ready']),
+  first_issued_at: z.iso.datetime({ offset: true }).nullable().default(null),
+  previous: z.object({ version_no: z.int().positive(), issued_at: z.iso.datetime({ offset: true }), cancelled: z.boolean(), total_kobo: kobo, received_kobo: kobo, lines: z.array(lineSchema) }).nullable().default(null),
 })
-export type Supermarket = z.infer<typeof supermarketSchema>
+export type Supermarket = z.input<typeof supermarketSchema>
+type Line = z.infer<typeof lineSchema>
 
 const text = (value: string | null | undefined): string => value ?? ''
 
-export const renderSupermarket = async (invoice: Supermarket, assets: Assets): Promise<Uint8Array<ArrayBuffer>> => {
+export const phoneWords = (value: string | null | undefined): string => {
+  const digits = text(value).replace(/[\s().-]/g, '')
+  const local = /^\+234\d{10}$/.test(digits) ? `0${digits.slice(4)}` : digits
+  return /^0\d{10}$/.test(local) ? `${local.slice(0, 4)} ${local.slice(4, 7)} ${local.slice(7)}` : text(value)
+}
+
+const issuedOn = (at: string): string => day.format(new Date(at))
+const unitOf = (item: Line): string => (item.units_per_ordering_unit > 1 ? `${unitWord[item.ordering_unit]} of ${String(item.units_per_ordering_unit)}` : unitWord[item.ordering_unit]).toLowerCase()
+const keyOf = (item: Line): string => [item.product_name, item.variant_label, item.ordering_unit, String(item.units_per_ordering_unit)].join('|')
+
+export const changesFrom = (invoice: z.infer<typeof supermarketSchema>): readonly string[] => {
+  const before = invoice.previous
+  if (before === null) return []
+  const changes: string[] = []
+  const was = new Map(before.lines.map((item) => [keyOf(item), item]))
+  const now = new Map(invoice.lines.map((item) => [keyOf(item), item]))
+  for (const item of invoice.lines) {
+    const old = was.get(keyOf(item))
+    const name = `${item.product_name}, ${item.variant_label} (${unitOf(item)})`
+    if (old === undefined) changes.push(`${name}: added, quantity ${String(item.qty)}`)
+    else if (old.qty !== item.qty) changes.push(`${name}: quantity ${String(old.qty)} to ${String(item.qty)}`)
+    if (old !== undefined && old.sm_unit_price_kobo !== item.sm_unit_price_kobo) changes.push(`${name}: unit price ${money(old.sm_unit_price_kobo)} to ${money(item.sm_unit_price_kobo)}`)
+  }
+  for (const old of before.lines) {
+    if (!now.has(keyOf(old))) changes.push(`${old.product_name}, ${old.variant_label} (${unitOf(old)}): removed`)
+  }
+  if (before.total_kobo !== invoice.total_kobo) changes.push(`Invoice total: ${money(before.total_kobo)} to ${money(invoice.total_kobo)}`)
+  if (before.received_kobo !== invoice.received_kobo) changes.push(`Received: ${money(before.received_kobo)} to ${money(invoice.received_kobo)}`)
+  return changes
+}
+
+export const renderSupermarket = async (given: Supermarket, assets: Assets): Promise<Uint8Array<ArrayBuffer>> => {
+  const invoice = supermarketSchema.parse(given)
   const pdf = await PDFDocument.create()
   pdf.registerFontkit(fontkit)
   const regular = await pdf.embedFont(assets.regular, { subset: true })
@@ -71,13 +107,16 @@ export const renderSupermarket = async (invoice: Supermarket, assets: Assets): P
   const status = invoice.cancelled ? 'Cancelled' : invoice.due_kobo === 0 ? 'Paid' : invoice.received_kobo > 0 ? 'Part paid' : 'Unpaid'
   right(status, width - margin, bold, 14)
   y -= 20
-  block(invoice.cancelled ? 'Cancelled. Nothing is owed. Do not pay the earlier invoice.' : 'This invoice may have been replaced. Ask Charis before paying.', margin, inner, bold, 11)
+  block(invoice.cancelled ? 'Cancelled. Nothing is owed. Do not pay the earlier invoice.'
+    : invoice.due_kobo === 0 ? 'Paid in full. Nothing is owed on this invoice.'
+      : `This copy shows payments received up to ${issuedOn(invoice.issued_at)}. If you have paid since then, ask Charis for an updated copy before paying.`, margin, inner, bold, 11)
   y -= 8
   rule()
 
   const pairs: readonly (readonly [string, string])[] = [
     ['Invoice number', invoice.invoice_number], ['Version', String(invoice.version_no)], ['Account reference', invoice.account.account_ref],
-    ['Issued', day.format(new Date(invoice.issued_at))], ...(invoice.delivered_on === null ? [] : [['Delivered', day.format(new Date(`${invoice.delivered_on}T12:00:00Z`))] as const]),
+    ...(invoice.version_no > 1 && invoice.first_issued_at !== null ? [['First issued', issuedOn(invoice.first_issued_at)] as const, ['This version issued', issuedOn(invoice.issued_at)] as const] : [['Issued', issuedOn(invoice.issued_at)] as const]),
+    ...(invoice.delivered_on === null ? [] : [['Delivered', day.format(new Date(`${invoice.delivered_on}T12:00:00Z`))] as const]),
   ]
   for (const [label, value] of pairs) {
     put(label, margin, regular, 10, soft)
@@ -85,13 +124,24 @@ export const renderSupermarket = async (invoice: Supermarket, assets: Assets): P
     y -= 16
   }
   y -= 6
+  if (invoice.previous !== null) {
+    block(`This version replaces version ${String(invoice.previous.version_no)}, issued ${issuedOn(invoice.previous.issued_at)}. Do not pay version ${String(invoice.previous.version_no)}.`, margin, inner, bold, 10)
+    y -= 2
+    const changes = changesFrom(invoice)
+    if (changes.length === 0) block(`What changed: nothing in the lines or amounts since version ${String(invoice.previous.version_no)}.`, margin, inner, regular, 10)
+    else {
+      block('What changed:', margin, inner, regular, 10, soft)
+      for (const change of changes) block(`• ${change}`, margin + 8, inner - 8, regular, 10)
+    }
+    y -= 6
+  }
   rule()
 
   const top = y
   const columns: readonly (readonly [string, readonly string[]])[] = [
-    ['Seller', [invoice.seller.legal_name, text(invoice.seller.rc_number), text(invoice.seller.address), text(invoice.seller.phone), text(invoice.seller.email)].filter((row) => row !== '')],
-    ['Bill to', [invoice.account.name, invoice.account.contact_name, invoice.account.billing_address, invoice.account.state, invoice.account.phone, text(invoice.account.email)].filter((row) => row !== '')],
-    ['Delivered to', [[invoice.branch.name, text(invoice.branch.branch_label)].filter((row) => row !== '').join(', '), invoice.branch.address, [text(invoice.branch.town), text(invoice.branch.state)].filter((row) => row !== '').join(', ')].filter((row) => row !== '')],
+    ['Seller', [invoice.seller.legal_name, text(invoice.seller.rc_number), text(invoice.seller.address), phoneWords(invoice.seller.phone), text(invoice.seller.email)].filter((row) => row !== '')],
+    ['Bill to', [invoice.account.name, invoice.account.contact_name, invoice.account.billing_address, invoice.account.state, phoneWords(invoice.account.phone), text(invoice.account.email)].filter((row) => row !== '')],
+    [invoice.delivered_on === null ? 'Deliver to' : 'Delivered to', [[invoice.branch.name, text(invoice.branch.branch_label)].filter((row) => row !== '').join(', '), invoice.branch.address, [text(invoice.branch.town), text(invoice.branch.state)].filter((row) => row !== '').join(', ')].filter((row) => row !== '')],
   ]
   const columnWidth = inner / 3
   let lowest = y
@@ -163,7 +213,8 @@ export const renderSupermarket = async (invoice: Supermarket, assets: Assets): P
     y -= 20
   }
   room(40)
-  block('Charis never sends account details by email. Ask Charis before paying if you are not sure this is the latest invoice.', margin, inner, regular, 10, soft)
+  const call = phoneWords(invoice.seller.phone)
+  block(`Pay only into the account printed on this invoice. If anyone asks you to pay into a different account, do not pay: call Charis${call === '' ? '' : ` on ${call}`} first.`, margin, inner, regular, 10, soft)
   const bytes = await pdf.save({ useObjectStreams: false })
   return new Uint8Array(bytes)
 }

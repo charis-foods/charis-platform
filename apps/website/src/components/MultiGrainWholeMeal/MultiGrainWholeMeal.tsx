@@ -1,4 +1,5 @@
 import { useAos } from "../../aos";
+import ProductWhere from "../ProductWhere/ProductWhere";
 import wholeMeal1Image from "../../assets/WholeMeal1.png";
 import wholeMeal2Image from "../../assets/WholeMeal2.png";
 import "./MultiGrainWholeMeal.css";
@@ -14,7 +15,7 @@ export default function MultiGrainWholeMeal(): ReactElement {
         <div className="headerMobileImageContainer">
           <img
             src={wholeMeal1Image}
-            alt=""
+            alt="Pack of Charis Multi-Grain Whole Meal"
             className="wholeMeal__headerImage wholeMeal__headerImageMobile"
             data-aos="fade-left"
           />
@@ -36,7 +37,7 @@ export default function MultiGrainWholeMeal(): ReactElement {
         </div>
         <img
           src={wholeMeal1Image}
-          alt=""
+          alt="Pack of Charis Multi-Grain Whole Meal"
           className="wholeMeal__headerImage"
           data-aos="fade-left"
         />
@@ -79,6 +80,7 @@ export default function MultiGrainWholeMeal(): ReactElement {
           <p className="wholeMeal__contentContentText" data-aos="fade-up">
             Millet, sorghum and unripe plantain
           </p>
+          <ProductWhere />
         </div>
       </div>
     </div>
