@@ -649,13 +649,17 @@ test('with reduced motion nothing moves', async ({ page }) => {
   expect(await page.locator('.whereTo [data-aos]').evaluateAll((items) => items.map((e) => getComputedStyle(e)).filter((style) => style.opacity !== '1' || style.transform !== 'none' || style.transitionDuration !== '0s').length)).toBe(0)
 })
 
-test('no side scroll at 375px, 800px and 1440px, with cards 360px wide on desktop', async ({ page }) => {
+test('no side scroll at 375px, 800px and 1440px, with cards 360px wide, three to a row at 1440px and one on phones', async ({ page }) => {
   await shopsInATown(page, 4)
   for (const width of isPhone(page) ? [375] : [800, 1440]) {
     await page.setViewportSize({ width, height: 900 })
     await page.evaluate(() => { window.scrollTo(0, document.documentElement.scrollHeight) })
     await page.waitForTimeout(1200)
     await expectNoSideScroll(page)
-    expect(await page.locator('.outletCard').evaluateAll((cards) => cards.map((card) => Math.round(card.getBoundingClientRect().width)))).toEqual(Array.from({ length: 4 }, () => (width === 375 ? 330 : 360)))
+    const boxes = await page.locator('.outletCard').evaluateAll((cards) => cards.map((card) => { const box = card.getBoundingClientRect(); return { width: Math.round(box.width), top: Math.round(box.top + window.scrollY) } }))
+    expect(boxes.map((box) => box.width)).toEqual(Array.from({ length: 4 }, () => (width === 375 ? 330 : 360)))
+    const rows = boxes.map((box) => boxes.filter((other) => other.top === box.top).length)
+    if (width === 1440) expect(rows).toEqual([3, 3, 3, 1])
+    if (width === 375) expect(rows).toEqual([1, 1, 1, 1])
   }
 })

@@ -58,7 +58,7 @@ Change:
 ├──────────────────────────── site footer ─────────────────────────────┤
 ```
 
-- Content width: the site's `10%` side padding, max 1200px.
+- Content width: max 1208px with 24px side padding, so three 360px cards and their 40px gaps share a row on desktop (owner, 6 December 2026); 16px side padding on phones.
 - The search field takes at most 60 characters. Pressing Search with it empty keeps the shopper there and says under the field "Type a town, state or shop name."; with one letter it says "Type at least 2 letters." A refused search (`invalid_fields` on `q`) shows that field message, never the can't-load panel.
 - Page top (owner, 6 December 2026: "it should look like about us" and "we should have an image like the others in phase 4"): no cream band and no product pictures. Title "Where To Buy" in Nunito 900 64px and the 18px `--text-body` lead line "Find a supermarket, store or distributor near you that sells Charis Foods.", with the search card under them. On the right, `LadyWithABaby.png` in a 420px circle with a 22px `--charis-yellow` ring, 56px from the text. The photo fades in from the right; the title, lead line, search card and filter buttons never move (owner, 6 December 2026: "do not scroll where to buy its a lot", "dont scroll this"). Reduced motion turns all movement off.
 - Search card: white, 28px radius, `--shadow-card`, 24px padding, max width 820px, left-aligned under the lead line, with 200px below it before the results (owner, 6 December 2026). The search field takes a row of its own, with the town list and Search under it; on phones they stack.
