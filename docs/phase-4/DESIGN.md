@@ -155,7 +155,7 @@ Admin layout as every section (yellow staff strip, brown bar, grey work surface;
 
 - Title "Website answers", an **Add answer** brown button, and a **Questions with no answer (12)** link.
 - Filters: Topic (select), Show (All, On, Off, Suggested), search "Search questions and answers" (matches the main question, other ways and the answer text; Show Suggested lists only answers that are on).
-- Table: Main question, Topic, Suggested (shows "Suggested 1" to "Suggested 6" in order), Status (On / Off badge, the existing neutral and success badge styles), Last changed. Click a row to edit.
+- Table: Main question, Topic, Suggested (shows "Suggested 1" to "Suggested 6" in order, only for answers that are on), Status (On / Off badge, the existing neutral and success badge styles), Last changed. Click a row to edit.
 - Phone: rows become cards with the same fields.
 
 ### 4.2 Add / edit (`/website-answers/new`, `/website-answers/:id`)
