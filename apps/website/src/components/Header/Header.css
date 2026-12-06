@@ -45,6 +45,7 @@
   text-align: center;
   cursor: pointer;
   text-decoration: none;
+  white-space: nowrap;
 }
 
 .header__logoLink {
@@ -120,18 +121,7 @@
         font-size: 14px;
       }
 }
-@media screen and (max-width : 649px) {
-    .header{
-      width: 99%;
-      padding: 0;
-      padding-top: 20px;
-      margin: 0px;
-    }
-    .header__logo {
-        height: 60px;
-        width: fit-content;
-      }
-
+@media screen and (max-width : 1199px) {
       .header__right{
         display: none;
       }
@@ -181,5 +171,18 @@
       .header__menuItem:active{
         background-color: rgb(228, 226, 226);
         transform: scale(1.02);
+      }
+}
+
+@media screen and (max-width : 649px) {
+    .header{
+      width: 99%;
+      padding: 0;
+      padding-top: 20px;
+      margin: 0px;
+    }
+    .header__logo {
+        height: 60px;
+        width: fit-content;
       }
 }

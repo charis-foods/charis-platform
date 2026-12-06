@@ -9,6 +9,8 @@ const links = [
   { label: "Our Products", to: "/#products" },
   { label: "About Us", to: "/about" },
   { label: "Where To Buy", to: "/where" },
+  { label: "Distributors", to: "/distributors" },
+  { label: "Supermarkets", to: "/supermarkets" },
 ] as const;
 
 export default function Header(): ReactElement {

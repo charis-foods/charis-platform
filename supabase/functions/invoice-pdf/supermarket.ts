@@ -26,8 +26,10 @@ export const supermarketSchema = z.object({
   bank: z.object({ bank_name: z.string(), account_name: z.string(), account_number: z.string() }).nullable(),
   delivered_on: z.iso.date().nullable(),
   pdf_status: z.enum(['pending', 'ready']),
+  lpo_number: z.string().nullable().default(null),
+  charis_tin: z.string().nullable().default(null),
   first_issued_at: z.iso.datetime({ offset: true }).nullable().default(null),
-  previous: z.object({ version_no: z.int().positive(), issued_at: z.iso.datetime({ offset: true }), cancelled: z.boolean(), total_kobo: kobo, received_kobo: kobo, lines: z.array(lineSchema) }).nullable().default(null),
+  previous: z.object({ version_no: z.int().positive(), issued_at: z.iso.datetime({ offset: true }), cancelled: z.boolean(), total_kobo: kobo, received_kobo: kobo, lpo_number: z.string().nullable().default(null), lines: z.array(lineSchema) }).nullable().default(null),
 })
 export type Supermarket = z.input<typeof supermarketSchema>
 type Line = z.infer<typeof lineSchema>
@@ -39,6 +41,8 @@ export const phoneWords = (value: string | null | undefined): string => {
   const local = /^\+234\d{10}$/.test(digits) ? `0${digits.slice(4)}` : digits
   return /^0\d{10}$/.test(local) ? `${local.slice(0, 4)} ${local.slice(4, 7)} ${local.slice(7)}` : text(value)
 }
+
+export const tinWords = (tin: string | null): string => (tin === null ? '' : `TIN: ${tin}`)
 
 const issuedOn = (at: string): string => day.format(new Date(at))
 const unitOf = (item: Line): string => (item.units_per_ordering_unit > 1 ? `${unitWord[item.ordering_unit]} of ${String(item.units_per_ordering_unit)}` : unitWord[item.ordering_unit]).toLowerCase()
@@ -60,6 +64,7 @@ export const changesFrom = (invoice: z.infer<typeof supermarketSchema>): readonl
   for (const old of before.lines) {
     if (!now.has(keyOf(old))) changes.push(`${old.product_name}, ${old.variant_label} (${unitOf(old)}): removed`)
   }
+  if (before.lpo_number !== invoice.lpo_number) changes.push(`LPO number: ${before.lpo_number ?? 'None'} to ${invoice.lpo_number ?? 'None'}`)
   if (before.total_kobo !== invoice.total_kobo) changes.push(`Invoice total: ${money(before.total_kobo)} to ${money(invoice.total_kobo)}`)
   if (before.received_kobo !== invoice.received_kobo) changes.push(`Received: ${money(before.received_kobo)} to ${money(invoice.received_kobo)}`)
   return changes
@@ -114,7 +119,7 @@ export const renderSupermarket = async (given: Supermarket, assets: Assets): Pro
   rule()
 
   const pairs: readonly (readonly [string, string])[] = [
-    ['Invoice number', invoice.invoice_number], ['Version', String(invoice.version_no)], ['Account reference', invoice.account.account_ref],
+    ['Invoice number', invoice.invoice_number], ...(invoice.lpo_number === null ? [] : [['LPO number', invoice.lpo_number] as const]), ['Version', String(invoice.version_no)], ['Account reference', invoice.account.account_ref],
     ...(invoice.version_no > 1 && invoice.first_issued_at !== null ? [['First issued', issuedOn(invoice.first_issued_at)] as const, ['This version issued', issuedOn(invoice.issued_at)] as const] : [['Issued', issuedOn(invoice.issued_at)] as const]),
     ...(invoice.delivered_on === null ? [] : [['Delivered', day.format(new Date(`${invoice.delivered_on}T12:00:00Z`))] as const]),
   ]
@@ -139,7 +144,7 @@ export const renderSupermarket = async (given: Supermarket, assets: Assets): Pro
 
   const top = y
   const columns: readonly (readonly [string, readonly string[]])[] = [
-    ['Seller', [invoice.seller.legal_name, text(invoice.seller.rc_number), text(invoice.seller.address), phoneWords(invoice.seller.phone), text(invoice.seller.email)].filter((row) => row !== '')],
+    ['Seller', [invoice.seller.legal_name, text(invoice.seller.rc_number), tinWords(invoice.charis_tin), text(invoice.seller.address), phoneWords(invoice.seller.phone), text(invoice.seller.email)].filter((row) => row !== '')],
     ['Bill to', [invoice.account.name, invoice.account.contact_name, invoice.account.billing_address, invoice.account.state, phoneWords(invoice.account.phone), text(invoice.account.email)].filter((row) => row !== '')],
     [invoice.delivered_on === null ? 'Deliver to' : 'Delivered to', [[invoice.branch.name, text(invoice.branch.branch_label)].filter((row) => row !== '').join(', '), invoice.branch.address, [text(invoice.branch.town), text(invoice.branch.state)].filter((row) => row !== '').join(', ')].filter((row) => row !== '')],
   ]

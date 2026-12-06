@@ -330,6 +330,26 @@
   text-underline-offset: 3px;
 }
 
+.contact__newTo {
+  margin: 0 0 14px;
+  font-family: "Inter";
+  font-size: 16px;
+  color: #000000;
+}
+
+.contact__newTo a {
+  display: inline-block;
+  min-height: 24px;
+  color: #4d4637;
+  font-weight: 600;
+  text-underline-offset: 3px;
+}
+
+.contact__newTo a:focus-visible {
+  outline: 3px solid #4d4637;
+  outline-offset: 2px;
+}
+
 .contact__required {
   margin: 0 0 10px;
   font-family: "Inter";
