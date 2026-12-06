@@ -194,5 +194,10 @@ select is(pg_temp.j(format('select public.br_save_staff(%L, null, ''Cara Staff''
 select is(pg_temp.j(format('select public.br_save_staff(%L, %L, ''Cara Okafor'', null, 100, ''2026-01-01'', null, 1)', pg_temp.k('cara2'), pg_temp.rec('cara1'))) ->> 'result', 'done', 'staff: renamed');
 select is((select (h.before ->> 'name') || '>' || (h.after ->> 'name') from public.br_change_history h join public.br_payees p on p.id = h.row_id where h.table_name = 'br_payees' and h.action = 'edited' and p.name = 'Cara Okafor'),
   'Cara Staff>Cara Okafor', 'staff: a rename is in the payee''s own history too');
+select is(pg_temp.j('select public.admin_br_sales_lines(null, ''distributor'')'), '{"result":"invalid","fields":["month"]}'::jsonb, 'sales lines: no month is refused as a value');
+select is(pg_temp.j('select public.admin_br_sales_lines(''2026-08-01'', ''shop'')'), '{"result":"invalid","fields":["kind"]}'::jsonb, 'sales lines: an unknown kind is refused as a value');
+select is(pg_temp.j('select public.admin_br_payout_lines(null)'), '{"result":"invalid","fields":["month"]}'::jsonb, 'payout lines: no month is refused as a value');
+select is(pg_temp.j('select public.admin_br_salary_sheet(null)'), '{"result":"invalid","fields":["month"]}'::jsonb, 'salary sheet: no month is refused as a value');
+select is(pg_temp.j('select public.admin_br_machinery(1999)'), '{"result":"invalid","fields":["year"]}'::jsonb, 'machinery: a year before 2000 is refused as a value');
 select * from finish();
 rollback;

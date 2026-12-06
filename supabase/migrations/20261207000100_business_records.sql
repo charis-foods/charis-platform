@@ -1351,6 +1351,7 @@ begin
   if p.kind = 'staff' then return private.br_finish(key, jsonb_build_object('result', 'staff_payee')); end if;
   before := p;
   if p.version is distinct from private.br_int(a ->> 'expected_version') then return private.br_finish(key, private.br_stale('br_payees', p.id, p.version)); end if;
+  perform pg_advisory_xact_lock(5007, hashtext(private.br_name_key(nm)));
   if exists (select 1 from public.br_payees x where x.name_key = private.br_name_key(nm) and x.id <> p.id) then
     return private.br_finish(key, jsonb_build_object('result', 'duplicate', 'fields', jsonb_build_array('name')));
   end if;
@@ -1407,6 +1408,7 @@ begin
   before := to_jsonb(s) || jsonb_build_object('name', p.name);
   if s.version is distinct from private.br_int(a ->> 'expected_version') then return private.br_finish(key, private.br_stale('br_staff', s.id, s.version)); end if;
   if pay <> s.usual_pay_kobo and why is null then return private.br_finish(key, private.br_invalid('{reason}')); end if;
+  perform pg_advisory_xact_lock(5007, hashtext(private.br_name_key(nm)));
   if exists (select 1 from public.br_payees x where x.name_key = private.br_name_key(nm) and x.id <> p.id) then
     return private.br_finish(key, jsonb_build_object('result', 'duplicate', 'fields', jsonb_build_array('name')));
   end if;
