@@ -1,6 +1,6 @@
 # Phase 4 Design: For Distributors, For Supermarkets, and Ask Charis
 
-**Draft v5** | 6 December 2026 (v5: Who can apply gains the approval step; Our products reuses the products scroller; refused saves keep what was typed. v4: after the third review round: no new header styles; sign in in the footer from launch; reduced-motion rule with `!important`; per-page animation of step circles; a visible label in Ask Charis; admin wording for every refusal. v3: the header menu gains Distributors and Supermarkets (owner, 6 December 2026); reduced motion by CSS as PR #49; Ask Charis box sizes, states and pills settled after the second review round. v2: after the five-reviewer review; the owner approved the new styles in §6, kept the header menu, and chose the privacy line; Where To Buy's top moved to its own restyle, PR #49)
+**Draft v6** | 6 December 2026 (v6: the Ask Charis button never covers a page button; loading and refresh states; How supplying works as numbered steps. v5: Who can apply gains the approval step; Our products reuses the products scroller; refused saves keep what was typed. v4: after the third review round: no new header styles; sign in in the footer from launch; reduced-motion rule with `!important`; per-page animation of step circles; a visible label in Ask Charis; admin wording for every refusal. v3: the header menu gains Distributors and Supermarkets (owner, 6 December 2026); reduced motion by CSS as PR #49; Ask Charis box sizes, states and pills settled after the second review round. v2: after the five-reviewer review; the owner approved the new styles in §6, kept the header menu, and chose the privacy line; Where To Buy's top moved to its own restyle, PR #49)
 **Read with:** `docs/DESIGN.md` (verified website styles; it wins on colour, size and state), `docs/phase-2/DESIGN.md` (Where To Buy, whose look these pages share), `docs/phase-4/PRD.md` (what to build; it wins on wording and behaviour), `docs/phase-4/mockups/` (it wins on layout).
 
 Every colour and size below is a `docs/DESIGN.md` token unless it is listed in §6, *New styles* (approved by the owner, 6 December 2026).
@@ -46,7 +46,7 @@ The owner: "use the same type of grids labels and frames used in the other pages
 | Page top | `AboutUs` (title left, photo right) | 64px Nunito 900 title, a small label above it, lead text, buttons; ringed photo |
 | Small label over a big heading ("For distributors", "Getting started", "Earn as the middleman", "Already in stores") | `About` (`about__headerLearn` 18px 700 `#CAC3AB` over `about__headerText` 64px 700) | |
 | Centred section heading ("Two ways to earn with Charis", "Who can apply", "Questions", "Our products", "How supplying works") | `Why` (`why__header`, 46px 600) and `ProductsScroller` (`productsScroller__headerText`) | |
-| The two ways to earn; How supplying works | `WhyCard` (360 by 340, 40px radius, 1px `#DCDCDC` border, 100px yellow circle on top, centred 24px title, 16px line) | the "or" circle sits between the two cards |
+| The two ways to earn; How supplying works (numbered: a yellow number circle in place of the icon, as the mockup) | `WhyCard` (360 by 340, 40px radius, 1px `#DCDCDC` border, 100px yellow circle on top, centred 24px title, 16px line) | the "or" circle sits between the two cards |
 | How it works steps | `Card` (360 wide, 40px radius, the site's soft shadow), with a yellow number circle in place of the product picture | `cards`: flex wrap, space-around, side margins 100px |
 | Earn by introducing supermarkets; Sold near you | `About` band (full-width `#FFF6D6`, picture or card on one side, label, heading and text on the other) | the formula card takes the picture's place on For distributors |
 | Our products (For supermarkets) | `ProductsScroller` (46px heading, round yellow arrow, a row of product cards that scrolls sideways) | the same product cards and pictures |
@@ -97,7 +97,7 @@ Order and wording from PRD FR-41.
 
 - The website's pill button, as `about__button`: brown (`--charis-brown`) with a 48px `--charis-yellow` circle holding a brown speech-bubble icon, and the words "Ask Charis" in white Nunito 700 16px. Fixed bottom right, 28px from the edges, with the site's soft shadow. On phones (under 650px) only the round icon shows, 16px from the edges. It never animates. While the box is open the same pill shows an X and the word "Close" (owner, 6 December 2026: "what about the chat", after the page rebuild in the site's own style; the button was missing from the rebuilt pages).
 - Accessible name "Ask Charis, open questions". Focus ring as every button (2px `--charis-brown`, 2px offset; on brown, the ring is `--charis-yellow`).
-- On phones it sits above the browser's bottom bar (`env(safe-area-inset-bottom)` added). On the Contact page and the two new pages it moves up 72px when a sticky or full-width bottom button is in view, so it never covers it.
+- On phones it sits above the browser's bottom bar (`env(safe-area-inset-bottom)` added). It never covers a page button: page buttons that can sit at the bottom of the screen carry `data-bottom-cta`, and while one is in view (an IntersectionObserver) the button moves up 72px. On phones the two new pages' closing blocks also leave 96px below their button. PR 1 and PR 3 test at 375px that the button's box never meets a page-content button.
 
 ### 3.2 The box (desktop)
 
@@ -123,7 +123,7 @@ Order and wording from PRD FR-41.
 | State | What shows |
 |---|---|
 | First open | Greeting, then "Popular questions" and up to 6 suggested questions |
-| Loading answers | Three grey bars in place of the suggestions for up to 8 seconds, then the suggestions or, if the answers haven't arrived or failed, the can't-load state |
+| Loading answers | Three grey bars in place of the suggestions for up to 8 seconds, then the suggestions or, if the answers haven't arrived or failed, the can't-load state. A question sent meanwhile shows under it with "Loading answers…" and is answered when they arrive. A failed later refresh keeps the answers already loaded |
 | Answer | The question (right), the answer (left), its buttons |
 | Did you mean | "Did you mean:" and up to 3 question pills |
 | Price question | Fixed price answer with **Become a distributor** |
