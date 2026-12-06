@@ -141,12 +141,19 @@ select is(pg_temp.save(pg_temp.u(17), pg_temp.f('Mum''s best: oats, eggs (2) & t
 select is(pg_temp.err(pg_temp.save(gen_random_uuid(), pg_temp.f(t))), e, 'a title of ' || coalesce(char_length(t), 0) || ' characters is refused')
 from (values (null, '{"title": "required"}'), ('  ', '{"title": "required"}'), ('ab', '{"title": "too_short"}'), (repeat('t', 91), '{"title": "too_long"}')) x(t, e);
 select is(pg_temp.save(gen_random_uuid(), pg_temp.f(t)) ->> 'result', 'done', 'a title of ' || char_length(t) || ' characters is allowed') from unnest(array['abc', repeat('t', 90), repeat('u', 90) || '   ']) t;
-select is(pg_temp.err(pg_temp.save(gen_random_uuid(), pg_temp.f('Summary test', s))), e, 'a summary of ' || char_length(s) || ' characters is refused')
-from (values (repeat('s', 9), '{"summary": "too_short"}'), (repeat('s', 201), '{"summary": "too_long"}')) x(s, e);
-select is(pg_temp.save(gen_random_uuid(), pg_temp.f('Summary test', s)) ->> 'result', 'done', 'a summary of ' || char_length(s) || ' characters is allowed in a draft') from unnest(array[repeat('s', 10), repeat('s', 200)]) s;
-select is(pg_temp.err(pg_temp.save(gen_random_uuid(), pg_temp.f('Cover test', alt => a))), e, 'a cover description of ' || char_length(a) || ' characters is refused')
-from (values ('ab', '{"cover_alt": "too_short"}'), (repeat('c', 151), '{"cover_alt": "too_long"}')) x(a, e);
-select is(pg_temp.save(gen_random_uuid(), pg_temp.f('Cover test', alt => a)) ->> 'result', 'done', 'a cover description of ' || char_length(a) || ' characters is allowed') from unnest(array['abc', repeat('c', 150)]) a;
+select is(pg_temp.err(pg_temp.save(gen_random_uuid(), pg_temp.f('Summary test', repeat('s', 201)))), '{"summary": "too_long"}', 'a summary of 201 characters is refused');
+select is(pg_temp.save(gen_random_uuid(), pg_temp.f('Summary test', s)) ->> 'result', 'done', 'a summary of ' || char_length(s) || ' characters is allowed in a draft') from unnest(array['s', repeat('s', 9), repeat('s', 10), repeat('s', 200)]) s;
+select is(pg_temp.err(pg_temp.save(gen_random_uuid(), pg_temp.f('Cover test', alt => repeat('c', 151)))), '{"cover_alt": "too_long"}', 'a cover description of 151 characters is refused');
+select is(pg_temp.save(gen_random_uuid(), pg_temp.f('Cover test', alt => a)) ->> 'result', 'done', 'a cover description of ' || char_length(a) || ' characters is allowed in a draft') from unnest(array['a', 'ab', 'abc', repeat('c', 150)]) a;
+select is(pg_temp.save(pg_temp.u(60), pg_temp.full('Short summary') || '{"summary": "Too short"}') ->> 'result', 'done', 'a draft with a 9-character summary is saved');
+select is(pg_temp.err(pg_temp.act('publish_blog_post', pg_temp.u(60))), '{"summary": "too_short"}', 'but cannot be published');
+select is(pg_temp.save(pg_temp.u(61), pg_temp.full('Short cover description') || '{"cover_alt": "ab"}') ->> 'result', 'done', 'a draft with a 2-character cover description is saved');
+select is(pg_temp.err(pg_temp.act('publish_blog_post', pg_temp.u(61))), '{"cover_alt": "too_short"}', 'but cannot be published');
+select is(pg_temp.live(pg_temp.u(62), 'Live minimums'), pg_temp.u(62), 'a live post for the minimums');
+select is(pg_temp.err(pg_temp.save(pg_temp.u(62), (select private.blog_post_view(p) || jsonb_build_object(k, v) from public.blog_posts p where p.id = pg_temp.u(62)), pg_temp.v(pg_temp.u(62)))), e, 'a live post''s save refuses a short ' || k)
+from (values ('summary', 'Too short', '{"summary": "too_short"}'), ('cover_alt', 'ab', '{"cover_alt": "too_short"}')) x(k, v, e);
+select is(pg_temp.act('unpublish_blog_post', pg_temp.u(62)) ->> 'result', 'done', 'taken down');
+select is(pg_temp.err(pg_temp.save(pg_temp.u(62), (select private.blog_post_view(p) || '{"summary": "Too short"}' from public.blog_posts p where p.id = pg_temp.u(62)), pg_temp.v(pg_temp.u(62)))), '{"summary": "too_short"}', 'and so does a taken down post''s save');
 select is(pg_temp.err(pg_temp.save(gen_random_uuid(), pg_temp.f('Body test', body => repeat('b', 20001)))), '{"body": "too_long"}', 'a post of 20,001 characters is refused');
 select is(pg_temp.save(gen_random_uuid(), pg_temp.f('Body test', body => repeat('b', 20000))) ->> 'result', 'done', 'a post of 20,000 characters is allowed');
 select is(pg_temp.save(gen_random_uuid(), pg_temp.f('Body test', body => repeat('b', 19998) || E'\r\n' || 'b')) ->> 'result', 'done', 'a line break counts as one character');
@@ -160,7 +167,12 @@ from (values ('Write to ada@example.com', null, null, null, '{"title": "no_conta
   ('Handle test', null, 'Follow @charisfoodng today.', null, '{"body": "no_contact"}'), ('Price test 5000 each', null, null, null, '{"title": "no_prices"}'),
   ('Number test', 'Call us on 0803 123 4567', null, null, '{"summary": "no_long_numbers"}'), ('Date test', null, 'Made on 06/12/2026.', null, '{"body": "no_long_numbers"}')) x(t, s, b, a, e);
 select is(pg_temp.err(pg_temp.save(gen_random_uuid(), pg_temp.f('Link test', body => b))), '{"body": "bad_link"}', 'refused as a bad link: ' || b)
-from unnest(array['[x](http://example.com)', '[x](javascript:void)', '[x](//evil.com)', '[x](https://wa.me/1)', '[x](mailto:a)']) b;
+from unnest(array['[x](http://example.com)', '[x](javascript:void)', '[x](//evil.com)', '[x](mailto:a)']) b;
+select is(pg_temp.err(pg_temp.save(gen_random_uuid(), pg_temp.f('Link test', body => b))), '{"body": "contact_link"}', 'refused as a contact link: ' || b)
+from unnest(array['[x](https://wa.me/1)', '[x](https://x@wa.me/1)', '[x](https://wa.me@evil.com/)', '[x](https://user:pw@api.whatsapp.com/send)', '[x](https://wa.me./123)',
+  '[x](https://api.whatsapp.com./send?phone=1)', '[x](https://web.whatsapp.com/send?phone=1)', '[x](https://whatsapp.com/send?phone=1)', '[x](https://wa.link/abc)',
+  '[x](https://chat.whatsapp.com/AbC123)', '[x](https://WWW.WhatsApp.com/x)', '[x](https://user@example.com/)']) b;
+select is(pg_temp.err(pg_temp.save(gen_random_uuid(), pg_temp.f('Picture test', body => 'See ![A bowl](posts/' || gen_random_uuid() || '.jpg) here.'))), '{"body": "bad_picture"}', 'a picture in the middle of a line is refused');
 select is(pg_temp.save(gen_random_uuid(), pg_temp.f('Link test', body => '[Where To Buy](/where) and [the BBC](https://www.bbc.co.uk/food/oats)')) ->> 'result', 'done', 'a site path and an https link are allowed');
 select is(pg_temp.err(pg_temp.save(gen_random_uuid(), pg_temp.f('Picture test', body => '![A bowl](' || p || ')'))), '{"body": "bad_picture"}', 'a picture at ' || p || ' is refused')
 from unnest(array['https://example.com/a.jpg', 'posts/../x.jpg', 'posts/' || upper(gen_random_uuid()::text) || '.jpg', 'posts/' || gen_random_uuid() || '.jpeg']) p;
@@ -258,7 +270,7 @@ create function pg_temp.titles(r jsonb) returns text language sql as $$ select s
 select is(jsonb_array_length(pg_temp.anon('select public.blog_posts()::text') -> 'posts'), 13, 'the first page has 13 posts');
 select is(pg_temp.titles(pg_temp.anon('select public.blog_posts()::text')), '14,13,12,11,10,9,8,7,6,5,4,3,2', 'newest first');
 select is(pg_temp.anon('select public.blog_posts()::text') -> 'more', 'true', 'and says there are more');
-create temp table cursor_at as select x ->> 'published_at' as at, (select id from public.blog_posts where slug = x ->> 'slug') as id from jsonb_array_elements(pg_temp.anon('select public.blog_posts()::text') -> 'posts') with ordinality p(x, o) order by o desc limit 1;
+create temp table cursor_at as select x ->> 'published_at' as at, (x ->> 'id')::uuid as id from jsonb_array_elements(pg_temp.anon('select public.blog_posts()::text') -> 'posts') with ordinality p(x, o) order by o desc limit 1;
 select is(pg_temp.titles(pg_temp.anon(format('select public.blog_posts(null, %L, %L)::text', (select at from cursor_at), (select id from cursor_at)))), '1', 'the next page starts strictly after the last card');
 select is(pg_temp.anon(format('select public.blog_posts(null, %L, %L)::text', (select at from cursor_at), (select id from cursor_at))) -> 'more', 'false', 'and has no more');
 select pg_temp.at('2026-10-10T09:00:00Z');
@@ -276,7 +288,7 @@ select is(jsonb_array_length(pg_temp.anon(format('select public.blog_author(%L):
 select is((select count(*)::int from (select pg_temp.at('2026-10-10T10:00:00Z'::timestamptz + make_interval(mins => n)), pg_temp.live(pg_temp.u(140 + n), 'Author post ' || n) from generate_series(1, 5) n) x), 5, 'five more posts by the same author');
 select is(jsonb_array_length(pg_temp.anon(format('select public.blog_author(%L)::text', pg_temp.slug_of('staff'))) -> 'posts'), 12, 'an author page shows 12 at a time');
 select is(pg_temp.anon(format('select public.blog_author(%L)::text', pg_temp.slug_of('staff'))) -> 'more', 'true', 'with more');
-create temp table author_cursor as select x ->> 'published_at' as at, (select id from public.blog_posts where slug = x ->> 'slug') as id
+create temp table author_cursor as select x ->> 'published_at' as at, (x ->> 'id')::uuid as id
 from jsonb_array_elements(pg_temp.anon(format('select public.blog_author(%L)::text', pg_temp.slug_of('staff'))) -> 'posts') with ordinality p(x, o) order by o desc limit 1;
 select pg_temp.at('2026-10-10T11:00:00Z');
 select is(pg_temp.live(pg_temp.u(150), 'Author post 6'), pg_temp.u(150), 'another goes live');

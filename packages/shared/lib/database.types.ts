@@ -5,7 +5,75 @@ export type Database = {
   
   "public": {
           Tables: {
-            "admin_notifications": {
+            "blog_author_events": {
+                  Row: {
+                    "actor_id": string | null,"at": string,"changes": NonNullable<Json>,"id": number,"type": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_id"?: string | null,"at": string,"changes"?: NonNullable<Json>,"id"?: never,"type": string,"user_id": string
+                  }
+                  Update: {
+                    "actor_id"?: string | null,"at"?: string,"changes"?: NonNullable<Json>,"id"?: never,"type"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"blog_authors": {
+                  Row: {
+                    "bio": string,"created_at": string,"name": string,"photo_path": string | null,"role_title": string,"slug": string,"slug_fixed": boolean,"updated_at": string,"user_id": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "bio"?: string,"created_at": string,"name": string,"photo_path"?: string | null,"role_title"?: string,"slug": string,"slug_fixed"?: boolean,"updated_at": string,"user_id": string,"version"?: number
+                  }
+                  Update: {
+                    "bio"?: string,"created_at"?: string,"name"?: string,"photo_path"?: string | null,"role_title"?: string,"slug"?: string,"slug_fixed"?: boolean,"updated_at"?: string,"user_id"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "blog_authors_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "admins"
+      referencedColumns: ["user_id"]
+    }
+                  ]
+                },"blog_post_events": {
+                  Row: {
+                    "actor_id": string | null,"at": string,"changes": NonNullable<Json>,"id": number,"post_id": string,"type": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_id"?: string | null,"at": string,"changes"?: NonNullable<Json>,"id"?: never,"post_id": string,"type": string
+                  }
+                  Update: {
+                    "actor_id"?: string | null,"at"?: string,"changes"?: NonNullable<Json>,"id"?: never,"post_id"?: string,"type"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"blog_posts": {
+                  Row: {
+                    "author_id": string | null,"body": string,"cover_alt": string | null,"cover_path": string | null,"created_at": string,"created_by": string | null,"ever_published": boolean,"id": string,"last_published_at": string | null,"published_at": string | null,"slug": string,"status": string,"summary": string | null,"title": string,"topic": string | null,"unpublished_at": string | null,"unpublished_by": string | null,"updated_at": string,"updated_by": string | null,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "author_id"?: string | null,"body"?: string,"cover_alt"?: string | null,"cover_path"?: string | null,"created_at": string,"created_by"?: string | null,"ever_published"?: boolean,"id": string,"last_published_at"?: string | null,"published_at"?: string | null,"slug": string,"status"?: string,"summary"?: string | null,"title": string,"topic"?: string | null,"unpublished_at"?: string | null,"unpublished_by"?: string | null,"updated_at": string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Update: {
+                    "author_id"?: string | null,"body"?: string,"cover_alt"?: string | null,"cover_path"?: string | null,"created_at"?: string,"created_by"?: string | null,"ever_published"?: boolean,"id"?: string,"last_published_at"?: string | null,"published_at"?: string | null,"slug"?: string,"status"?: string,"summary"?: string | null,"title"?: string,"topic"?: string | null,"unpublished_at"?: string | null,"unpublished_by"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "blog_posts_author_id_fkey"
+      columns: ["author_id"]
+isOneToOne: false
+      referencedRelation: "blog_authors"
+      referencedColumns: ["user_id"]
+    }
+                  ]
+                },"admin_notifications": {
                   Row: {
                     "created_at": string,"distributor_id": string | null,"id": number,"order_id": string | null,"read_at": string | null,"read_by": string | null,"title": string,"type": string
                   }
@@ -92,74 +160,6 @@ isOneToOne: false
                   }
                   Relationships: [
                     
-                  ]
-                },"blog_author_events": {
-                  Row: {
-                    "actor_id": string | null,"at": string,"changes": NonNullable<Json>,"id": number,"type": string,"user_id": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "actor_id"?: string | null,"at": string,"changes"?: NonNullable<Json>,"id"?: never,"type": string,"user_id": string
-                  }
-                  Update: {
-                    "actor_id"?: string | null,"at"?: string,"changes"?: NonNullable<Json>,"id"?: never,"type"?: string,"user_id"?: string
-                  }
-                  Relationships: [
-                    
-                  ]
-                },"blog_authors": {
-                  Row: {
-                    "bio": string,"created_at": string,"name": string,"photo_path": string | null,"role_title": string,"slug": string,"slug_fixed": boolean,"updated_at": string,"user_id": string,"version": number
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "bio"?: string,"created_at": string,"name": string,"photo_path"?: string | null,"role_title"?: string,"slug": string,"slug_fixed"?: boolean,"updated_at": string,"user_id": string,"version"?: number
-                  }
-                  Update: {
-                    "bio"?: string,"created_at"?: string,"name"?: string,"photo_path"?: string | null,"role_title"?: string,"slug"?: string,"slug_fixed"?: boolean,"updated_at"?: string,"user_id"?: string,"version"?: number
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "blog_authors_user_id_fkey"
-      columns: ["user_id"]
-isOneToOne: true
-      referencedRelation: "admins"
-      referencedColumns: ["user_id"]
-    }
-                  ]
-                },"blog_post_events": {
-                  Row: {
-                    "actor_id": string | null,"at": string,"changes": NonNullable<Json>,"id": number,"post_id": string,"type": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "actor_id"?: string | null,"at": string,"changes"?: NonNullable<Json>,"id"?: never,"post_id": string,"type": string
-                  }
-                  Update: {
-                    "actor_id"?: string | null,"at"?: string,"changes"?: NonNullable<Json>,"id"?: never,"post_id"?: string,"type"?: string
-                  }
-                  Relationships: [
-                    
-                  ]
-                },"blog_posts": {
-                  Row: {
-                    "author_id": string | null,"body": string,"cover_alt": string | null,"cover_path": string | null,"created_at": string,"created_by": string | null,"ever_published": boolean,"id": string,"last_published_at": string | null,"published_at": string | null,"slug": string,"status": string,"summary": string | null,"title": string,"topic": string | null,"unpublished_at": string | null,"unpublished_by": string | null,"updated_at": string,"updated_by": string | null,"version": number
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "author_id"?: string | null,"body"?: string,"cover_alt"?: string | null,"cover_path"?: string | null,"created_at": string,"created_by"?: string | null,"ever_published"?: boolean,"id": string,"last_published_at"?: string | null,"published_at"?: string | null,"slug": string,"status"?: string,"summary"?: string | null,"title": string,"topic"?: string | null,"unpublished_at"?: string | null,"unpublished_by"?: string | null,"updated_at": string,"updated_by"?: string | null,"version"?: number
-                  }
-                  Update: {
-                    "author_id"?: string | null,"body"?: string,"cover_alt"?: string | null,"cover_path"?: string | null,"created_at"?: string,"created_by"?: string | null,"ever_published"?: boolean,"id"?: string,"last_published_at"?: string | null,"published_at"?: string | null,"slug"?: string,"status"?: string,"summary"?: string | null,"title"?: string,"topic"?: string | null,"unpublished_at"?: string | null,"unpublished_by"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "blog_posts_author_id_fkey"
-      columns: ["author_id"]
-isOneToOne: false
-      referencedRelation: "blog_authors"
-      referencedColumns: ["user_id"]
-    }
                   ]
                 },"br_categories": {
                   Row: {
@@ -2479,20 +2479,6 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
-                },"unanswered_questions": {
-                  Row: {
-                    "first_at": string,"last_at": string,"text": string,"text_key": string,"times": number
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "first_at": string,"last_at": string,"text": string,"text_key": string,"times"?: number
-                  }
-                  Update: {
-                    "first_at"?: string,"last_at"?: string,"text"?: string,"text_key"?: string,"times"?: number
-                  }
-                  Relationships: [
-                    
-                  ]
                 },"variant_prices": {
                   Row: {
                     "id": string,"price_kobo": number,"variant_id": string,"version": number
@@ -2559,16 +2545,30 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
-                },"website_answer_events": {
+                },"unanswered_questions": {
                   Row: {
-                    "actor_id": string | null,"answer_id": string,"at": string,"changes": NonNullable<Json>,"id": number,"type": string
+                    "first_at": string,"last_at": string,"text": string,"text_key": string,"times": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "actor_id"?: string | null,"answer_id": string,"at": string,"changes"?: NonNullable<Json>,"id"?: never,"type": string
+                    "first_at": string,"last_at": string,"text": string,"text_key": string,"times"?: number
                   }
                   Update: {
-                    "actor_id"?: string | null,"answer_id"?: string,"at"?: string,"changes"?: NonNullable<Json>,"id"?: never,"type"?: string
+                    "first_at"?: string,"last_at"?: string,"text"?: string,"text_key"?: string,"times"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"website_answer_events": {
+                  Row: {
+                    "actor_id": string | null,"answer_id": string,"at": string,"changes": Json,"id": number,"type": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_id"?: string | null,"answer_id": string,"at": string,"changes"?: Json,"id"?: number,"type": string
+                  }
+                  Update: {
+                    "actor_id"?: string | null,"answer_id"?: string,"at"?: string,"changes"?: Json,"id"?: number,"type"?: string
                   }
                   Relationships: [
                     
@@ -3270,28 +3270,6 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"admin_website_answer_events": {
-                  Row: {
-                    "actor_id": string | null,"actor_name": string | null,"answer_id": string,"at": string,"changes": NonNullable<Json>,"id": number,"type": string
-                  }
-                  ComputedFields: never
-                  Relationships: [
-                    
-                  ]
-                },"admin_website_answers": {
-                  Row: {
-                    "active": boolean,"answer": string,"buttons": (string)[],"created_at": string,"id": string,"last_changed_at": string | null,"last_changed_by": string | null,"other_ways": (string)[],"question": string,"show_products": boolean,"suggested_order": number | null,"topic": string,"updated_at": string,"version": number
-                  }
-                  ComputedFields: never
-                  Insert: {
-                           "active"?: boolean | null,"answer"?: string | null,"buttons"?: (string)[] | null,"created_at"?: string | null,"id"?: string | null,"last_changed_at"?: never,"last_changed_by"?: never,"other_ways"?: (string)[] | null,"question"?: string | null,"show_products"?: boolean | null,"suggested_order"?: number | null,"topic"?: string | null,"updated_at"?: string | null,"version"?: number | null
-                         }
-                        Update: {
-                           "active"?: boolean | null,"answer"?: string | null,"buttons"?: (string)[] | null,"created_at"?: string | null,"id"?: string | null,"last_changed_at"?: never,"last_changed_by"?: never,"other_ways"?: (string)[] | null,"question"?: string | null,"show_products"?: boolean | null,"suggested_order"?: number | null,"topic"?: string | null,"updated_at"?: string | null,"version"?: number | null
-                         }
-                        Relationships: [
-                    
-                  ]
                 },"my_balances": {
                   Row: {
                     "balance_kobo": number | null,"invoice_total_kobo": number | null,"order_id": string,"received_kobo": number | null,"refunded_kobo": number | null
@@ -3672,10 +3650,59 @@ isOneToOne: false
                         Relationships: [
                     
                   ]
+                },"admin_website_answer_events": {
+                  Row: {
+                    "actor_id": string | null,"actor_name": string | null,"answer_id": string | null,"at": string | null,"changes": Json | null,"id": number | null,"type": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                },"admin_website_answers": {
+                  Row: {
+                    "active": boolean | null,"answer": string | null,"buttons": (string)[] | null,"created_at": string | null,"id": string | null,"last_changed_at": string | null,"last_changed_by": string | null,"other_ways": (string)[] | null,"question": string | null,"show_products": boolean | null,"suggested_order": number | null,"topic": string | null,"updated_at": string | null,"version": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
                 }
           }
           Functions: {
-            "add_sm_branch":
+            "admin_blog_author_choices":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"blog_author":
+{ Args: { "before_at"?: string,"before_id"?: string,"slug": string }; Returns: Json
+                           },
+"blog_post":
+{ Args: { "slug": string }; Returns: Json
+                           },
+"blog_post_slugs":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"blog_posts":
+{ Args: { "before_at"?: string,"before_id"?: string,"topic"?: string }; Returns: Json
+                           },
+"delete_blog_draft":
+{ Args: { "expected_version": number,"id": string }; Returns: Json
+                           },
+"my_blog_author":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"publish_blog_post":
+{ Args: { "expected_version": number,"id": string }; Returns: Json
+                           },
+"save_blog_author":
+{ Args: { "expected_version": number | null,"fields": Json }; Returns: Json
+                           },
+"save_blog_post":
+{ Args: { "expected_version": number | null,"fields": Json,"id": string }; Returns: Json
+                           },
+"unpublish_blog_post":
+{ Args: { "expected_version": number,"id": string }; Returns: Json
+                           },
+"add_sm_branch":
 { Args: { "account_id": string,"confirm_duplicate": boolean,"distributor_id": string,"expected_version": number,"outlet_id": string }; Returns: Json
                            },
 "add_staff_note":
@@ -3683,9 +3710,6 @@ isOneToOne: false
                            },
 "admin_account_allowed":
 { Args: { "id": string }; Returns: boolean
-                           },
-"admin_blog_author_choices":
-{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "admin_br_by_category":
 { Args: { "from_day": string,"to_day": string }; Returns: Json
@@ -3741,12 +3765,6 @@ isOneToOne: false
 "admin_sm_statement":
 { Args: { "account": string,"date_from"?: string,"date_to"?: string }; Returns: Json
                            },
-"admin_unanswered_questions":
-{ Args: { "count_only"?: boolean }; Returns: Json
-                           },
-"answer_unanswered":
-{ Args: { "text_key": string }; Returns: Json
-                           },
 "approve_distributor":
 { Args: { "customer_message": string,"expected_version": number,"id": string,"internal_note": string }; Returns: Json
                            },
@@ -3755,18 +3773,6 @@ isOneToOne: false
                            },
 "bank_account_ready":
 { Args: Record<PropertyKey, never>; Returns: boolean
-                           },
-"blog_author":
-{ Args: { "before_at"?: string,"before_id"?: string,"slug": string }; Returns: Json
-                           },
-"blog_post":
-{ Args: { "slug": string }; Returns: Json
-                           },
-"blog_post_slugs":
-{ Args: Record<PropertyKey, never>; Returns: Json
-                           },
-"blog_posts":
-{ Args: { "before_at"?: string,"before_id"?: string,"topic"?: string }; Returns: Json
                            },
 "br_add_files":
 { Args: { "entry_id": string,"expected_version": number,"loan_id": string,"paths": (string)[],"request_key": string }; Returns: Json
@@ -3891,17 +3897,8 @@ isOneToOne: false
 "decline_distributor":
 { Args: { "customer_message": string,"expected_version": number,"id": string,"internal_note": string }; Returns: Json
                            },
-"delete_blog_draft":
-{ Args: { "expected_version": number,"id": string }; Returns: Json
-                           },
 "delete_draft_outlet":
 { Args: { "expected_version": number,"id": string }; Returns: Json
-                           },
-"dismiss_unanswered":
-{ Args: { "text_key": string }; Returns: Json
-                           },
-"dismiss_unanswered_older":
-{ Args: { "days": number }; Returns: Json
                            },
 "finish_invoice_pdf":
 { Args: { "id": string,"sha256": string }; Returns: boolean
@@ -3957,9 +3954,6 @@ isOneToOne: false
 "my_attempt":
 { Args: { "key": string,"kind": string,"order_id": string }; Returns: Json
                            },
-"my_blog_author":
-{ Args: Record<PropertyKey, never>; Returns: Json
-                           },
 "my_payment_instructions":
 { Args: { "order_id": string }; Returns: Json
                            },
@@ -3986,9 +3980,6 @@ isOneToOne: false
                            },
 "place_order":
 { Args: { "idem_key": string,"quote_hash": string }; Returns: Json
-                           },
-"publish_blog_post":
-{ Args: { "expected_version": number,"id": string }; Returns: Json
                            },
 "publish_outlet":
 { Args: { "expected_version": number,"id": string }; Returns: Json
@@ -4026,9 +4017,6 @@ isOneToOne: false
 "record_sm_return":
 { Args: { "distributor_reason": string,"expected_version": number,"id": string,"line_no": number,"qty": number,"reason": string }; Returns: Json
                            },
-"record_unanswered":
-{ Args: { "q": string }; Returns: Json
-                           },
 "register_distributor":
 { Args: { "profile": Json,"terms_version": string }; Returns: Json
                            },
@@ -4065,12 +4053,6 @@ isOneToOne: false
 "restore_unlinked_shares":
 { Args: { "outlet_id": string,"reason": string,"unlink_event_id": number }; Returns: Json
                            },
-"save_blog_author":
-{ Args: { "expected_version": number | null,"fields": Json }; Returns: Json
-                           },
-"save_blog_post":
-{ Args: { "expected_version": number | null,"fields": Json,"id": string }; Returns: Json
-                           },
 "save_outlet":
 { Args: { "confirm_not_duplicate": boolean,"expected_version": number,"fields": Json,"id": string,"product_ids": (string)[] }; Returns: Json
                            },
@@ -4082,9 +4064,6 @@ isOneToOne: false
                            },
 "save_sm_account":
 { Args: { "confirm_duplicate": boolean,"expected_version": number,"fields": Json,"id": string }; Returns: Json
-                           },
-"save_website_answer":
-{ Args: { "expected_version": number | null,"fields": Json,"from_text_key"?: string | null,"id": string }; Returns: Json
                            },
 "schedule_delivery":
 { Args: { "customer_note": string,"date": string,"expected_version": number,"order_id": string }; Returns: Json
@@ -4158,9 +4137,6 @@ isOneToOne: false
 "undo_sm_write_off":
 { Args: { "expected_version": number,"id": string,"reason": string }; Returns: Json
                            },
-"unpublish_blog_post":
-{ Args: { "expected_version": number,"id": string }; Returns: Json
-                           },
 "update_price":
 { Args: { "expected_version": number,"price_kobo": number,"variant_id": string }; Returns: Json
                            },
@@ -4200,11 +4176,29 @@ isOneToOne: false
 "void_sm_return":
 { Args: { "expected_version": number,"reason": string,"return_id": string }; Returns: Json
                            },
-"website_answers":
-{ Args: Record<PropertyKey, never>; Returns: Json
-                           },
 "write_off_sm_order":
 { Args: { "expected_version": number,"id": string,"reason": string }; Returns: Json
+                           },
+"admin_unanswered_questions":
+{ Args: { "count_only"?: boolean }; Returns: Json
+                           },
+"answer_unanswered":
+{ Args: { "text_key": string }; Returns: Json
+                           },
+"dismiss_unanswered":
+{ Args: { "text_key": string }; Returns: Json
+                           },
+"dismiss_unanswered_older":
+{ Args: { "days": number }; Returns: Json
+                           },
+"record_unanswered":
+{ Args: { "q": string }; Returns: Json
+                           },
+"save_website_answer":
+{ Args: { "expected_version": number | null,"fields": Json,"from_text_key"?: string | null,"id": string }; Returns: Json
+                           },
+"website_answers":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            }
           }
           Enums: {

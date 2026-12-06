@@ -10,12 +10,17 @@ as $$
   select coalesce(a ~ '^posts/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png)$', false)
 $$;
 
+create function private.blog_contact_link(a text) returns boolean
+language sql immutable set search_path = ''
+as $$
+  select coalesce(a ~* '^https://' and (substring(a from '^[A-Za-z]+://([^/?#]*)') ~ '@'
+    or regexp_replace(regexp_replace(lower(substring(a from '^[A-Za-z]+://([^/?#]*)')), ':[0-9]*$', ''), '\.+$', '') ~ '(^|\.)(wa\.me|wa\.link|whatsapp\.com)$'), false)
+$$;
+
 create function private.blog_link_ok(a text) returns boolean
 language sql immutable set search_path = ''
 as $$
-  select coalesce(
-    (a ~ '^https://[^\s()<>"''\\]+$' and a !~* '^https://(www\.)?(wa\.me|api\.whatsapp\.com)([/?#:]|$)')
-    or a ~ '^/(?![/\\])[^\s()<>"''\\]*$', false)
+  select coalesce((a ~ '^https://[^\s()<>"''\\]+$' and not private.blog_contact_link(a)) or a ~ '^/(?![/\\])[^\s()<>"''\\]*$', false)
 $$;
 
 create function private.no_contact_text(t text) returns boolean
@@ -61,8 +66,13 @@ declare
   b text := coalesce(body, '');
 begin
   if char_length(b) > 20000 then return 'too_long'; end if;
-  if exists (select 1 from regexp_matches(regexp_replace(b, private.blog_picture_lines(), '', 'gn'), private.blog_link_marks(), 'g') m where not private.blog_link_ok(m[2])) then
+  if regexp_replace(b, private.blog_picture_lines(), '', 'gn') ~ ('!' || private.blog_link_marks()) then return 'bad_picture'; end if;
+  if exists (select 1 from regexp_matches(regexp_replace(b, private.blog_picture_lines(), '', 'gn'), private.blog_link_marks(), 'g') m
+    where not private.blog_link_ok(m[2]) and not private.blog_contact_link(m[2])) then
     return 'bad_link';
+  end if;
+  if exists (select 1 from regexp_matches(regexp_replace(b, private.blog_picture_lines(), '', 'gn'), private.blog_link_marks(), 'g') m where not private.blog_link_ok(m[2])) then
+    return 'contact_link';
   end if;
   if exists (select 1 from regexp_matches(b, private.blog_picture_lines(), 'gn') m where not private.blog_picture_ok(m[2]) or btrim(m[1]) = '') then
     return 'bad_picture';
@@ -134,10 +144,10 @@ create table public.blog_posts (
   id uuid primary key,
   slug text not null unique check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$' and char_length(slug) between 3 and 80),
   title text not null check (char_length(title) between 3 and 90),
-  summary text check (summary is null or char_length(summary) between 10 and 200),
+  summary text check (summary is null or char_length(summary) between 1 and 200),
   body text not null default '' check (char_length(body) <= 20000),
   cover_path text check (cover_path is null or private.blog_picture_ok(cover_path)),
-  cover_alt text check (cover_alt is null or char_length(cover_alt) between 3 and 150),
+  cover_alt text check (cover_alt is null or char_length(cover_alt) between 1 and 150),
   author_id uuid references public.blog_authors (user_id),
   topic text check (topic is null or topic = any (private.blog_topics())),
   status text not null default 'draft' check (status in ('draft', 'published', 'unpublished')),
@@ -154,7 +164,7 @@ create table public.blog_posts (
   constraint blog_posts_draft_never_published check (status <> 'draft' or not ever_published),
   constraint blog_posts_first_publish check (ever_published = (published_at is not null) and ever_published = (last_published_at is not null)),
   constraint blog_posts_taken_down check ((status = 'unpublished') = (unpublished_at is not null)),
-  constraint blog_posts_live_complete check (status = 'draft' or (summary is not null and cover_path is not null and cover_alt is not null
+  constraint blog_posts_live_complete check (status = 'draft' or (char_length(summary) >= 10 and cover_path is not null and char_length(cover_alt) >= 3
     and author_id is not null and topic is not null and char_length(body) >= 200))
 );
 create index on public.blog_posts (status, published_at desc);
@@ -235,7 +245,7 @@ begin
 
   problem := null;
   if s is null then problem := case when publish then 'required' end;
-  elsif char_length(s) < 10 then problem := 'too_short';
+  elsif publish and char_length(s) < 10 then problem := 'too_short';
   elsif char_length(s) > 200 then problem := 'too_long';
   else problem := private.blog_text_problem(s);
   end if;
@@ -257,7 +267,7 @@ begin
 
   problem := null;
   if ca is null then problem := case when publish then 'required' end;
-  elsif char_length(ca) < 3 then problem := 'too_short';
+  elsif publish and char_length(ca) < 3 then problem := 'too_short';
   elsif char_length(ca) > 150 then problem := 'too_long';
   else problem := private.blog_text_problem(ca);
   end if;
@@ -324,8 +334,8 @@ language plpgsql security definer set search_path = ''
 as $$
 declare
   f jsonb := private.blog_post_fields(coalesce(fields, '{}'));
+  adm public.admins := private.require_admin();
   peek public.blog_posts := private.blog_lock_post(save_blog_post.id);
-  adm public.admins;
   c public.blog_posts;
   old_view jsonb;
   new_slug text;
@@ -334,7 +344,6 @@ begin
   if peek.id is null or not peek.ever_published then
     perform pg_advisory_xact_lock(hashtextextended('blog_slug:post', 0));
   end if;
-  adm := private.require_admin();
   select * into c from public.blog_posts p where p.id = save_blog_post.id for update;
   if c.id is null and private.blog_post_gone(save_blog_post.id) then return jsonb_build_object('result', 'gone'); end if;
   if c.id is not null and private.blog_post_view(c) = f and (c.updated_by = adm.user_id or c.version = expected_version) then
@@ -377,8 +386,8 @@ create function public.publish_blog_post(id uuid, expected_version int) returns 
 language plpgsql security definer set search_path = ''
 as $$
 declare
-  peek public.blog_posts := private.blog_lock_post(publish_blog_post.id);
   adm public.admins := private.require_admin();
+  peek public.blog_posts := private.blog_lock_post(publish_blog_post.id);
   c public.blog_posts;
   now_at timestamptz;
 begin
@@ -403,8 +412,8 @@ create function public.unpublish_blog_post(id uuid, expected_version int) return
 language plpgsql security definer set search_path = ''
 as $$
 declare
-  peek public.blog_posts := private.blog_lock_post(unpublish_blog_post.id);
   adm public.admins := private.require_admin();
+  peek public.blog_posts := private.blog_lock_post(unpublish_blog_post.id);
   c public.blog_posts;
   now_at timestamptz;
 begin
@@ -426,8 +435,8 @@ create function public.delete_blog_draft(id uuid, expected_version int) returns 
 language plpgsql security definer set search_path = ''
 as $$
 declare
-  peek public.blog_posts := private.blog_lock_post(delete_blog_draft.id);
   adm public.admins := private.require_admin();
+  peek public.blog_posts := private.blog_lock_post(delete_blog_draft.id);
   c public.blog_posts;
 begin
   select * into c from public.blog_posts p where p.id = delete_blog_draft.id for update;
@@ -463,9 +472,9 @@ declare
   new_slug text;
   now_at timestamptz;
 begin
-  perform pg_advisory_xact_lock(hashtextextended('blog_author:' || coalesce(auth.uid()::text, ''), 0));
-  perform pg_advisory_xact_lock(hashtextextended('blog_slug:author', 0));
   adm := private.require_admin();
+  perform pg_advisory_xact_lock(hashtextextended('blog_author:' || adm.user_id::text, 0));
+  perform pg_advisory_xact_lock(hashtextextended('blog_slug:author', 0));
   select * into c from public.blog_authors a where a.user_id = adm.user_id for update;
   if c.user_id is not null and private.blog_author_view(c) = new_view then
     return jsonb_build_object('result', 'done', 'id', c.user_id, 'version', c.version);
@@ -563,7 +572,7 @@ grant select on public.admin_blog_posts, public.admin_blog_post_events to authen
 create function private.blog_card(p public.blog_posts) returns jsonb
 language sql stable security definer set search_path = ''
 as $$
-  select jsonb_build_object('slug', p.slug, 'title', p.title, 'summary', p.summary, 'topic', p.topic, 'cover_path', p.cover_path, 'cover_alt', p.cover_alt,
+  select jsonb_build_object('id', p.id, 'slug', p.slug, 'title', p.title, 'summary', p.summary, 'topic', p.topic, 'cover_path', p.cover_path, 'cover_alt', p.cover_alt,
     'published_at', p.published_at, 'read_minutes', private.blog_read_minutes(p.body),
     'author', (select jsonb_build_object('slug', a.slug, 'name', a.name, 'photo_path', a.photo_path) from public.blog_authors a where a.user_id = p.author_id))
 $$;

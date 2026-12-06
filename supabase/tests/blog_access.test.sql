@@ -20,6 +20,9 @@ select pg_temp.u(n), s, t, 'A short summary of the post.', repeat('Oats make a g
   case when st = 'unpublished' then now() end, case when st = 'unpublished' then pg_temp.person('staff') end, now(), now()
 from (values (1, 'live-post', 'Live post', 'staff', 'published'), (2, 'draft-post', 'Draft post', 'staff', 'draft'), (3, 'down-post', 'Down post', 'staff', 'unpublished'),
   (4, 'bola-draft', 'Bola draft', 'staff2', 'draft'), (5, 'bola-down', 'Bola down', 'staff2', 'unpublished'), (6, 'former-live', 'Former live', 'removed', 'published')) x(n, s, t, w, st);
+update public.blog_posts set unpublished_at = '2026-10-02T09:00:00Z' where status = 'unpublished';
+update public.blog_posts set published_at = '2026-10-20T22:59:59Z', last_published_at = '2026-10-20T22:59:59Z' where slug = 'live-post';
+update public.blog_posts set published_at = '2026-10-20T23:00:00Z', last_published_at = '2026-10-20T23:00:00Z' where slug = 'former-live';
 insert into public.blog_post_events (post_id, type, actor_id, at) select id, 'created', pg_temp.person('staff'), now() from public.blog_posts;
 insert into public.blog_author_events (user_id, type, actor_id, at) select user_id, 'created', user_id, now() from public.blog_authors;
 
@@ -35,8 +38,9 @@ select is(pg_temp.as_staff(format(q, t, c, c)), 'ERR permission denied for table
 from (values ('blog_posts', 'title'), ('blog_post_events', 'type'), ('blog_authors', 'name'), ('blog_author_events', 'type')) x(t, c)
 cross join unnest(array['delete from public.%I where true returning 1', 'insert into public.%I default values returning 1', 'update public.%I set %I = %I where true returning 1']) q;
 select is(pg_temp.as_staff('select string_agg(title || '':'' || status_line || '':'' || author_on_staff, '','' order by title) from public.admin_blog_posts'),
-  'Bola down:Taken down ' || to_char(now() at time zone 'Africa/Lagos', 'FMDD FMMonth YYYY') || ' by Person staff:true,Bola draft:Not published yet:true,Down post:Taken down ' || to_char(now() at time zone 'Africa/Lagos', 'FMDD FMMonth YYYY') || ' by Person staff:true,'
-  || 'Draft post:Not published yet:true,Former live:Live since 1 October 2026:false,Live post:Live since 1 October 2026:true', 'the admin list has each status line and whether the author is still on staff');
+  'Bola down:Taken down 2 October 2026 by Person staff:true,Bola draft:Not published yet:true,Down post:Taken down 2 October 2026 by Person staff:true,'
+  || 'Draft post:Not published yet:true,Former live:Live since 21 October 2026:false,Live post:Live since 20 October 2026:true',
+  'the admin list has each status line in Lagos dates (22:59:59 UTC is still 20 October, 23:00 UTC is 21 October) and whether the author is still on staff');
 
 select is(pg_temp.anon(format('select public.%s::text', f)), 'ERR permission denied for function ' || split_part(f, '(', 1), 'a signed-out visitor cannot call ' || f)
 from unnest(array[format('save_blog_post(%L, ''{}'', null)', gen_random_uuid()), format('publish_blog_post(%L, 1)', pg_temp.u(2)), format('unpublish_blog_post(%L, 1)', pg_temp.u(1)),
@@ -47,9 +51,14 @@ from pg_temp.who_cannot w cross join unnest(array[format('save_blog_post(%L, ''{
 select is(pg_temp.aal1(format('select public.%s::text', f)), 'ERR not_allowed', 'an admin without the second code cannot call ' || f)
 from unnest(array[format('save_blog_post(%L, ''{"title": "Nope"}'', null)', gen_random_uuid()), format('publish_blog_post(%L, 1)', pg_temp.u(2)), format('unpublish_blog_post(%L, 1)', pg_temp.u(1)),
   format('delete_blog_draft(%L, 1)', pg_temp.u(2)), 'save_blog_author(''{"name": "Someone"}'', null)', 'my_blog_author()', 'admin_blog_author_choices()']) f;
+insert into public.blog_post_events (post_id, type, actor_id, at, changes) values (pg_temp.u(9), 'deleted', pg_temp.person('staff'), now(), '{}');
+select is(pg_temp.as_person(w.who, format('select public.%I(%L, 1)::text', f, id)), 'ERR not_allowed', w.who || ' is refused as not staff before ' || f || ' looks for ' || n)
+from pg_temp.who_cannot w cross join unnest(array['publish_blog_post', 'unpublish_blog_post', 'delete_blog_draft']) f
+cross join (values (pg_temp.u(9), 'a deleted draft'), (pg_temp.u(99), 'an unknown id')) x(id, n);
+select is(pg_temp.as_person(w.who, format('select public.save_blog_post(%L, ''{"title": "Nope"}'', null)::text', pg_temp.u(9))), 'ERR not_allowed', w.who || ' is refused as not staff before a save finds a deleted draft') from pg_temp.who_cannot w;
 select is((select string_agg(title || ':' || status || ':' || version, ',' order by title) from public.blog_posts),
   'Bola down:unpublished:1,Bola draft:draft:1,Down post:unpublished:1,Draft post:draft:1,Former live:published:1,Live post:published:1', 'no refused call changed a post');
-select is((select count(*)::int from public.blog_post_events), 6, 'or wrote an event');
+select is((select count(*)::int from public.blog_post_events), 7, 'or wrote an event');
 select is(pg_temp.as_staff('select public.my_blog_author()::text')::jsonb ->> 'slug', 'ada-obi', 'an admin reads their own profile');
 select is(pg_temp.as_person('staff2', 'select public.my_blog_author()::text')::jsonb ->> 'name', 'Bola Ade', 'and another admin theirs');
 
@@ -67,11 +76,11 @@ select is(pg_temp.anon('select public.blog_author(''former-writer'') ->> ''post_
 select is(pg_temp.anon('select string_agg(x ->> ''slug'', '','' order by x ->> ''slug'') from jsonb_array_elements(public.blog_post_slugs()) x'), 'former-live,live-post', 'the sitemap list has only live posts');
 
 select is(pg_temp.keys(pg_temp.anon('select public.blog_posts()::text')::jsonb), 'more,posts', 'blog_posts returns posts and more');
-select is(pg_temp.keys(pg_temp.anon('select public.blog_posts()::text')::jsonb -> 'posts' -> 0), 'author,cover_alt,cover_path,published_at,read_minutes,slug,summary,title,topic', 'each card has exactly its keys');
+select is(pg_temp.keys(pg_temp.anon('select public.blog_posts()::text')::jsonb -> 'posts' -> 0), 'author,cover_alt,cover_path,id,published_at,read_minutes,slug,summary,title,topic', 'each card has exactly its keys');
 select is(pg_temp.keys(pg_temp.anon('select public.blog_posts()::text')::jsonb -> 'posts' -> 0 -> 'author'), 'name,photo_path,slug', 'and its author exactly these');
-select is(pg_temp.keys(pg_temp.anon('select public.blog_post(''live-post'')::text')::jsonb), 'author,body,cover_alt,cover_path,more,published_at,read_minutes,slug,summary,title,topic,updated_at', 'blog_post has exactly its keys');
+select is(pg_temp.keys(pg_temp.anon('select public.blog_post(''live-post'')::text')::jsonb), 'author,body,cover_alt,cover_path,id,more,published_at,read_minutes,slug,summary,title,topic,updated_at', 'blog_post has exactly its keys');
 select is(pg_temp.keys(pg_temp.anon('select public.blog_post(''live-post'')::text')::jsonb -> 'author'), 'bio,name,photo_path,role_title,slug', 'and its author exactly these');
-select is(pg_temp.keys(pg_temp.anon('select public.blog_post(''live-post'')::text')::jsonb -> 'more' -> 0), 'author,cover_alt,cover_path,published_at,read_minutes,slug,summary,title,topic', 'and each More card is a card');
+select is(pg_temp.keys(pg_temp.anon('select public.blog_post(''live-post'')::text')::jsonb -> 'more' -> 0), 'author,cover_alt,cover_path,id,published_at,read_minutes,slug,summary,title,topic', 'and each More card is a card');
 select is(pg_temp.keys(pg_temp.anon('select public.blog_author(''ada-obi'')::text')::jsonb), 'bio,more,name,photo_path,post_count,posts,role_title,slug', 'blog_author has exactly its keys');
 select is(pg_temp.keys(pg_temp.anon('select public.blog_post_slugs()::text')::jsonb -> 0), 'author_name,author_slug,published_at,slug,summary,title,updated_at', 'each sitemap entry has exactly its keys');
 select is(pg_temp.anon('select public.blog_posts()::text')::jsonb::text ~ '(created_by|updated_by|unpublished|ever_published|"version"|"status"|user_id)', false, 'no staff field reaches the public');

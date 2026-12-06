@@ -1,5 +1,5 @@
 {
-  "about": "Phase 6 marks fixture (docs/phase-6/ARCHITECTURE.md 6.2). Each case: input; blocks the marks reader returns; visible_text, read_minutes and rules (private.blog_body_problem, null when the body passes) from the database; link_ok and picture_ok for each link and picture mark in the input. Blocks: heading, subheading, paragraph and quote hold runs; list and numbered hold items, each a list of runs; picture holds path and alt. Runs: text (text), bold and italic (runs: text and link), link (text, href, internal). Lines of one paragraph or quote are joined with a line break.",
+  "about": "Phase 6 marks fixture (docs/phase-6/ARCHITECTURE.md 6.2). rules order: too_long, a picture mark not on its own line (bad_picture), bad_link, contact_link (an https address with a name before the host, or a WhatsApp host), bad_picture, too_many_pictures, then the text rules. Each case: input; blocks the marks reader returns; visible_text, read_minutes and rules (private.blog_body_problem, null when the body passes) from the database; link_ok and picture_ok for each link and picture mark in the input. Blocks: heading, subheading, paragraph and quote hold runs; list and numbered hold items, each a list of runs; picture holds path and alt. Runs: text (text), bold and italic (runs: text and link), link (text, href, internal). Lines of one paragraph or quote are joined with a line break.",
   "cases": [
     {
       "name": "every mark",
@@ -546,7 +546,7 @@
       ],
       "visible_text": "Chat on WhatsApp today.",
       "read_minutes": 1,
-      "rules": "bad_link",
+      "rules": "contact_link",
       "link_ok": [
         [
           "https://wa.me/message/abc",
@@ -571,7 +571,7 @@
       ],
       "visible_text": "Chat on WhatsApp today.",
       "read_minutes": 1,
-      "rules": "bad_link",
+      "rules": "contact_link",
       "link_ok": [
         [
           "https://api.whatsapp.com/send?text=hi",
@@ -596,7 +596,7 @@
       ],
       "visible_text": "Chat on WhatsApp today.",
       "read_minutes": 1,
-      "rules": "bad_link",
+      "rules": "contact_link",
       "link_ok": [
         [
           "https://WA.ME/message/abc",
@@ -897,56 +897,56 @@
     },
     {
       "name": "ten pictures with random ids",
-      "input": "![Picture 1](posts/c8dbb184-849e-40c9-8edd-3cc48da6d275.jpg)\n![Picture 2](posts/2a1ef5d4-a5b7-4fc0-ac8a-d348a0c68f78.jpg)\n![Picture 3](posts/8780e7f4-b0f6-4ff0-83cb-57e3125fc940.jpg)\n![Picture 4](posts/1c13e813-6853-44b5-a3cf-6ba8bfb85ba7.jpg)\n![Picture 5](posts/9a7d5ab4-c606-4580-b258-e9470687eee5.jpg)\n![Picture 6](posts/570668b7-1b52-4eab-97ed-63d451eed7d0.jpg)\n![Picture 7](posts/e5416966-8c3e-48be-beb5-470572dfc370.jpg)\n![Picture 8](posts/2df76eb0-9bf4-40a3-bffd-7a9b933f0566.jpg)\n![Picture 9](posts/e2646e01-d198-44c6-8043-90d47f6c022b.jpg)\n![Picture 10](posts/78894796-8f8a-40b9-a0bb-6d8f456175e8.jpg)",
+      "input": "![Picture 1](posts/1591a394-62d0-454d-8170-9201ffd03ec4.jpg)\n![Picture 2](posts/236c8f5d-646e-4154-aad1-ffb496afb7af.jpg)\n![Picture 3](posts/3628c9e3-62c7-42a1-b870-7e4a5b1048cf.jpg)\n![Picture 4](posts/ff48ed50-5171-4b2d-9b3c-1efe11ab5230.jpg)\n![Picture 5](posts/43602c60-376c-4632-b18d-5471a6bb90ae.jpg)\n![Picture 6](posts/2fbf0088-8b23-405a-a55e-ae926e6667e7.jpg)\n![Picture 7](posts/8752e2be-0955-4d29-b62d-06eb0df980bc.jpg)\n![Picture 8](posts/05b3e9ce-736b-4f75-9d5b-1cf9f8428741.jpg)\n![Picture 9](posts/6fa6c6b6-f087-49ad-8d65-5eac5e7b4d06.jpg)\n![Picture 10](posts/e78c94c6-04d8-4e3c-b432-8b7e89b8774b.jpg)",
       "blocks": [
         {
           "type": "picture",
-          "path": "posts/c8dbb184-849e-40c9-8edd-3cc48da6d275.jpg",
+          "path": "posts/1591a394-62d0-454d-8170-9201ffd03ec4.jpg",
           "alt": "Picture 1"
         },
         {
           "type": "picture",
-          "path": "posts/2a1ef5d4-a5b7-4fc0-ac8a-d348a0c68f78.jpg",
+          "path": "posts/236c8f5d-646e-4154-aad1-ffb496afb7af.jpg",
           "alt": "Picture 2"
         },
         {
           "type": "picture",
-          "path": "posts/8780e7f4-b0f6-4ff0-83cb-57e3125fc940.jpg",
+          "path": "posts/3628c9e3-62c7-42a1-b870-7e4a5b1048cf.jpg",
           "alt": "Picture 3"
         },
         {
           "type": "picture",
-          "path": "posts/1c13e813-6853-44b5-a3cf-6ba8bfb85ba7.jpg",
+          "path": "posts/ff48ed50-5171-4b2d-9b3c-1efe11ab5230.jpg",
           "alt": "Picture 4"
         },
         {
           "type": "picture",
-          "path": "posts/9a7d5ab4-c606-4580-b258-e9470687eee5.jpg",
+          "path": "posts/43602c60-376c-4632-b18d-5471a6bb90ae.jpg",
           "alt": "Picture 5"
         },
         {
           "type": "picture",
-          "path": "posts/570668b7-1b52-4eab-97ed-63d451eed7d0.jpg",
+          "path": "posts/2fbf0088-8b23-405a-a55e-ae926e6667e7.jpg",
           "alt": "Picture 6"
         },
         {
           "type": "picture",
-          "path": "posts/e5416966-8c3e-48be-beb5-470572dfc370.jpg",
+          "path": "posts/8752e2be-0955-4d29-b62d-06eb0df980bc.jpg",
           "alt": "Picture 7"
         },
         {
           "type": "picture",
-          "path": "posts/2df76eb0-9bf4-40a3-bffd-7a9b933f0566.jpg",
+          "path": "posts/05b3e9ce-736b-4f75-9d5b-1cf9f8428741.jpg",
           "alt": "Picture 8"
         },
         {
           "type": "picture",
-          "path": "posts/e2646e01-d198-44c6-8043-90d47f6c022b.jpg",
+          "path": "posts/6fa6c6b6-f087-49ad-8d65-5eac5e7b4d06.jpg",
           "alt": "Picture 9"
         },
         {
           "type": "picture",
-          "path": "posts/78894796-8f8a-40b9-a0bb-6d8f456175e8.jpg",
+          "path": "posts/e78c94c6-04d8-4e3c-b432-8b7e89b8774b.jpg",
           "alt": "Picture 10"
         }
       ],
@@ -956,104 +956,104 @@
       "link_ok": [],
       "picture_ok": [
         [
-          "posts/c8dbb184-849e-40c9-8edd-3cc48da6d275.jpg",
+          "posts/1591a394-62d0-454d-8170-9201ffd03ec4.jpg",
           true
         ],
         [
-          "posts/2a1ef5d4-a5b7-4fc0-ac8a-d348a0c68f78.jpg",
+          "posts/236c8f5d-646e-4154-aad1-ffb496afb7af.jpg",
           true
         ],
         [
-          "posts/8780e7f4-b0f6-4ff0-83cb-57e3125fc940.jpg",
+          "posts/3628c9e3-62c7-42a1-b870-7e4a5b1048cf.jpg",
           true
         ],
         [
-          "posts/1c13e813-6853-44b5-a3cf-6ba8bfb85ba7.jpg",
+          "posts/ff48ed50-5171-4b2d-9b3c-1efe11ab5230.jpg",
           true
         ],
         [
-          "posts/9a7d5ab4-c606-4580-b258-e9470687eee5.jpg",
+          "posts/43602c60-376c-4632-b18d-5471a6bb90ae.jpg",
           true
         ],
         [
-          "posts/570668b7-1b52-4eab-97ed-63d451eed7d0.jpg",
+          "posts/2fbf0088-8b23-405a-a55e-ae926e6667e7.jpg",
           true
         ],
         [
-          "posts/e5416966-8c3e-48be-beb5-470572dfc370.jpg",
+          "posts/8752e2be-0955-4d29-b62d-06eb0df980bc.jpg",
           true
         ],
         [
-          "posts/2df76eb0-9bf4-40a3-bffd-7a9b933f0566.jpg",
+          "posts/05b3e9ce-736b-4f75-9d5b-1cf9f8428741.jpg",
           true
         ],
         [
-          "posts/e2646e01-d198-44c6-8043-90d47f6c022b.jpg",
+          "posts/6fa6c6b6-f087-49ad-8d65-5eac5e7b4d06.jpg",
           true
         ],
         [
-          "posts/78894796-8f8a-40b9-a0bb-6d8f456175e8.jpg",
+          "posts/e78c94c6-04d8-4e3c-b432-8b7e89b8774b.jpg",
           true
         ]
       ]
     },
     {
       "name": "eleven pictures",
-      "input": "![Picture 1](posts/02efa1a7-3bf3-443c-bbba-b02669a842df.jpg)\n![Picture 2](posts/33c18c85-558e-4a62-87bf-f75e8b70010c.jpg)\n![Picture 3](posts/63974c8e-29bc-46df-b85c-4a1f775d47d9.jpg)\n![Picture 4](posts/d08d2275-58f0-4a76-b74d-80eac1eab4fe.jpg)\n![Picture 5](posts/c9858c4f-8eb8-4207-88c4-231f62231666.jpg)\n![Picture 6](posts/4a791f17-25e7-4be6-94bf-d42c1ded8fa2.jpg)\n![Picture 7](posts/3078e325-78ad-41a1-9c5d-0e1ac712c1fd.jpg)\n![Picture 8](posts/d2a6d525-7aa3-4d04-a7e3-95754f0c58de.jpg)\n![Picture 9](posts/e17dafb2-03f1-4521-90e9-439d71536a6a.jpg)\n![Picture 10](posts/705047a3-3f34-42dc-82ce-fcc4c6527fd2.jpg)\n![Picture 11](posts/2530ebf1-f190-4b24-bc2d-80095dad5262.jpg)",
+      "input": "![Picture 1](posts/b81b04ea-4465-4217-9e7c-0b78e28de3b1.jpg)\n![Picture 2](posts/f475dbee-3362-45cb-9492-ae47bbeaa606.jpg)\n![Picture 3](posts/036ae44a-d186-4540-a296-0ad8812dadf2.jpg)\n![Picture 4](posts/eeca5889-7939-4aa7-ac9f-3900b2f47cf1.jpg)\n![Picture 5](posts/5bcb07df-b370-4975-b209-0343afa65ccd.jpg)\n![Picture 6](posts/627b8445-6cf5-4a32-8247-a3eadadde89f.jpg)\n![Picture 7](posts/d00c057d-5ff7-458f-a9f3-b1e0c9bee3eb.jpg)\n![Picture 8](posts/0f9616d7-d328-43be-bef5-bc8d91074949.jpg)\n![Picture 9](posts/449418f3-9832-41d7-a0e6-8cec1f98f50f.jpg)\n![Picture 10](posts/15883350-686f-4ea5-b253-cd13201859d6.jpg)\n![Picture 11](posts/5dbaf4f9-e464-4f8e-8caf-b2449ee8b99c.jpg)",
       "blocks": [
         {
           "type": "picture",
-          "path": "posts/02efa1a7-3bf3-443c-bbba-b02669a842df.jpg",
+          "path": "posts/b81b04ea-4465-4217-9e7c-0b78e28de3b1.jpg",
           "alt": "Picture 1"
         },
         {
           "type": "picture",
-          "path": "posts/33c18c85-558e-4a62-87bf-f75e8b70010c.jpg",
+          "path": "posts/f475dbee-3362-45cb-9492-ae47bbeaa606.jpg",
           "alt": "Picture 2"
         },
         {
           "type": "picture",
-          "path": "posts/63974c8e-29bc-46df-b85c-4a1f775d47d9.jpg",
+          "path": "posts/036ae44a-d186-4540-a296-0ad8812dadf2.jpg",
           "alt": "Picture 3"
         },
         {
           "type": "picture",
-          "path": "posts/d08d2275-58f0-4a76-b74d-80eac1eab4fe.jpg",
+          "path": "posts/eeca5889-7939-4aa7-ac9f-3900b2f47cf1.jpg",
           "alt": "Picture 4"
         },
         {
           "type": "picture",
-          "path": "posts/c9858c4f-8eb8-4207-88c4-231f62231666.jpg",
+          "path": "posts/5bcb07df-b370-4975-b209-0343afa65ccd.jpg",
           "alt": "Picture 5"
         },
         {
           "type": "picture",
-          "path": "posts/4a791f17-25e7-4be6-94bf-d42c1ded8fa2.jpg",
+          "path": "posts/627b8445-6cf5-4a32-8247-a3eadadde89f.jpg",
           "alt": "Picture 6"
         },
         {
           "type": "picture",
-          "path": "posts/3078e325-78ad-41a1-9c5d-0e1ac712c1fd.jpg",
+          "path": "posts/d00c057d-5ff7-458f-a9f3-b1e0c9bee3eb.jpg",
           "alt": "Picture 7"
         },
         {
           "type": "picture",
-          "path": "posts/d2a6d525-7aa3-4d04-a7e3-95754f0c58de.jpg",
+          "path": "posts/0f9616d7-d328-43be-bef5-bc8d91074949.jpg",
           "alt": "Picture 8"
         },
         {
           "type": "picture",
-          "path": "posts/e17dafb2-03f1-4521-90e9-439d71536a6a.jpg",
+          "path": "posts/449418f3-9832-41d7-a0e6-8cec1f98f50f.jpg",
           "alt": "Picture 9"
         },
         {
           "type": "picture",
-          "path": "posts/705047a3-3f34-42dc-82ce-fcc4c6527fd2.jpg",
+          "path": "posts/15883350-686f-4ea5-b253-cd13201859d6.jpg",
           "alt": "Picture 10"
         },
         {
           "type": "picture",
-          "path": "posts/2530ebf1-f190-4b24-bc2d-80095dad5262.jpg",
+          "path": "posts/5dbaf4f9-e464-4f8e-8caf-b2449ee8b99c.jpg",
           "alt": "Picture 11"
         }
       ],
@@ -1063,54 +1063,54 @@
       "link_ok": [],
       "picture_ok": [
         [
-          "posts/02efa1a7-3bf3-443c-bbba-b02669a842df.jpg",
+          "posts/b81b04ea-4465-4217-9e7c-0b78e28de3b1.jpg",
           true
         ],
         [
-          "posts/33c18c85-558e-4a62-87bf-f75e8b70010c.jpg",
+          "posts/f475dbee-3362-45cb-9492-ae47bbeaa606.jpg",
           true
         ],
         [
-          "posts/63974c8e-29bc-46df-b85c-4a1f775d47d9.jpg",
+          "posts/036ae44a-d186-4540-a296-0ad8812dadf2.jpg",
           true
         ],
         [
-          "posts/d08d2275-58f0-4a76-b74d-80eac1eab4fe.jpg",
+          "posts/eeca5889-7939-4aa7-ac9f-3900b2f47cf1.jpg",
           true
         ],
         [
-          "posts/c9858c4f-8eb8-4207-88c4-231f62231666.jpg",
+          "posts/5bcb07df-b370-4975-b209-0343afa65ccd.jpg",
           true
         ],
         [
-          "posts/4a791f17-25e7-4be6-94bf-d42c1ded8fa2.jpg",
+          "posts/627b8445-6cf5-4a32-8247-a3eadadde89f.jpg",
           true
         ],
         [
-          "posts/3078e325-78ad-41a1-9c5d-0e1ac712c1fd.jpg",
+          "posts/d00c057d-5ff7-458f-a9f3-b1e0c9bee3eb.jpg",
           true
         ],
         [
-          "posts/d2a6d525-7aa3-4d04-a7e3-95754f0c58de.jpg",
+          "posts/0f9616d7-d328-43be-bef5-bc8d91074949.jpg",
           true
         ],
         [
-          "posts/e17dafb2-03f1-4521-90e9-439d71536a6a.jpg",
+          "posts/449418f3-9832-41d7-a0e6-8cec1f98f50f.jpg",
           true
         ],
         [
-          "posts/705047a3-3f34-42dc-82ce-fcc4c6527fd2.jpg",
+          "posts/15883350-686f-4ea5-b253-cd13201859d6.jpg",
           true
         ],
         [
-          "posts/2530ebf1-f190-4b24-bc2d-80095dad5262.jpg",
+          "posts/5dbaf4f9-e464-4f8e-8caf-b2449ee8b99c.jpg",
           true
         ]
       ]
     },
     {
       "name": "a phone number next to a picture",
-      "input": "Call 0803 123 4567\n![Our shop](posts/837cc262-4260-4750-b272-bc7fc5ef655d.jpg)",
+      "input": "Call 0803 123 4567\n![Our shop](posts/969a1cef-b3b1-429f-bccc-e34166ecb98e.jpg)",
       "blocks": [
         {
           "type": "paragraph",
@@ -1123,7 +1123,7 @@
         },
         {
           "type": "picture",
-          "path": "posts/837cc262-4260-4750-b272-bc7fc5ef655d.jpg",
+          "path": "posts/969a1cef-b3b1-429f-bccc-e34166ecb98e.jpg",
           "alt": "Our shop"
         }
       ],
@@ -1133,7 +1133,7 @@
       "link_ok": [],
       "picture_ok": [
         [
-          "posts/837cc262-4260-4750-b272-bc7fc5ef655d.jpg",
+          "posts/969a1cef-b3b1-429f-bccc-e34166ecb98e.jpg",
           true
         ]
       ]
@@ -1335,6 +1335,81 @@
       ]
     },
     {
+      "name": "a picture in the middle of a line",
+      "input": "See ![A bowl](posts/0b6c1a2e-4f3d-4c7a-9e21-5d8f7b6a3c10.jpg) here.",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "type": "text",
+              "text": "See !A bowl here."
+            }
+          ]
+        }
+      ],
+      "visible_text": "See !A bowl here.",
+      "read_minutes": 1,
+      "rules": "bad_picture",
+      "link_ok": [
+        [
+          "posts/0b6c1a2e-4f3d-4c7a-9e21-5d8f7b6a3c10.jpg",
+          false
+        ]
+      ],
+      "picture_ok": []
+    },
+    {
+      "name": "a WhatsApp group link",
+      "input": "Join [our group](https://chat.whatsapp.com/AbC123) today.",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "type": "text",
+              "text": "Join our group today."
+            }
+          ]
+        }
+      ],
+      "visible_text": "Join our group today.",
+      "read_minutes": 1,
+      "rules": "contact_link",
+      "link_ok": [
+        [
+          "https://chat.whatsapp.com/AbC123",
+          false
+        ]
+      ],
+      "picture_ok": []
+    },
+    {
+      "name": "a link with a name before the host",
+      "input": "Visit [the site](https://x@wa.me/1) now.",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "type": "text",
+              "text": "Visit the site now."
+            }
+          ]
+        }
+      ],
+      "visible_text": "Visit the site now.",
+      "read_minutes": 1,
+      "rules": "contact_link",
+      "link_ok": [
+        [
+          "https://x@wa.me/1",
+          false
+        ]
+      ],
+      "picture_ok": []
+    },
+    {
       "name": "a list right after a paragraph",
       "input": "Here is a list:\n- one\n- two\n\nAnd after it.",
       "blocks": [
@@ -1481,6 +1556,54 @@
     [
       "",
       false
+    ],
+    [
+      "https://x@wa.me/1",
+      false
+    ],
+    [
+      "https://wa.me@evil.com/",
+      false
+    ],
+    [
+      "https://user:pw@api.whatsapp.com/send",
+      false
+    ],
+    [
+      "https://wa.me./123",
+      false
+    ],
+    [
+      "https://api.whatsapp.com./send?phone=1",
+      false
+    ],
+    [
+      "https://web.whatsapp.com/send?phone=1",
+      false
+    ],
+    [
+      "https://whatsapp.com/send?phone=1",
+      false
+    ],
+    [
+      "https://wa.link/abc",
+      false
+    ],
+    [
+      "https://chat.whatsapp.com/AbC123",
+      false
+    ],
+    [
+      "https://user@example.com/",
+      false
+    ],
+    [
+      "https://notwhatsapp.com/x",
+      true
+    ],
+    [
+      "https://example.com/send?to=wa.me",
+      true
     ]
   ],
   "pictures": [

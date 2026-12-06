@@ -76,10 +76,10 @@ Separate from `admins`, so the sign-in tables are not touched.
 | `id` uuid, primary key | chosen by the client on create, so a repeated create is the same post (Phase 4 pattern) |
 | `slug` | unique; `^[a-z0-9]+(-[a-z0-9]+)*$`, 3 to 80 characters; made by the database from `title` on every save while the post has never been published, fixed from the first publish (§4.3) |
 | `title` | 3 to 90 characters, required on every save |
-| `summary` | null or 10 to 200 characters; required to publish |
+| `summary` | null or up to 200 characters in a draft; required to publish, with at least 10 (at publish and on every save of a published or taken down post) |
 | `body` | 0 to 20,000 characters; at least 200 to publish; at most 10 pictures |
 | `cover_path` | null or `posts/{uuid}.(jpg\|png)`; required to publish, and it and its card copy `posts/{uuid}-card.(jpg\|png)` must exist in the bucket (§8) |
-| `cover_alt` | null or 3 to 150 characters; required to publish |
+| `cover_alt` | null or up to 150 characters in a draft; required to publish, with at least 3 (at publish and on every save of a published or taken down post) |
 | `author_id` | references `blog_authors(user_id)`; required to publish; on change it must be a profile of an active admin (§5.2) |
 | `topic` | null or one of `recipes`, `our-products`, `healthy-living`, `distributors-and-supermarkets`, `news`; required to publish. The same words are the `?topic=` values in website addresses, so nothing maps between them |
 | `status` | `draft`, `published` or `unpublished` (§3.3) |
@@ -116,10 +116,10 @@ A draft can only be a post that was never published (`status = 'draft'` implies 
 | Field | Every save (draft rules) | Publish, and every save of a `published` or `unpublished` post (publish rules) |
 |---|---|---|
 | title | 3 to 90; text rules | same |
-| summary | empty, or 10 to 200; text rules | required, 10 to 200 |
+| summary | empty, or up to 200; text rules | required, 10 to 200 |
 | body | up to 20,000; text rules on its visible words; link and picture addresses (§4.2); at most 10 pictures | at least 200 characters, and every picture exists in the bucket |
 | cover_path | empty or the address shape (§8) | required, and it and its card copy exist |
-| cover_alt | empty or 3 to 150; text rules | required |
+| cover_alt | empty, or up to 150; text rules | required, 3 to 150 |
 | author_id | empty, or a profile (§5.2) | required |
 | topic | empty or one of the five | required |
 
@@ -134,8 +134,8 @@ Running the number check on the raw body refuses about one picture line in four,
 3. `private.no_contact_text(t)` refuses an email shape (`[^\s@]+@[^\s@]+\.[^\s@]+`) and an `@handle` (`(^|[^A-Za-z0-9_])@[A-Za-z0-9_.]{2,}`) (review S11).
 4. Addresses are checked separately, each with its own function:
    - `private.blog_picture_ok(a)`: `^posts/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png)$`, stored relative to the bucket. Anything else, including a full web address, `..`, upper-case hex, `.jpeg` or `.gif`, is `bad_picture`.
-   - `private.blog_link_ok(a)`: either `^https://[^\s()<>"'\\]+$` (lower-case `https://` only) or a site path `^/(?![/\\])[^\s()<>"'\\]*$`. Everything else is `bad_link`: `http://`, `javascript:` and `vbscript:` in any case, `data:`, `//host`, `/\host`, a leading space, `mailto:`, `tel:`. WhatsApp chat links (host `wa.me` or `api.whatsapp.com`, any case, with or without `www.`) are refused too, since they carry a phone number. Any other `https://` address is allowed and relies on staff trust (a link's address is not checked for contact details). A look-alike such as `https://foodsfromcharis.com.evil.com` passes (it is an ordinary outside link, opened in a new tab, §6.1).
-5. Detail keys: `no_prices`, `no_long_numbers`, `no_contact`, `bad_link`, `bad_picture`, `too_many_pictures`, `missing_picture` (publish rules only).
+   - `private.blog_link_ok(a)`: either `^https://[^\s()<>"'\\]+$` (lower-case `https://` only) or a site path `^/(?![/\\])[^\s()<>"'\\]*$`. Everything else is `bad_link`: `http://`, `javascript:` and `vbscript:` in any case, `data:`, `//host`, `/\host`, a leading space, `mailto:`, `tel:`. Contact links are refused as `contact_link`, since they carry a phone number or hide the real host (`private.blog_contact_link`): any `https://` address with a name before the host (an `@` before the first `/`, `?` or `#`), and any WhatsApp host, that is a host equal to or ending in `wa.me`, `wa.link` or `whatsapp.com` (so `web.`, `chat.`, `api.` and `www.` too), with or without a trailing dot, in any case. A picture mark `![description](address)` that is not alone on its own line is `bad_picture` (checked before the links). Any other `https://` address is allowed and relies on staff trust (a link's address is not checked for contact details). A look-alike such as `https://foodsfromcharis.com.evil.com` passes (it is an ordinary outside link, opened in a new tab, §6.1).
+5. Detail keys: `no_prices`, `no_long_numbers`, `no_contact`, `bad_link`, `contact_link`, `bad_picture`, `too_many_pictures`, `missing_picture` (publish rules only).
 
 Dates such as `06/12/2026` stay refused (the long-number rule, as Phase 4): staff write the month as a word. The known rewordings are in PRD §5.
 
@@ -181,7 +181,7 @@ Each is called with GET on `rpc/...`, `security definer`, `stable`, `set search_
 
 | Function | Returns |
 |---|---|
-| `blog_posts(topic text default null, before_at timestamptz default null, before_id uuid default null)` | `{posts, more}`, newest `published_at` first, then `id` descending. With no `before_*` it returns up to 13 (the first is the featured one, PRD FR-60); with the `published_at` and `id` of the last card shown it returns the next 12 strictly after that card (**keyset paging**, so a post published between two loads never repeats a card or skips one). Each card's `published_at` is sent as Postgres writes it, with microseconds; callers keep it as that exact string and send it back unchanged, never through `Date` or `z.coerce.date()`, which would cut it to milliseconds and could repeat or skip a card. The query string is built with `URLSearchParams` (as `WhereTo/api.ts` does), so the `+` of the `+00:00` offset is sent as `%2B`; `blog.spec.ts` checks the Load more request carries the encoded value and returns the next cards. An unknown topic is treated as null; only one of the two `before_*` given returns `{posts: [], more: false}`. Each post: `slug`, `title`, `summary`, `topic`, `cover_path`, `cover_alt`, `published_at`, `read_minutes`, `author` `{slug, name, photo_path}` |
+| `blog_posts(topic text default null, before_at timestamptz default null, before_id uuid default null)` | `{posts, more}`, newest `published_at` first, then `id` descending. With no `before_*` it returns up to 13 (the first is the featured one, PRD FR-60); with the `published_at` and `id` of the last card shown it returns the next 12 strictly after that card (**keyset paging**, so a post published between two loads never repeats a card or skips one). Each card's `published_at` is sent as Postgres writes it, with microseconds; callers keep it as that exact string and send it back unchanged, never through `Date` or `z.coerce.date()`, which would cut it to milliseconds and could repeat or skip a card. The query string is built with `URLSearchParams` (as `WhereTo/api.ts` does), so the `+` of the `+00:00` offset is sent as `%2B`; `blog.spec.ts` checks the Load more request carries the encoded value and returns the next cards. An unknown topic is treated as null; only one of the two `before_*` given returns `{posts: [], more: false}`. Each post: `id`, `slug`, `title`, `summary`, `topic`, `cover_path`, `cover_alt`, `published_at`, `read_minutes`, `author` `{slug, name, photo_path}` (the `id` is the keyset cursor's `before_id`) |
 | `blog_post(slug text)` | **`null` (status 200) when no live post has this slug**, so callers can tell "not live" from a failure (review S3). Otherwise the post: the card fields plus `body`, `updated_at` and `author` `{slug, name, role_title, bio, photo_path}`, and `more`: up to 3 other live posts (same topic first, then the newest others) as cards |
 | `blog_author(slug text, before_at timestamptz default null, before_id uuid default null)` | `null` (200) when the author has no live post or the slug is unknown. Otherwise `slug`, `name`, `role_title`, `bio`, `photo_path`, `post_count` (live posts), `posts` (12, keyset paged as `blog_posts`) and `more` |
 | `blog_post_slugs()` | Every live post, newest first (at most 5,000): `slug`, `title`, `summary`, `published_at`, `updated_at`, `author_slug`, `author_name`. For the sitemap and RSS only |
@@ -228,7 +228,7 @@ One small module, written twice (about 150 lines each), `apps/website/src/compon
 - Copy the address uses `navigator.clipboard.writeText` and says "Address copied."; when the browser refuses, it shows "Copy this address: {address}" with the address selected, as the website's Copy link.
 - Live posts show **Open the post** (a new tab) and **Copy the address**, with the pre-share line (DESIGN §3.4); the old "Check the share card" name is not used.
 - Load more passes the `published_at` and `id` of the last card shown (§5.3).
-- `pictures.ts` (§8.2) shrinks and uploads, then the toolbar inserts `![description](posts/{uuid}.jpg)` at the cursor.
+- `pictures.ts` (§8.2) shrinks and uploads, then the toolbar inserts `![description](posts/{uuid}.jpg)` on a line of its own, with a blank line before and after (a picture mark inside a line is refused as `bad_picture`).
 
 ## 7. The Worker (owner, D2)
 
@@ -428,7 +428,7 @@ Every test runs on the local stack; browser tests are explicitly headless.
 19. **Order of answers and repeats** (round 1 of PR #66): `gone`, then same-person repeat as `done`, then `stale`, then `invalid_status`, then field rules (§5.2).
 20. **Keyset paging** for the blog and author lists (§5.3).
 21. **Topic values** are the address words, stored as they appear in `?topic=` (§3.2).
-22. **WhatsApp chat links refused** in posts; other `https://` addresses rely on staff trust (§4.2).
+22. **WhatsApp chat links refused** in posts, as `contact_link` (round 1 of PR #68 widens it to every WhatsApp host and to addresses with a name before the host); other `https://` addresses rely on staff trust (§4.2).
 23. **"Live again since"** in the admin for a re-published post, from `last_published_at`; readers keep seeing and ordering by the first publish date (§3.2).
 24. **Picture extension follows the saved type** (§8.2).
 25. **Worker logs on** (`observability`), and the `run_worker_first: true` fallback's cost and way back stated (§7.4, §10).
@@ -441,6 +441,11 @@ Every test runs on the local stack; browser tests are explicitly headless.
 32. **`admin_blog_posts`** gives `status_line` worded in SQL with Lagos dates ("Taken down {date} by {name}" uses the admin's display name), `author_on_staff` (for "(no longer on staff)"), `unpublished_by_name`, `last_changed_at` and `last_changed_by`; `published` and `unpublished` events carry empty `changes`; `save_blog_author` answers `{result, id, version}` and `my_blog_author()` gives the slug (PR 1).
 33. **Table checks back the rules:** a live or taken down row must hold every publish field and 200 characters, the first-publish fields are set together, and only a taken down row has `unpublished_at` (PR 1).
 34. **`database.types.ts`:** `expected_version` of `save_blog_post` and `save_blog_author` is edited to `number | null` after `db:types`, as `save_website_answer`'s, since a create sends null (PR 1).
+35. **Draft minimums** (review of PR #68, Option A): a draft checks only the title's minimum; the summary and cover description minimums apply at Publish and on every save of a published or taken down post, matching PRD FR-66, AC-66.1 and choice 2 (§3.2, §4.1).
+36. **Contact links** (review of PR #68; owner rule, no contact details on the public site): an https address with a name before the host, or any WhatsApp host (`wa.me`, `wa.link`, `whatsapp.com` and their subdomains, trailing dot or not, any case), is refused with its own key `contact_link` and its own words (DESIGN §3.8) (§4.2).
+37. **A picture mark inside a line** is `bad_picture`, checked before the links; the toolbar always inserts a picture on its own line (§4.2, §6.4).
+38. **Every staff function checks the admin first** (`private.require_admin()` before any lock), so a non-admin is refused as not staff before any `gone` or `not_found` answer (review of PR #68).
+39. **Cards carry `id`**, which callers send back as `before_id` with the card's `published_at` (review of PR #68, §5.3).
 
 ## 13. Additions to the main docs
 
