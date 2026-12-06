@@ -146,33 +146,11 @@ test('more money on an order ready for delivery points to recording the delivery
   await review.fits()
 })
 
-test('saving one part of a variant keeps what was typed in another part', async ({ admin }) => {
-  const name = `Kept typing ${randomUUID().slice(0, 8)}`
-  catalogue.retireAfter(name)
-  catalogue.addVariant(catalogue.addProduct(name, 'Tests'), '1 kg', 100000)
-  await admin.as()
-  await admin.settings.open('products')
-  const product = admin.settings.product(name)
-  await product.locator('summary').click()
-  const variant = admin.settings.variant(product, '1 kg')
-  await variant.getByLabel('Distributor price for 1 kg (₦)').fill('1,234')
-  await variant.getByLabel('Minimum').fill('4')
-  await variant.getByRole('button', { name: 'Save ordering rules for 1 kg' }).click()
-  await expect(admin.text('Saved.', true)).toBeVisible()
-  await expect.poll(() => sql(`select v.min_qty from public.product_variants v join public.products p on p.id = v.product_id where p.name = '${name}'`)).toBe('4')
-  await expect(variant.getByLabel('Distributor price for 1 kg (₦)')).toHaveValue('1,234')
-  await expect(variant.getByLabel('Minimum')).toHaveValue('4')
-  await variant.getByRole('button', { name: 'Save distributor price for 1 kg' }).click()
-  await expect(variant.getByText('Now ₦1,234.00')).toBeVisible()
-  await expect(variant.getByLabel('Minimum')).toHaveValue('4')
-})
-
-test('a variant changed by another admin after the form opened is refused, in each part, then shows their values and saves again', async ({ admin }) => {
+test('a variant changed by another admin after the form opened is refused, then shows their values and saves again', async ({ admin }) => {
   const name = `Stale variant ${randomUUID().slice(0, 8)}`
   catalogue.retireAfter(name)
   const variantId = catalogue.addVariant(catalogue.addProduct(name, 'Tests'), '1 kg', 100000)
   const rules = (): string => sql(`select concat_ws(',', units_per_ordering_unit, min_qty, qty_increment) from public.product_variants where id = '${variantId}'`)
-  const price = (): string => sql(`select price_kobo from public.variant_prices where variant_id = '${variantId}'`)
   await admin.as()
   await admin.settings.open('products')
   const product = admin.settings.product(name)
@@ -181,7 +159,6 @@ test('a variant changed by another admin after the form opened is refused, in ea
   const reloaded = admin.text('Another admin changed this while you had it open. Their values are shown now. Nothing was saved. Make your change again if you still need it.')
 
   await step('Ordering rules: another admin saves first, so this save is refused and their values are shown', async () => {
-    await variant.getByLabel('Distributor price for 1 kg (₦)').fill('1,500')
     await variant.getByLabel('Minimum').fill('6')
     sql(`update public.product_variants set min_qty = 9, units_per_ordering_unit = 24, version = version + 1 where id = '${variantId}'`)
     await variant.getByRole('button', { name: 'Save ordering rules for 1 kg' }).click()
@@ -189,7 +166,6 @@ test('a variant changed by another admin after the form opened is refused, in ea
     expect(rules()).toBe('24,9,1')
     await expect(variant.getByLabel('Minimum')).toHaveValue('9')
     await expect(variant.getByLabel('Units in each')).toHaveValue('24')
-    await expect(variant.getByLabel('Distributor price for 1 kg (₦)')).toHaveValue('1,500')
   })
 
   await step('Ordering rules: a change made again saves, and keeps their other values', async () => {
@@ -197,23 +173,11 @@ test('a variant changed by another admin after the form opened is refused, in ea
     await variant.getByRole('button', { name: 'Save ordering rules for 1 kg' }).click()
     await expect(admin.text('Saved.', true)).toBeVisible()
     await expect.poll(rules).toBe('24,9,3')
-    await expect(variant.getByLabel('Distributor price for 1 kg (₦)')).toHaveValue('1,500')
   })
 
-  await step('Distributor price: another admin saves first, so this save is refused and their price is shown', async () => {
-    sql(`update public.variant_prices set price_kobo = 200000, version = version + 1 where variant_id = '${variantId}'`)
-    await variant.getByRole('button', { name: 'Save distributor price for 1 kg' }).click()
-    await expect(reloaded).toBeVisible()
-    expect(price()).toBe('200000')
-    await expect(variant.getByLabel('Distributor price for 1 kg (₦)')).toHaveValue('2000')
-    await expect(variant.getByLabel('Step')).toHaveValue('3')
-  })
-
-  await step('Distributor price: a price entered again saves, and the ordering rules stay', async () => {
-    await variant.getByLabel('Distributor price for 1 kg (₦)').fill('2,500')
-    await variant.getByRole('button', { name: 'Save distributor price for 1 kg' }).click()
-    await expect.poll(price).toBe('250000')
-    await expect(variant.getByText('Now ₦2,500.00')).toBeVisible()
-    expect(rules()).toBe('24,9,3')
+  await step('Prices are set on the Prices screen, linked from the variant', async () => {
+    await expect(variant.getByRole('link', { name: 'Prices' })).toHaveAttribute('href', '/settings/prices')
+    await expect(variant.getByLabel(/Distributor price/)).toHaveCount(0)
+    await expect(variant.getByLabel(/Supermarket price/)).toHaveCount(0)
   })
 })

@@ -38,6 +38,7 @@ export const catalogue = {
     sql(`insert into public.variant_prices (variant_id, price_kobo) values ('${variant}', ${String(kobo)})`)
     return variant
   },
+  dropSmPriceAfter: (variant: string): void => { afterTest(() => { sql(`delete from public.variant_sm_prices where variant_id = '${variant}'`) }) },
   retireAfter: (name: string): void => { afterTest(() => { sql(`update public.products set active = false, name = name || ' (old)' where name = '${name}'`) }) },
   variantAvailable: (name: string): string => sql(`select v.available from public.product_variants v join public.products p on p.id = v.product_id where p.name = '${name}'`),
   restrictions: (name: string): string => sql(`select count(*) from public.variant_restrictions r join public.product_variants v on v.id = r.variant_id join public.products p on p.id = v.product_id where p.name = '${name}'`),
