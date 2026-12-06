@@ -212,7 +212,7 @@ The panel's colour says what the person should do, so it may differ from the bad
 - Background `#F8F8F8`, four columns:
   1. Logo (150px), "Charis Foods" (Nunito 700 32px), "Functional and wholesome foods." (400 16px)
   2. **Discover:** Premium Date Fruit Syrup, Multi Grain Cereal, Multi Grain Whole Meal, Oats Cereal Mix, Dates Seed Tea
-  3. **Company:** About Us, Blog, Where To Buy, Become a distributor, Contact Us (owner, 6 December 2026; the website already has these, and the portal footer is updated to match in a later batch). Phase 4 adds Distributors and Supermarkets after Where To Buy, and Distributor sign in at launch, on the website and portal footers (`docs/phase-4/DESIGN.md` §2.4, `docs/phase-4/ARCHITECTURE.md` §2).
+  3. **Company:** About Us, Blog, Where To Buy, Become a distributor, Contact Us (owner, 6 December 2026; the website already has these, and the portal footer is updated to match in a later batch). Phase 4 adds Distributors and Supermarkets after Where To Buy, and Distributor sign in at launch, on the website and portal footers (`docs/phase-4/DESIGN.md` §2.4, `docs/phase-4/ARCHITECTURE.md` §2). Phase 6: Blog shows only when the blog switch is on, going to `/blog` on the website and to `https://foodsfromcharis.com/blog` after About Us on the portal (`docs/phase-6/DESIGN.md` §2.4).
   4. **Social:** Instagram, Facebook, Twitter as 40px yellow circles (in the portal, each inside a 44px link)
 - Bottom line: copyright, Nunito 400 16px.
 - The footer is content height on the site (owner, 6 December 2026: the full-screen footer and the "Designed by" credit were removed) and in the portal, because a full-screen footer gets in the way. Links, and nothing else (four wait for Charis; Phase 4 adds Distributors and Supermarkets after Where To Buy and Distributor sign in after Become a distributor, all switched on at launch step 9, `docs/phase-4/ARCHITECTURE.md` §2):
@@ -231,13 +231,13 @@ The panel's colour says what the person should do, so it may differ from the bad
 | Distributors (Phase 4, behind the launch switch) | `https://foodsfromcharis.com/distributors` |
 | Supermarkets (Phase 4, behind the launch switch) | `https://foodsfromcharis.com/supermarkets` |
 | Distributor sign in (Phase 4, behind the launch switch) | `/sign-in` |
-| Blog | `http://blog.charisfood.com` **Left out until confirmed** |
+| Blog (Phase 6, behind the blog switch, website and portal) | website: `/blog` (an in-app link); portal: `https://foodsfromcharis.com/blog`. The old `http://blog.charisfood.com` link is removed (owner, 6 December 2026, `docs/phase-6/PRD.md` FR-63) |
 | Instagram | `https://www.instagram.com/charisfoodng/` **Left out until confirmed** |
 | Facebook | `https://www.facebook.com/charisfoodng/` **Left out until confirmed** |
 | Twitter | `https://www.twitter.com/charisfoodng/` **Left out until confirmed** |
 | Terms and privacy (portal only) | `/terms` |
 
-- The blog and social addresses are the ones the website uses. ARCHITECTURE 2 allows them but does not require them. **The portal is built without all four.** Each is added only after Charis confirms it (section 9), so nothing unconfirmed can ship by being forgotten. With no social link confirmed, the Social heading is left out too.
+- The social addresses are the ones the website uses. ARCHITECTURE 2 allows them but does not require them. The blog address is settled by Phase 6 (the website's own `/blog`, shown on both footers only when the blog switch is on). **The portal is built without the three social links.** Each is added only after Charis confirms it (section 9), so nothing unconfirmed can ship by being forgotten. With no social link confirmed, the Social heading is left out too.
 - Bottom line: "© 2026 Charis Foods. All rights reserved." The website's "Designed by" credit is not copied.
 - Social icons are `--text-strong` on yellow, each with a name for screen readers. A link that opens a new tab has `rel="noopener"`.
 - The admin has no footer.
@@ -448,12 +448,13 @@ Everything below is an extension: the website does not have it. DES-03 needs eac
 | 22 | Neutral style for reported figures, "Manually reconciled" and who-sees-it labels (section 2), where the mockups draw green, red and amber | new | Approved |
 | 23 | Phase 3: the two-step confirmation extended to the supermarket and payout money actions (`docs/phase-3/DESIGN.md` §1) | new | Approved by the owner, 5 December 2026 |
 | 24 | Phase 5 Business records: the two-step confirmation for void an entry or loan, remove a receipt, lock (and Lock again) and reopen a month, and "Yes, record another" / "No, untick" for a second salary; the row highlight in `--charis-cream`; the "Always on" label on system categories; the Counted column on lists opened from a report figure; profit and loss shown as words with `--success` and `--error` text | `docs/phase-5/DESIGN.md` §1 | Approved under the owner's build mandate, 6 December 2026 |
+| 25 | Phase 6 Blog: topic buttons and tag pills, the reading column and the quote's yellow bar, share links with yellow icon circles, the author box, grey loading shapes, the admin Live, Draft and Taken down badges, the History Before and After boxes, the Distributors and supermarkets reminder panel | `docs/phase-6/DESIGN.md` §5 | Pending |
 
 ### Before launch, as part of the Design gate (ARCHITECTURE 11.1)
 
 Charis's review of the screens (DES-10) is not finished until these are recorded, by a named person:
 
-- **Links:** Charis confirms the blog address (plain `http`, different domain) and the three social addresses, one by one. Only a confirmed address is added.
+- **Links:** Charis confirms the three social addresses, one by one. Only a confirmed address is added. (The blog address is settled by Phase 6: `/blog`, behind its switch.)
 - **Copyright:** Charis confirms "© 2026 Charis Foods. All rights reserved."
 - **Section 9:** no row is Pending.
 - **Comparison with the website (DES-05):** registration, catalogue, checkout, payment instructions, order history and admin payment review, running locally with test data, are compared with the live website at the same desktop and 375px sizes.
