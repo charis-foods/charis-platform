@@ -454,6 +454,7 @@
   .whereTo__cards { row-gap: 140px; margin-top: 60px; }
   .whereTo__group { margin-top: 60px; }
   .outletCard { width: 330px; min-height: 0; }
+  .whereTo__skeletonCard { width: 330px; height: auto; min-height: 380px; }
   .whereTo__footerNote { padding: 120px 0 140px; }
   .whereTo__noticeActions > * { flex: 1 1 100%; justify-content: center; }
 }
