@@ -13,16 +13,11 @@
 body{margin:0;font-family:Nunito,system-ui,sans-serif;color:#2D2D2D;background:#fff}
 a{color:#4D4637}a:hover{color:#2D2D2D}
 a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #4D4637;outline-offset:2px}
-[data-aos]{opacity:0;transition:opacity .8s ease,transform .8s ease}
-[data-aos="fade-up"]{transform:translateY(60px)}
-[data-aos="fade-right"]{transform:translateX(-60px)}
-[data-aos="fade-left"]{transform:translateX(60px)}
-[data-aos="zoom-in"]{transform:scale(.6)}
+[data-aos]{opacity:0;transition:opacity .6s ease,transform .6s ease}
+[data-aos="fade-up"]{transform:translateY(24px)}
+[data-aos="fade-left"]{transform:translateX(30px)}
 [data-aos].aos-in{opacity:1;transform:none}
-[data-aos="fade-up"].aos-out{transform:translateY(-60px)}
-[data-aos="fade-right"].aos-out{transform:translateX(60px)}
-[data-aos="fade-left"].aos-out{transform:translateX(-60px)}
-[data-aos="zoom-in"].aos-out{transform:scale(1.25)}
+[data-aos].aos-out{opacity:0;transform:translateY(-16px)}
 @media (prefers-reduced-motion: reduce){[data-aos],[data-aos].aos-out{opacity:1;transform:none;transition:none}}
 </style>
 </helmet>
@@ -43,8 +38,8 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
   <section style="display: flex; flex-wrap: wrap; align-items: center; gap: 40px; padding: 8vh 6% 24px 10%">
     <div style="flex: 1 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 18px">
       <h1 data-aos="fade-up" data-aos-delay="0" style="margin: 0; font-size: 64px; font-weight: 900; color: #2D2D2D; line-height: 1.05">Where To Buy</h1>
-      <p data-aos="fade-up" data-aos-delay="100" style="margin: 0; max-width: 560px; font-size: 18px; color: #696666; line-height: 1.6">Find a supermarket, store or distributor near you that sells Charis Foods.</p>
-      <form data-aos="fade-up" data-aos-delay="200" role="search" style="margin-top: 8px; background: #FFFFFF; border-radius: 28px; box-shadow: 0 10px 30px 5px rgba(212, 212, 212, 0.69); padding: 24px; display: flex; flex-direction: column; gap: 12px">
+      <p data-aos="fade-up" data-aos-delay="50" style="margin: 0; max-width: 560px; font-size: 18px; color: #696666; line-height: 1.6">Find a supermarket, store or distributor near you that sells Charis Foods.</p>
+      <form data-aos="fade-up" data-aos-delay="100" role="search" style="margin-top: 8px; background: #FFFFFF; border-radius: 28px; box-shadow: 0 10px 30px 5px rgba(212, 212, 212, 0.69); padding: 24px; display: flex; flex-direction: column; gap: 12px">
         <label for="place" style="font-weight: 600; font-size: 16px">Town, city or state</label>
         <div style="display: flex; flex-wrap: wrap; gap: 12px">
           <input id="place" type="text" placeholder="e.g. Port Harcourt, Lagos, Abuja" style="flex: 1 1 260px; min-width: 0; box-sizing: border-box; min-height: 54px; padding: 0 16px; border: 1px solid #C6A42E; border-radius: 15px; font-family: Nunito, sans-serif; font-size: 18px">
@@ -57,7 +52,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
   </section>
 
   <section style="padding: 40px 10% 0">
-    <h2 data-aos="fade-right" style="margin: 0 0 16px; font-size: 40px; font-weight: 700">9 shops that sell Charis Foods</h2>
+    <h2 data-aos="fade-up" style="margin: 0 0 16px; font-size: 40px; font-weight: 700">9 shops that sell Charis Foods</h2>
     <p data-aos="fade-up" style="margin: 0; color: #696666">The results, filters and shop cards below stay as they are today (name, type, address, products, Get directions; no contact details).</p>
   </section>
 </div>
@@ -81,7 +76,7 @@ class Component extends DCLogic {
           else el.classList.remove('aos-out');
         }
       });
-    }, { rootMargin: '-60px 0px -100px 0px' });
+    }, { rootMargin: '0px', threshold: 0.1 });
     items.forEach((el) => this.io.observe(el));
   }
   componentWillUnmount() {
