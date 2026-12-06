@@ -16,6 +16,7 @@ import { Load } from '../ui/Load'
 import { SupermarketPrice } from '../supermarkets/Prices'
 import { Page, Work } from '../ui/Page'
 import { useAction } from '../ui/useAction'
+import { historyRow, type HistoryChange, type HistoryNames } from './history'
 
 const sections = [['general', 'General'], ['bank', 'Bank account'], ['products', 'Products'], ['zones', 'Delivery zones'], ['places', 'Places'], ['admins', 'Admins'], ['history', 'Change history']] as const
 
@@ -105,6 +106,8 @@ const VariantForm = ({ productId, variant, zones, done }: Readonly<{ productId: 
   return (
     <fieldset className="credit">
       <legend>{variant === null ? 'New variant' : variant.label}</legend>
+      {variant !== null && <p className="muted">Each part below has its own Save button and saves only that part.</p>}
+      {variant !== null && <h3>Ordering rules</h3>}
       {action.notice}
       <div className="form-grid">
         <TextInput label="Size or variant" value={v.label} change={(label) => { set({ label }) }} error={say(e, 'label', e['label'] === 'taken' ? 'This product already has that variant' : 'Enter the size or variant')} />
@@ -113,17 +116,19 @@ const VariantForm = ({ productId, variant, zones, done }: Readonly<{ productId: 
         <TextInput label="Minimum" mode="numeric" value={v.min} change={(min) => { set({ min }) }} error={say(e, 'min_qty', 'Enter a whole number')} />
         <TextInput label="Step" mode="numeric" value={v.step} change={(step) => { set({ step }) }} error={say(e, 'qty_increment', 'Enter a whole number')} />
       </div>
-      {variant !== null && <Tick checked={v.available} change={(available) => { set({ available }) }} error={say(e, 'price_kobo', 'Set a price first')}>Available to order</Tick>}
-      <button type="button" className="button button-start" disabled={action.busy} onClick={save}>{variant === null ? 'Add variant' : `Save ${variant.label}`}</button>
+      {variant !== null && <Tick checked={v.available} change={(available) => { set({ available }) }} error={say(e, 'price_kobo', 'Set a distributor price first')}>Available to order</Tick>}
+      <button type="button" className="button button-start" disabled={action.busy} onClick={save}>{variant === null ? 'Add variant' : `Save ordering rules for ${variant.label}`}</button>
       {variant !== null && (
         <>
+          <h3>Distributor price</h3>
           {priceAction.notice}
-          <MoneyInput label={`Price of ${variant.label} (₦)`} value={price} change={setPrice} error={say(priceAction.errors, 'price_kobo', 'Enter the price in naira')} help={variant.variant_prices === null ? 'No price yet' : `Now ${money(variant.variant_prices.price_kobo)}`} />
-          <button type="button" className="button button-secondary button-start" disabled={priceAction.busy} onClick={savePrice}>Save price of {variant.label}</button>
+          <MoneyInput label={`Distributor price for ${variant.label} (₦)`} value={price} change={setPrice} error={say(priceAction.errors, 'price_kobo', 'Enter the price in naira')} help={variant.variant_prices === null ? 'No distributor price yet. Distributors see this price.' : `Now ${money(variant.variant_prices.price_kobo)}. Distributors see this price.`} />
+          <button type="button" className="button button-secondary button-start" disabled={priceAction.busy} onClick={savePrice}>Save distributor price for {variant.label}</button>
+          <h3>Supermarket price</h3>
           <SupermarketPrice variantId={variant.id} label={variant.label} distKobo={variant.variant_prices?.price_kobo ?? null} />
           {zones.length > 0 && (
             <fieldset disabled={restrict.busy}>
-              <legend>Cannot be delivered to</legend>
+              <legend>Cannot be delivered to (saved when ticked)</legend>
               {restrict.notice}
               {zones.map((z) => <Tick key={z.id} checked={variant.variant_restrictions.some(({ zone_id }) => zone_id === z.id)} change={(restricted) => { restrict.run((client) => call(client, actedSchema, 'set_variant_restriction', { variant_id: variant.id, zone_id: z.id, restricted })) }}>{z.state}{z.locations === null ? '' : `, ${z.locations.city_lga}`}</Tick>)}
             </fieldset>
@@ -306,27 +311,33 @@ const Admins = (): ReactElement => {
   )
 }
 
-const tableWords: Readonly<Record<string, string>> = { settings: 'Settings', admins: 'Admin', products: 'Product', product_variants: 'Variant', variant_prices: 'Price', delivery_zones: 'Delivery zone', variant_restrictions: 'Delivery restriction', locations: 'Place', bank_account_refused: 'Bank account refused', outlet_towns: 'Town', outlet_types: 'Outlet type', variant_sm_prices: 'Supermarket price' }
-
-const changes = (before: Readonly<Record<string, unknown>> | null, after: Readonly<Record<string, unknown>> | null): readonly string[] =>
-  [...new Set([...Object.keys(before ?? {}), ...Object.keys(after ?? {})])].filter((key) => !['version', 'id', 'created_at', 'updated_at'].includes(key) && JSON.stringify(before?.[key]) !== JSON.stringify(after?.[key]))
-const show = (value: unknown): string => (value === undefined || value === null ? 'None' : typeof value === 'string' ? value : JSON.stringify(value))
-
 const History = (): ReactElement => {
   const history = useHistory()
   const name = useNames()
+  const products = useProducts()
+  const zones = useZones()
+  const places = usePlaces()
+  const allVariants = (products.data ?? []).flatMap((p) => p.product_variants.map((v) => ({ id: v.id, words: `${p.name}, ${v.label}` })))
+  const names: HistoryNames = {
+    product: (id) => products.data?.find((p) => p.id === id)?.name,
+    variant: (id) => allVariants.find((v) => v.id === id)?.words,
+    zone: (id) => { const z = zones.data?.find((x) => x.id === id); return z === undefined ? undefined : `${z.state}${z.locations === null ? '' : `, ${z.locations.city_lga}`}` },
+    place: (id) => { const p = places.data?.find((x) => x.id === id); return p === undefined ? undefined : p.city_lga },
+    person: name,
+  }
+  const lines = (changes: readonly HistoryChange[], side: 'before' | 'after'): ReactElement => <>{changes.map((c) => <div key={c.field}>{c.field}: {c[side]}</div>)}</>
   return (
     <Work title="Change history">
       <Load query={history}>
         {(list) => list.length === 0 ? <p className="muted">Nothing here yet.</p> : (
           <div className="table-box" tabIndex={0} role="region" aria-label="Change history table">
             <table className="table">
-              <caption>Newest first, WAT</caption>
+              <caption>Newest first, WAT. One row for each change.</caption>
               <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">What</th><th scope="col">Before</th><th scope="col">After</th></tr></thead>
               <tbody>
-                {list.flatMap((h) => changes(h.old_value, h.new_value).map((key) => (
-                  <tr key={`${String(h.id)}-${key}`}><td>{lagosTime(h.at)}</td><td>{/^[0-9a-f-]{36}$/.test(h.actor) ? name(h.actor) : 'Lead developer'}</td><td>{tableWords[h.table_name] ?? h.table_name}: {key.replace(/_/g, ' ')}</td><td>{show(h.old_value?.[key])}</td><td>{show(h.new_value?.[key])}</td></tr>
-                )))}
+                {list.map((h) => ({ h, row: historyRow(h, names) })).map(({ h, row }) => row === null ? null : (
+                  <tr key={h.id}><td>{lagosTime(h.at)}</td><td>{/^[0-9a-f-]{36}$/.test(h.actor) ? name(h.actor) : 'Lead developer'}</td><td><strong>{row.what}</strong><div>{row.kind}</div></td><td>{row.kind === 'Added' ? 'None' : lines(row.changes, 'before')}</td><td>{row.kind === 'Removed' ? 'None' : lines(row.changes, 'after')}</td></tr>
+                ))}
               </tbody>
             </table>
           </div>

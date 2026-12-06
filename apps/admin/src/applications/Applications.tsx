@@ -4,6 +4,7 @@ import { lagosDay, lagosTime } from '@charis/shared/lib/dates'
 import type { Badge as Words } from '@charis/shared/lib/status'
 import { useState, type ReactElement } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { useNotice } from '../ui/notice'
 import { acts, useDistributors, useMatches, type AccountStatus, type Distributor } from '../data'
 import { needed, say } from '../ui/check'
 import { AreaInput, Facts } from '../ui/Inputs'
@@ -34,11 +35,22 @@ export const Matches = ({ id }: Readonly<{ id: string }>): ReactElement => {
   )
 }
 
-const Decision = ({ distributor: d }: Readonly<{ distributor: Distributor }>): ReactElement => {
+const Decision = ({ distributor: d, pin, decided }: Readonly<{ distributor: Distributor; pin: () => void; decided: (status: AccountStatus) => void }>): ReactElement => {
   const [note, setNote] = useState('')
   const [message, setMessage] = useState('')
   const [asking, setAsking] = useState(false)
-  const action = useAction()
+  const { show } = useNotice()
+  const trusted = d.trusted_phone === null ? `Their phone on file, ${d.phone}, becomes the number Charis calls before paying them supermarket shares.` : `Charis already calls ${d.trusted_phone} before paying them supermarket shares.`
+  const action = useAction((acted) => {
+    if (acted.status === 'approved') {
+      show({ look: 'success', words: `${d.business_name} (${d.dealer_ref}) is approved and has been emailed. ${trusted}` })
+      decided('approved')
+    }
+    if (acted.status === 'declined') {
+      show({ look: 'success', words: `${d.business_name} (${d.dealer_ref}) is declined and has been emailed.` })
+      decided('declined')
+    }
+  })
   const locked = action.busy || asking
   return (
     <Work title="Decision">
@@ -46,17 +58,18 @@ const Decision = ({ distributor: d }: Readonly<{ distributor: Distributor }>): R
       {(d.approval_status === 'pending' || d.approval_status === 'declined') && (
         <>
           <AreaInput label="Internal note (admin only)" value={note} change={setNote} disabled={locked} error={say(action.errors, 'internal_note', 'Use at most 2000 characters')} />
-          <Confirm action="Approve distributor" confirm="Yes, approve" busy={action.busy} check={() => true} onOpen={setAsking} run={() => { action.run(acts.decide('approve_distributor', d.id, d.version, '', note)) }}>
+          <Confirm action="Approve distributor" confirm="Yes, approve" busy={action.busy} check={() => true} onOpen={setAsking} run={() => { pin(); action.run(acts.decide('approve_distributor', d.id, d.version, '', note)) }}>
             <p>Approve <strong>{d.business_name}</strong>, {d.dealer_ref}. They see prices, can order, and are emailed.</p>
+            <p>{trusted}</p>
           </Confirm>
-          <p className="muted">Shows prices, opens checkout and emails the distributor. Saved with your name and time.</p>
+          <p className="muted">Shows prices, opens checkout and emails the distributor. {d.trusted_phone === null ? `Their phone on file, ${d.phone}, becomes the trusted number for payouts.` : ''} Saved with your name and time.</p>
         </>
       )}
       {d.approval_status === 'pending' && (
         <>
           <AreaInput label="Message when declining (the applicant will see this)" value={message} change={setMessage} disabled={locked} error={say(action.errors, 'customer_message', 'Write a message for the applicant')} />
           <Confirm action="Decline application" confirm="Yes, decline" destructive busy={action.busy} onOpen={setAsking} check={() => { const missing = needed({ customer_message: message }); action.setErrors(missing); return Object.keys(missing).length === 0 }}
-            run={() => { action.run(acts.decide('decline_distributor', d.id, d.version, message, note)) }}>
+            run={() => { pin(); action.run(acts.decide('decline_distributor', d.id, d.version, message, note)) }}>
             <p>Decline <strong>{d.business_name}</strong>, {d.dealer_ref}. They are emailed: “{message}”</p>
           </Confirm>
         </>
@@ -73,6 +86,7 @@ export const Applications = (): ReactElement => {
   const status = tabs.find(([key]) => key === search.get('show'))?.[0] ?? 'pending'
   const chosen = search.get('id')
   const list = useDistributors({ status })
+  const [held, setHeld] = useState<Distributor | null>(null)
   return (
     <Page title="Applications" heading="Distributor applications">
       <p className="muted">Applicants have verified their email. They see products without prices until approved.</p>
@@ -81,7 +95,10 @@ export const Applications = (): ReactElement => {
       </div>
       <Load query={list}>
         {(all) => {
-          const d = all.find(({ id }) => id === chosen) ?? all[0]
+          const d = chosen === null ? all[0] : all.find(({ id }) => id === chosen) ?? (held?.id === chosen ? held : undefined)
+          if (d === undefined && chosen !== null) return (
+            <Work><p>This application is not in the {tabs.find(([key]) => key === status)?.[1].toLowerCase()} list any more.</p><button type="button" className="button button-secondary button-start" onClick={() => { setSearch({ show: status }) }}>Show the {tabs.find(([key]) => key === status)?.[1].toLowerCase()} list</button></Work>
+          )
           if (d === undefined) return <Work><p className="muted">Nothing here yet.</p></Work>
           return (
             <div className="columns columns-three">
@@ -93,7 +110,7 @@ export const Applications = (): ReactElement => {
                 ))}
               </nav>
               <Work title={d.business_name}><Badge {...accountBadge[d.approval_status]} /><DistributorFacts distributor={d} />{d.approval_status !== 'closed' && <Matches id={d.id} />}</Work>
-              <Decision key={d.id} distributor={d} />
+              <Decision key={d.id} distributor={d} pin={() => { setHeld(d); setSearch({ show: status, id: d.id }) }} decided={(next) => { setSearch({ show: next, id: d.id }) }} />
             </div>
           )
         }}
