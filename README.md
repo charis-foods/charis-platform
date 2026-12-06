@@ -91,11 +91,34 @@ docker logs -f --since 10m supabase_edge_runtime_charis
 
 Staff also need a second code. `npm run staff:code` prints the current code for `staff@example.test` (add another email after `--` for `staff-two@example.test`); each code lasts 30 seconds.
 
-The 11 Where To Buy shops are loaded as drafts, so the website's Where To Buy page is empty until staff publish some in the admin's Outlets section.
+After a plain `db:reset`, the 11 Where To Buy shops are drafts, so the website's Where To Buy page is empty until staff publish some in the admin's Outlets section. `npm run db:fresh` (below) publishes 9 of them.
 
 Use `npm run db:start` and `npm run db:reset`, not the plain Supabase commands, or the passwords and webhook secret are not set.
 
 **`npm run db:reset` deletes everything in your local database.**
+
+### Test world
+
+To try the apps with data already in every state, run:
+
+```
+npm run db:fresh
+```
+
+**It deletes everything in your local database first**, like `db:reset`, then loads the same test world every time, through the same database functions the apps use. It takes about 40 seconds and needs the stack running with its edge functions (`npm run db:start`), because invoices need their PDFs before they can be paid. It resets and loads the same stack: if `CHARIS_DB_CONTAINER` and `CHARIS_SUPABASE_WORKDIR` point at different stacks, it stops before deleting anything. There is no way to load the world without the reset, so it comes out the same every time; to keep the data you are testing with, don't run it.
+
+The world has:
+- the 9 Where To Buy shops with no problems published (the other 2 stay drafts)
+- distributors in every state, with the password `TEST_DISTRIBUTOR_PASSWORD`: `ada@world.test` (approved), `bola@world.test` (approved), `chidi@world.test` (application waiting), `dayo@world.test` (declined) and `efe@world.test` (closed, cannot sign in)
+- Ada's orders at every step: waiting for payment, payment under review, wrong receipt, short payment, payment confirmed, delivery scheduled, delivered and cancelled; Bola has one waiting for payment and one under review
+- supermarket prices, and payout accounts for Ada and Bola
+- Wide Choice Supermarket (head office pays) with its Ada-George Road branch linked to Ada and its Rumuepirikom branch linked to Bola, and Kitchen World (the branch pays) with no distributor
+- supermarket orders: invoiced, delivery date set, delivered and part paid, paid with the share due, paid out, written off and cancelled
+- payouts: one by transfer, one corrected from transfer to cheque, and one in cash voided so its share is due again; one return leaves an adjustment owed and another is settled by hand
+
+Each uploaded receipt is a tiny blank image, so a receipt opened in the admin looks empty; that is expected.
+
+At the end it checks every state above, the shop counts, the branch links, the prices, the payout accounts and the money on each supermarket order and payout, and stops with the difference if any came out wrong. The world uses only your local stack; the automated tests make their own data and don't need it.
 
 ## Test
 

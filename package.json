@@ -29,6 +29,7 @@
     "test:shared": "TZ=Africa/Lagos vitest run tests/shared --coverage && TZ=Pacific/Kiritimati vitest run tests/shared/helpers.test.ts && TZ=America/Los_Angeles vitest run tests/shared/helpers.test.ts",
     "db:reset": "node --env-file=.env.local node_modules/supabase/dist/supabase.js db reset && npm run -s db:secrets",
     "db:secrets": "node --experimental-strip-types --env-file=.env.local scripts/local-secrets.ts",
+    "db:fresh": "node --experimental-strip-types --env-file=.env.local scripts/test-world.ts",
     "staff:code": "node --experimental-strip-types --env-file=.env.local scripts/staff-code.ts"
   },
   "devDependencies": {
