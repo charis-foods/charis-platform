@@ -48,11 +48,30 @@ const History = ({ order: o }: Readonly<{ order: Order }>): ReactElement => {
   const name = useNames()
   if (o.payment_reviews.length === 0) return <p className="muted">No previous decisions on this invoice.</p>
   const words: Readonly<Record<string, string>> = { flagged: 'Flagged', reopened: 'Reopened', recorded: 'Money recorded', corrected: 'Corrected', voided: 'Voided', went_ahead: 'Went ahead without the balance' }
-  return <ul className="plain-list">{[...o.payment_reviews].sort((a, b) => b.id - a.id).map((r) => <li key={r.id} className="event"><strong>{words[r.outcome] ?? r.outcome}</strong><span className="muted">{name(r.by)} · {lagosTime(r.at)}</span>{r.customer_message !== null && <span>Distributor sees: {r.customer_message}</span>}{r.reason !== null && <span>Admin only: {r.reason}</span>}</li>)}</ul>
+  return <ul className="plain-list">{[...o.payment_reviews].sort((a, b) => b.id - a.id).map((r) => <li key={r.id} className="event"><strong>{words[r.outcome] ?? 'Decision'}</strong><span className="muted">{name(r.by)} · {lagosTime(r.at)}</span>{r.customer_message !== null && <span>Distributor sees: {r.customer_message}</span>}{r.reason !== null && <span>Admin only: {r.reason}</span>}</li>)}</ul>
+}
+
+const next: Readonly<Record<string, Readonly<{ words: string; link: string; path: string }>>> = {
+  payment_confirmed: { words: 'Payment confirmed. Next, schedule the delivery.', link: 'Schedule delivery', path: 'schedule' },
+  ready_for_delivery: { words: 'Money recorded. The delivery is already scheduled.', link: 'Record delivery or reschedule', path: 'complete' },
+  delivered: { words: 'Money recorded. The order is already delivered.', link: 'Open the order', path: '' },
+}
+
+const NextStep = ({ order: o, more }: Readonly<{ order: Order; more: () => void }>): ReactElement | null => {
+  const found = next[o.status]
+  if (found === undefined) return null
+  return (
+    <div className="stack">
+      <p><strong>{found.words}</strong></p>
+      <Link className="button button-start" to={found.path === '' ? `/orders/${o.id}` : `/orders/${o.id}/${found.path}`}>{found.link}</Link>
+      <button type="button" className="button button-secondary button-start" onClick={more}>Record more money</button>
+    </div>
+  )
 }
 
 export const Review = ({ manual }: Readonly<{ manual: boolean }>): ReactElement => {
-  const action = useAction()
+  const [finished, setFinished] = useState(false)
+  const action = useAction(() => { setFinished(true) })
   const [mode, setMode] = useState<'record' | 'flag'>('record')
   return (
     <OrderPage title={(o) => `${manual ? 'Reconcile by hand' : 'Review payment'} · ${o.invoice_number}`}>
@@ -71,7 +90,7 @@ export const Review = ({ manual }: Readonly<{ manual: boolean }>): ReactElement 
               </div>
               <Work title="Submitted evidence"><Submissions order={o} /></Work>
               <Work title="Your decision">
-                {!open ? <p>Nothing to decide while the order is in this status.</p> : (
+                {finished && next[o.status] !== undefined ? <NextStep order={o} more={() => { setFinished(false); action.reset() }} /> : !open ? <p>Nothing to decide while the order is in this status.</p> : (
                   <>
                     {manual
                       ? <div className="panel panel-waiting" role="status">A bank reference is required to accept a payment. Use this only when the bank gives none for at least one credit and you have checked the statement yourself.</div>
