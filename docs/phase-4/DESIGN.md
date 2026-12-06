@@ -15,13 +15,14 @@ Every colour and size below is a `docs/DESIGN.md` token unless it is listed in �
 
   | Animates | Effect |
   |---|---|
-  | Pictures: the page-top photo, the supermarket product tiles | `fade-up` (rises 30px and fades in) |
+  | Pictures: the page-top photo, the supermarket product tiles | `fade-up` (rises 100px and fades in) |
   | Buttons and button-links: Become a distributor, Distributor sign in, Contact us about stocking Charis, Call or message Charis, Find shops on Where To Buy, Get directions | `fade-up` |
-  | Text that is a design element: the yellow numbered step circles, the yellow icon circles on the cards, the round "or", the Charis logo on each Where To Buy shop card | `zoom-in` (grows gently from 60% and fades in) |
+  | Text that is a design element: the yellow numbered step circles, the yellow icon circles on the cards, the round "or" | `zoom-in` (grows from 60% and fades in) |
+  | Where To Buy: the search card, the filter buttons, and each shop card as a whole | `fade-up`, filter buttons and cards 100ms apart (owner, 6 December 2026: "why are you not doing the animations on the where to buy page") |
   | Design boxes made of words: the "How you earn" formula card, the "Do one, or do both" pill | `fade-up` |
   | The four "How supplying works" steps on For supermarkets, each as a whole (number and words together) | `fade-up`, 100ms apart (owner, 6 December 2026: "this can scroll in How supplying works") |
 
-  **Never animated:** headings, paragraphs, step text, question rows, card text, shop names and addresses, the search box, filter chips, the header, menu, footer and the Ask Charis button. Each animated item plays as it comes into view (10% showing) and again when the visitor scrolls back down to it (AOS `once: false`), 700ms, ease, with no staggered delays. Uses the site's existing AOS (`useAos()`); no new library. Reduced motion turns it off.
+  **Never animated:** headings, paragraphs, step text, question rows, card text, shop names and addresses, the search box, filter chips, the header, menu, footer and the Ask Charis button. Strength as About Us: AOS defaults, 100px travel, 800ms, ease (owner, 6 December 2026: "the animations are not as strong as the about page"). Each animated item plays as it comes into view (10% showing) and again when the visitor scrolls back down to it (AOS `once: false`); only lists of like items (steps, filter buttons, shop cards) are 100ms apart. Uses the site's existing AOS (`useAos()`); no new library. Reduced motion turns it off.
 - Section titles as on About Us: Nunito 700 40px `--text-strong`, no bar under them (30px on phones).
 - Brown primary buttons (`--charis-brown`, white text, `--radius-pill`) and outlined secondary buttons (1px `--charis-brown`, brown text), at least 44px tall.
 - The yellow icon circles (`--charis-yellow` circle, `--text-strong` icon), never white text on yellow.
@@ -70,7 +71,7 @@ Order and wording from PRD FR-41.
 
 - Replaces the cream band and the two corner product pictures of `docs/phase-2/DESIGN.md` §2.1, with **no picture at all** (owner, 6 December 2026: "remove that funny header image and maybe no image on it"). Title "Where To Buy" 64px Nunito 900 on the left, the lead line "Find a supermarket, store or distributor near you that sells Charis Foods." in 18px `--text-body`, and the search card (unchanged: field, Search button, town list) directly under them, up to 820px wide.
 - Phone: title 40px, then the search card.
-- Everything below the search is unchanged, except that the results heading uses the 40px section-title style, and on each shop card the Charis logo and the Get directions button animate (§1); the card text stays still.
+- Everything below the search is unchanged, except that the results heading uses the 40px section-title style, and the search card, filter buttons and each shop card rise into view (§1); the title and lead line stay still.
 
 ### 2.4 Menu and footer
 
