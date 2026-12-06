@@ -55,12 +55,12 @@
 .footer-title { color: var(--text-strong); font-size: 18px; font-weight: 700; }
 .footer-bottom { padding-top: 18px; border-top: 1px solid var(--border); }
 
-.terms-page { display: flex; flex-direction: column; padding: 80px var(--page-padding-x) 160px; }
+.terms-page { display: flex; flex-direction: column; padding: 80px var(--page-padding-x) 180px; }
 .terms-top { display: flex; flex-direction: column; gap: 20px; max-width: 960px; }
 .terms-top h1 { font-size: 64px; font-weight: 900; line-height: 1.05; color: var(--text-strong); }
-.terms-lead { font-size: 18px; line-height: 1.6; color: var(--text-body); }
-.terms-lead strong { font-weight: 700; }
-.terms-section { display: flex; flex-direction: column; gap: 40px; max-width: 960px; margin-top: 220px; }
+.terms-lead { max-width: 680px; font-size: 18px; line-height: 1.6; color: var(--text-body); }
+.terms-section { display: flex; flex-direction: column; gap: 40px; max-width: 680px; margin-top: 220px; }
+.terms-top + .terms-section { margin-top: 200px; }
 .terms-section h2 { font-size: 40px; font-weight: 700; line-height: 1.15; color: var(--text-strong); }
 .terms-list { display: flex; flex-direction: column; gap: 24px; margin: 0; padding-left: 28px; font-size: 18px; line-height: 1.6; color: var(--text-body); }
 .terms-list li::marker { color: var(--text-strong); font-weight: 700; }
@@ -70,7 +70,7 @@
   .header-bar { flex-wrap: wrap; }
 }
 @media (max-width: 1024px) {
-  .terms-top h1 { font-size: 52px; }
+  .terms-top h1 { font-size: 40px; }
 }
 @media (max-width: 649px) {
   .header-nav { display: none; }
@@ -82,9 +82,8 @@
   .header-bar .menu-button { flex: none; }
   .header-logo { height: 48px; }
   .page h1 { font-size: 34px; }
-  .terms-page { padding: 24px var(--page-padding-x) 96px; }
-  .terms-top h1 { font-size: 40px; }
-  .terms-section { gap: 24px; margin-top: 120px; }
+  .terms-page { padding: 24px var(--page-padding-x) 180px; }
+  .terms-section, .terms-top + .terms-section { gap: 24px; margin-top: 140px; }
   .terms-section h2 { font-size: 30px; }
-  .terms-list { gap: 18px; padding-left: 22px; font-size: 16px; }
+  .terms-list { gap: 18px; padding-left: 22px; }
 }

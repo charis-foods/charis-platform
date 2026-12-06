@@ -15,7 +15,7 @@ test('no clause of the terms or the privacy notice has a "[" placeholder, on scr
 
 test('TERMS.md has the same notice and clauses as the portal', () => {
   expect(doc).toContain(`**${termsNotice}**`)
-  expect(termsNotice).toContain(`Version ${termsVersion}.`)
+  expect(termsNotice).toBe(`Version ${termsVersion}.`)
   for (const { title, text } of [...terms, ...privacy]) expect(doc).toContain(`**${title}** ${text}`)
 })
 

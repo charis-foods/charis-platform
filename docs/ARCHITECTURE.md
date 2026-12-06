@@ -787,7 +787,7 @@ Local setup needs Node.js, Docker Desktop and the Supabase CLI. `npm run db:rese
 
 | Gate | Needed |
 |---|---|
-| Business settings | Approved prices, units, minimums, zones and charges, seller details, bank account, notification recipients, terms and privacy notice |
+| Business settings | Approved prices, units, minimums, zones and charges, seller details, bank account, notification recipients, terms and privacy notice (checked by a lawyer before distributors register) |
 | Decisions | The project owner has read the delegated decisions in §14 and changed any they disagree with |
 | Design | Charis has reviewed the screens on phone and desktop (DES-10) |
 | Wording | No screen, email, PDF or terms text contains a square-bracket placeholder, and every row of the wording table in §4.1 has been seen on a screen and agreed |
@@ -1100,7 +1100,7 @@ The public website moved into this repo as `apps/website` (owner, 5 December 202
 | Prices are per ordering unit, entered by an admin. A variant without one cannot be sold | §6.1 |
 | Delivery is one flat charge per order, set per state, with an optional city charge that replaces it. A place without a charge cannot be ordered to | §7.3 |
 | Yoghurt is not sold in the portal in this release | catalogue |
-| Terms and privacy notice are `docs/TERMS.md`, version `2026-12-06` (filled in from what Charis publishes; a lawyer's check is still advised; owner, 6 December 2026) | §5.1 |
+| Terms and privacy notice are `docs/TERMS.md`, version `2026-12-06`: the phone, email and refund rules come from the website and the PRD; the retention wording was written at the owner's request ("do that yourself", 6 December 2026); a lawyer's check is still advised before launch | §5.1 |
 
 **Decided by the project owner, 3 December 2026:**
 
@@ -1157,4 +1157,4 @@ The public website moved into this repo as `apps/website` (owner, 5 December 202
 | Website look: new pages are built from the site's own components on Home, Our Products and About Us, responsive, with generous space between blocks; only pictures, buttons and design-like text animate, never plain text | `docs/phase-4/DESIGN.md` §1, §2.1a |
 | Phase 4 is built in three pull requests (pages; answers and admin; Ask Charis), each merged when the five-reviewer review agrees and CI is green | `docs/phase-4/ARCHITECTURE.md` §8 |
 
-**Facts only Charis can supply before launch** (no figure is assumed anywhere): the actual prices, minimums and steps; the delivery charges and which places are covered; the legal name, RC number and registered address (the phone, email, refund policy and how long personal data is kept are in `docs/TERMS.md`, owner, 6 December 2026); the bank account; the names in the §11.1 gates; and Charis's approval of the terms text, the three Phase 4 answer texts (how long approval takes, a billing answer and a returns answer, or the owner confirms launching without them, `docs/phase-4/ARCHITECTURE.md` §9); and the distributor terms, including the supermarket earnings rules (when earnings are due, and that unpaid earnings are lost if a branch is unlinked or an account closed, Phase 3 §6.6), added before any distributor is invited (`docs/phase-4/ARCHITECTURE.md` §9).
+**Facts only Charis can supply before launch** (no figure is assumed anywhere): the actual prices, minimums and steps; the delivery charges and which places are covered; the legal name, RC number and registered address (the phone, email, refund policy and how long personal data is kept are in `docs/TERMS.md`, owner, 6 December 2026, and a lawyer should check those terms before distributors register); the bank account; the names in the §11.1 gates; and Charis's approval of the terms text, the three Phase 4 answer texts (how long approval takes, a billing answer and a returns answer, or the owner confirms launching without them, `docs/phase-4/ARCHITECTURE.md` §9); and the distributor terms, including the supermarket earnings rules (when earnings are due, and that unpaid earnings are lost if a branch is unlinked or an account closed, Phase 3 §6.6), added before any distributor is invited (`docs/phase-4/ARCHITECTURE.md` §9).

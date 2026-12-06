@@ -32,6 +32,19 @@ for (const { path, title, heading, background } of pages) {
   })
 }
 
+test('the Terms page uses the Phase 4 page top, type and spacing', async ({ page }) => {
+  await page.goto('/terms')
+  const phone = isPhone(page)
+  expect(await style(page, 'main h1', 'font-size')).toBe(phone ? '40px' : '64px')
+  expect(await style(page, 'main h1', 'font-weight')).toBe('900')
+  expect(await style(page, 'main .terms-lead', 'font-size')).toBe('18px')
+  expect(await style(page, 'main h2', 'font-size')).toBe(phone ? '30px' : '40px')
+  expect(await page.locator('main .terms-section').evaluateAll((all) => all.map((s) => getComputedStyle(s).marginTop))).toEqual(phone ? ['140px', '140px'] : ['200px', '220px'])
+  expect(await style(page, 'main', 'padding-bottom')).toBe('180px')
+  expect(await page.locator('main .card').count()).toBe(0)
+  await expectNoSideScroll(page)
+})
+
 test('every link goes where DESIGN.md says, and there are no others', async ({ page }) => {
   await page.goto('/nowhere')
   const links = await page.locator('a').evaluateAll((all) => all.map((a) => [a.getAttribute('aria-label') ?? (a.textContent.trim() || 'logo'), a.getAttribute('href')]))

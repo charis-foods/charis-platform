@@ -1,5 +1,5 @@
 export const termsVersion = '2026-12-06'
-export const termsNotice = "Version 2026-12-06. Charis should have this checked by a lawyer before distributors register."
+export const termsNotice = "Version 2026-12-06."
 
 type Clause = Readonly<{ title: string; text: string }>
 
@@ -9,7 +9,7 @@ export const terms: readonly Clause[] = [
   { title: "Prices and orders.", text: "Prices, minimums and delivery charges are those shown at checkout. An order is placed when an invoice is issued. An issued order cannot be edited." },
   { title: "Paying.", text: "Pay only the account shown on your current invoice in the portal, with your dealer reference and invoice number in the narration. Charis never sends account details by email. A receipt is not proof of payment; an order is paid when Charis confirms the money in its bank." },
   { title: "Delivery.", text: "The delivery date is at least the stated number of calendar days after Charis confirms payment." },
-  { title: "Cancelling, refunds and problems.", text: "Before you pay, you can ask Charis to cancel an order you no longer need. Once you have paid, an issued order cannot be changed; contact Charis and we will agree what to do. If you paid more than the invoice, Charis either refunds the difference or issues a new invoice for the amount received. If Charis cancels an order you paid for, Charis refunds your payment. Refunds are made outside the portal and then recorded in it. If a delivery is short or damaged, tell Charis as soon as you can, with photos if possible." },
+  { title: "Cancelling, refunds and problems.", text: "Before you pay, you can ask Charis to cancel an order you no longer need. If an order you have paid for will not be delivered, Charis cancels it and refunds your payment. If you paid more than the invoice, Charis either issues a new invoice for the amount received or refunds the difference. If you paid less, Charis either issues a new invoice for the amount received or waits for the rest. Refunds are made outside the portal and then recorded in it." },
   { title: "Contact.", text: "+234 703 873 6024 · admin@foodsfromcharis.com" },
 ]
 
