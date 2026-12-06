@@ -171,8 +171,8 @@ dd{margin:4px 0 0;font-size:17px;font-weight:600}
 
         <sc-if value="{{isView}}" hint-placeholder-val="{{ true }}">
           <div style="display: flex; flex-wrap: wrap; gap: 12px; border-top: 1px solid #F0F0F0; padding-top: 18px; align-items: center">
-            <button type="button" class="btn2" disabled="{{locked}}" onClick="{{startEdit}}">Edit</button>
-            <button type="button" class="btnred" disabled="{{locked}}" onClick="{{startVoid}}">Void</button>
+            <button type="button" class="btn2" disabled="{{noChange}}" onClick="{{startEdit}}">Edit</button>
+            <button type="button" class="btnred" disabled="{{noChange}}" onClick="{{startVoid}}">Void</button>
             <sc-if value="{{locked}}" hint-placeholder-val="{{ false }}"><span style="color: #696666">Reopen November on <a href="Months.dc.html">Months</a> first.</span></sc-if>
           </div>
         </sc-if>
@@ -250,7 +250,7 @@ class Component extends DCLogic {
       noChange: st.locked || s === 'edit' || s === 'voided',
       pickCls: (st.locked || s === 'voided') ? 'pick off' : 'pick',
       pickHint: s === 'voided' ? 'Voided. Record it again to change it or add a receipt.' : (st.locked ? 'November is locked: reopen it to add receipts' : 'JPG, PNG or PDF, up to 10 MB, 3 at most'),
-      isView: s === 'view' || s === 'edited',
+      isView: s === 'view' || s === 'edited' || s === 'voided',
       showDetails: s !== 'edit',
       isEditing: s === 'edit',
       isVoiding: s === 'void' || s === 'confirm',

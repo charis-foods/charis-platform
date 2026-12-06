@@ -85,18 +85,18 @@ td{padding:12px 10px;border-top:1px solid #F0F0F0;vertical-align:top}
           <h2 style="margin: 0; font-size: 22px">Record a loan</h2>
           <p style="margin: 0; color: #696666">Record it after the money has arrived. It shows as money in on the cash view, never as income.</p>
           <div style="display: flex; flex-wrap: wrap; gap: 16px">
-            <label class="lab">Lender<input class="fld" type="text" value="Bright Packaging Ltd"><span style="font-weight: 400; font-size: 14px; color: #696666">Pick one or type a new name; a new name is added when you save</span></label>
+            <label class="lab">Lender<input class="fld" type="text" value="Rivers Traders Cooperative"><span style="font-weight: 400; font-size: 14px; color: #696666">Pick one or type a new name; a new name is added when you save</span></label>
             <label class="lab">Date received<input class="fld" type="date" value="2026-12-01" max="2026-12-06"></label>
           </div>
           <div style="display: flex; flex-wrap: wrap; gap: 16px">
             <label class="lab">Amount received (₦)<input class="fld" type="text" inputmode="decimal" value="300,000.00"></label>
             <label class="lab">Method<select class="fld"><option>Transfer</option><option>Cash</option><option>Cheque</option><option>POS</option></select></label>
           </div>
-          <label class="lab">Interest and terms<input class="fld" type="text" value="Supplier credit, no interest, repay by March 2027"></label>
+          <label class="lab">Interest and terms<input class="fld" type="text" value="Member loan, 10% a year, repay by March 2027"></label>
           <div style="display: flex; flex-direction: column; gap: 8px">
             <span style="font-weight: 700; font-size: 15px">Agreement (up to 3: JPG, PNG or PDF, 10 MB each)</span>
             <label class="pick">Choose files or take a photo<span style="font-weight: 400; font-size: 14px; color: #696666">Your phone offers the camera, photos or files</span><input type="file" multiple accept="image/jpeg,image/png,application/pdf"></label>
-            <div class="frow"><span style="flex: 1 1 160px; font-weight: 600">credit-terms.pdf</span><span style="color: #696666; font-size: 14px">240 KB</span><span style="font-weight: 700; font-size: 14px; color: #2E7D32">Uploaded</span><button type="button" class="btn2">Remove</button></div>
+            <div class="frow"><span style="flex: 1 1 160px; font-weight: 600">loan-agreement.pdf</span><span style="color: #696666; font-size: 14px">240 KB</span><span style="font-weight: 700; font-size: 14px; color: #2E7D32">Uploaded</span><button type="button" class="btn2">Remove</button></div>
           </div>
           <div style="display: flex; gap: 10px; flex-wrap: wrap">
             <button type="button" class="btn" onClick="{{saveNew}}">Save loan</button>
@@ -116,7 +116,7 @@ td{padding:12px 10px;border-top:1px solid #F0F0F0;vertical-align:top}
           <tbody>
             <tr style="background: #FFF6D6"><td><a href="#loan">Kudi Microfinance</a><span class="sub">Bought the sachet filling machine</span></td><td>3 Nov 2026</td><td class="num">₦5,000,000.00</td><td class="num">₦200,000.00</td><td class="num">₦75,000.00</td><td class="num"><strong>₦4,800,000.00</strong></td><td><span class="badge b-await"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><circle cx="12" cy="12" r="9"/></svg>Being repaid</span></td></tr>
             <sc-if value="{{hasNew}}" hint-placeholder-val="{{ false }}">
-              <tr class="{{newRowCls}}"><td><strong>Bright Packaging Ltd</strong><span class="sub">Supplier credit, no interest</span></td><td>1 Dec 2026</td><td class="num">₦300,000.00</td><td class="num">₦0.00</td><td class="num">₦0.00</td><td class="num">{{newOwed}}</td>
+              <tr class="{{newRowCls}}"><td><strong>Rivers Traders Cooperative</strong><span class="sub">Member loan, 10% a year</span></td><td>1 Dec 2026</td><td class="num">₦300,000.00</td><td class="num">₦0.00</td><td class="num">₦0.00</td><td class="num">{{newOwed}}</td>
                 <td style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
                   <sc-if value="{{newVoided}}" hint-placeholder-val="{{ false }}"><span class="badge b-bad">Voided</span></sc-if>
                   <sc-if value="{{newActive}}" hint-placeholder-val="{{ true }}"><span class="badge b-await">Being repaid</span><button type="button" class="btnred" onClick="{{startVoidNew}}">Void</button></sc-if>
@@ -126,7 +126,7 @@ td{padding:12px 10px;border-top:1px solid #F0F0F0;vertical-align:top}
                   <label class="lab">Why void this loan? (needed)<input class="fld" type="text" value="{{voidReason}}" onChange="{{typeVoidReason}}">
                     <sc-if value="{{voidErr}}" hint-placeholder-val="{{ false }}"><span class="err">Say why. A reason is needed.</span></sc-if>
                   </label>
-                  <sc-if value="{{voidConfirm}}" hint-placeholder-val="{{ false }}"><strong>Void the ₦300,000.00 loan from Bright Packaging Ltd? Its money-in entry is voided too.</strong></sc-if>
+                  <sc-if value="{{voidConfirm}}" hint-placeholder-val="{{ false }}"><strong>Void the ₦300,000.00 loan from Rivers Traders Cooperative? Its money-in entry is voided too.</strong></sc-if>
                   <div style="display: flex; gap: 10px; flex-wrap: wrap"><button type="button" class="btnred" onClick="{{voidNext}}">{{voidBtn}}</button><button type="button" class="btn2" onClick="{{closeAll}}">Go back</button></div>
                 </div></td></tr>
               </sc-if>
