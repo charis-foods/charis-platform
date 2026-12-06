@@ -84,8 +84,8 @@ const Deliver = ({ o, d }: Readonly<{ o: SmOrder; d: SmOrderDetail }>): ReactEle
       <Confirm action="Mark delivered" confirm="Yes, delivered" busy={run.busy} check={() => live.every((l) => Number(typed(l)) <= l.qty_ordered)}
         onOpen={(open) => { if (open) { setOpened(current); run.reset() } }}
         refuse={() => { if (opened === current) return false; setOpened(current); setRefusals(refusals + 1); return true }}
-        run={() => { setSeen(current); run.go(() => send('mark_sm_delivered', { id: o.id, expected_version: d.version, delivered_on: on, received_by: who, quantities: Object.fromEntries(live.map((l) => [String(l.line_no), /^\d+$/.test(typed(l)) ? Number(typed(l)) : -1])), reason: short ? reason : null, distributor_reason: short && o.distributor_id !== null ? shownReason : null })) }}>
-        {changed && <div ref={notice} className="panel panel-waiting" role="alert">The order changed. Check the lines and confirm again.</div>}
+        run={() => { setSeen(current); setRefusals(0); run.go(() => send('mark_sm_delivered', { id: o.id, expected_version: d.version, delivered_on: on, received_by: who, quantities: Object.fromEntries(live.map((l) => [String(l.line_no), /^\d+$/.test(typed(l)) ? Number(typed(l)) : -1])), reason: short ? reason : null, distributor_reason: short && o.distributor_id !== null ? shownReason : null })) }}>
+        {(changed || refusals > 0) && <div ref={notice} className="panel panel-waiting" role="alert">The order changed. Check the lines and confirm again.</div>}
         <p>{who === '' ? `Delivered on ${shortDate(on)}. Enter who received it.` : `Delivered on ${shortDate(on)} to ${who}.`}</p>
       </Confirm>
     </Panel>

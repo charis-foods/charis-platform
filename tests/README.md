@@ -1,6 +1,6 @@
 # Tests
 
-Every test runs against the local Supabase stack and refuses any other address. Run `npm run db:reset`, then one suite at a time: `test:db`, `test:shared`, `test:auth`, `test:functions`, `test:e2e`. Browser tests are always headless. GitHub Actions (`.github/workflows/tests.yml`) runs every suite on a fresh local stack for each pull request and each push to `main`; `test:shared` fails below 100% coverage of the shared logic.
+Every test runs against the local Supabase stack and refuses any other address. Run `npm run db:reset`, then one suite at a time: `test:db`, `test:shared`, `test:auth`, `test:functions`, `test:e2e`. `test:shared` also needs the stack running, because `tests/shared/local_tools.test.ts` runs the gateway statement on it (and `rules.test.ts` reads it). Browser tests are always headless. GitHub Actions (`.github/workflows/tests.yml`) runs every suite on a fresh local stack for each pull request and each push to `main`; `test:shared` fails below 100% coverage of the shared logic.
 
 ## A second local stack
 

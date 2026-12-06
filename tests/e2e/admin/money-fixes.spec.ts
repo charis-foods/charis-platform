@@ -465,3 +465,41 @@ test('Mark delivered tells staff when the lines change while it is open, and con
     expect(delivered()).toBe('delivered 1:3,2:2')
   })
 })
+
+test('Mark delivered refuses a Yes, with its message in view, when the lines changed and changed back while the confirm step was open', async ({ admin }) => {
+  const town = outletsDb.town('Rivers', unique('Backtown'))
+  const account = unique('E2E Back Account')
+  smDb.forget(account)
+  const order = smDb.seedOrder(account, smDb.shop(town, unique('E2E Back Shop')))
+  const delivered = (): string => sql(`select o.status || ' ' || string_agg(l.line_no || ':' || coalesce(l.qty_delivered::text, 'none'), ',' order by l.line_no) from public.sm_orders o join public.sm_order_lines l on l.order_id = o.id where o.id = '${order}' group by o.status`)
+  await admin.as()
+  await admin.goto(`/supermarkets/orders/${order}`)
+  const deliver = await openPanel(admin.page, 'Mark delivered')
+  const again = deliver.getByRole('alert').filter({ hasText: 'The order changed. Check the lines and confirm again.' })
+  await deliver.getByLabel('Received by').fill('Store keeper')
+
+  await step('A line is added and the confirm step opened, then the line is removed again', async () => {
+    sql(`begin;
+      insert into public.sm_order_lines (order_id, line_no, variant_id, product_name, variant_label, ordering_unit, units_per_ordering_unit, sm_unit_price_kobo, dist_unit_price_kobo, qty_ordered)
+        values ('${order}', 2, '${variants.oats}', 'Oats', 'TEST 1 kg', 'pack', 6, 900000, 750050, 1);
+      update public.sm_orders set version = version + 1 where id = '${order}';
+      commit;`)
+    await refetch(admin.page)
+    await expect(deliver.getByLabel(/^Delivered: Oats/)).toHaveValue('1')
+    await deliver.getByRole('button', { name: 'Mark delivered', exact: true }).last().click()
+    await expect(again).toBeVisible()
+    sql(`begin; update public.sm_order_lines set removed = true where order_id = '${order}' and line_no = 2; update public.sm_orders set version = version + 1 where id = '${order}'; commit;`)
+    await refetch(admin.page)
+    await expect(deliver.getByLabel(/^Delivered: Oats/)).toHaveCount(0)
+  })
+
+  await step('Yes is refused and its message is in view; a second Yes records the delivery', async () => {
+    await admin.page.evaluate(() => { window.scrollTo(0, 0) })
+    await deliver.getByRole('button', { name: 'Yes, delivered' }).click()
+    await expect(again).toBeInViewport()
+    expect(delivered()).toBe('invoiced 1:none,2:none')
+    await deliver.getByRole('button', { name: 'Yes, delivered' }).click()
+    await expect(admin.text('Marked delivered.')).toBeVisible()
+    expect(delivered()).toBe('delivered 1:2,2:none')
+  })
+})
