@@ -19,7 +19,7 @@ const openPanel = async (page: Page, name: string): Promise<Locator> => {
   }).toPass({ timeout: 20_000 })
   return found
 }
-const refetch = async (page: Page): Promise<void> => { await page.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); window.dispatchEvent(new Event('focus')) }) }
+const refetch = async (page: Page): Promise<void> => { await page.evaluate(() => { window.dispatchEvent(new Event('visibilitychange')) }) }
 const accountId = (name: string): string => sql(`select id from public.sm_accounts where name = '${name}'`)
 
 test('a new order refuses a price changed after the screen was shown, sizes with no unit cannot be picked, and the tabs show counts', async ({ admin }) => {
