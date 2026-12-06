@@ -267,12 +267,16 @@ create function private.br_date(value text) returns date
 language plpgsql immutable set search_path = ''
 as $$
 begin
-  if value !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' then return null; end if;
+  if value !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' or value::date < date '2000-01-01' then return null; end if;
   return value::date;
 exception when others then
   return null;
 end
 $$;
+
+create function private.br_month_arg(value text) returns date
+language sql immutable set search_path = ''
+as $$ select private.br_date(case when value ~ '^[0-9]{4}-[0-9]{2}$' then value || '-01' else value end) $$;
 
 create function private.br_who(id uuid) returns text
 language sql stable security definer set search_path = ''
@@ -373,28 +377,34 @@ as $$
   from public.br_loans l where l.id = loan
 $$;
 
-create function private.br_check_files(paths jsonb, me uuid, key uuid, room int) returns boolean
+create function private.br_bad_file(paths jsonb, me uuid, key uuid, room int) returns jsonb
 language plpgsql stable security definer set search_path = ''
 as $$
 declare
   p text;
-  n int := 0;
 begin
-  if paths is null or jsonb_typeof(paths) = 'null' then return true; end if;
-  if jsonb_typeof(paths) <> 'array' then return false; end if;
-  if (select count(distinct x) from jsonb_array_elements_text(paths) x) <> jsonb_array_length(paths) then return false; end if;
+  if paths is null or jsonb_typeof(paths) = 'null' then return null; end if;
+  if jsonb_typeof(paths) <> 'array' then return jsonb_build_object('problem', 'not_a_list'); end if;
+  if jsonb_array_length(paths) > room then return jsonb_build_object('problem', 'too_many', 'room', greatest(room, 0)); end if;
+  if (select count(distinct x) from jsonb_array_elements_text(paths) x) <> jsonb_array_length(paths) then return jsonb_build_object('problem', 'repeated'); end if;
   for p in select x from jsonb_array_elements_text(paths) x loop
-    n := n + 1;
-    if p not like me::text || '/' || key::text || '/%' or private.br_uuid(split_part(p, '/', 3)) is null or split_part(p, '/', 4) <> ''
-      or exists (select 1 from public.br_files f where f.storage_path = p)
-      or not exists (select 1 from storage.objects b where b.bucket_id = 'records' and b.name = p
-        and (b.metadata ->> 'size')::bigint between 1 and 10485760 and b.metadata ->> 'mimetype' in ('application/pdf', 'image/jpeg', 'image/png')) then
-      return false;
+    if p not like me::text || '/' || key::text || '/%' or private.br_uuid(split_part(p, '/', 3)) is null or split_part(p, '/', 4) <> '' then
+      return jsonb_build_object('problem', 'wrong_place', 'path', p);
+    end if;
+    if exists (select 1 from public.br_files f where f.storage_path = p) then return jsonb_build_object('problem', 'already_used', 'path', p); end if;
+    if not exists (select 1 from storage.objects b where b.bucket_id = 'records' and b.name = p) then return jsonb_build_object('problem', 'not_uploaded', 'path', p); end if;
+    if not exists (select 1 from storage.objects b where b.bucket_id = 'records' and b.name = p
+      and (b.metadata ->> 'size')::bigint between 1 and 10485760 and b.metadata ->> 'mimetype' in ('application/pdf', 'image/jpeg', 'image/png')) then
+      return jsonb_build_object('problem', 'type_or_size', 'path', p);
     end if;
   end loop;
-  return n <= room;
+  return null;
 end
 $$;
+
+create function private.br_check_files(paths jsonb, me uuid, key uuid, room int) returns boolean
+language sql stable security definer set search_path = ''
+as $$ select private.br_bad_file(paths, me, key, room) is null $$;
 
 create function private.br_attach(paths jsonb, entry uuid, loan uuid, me uuid, log boolean) returns void
 language plpgsql security definer set search_path = ''
@@ -484,7 +494,7 @@ $$;
 create function private.br_duplicates(kind text, paid date, amount bigint, payee uuid, ref text, typed_new boolean) returns jsonb
 language sql stable security definer set search_path = ''
 as $$
-  select coalesce(jsonb_agg(jsonb_build_object('id', e.id, 'paid_on', e.paid_on, 'amount_kobo', e.amount_kobo, 'payee', p.name, 'reference', e.reference, 'note', e.note)
+  select coalesce(jsonb_agg(jsonb_build_object('id', e.id, 'paid_on', e.paid_on, 'amount_kobo', e.amount_kobo, 'payee', p.name, 'reference', e.reference, 'note', e.note, 'by', private.br_who(e.created_by), 'at', e.created_at)
     order by e.created_at), '[]')
   from public.br_entries e left join public.br_payees p on p.id = e.payee_id
   where e.voided_at is null and e.kind = br_duplicates.kind and e.paid_on = paid and e.amount_kobo = amount
@@ -544,7 +554,9 @@ begin
     bad := bad || 'loan_id'::text;
   end if;
   if not private.br_check_files(a -> 'file_paths', me.user_id, key, 3) then bad := bad || 'files'::text; end if;
-  if cardinality(bad) > 0 then return private.br_finish(key, private.br_invalid(bad)); end if;
+  if cardinality(bad) > 0 then
+    return private.br_finish(key, private.br_invalid(bad) || jsonb_strip_nulls(jsonb_build_object('file', private.br_bad_file(a -> 'file_paths', me.user_id, key, 3))));
+  end if;
   problem := private.br_locked(array[paid]);
   if problem is not null then return private.br_finish(key, problem); end if;
   if kind in ('expense', 'other_income') and not c.active then
@@ -574,7 +586,7 @@ begin
     payee, a ->> 'method', ref, note, case when kind = 'loan_repayment' then l.id end, case when kind = 'loan_repayment' then interest end, me.user_id, private.clock_now())
   returning * into e;
   perform private.br_save_version(e, 'recorded', null, me.user_id);
-  perform private.br_attach(a -> 'file_paths', e.id, null, me.user_id, false);
+  perform private.br_attach(a -> 'file_paths', e.id, null, me.user_id, true);
   return private.br_finish(key, jsonb_build_object('result', 'done', 'record_id', e.id), e.id);
 end
 $$;
@@ -709,7 +721,7 @@ declare
   key uuid := private.br_uuid(a ->> 'request_key');
   early jsonb;
   bad text[] := '{}';
-  sm date := private.br_date(a ->> 'salary_month');
+  sm date := private.br_month_arg(a ->> 'salary_month');
   paid date := private.br_date(a ->> 'paid_on');
   lines jsonb := a -> 'lines';
   line jsonb;
@@ -721,6 +733,7 @@ declare
   salaries uuid := (select c.id from public.br_categories c where c.system = 'salaries');
   e public.br_entries;
   amount bigint;
+  bad_lines jsonb := '[]';
 begin
   early := private.br_begin(key, 'br_record_salaries', a, me.user_id);
   if early is not null then return early; end if;
@@ -728,18 +741,18 @@ begin
   if paid is null or paid > private.br_today() then bad := bad || 'paid_on'::text; end if;
   if coalesce(a ->> 'method', '') not in ('transfer', 'cash', 'cheque', 'pos') then bad := bad || 'method'::text; end if;
   if lines is null or jsonb_typeof(lines) <> 'array' or jsonb_array_length(lines) = 0
-    or (select count(distinct x ->> 'staff_id') from jsonb_array_elements(lines) x) <> jsonb_array_length(lines) then
+    or (select count(distinct private.br_uuid(x ->> 'staff_id')) from jsonb_array_elements(lines) x) <> jsonb_array_length(lines) then
     bad := bad || 'lines'::text;
   else
     for line in select x from jsonb_array_elements(lines) x loop
       amount := private.br_int(line ->> 'amount_kobo');
       if private.br_uuid(line ->> 'staff_id') is null or amount is null or amount <= 0 or length(private.br_text(line ->> 'note')) > 500 then
-        bad := bad || 'lines'::text;
-        exit;
+        bad_lines := bad_lines || jsonb_build_array(line ->> 'staff_id');
       end if;
     end loop;
+    if jsonb_array_length(bad_lines) > 0 then bad := bad || 'lines'::text; end if;
   end if;
-  if cardinality(bad) > 0 then return private.br_finish(key, private.br_invalid(bad)); end if;
+  if cardinality(bad) > 0 then return private.br_finish(key, private.br_invalid(bad) || jsonb_strip_nulls(jsonb_build_object('lines', nullif(bad_lines, '[]')))); end if;
   perform private.br_lock_months(array[sm, paid]);
   perform 1 from public.br_staff x where x.id in (select private.br_uuid(y ->> 'staff_id') from jsonb_array_elements(lines) y) order by x.id for update;
   problem := private.br_locked(array[sm, paid]);
@@ -818,7 +831,9 @@ begin
   if not private.br_check_files(a -> 'file_paths', me.user_id, key, 3) then bad := bad || 'files'::text; end if;
   problem := private.br_lender(given, typed);
   if problem ->> 'result' = 'invalid' then bad := bad || 'lender'::text; end if;
-  if cardinality(bad) > 0 then return private.br_finish(key, private.br_invalid(bad)); end if;
+  if cardinality(bad) > 0 then
+    return private.br_finish(key, private.br_invalid(bad) || jsonb_strip_nulls(jsonb_build_object('file', private.br_bad_file(a -> 'file_paths', me.user_id, key, 3))));
+  end if;
   perform private.br_lock_months(array[received]);
   if private.br_locked(array[received]) is not null then return private.br_finish(key, private.br_locked(array[received])); end if;
   if problem is not null then return private.br_finish(key, problem); end if;
@@ -829,7 +844,7 @@ begin
   values (key, 'loan_received', 'in', l.received_on, l.amount_kobo, l.lender_payee_id, l.method, l.id, me.user_id, private.clock_now()) returning * into e;
   perform private.br_save_version(e, 'recorded', null, me.user_id);
   perform private.br_history('br_loans', l.id, 'created', null, to_jsonb(l), null, me.user_id);
-  perform private.br_attach(a -> 'file_paths', null, l.id, me.user_id, false);
+  perform private.br_attach(a -> 'file_paths', null, l.id, me.user_id, true);
   return private.br_finish(key, jsonb_build_object('result', 'done', 'record_id', l.id), l.id);
 end
 $$;
@@ -995,7 +1010,8 @@ begin
     room := 3 - (select count(*) from public.br_files f where (f.entry_id = entry or f.loan_id = loan) and f.removed_at is null)::int;
     if a -> 'paths' is null or jsonb_typeof(a -> 'paths') <> 'array' or jsonb_array_length(a -> 'paths') = 0
       or not private.br_check_files(a -> 'paths', me.user_id, key, room) then
-      return private.br_finish(key, private.br_invalid('{files}'));
+      return private.br_finish(key, private.br_invalid('{files}') || jsonb_strip_nulls(jsonb_build_object('file',
+        coalesce(private.br_bad_file(a -> 'paths', me.user_id, key, room), jsonb_build_object('problem', 'none_given')))));
     end if;
   else
     select * into file from public.br_files x where x.id = file.id;
@@ -1084,6 +1100,17 @@ as $$
   where s.undone_at is null and p.voided_at is not null and p.paid_on between from_day and to_day
 $$;
 
+create function private.br_kept_payouts(from_day date, to_day date) returns jsonb
+language sql stable security definer set search_path = ''
+as $$
+  select coalesce(jsonb_agg(jsonb_build_object('payout_id', p.id, 'distributor', d.business_name, 'day', p.paid_on, 'total_kobo', p.total_kobo,
+    'void_reason', p.void_reason, 'got_this_money', true, 'counted_kobo', (select coalesce(sum(case s.kind when 'share' then s.amount_kobo else -s.amount_kobo end), 0)
+      from public.sm_adjustment_settlements s where s.payout_id = p.id and s.undone_at is null)) order by p.paid_on, p.id), '[]')
+  from public.distributor_payouts p join public.distributors d on d.id = p.distributor_id
+  where p.voided_at is not null and p.paid_on between from_day and to_day
+    and exists (select 1 from public.sm_adjustment_settlements s where s.payout_id = p.id and s.undone_at is null)
+$$;
+
 create function private.br_counted(e public.br_entries, figure text) returns bigint
 language sql immutable set search_path = ''
 as $$
@@ -1154,7 +1181,7 @@ $$;
 create function private.br_changed(m date) returns jsonb
 language sql stable security definer set search_path = ''
 as $$
-  select case when prev.data is null then null else jsonb_build_object(
+  select case when prev.data is null or private.br_month_data(br_changed.m) = prev.data then null else jsonb_build_object(
     'sales_distributor', (now_data ->> 'sales_distributor')::bigint - (prev.data ->> 'sales_distributor')::bigint,
     'sales_supermarket', (now_data ->> 'sales_supermarket')::bigint - (prev.data ->> 'sales_supermarket')::bigint,
     'payouts', (now_data ->> 'payouts')::bigint - (prev.data ->> 'payouts')::bigint) end
@@ -1183,7 +1210,7 @@ declare
   me public.admins := private.require_admin();
   key uuid := private.br_uuid(a ->> 'request_key');
   early jsonb;
-  m date := private.br_date(a ->> 'month');
+  m date := private.br_month_arg(a ->> 'month');
   mrow public.br_months;
   current_version int;
 begin
@@ -1210,7 +1237,7 @@ declare
   me public.admins := private.require_admin();
   key uuid := private.br_uuid(a ->> 'request_key');
   early jsonb;
-  m date := private.br_date(a ->> 'month');
+  m date := private.br_month_arg(a ->> 'month');
   why text := private.br_text(a ->> 'reason');
   mrow public.br_months;
 begin
@@ -1261,12 +1288,12 @@ begin
   if c.id is null then return private.br_finish(key, private.br_invalid('{category_id}')); end if;
   before := c;
   if c.version is distinct from private.br_int(a ->> 'expected_version') then return private.br_finish(key, private.br_stale('br_categories', c.id, c.version)); end if;
-  if c.system is not null and not want_active then return private.br_finish(key, private.br_invalid('{active}')); end if;
+  if c.system is not null and (a ->> 'active')::boolean is false then return private.br_finish(key, private.br_invalid('{active}')); end if;
   perform pg_advisory_xact_lock(5006, hashtext(c.group_id::text || private.br_name_key(nm)));
   if exists (select 1 from public.br_categories x where x.group_id = c.group_id and x.name_key = private.br_name_key(nm) and x.id <> c.id) then
     return private.br_finish(key, jsonb_build_object('result', 'duplicate', 'fields', jsonb_build_array('name')));
   end if;
-  update public.br_categories x set name = nm, name_key = private.br_name_key(nm), active = want_active, version = x.version + 1 where x.id = c.id returning * into c;
+  update public.br_categories x set name = nm, name_key = private.br_name_key(nm), active = coalesce((a ->> 'active')::boolean, x.active), version = x.version + 1 where x.id = c.id returning * into c;
   perform private.br_history('br_categories', c.id,
     case when before.active and not c.active then 'switched_off' when not before.active and c.active then 'switched_on' else 'edited' end,
     to_jsonb(before), to_jsonb(c), null, me.user_id);
@@ -1311,7 +1338,7 @@ begin
   if exists (select 1 from public.br_payees x where x.name_key = private.br_name_key(nm) and x.id <> p.id) then
     return private.br_finish(key, jsonb_build_object('result', 'duplicate', 'fields', jsonb_build_array('name')));
   end if;
-  update public.br_payees x set name = nm, name_key = private.br_name_key(nm), kind = kind_text, note = note_text, active = want_active, version = x.version + 1
+  update public.br_payees x set name = nm, name_key = private.br_name_key(nm), kind = kind_text, note = note_text, active = coalesce((a ->> 'active')::boolean, x.active), version = x.version + 1
   where x.id = p.id returning * into p;
   perform private.br_history('br_payees', p.id,
     case when before.active and not p.active then 'switched_off' when not before.active and p.active then 'switched_on' else 'edited' end,
@@ -1332,7 +1359,7 @@ declare
   role_text text := private.br_text(a ->> 'role_title');
   pay bigint := private.br_int(a ->> 'usual_pay_kobo');
   started date := private.br_date(a ->> 'started_on');
-  left_month date := private.br_date(a ->> 'left_on');
+  left_month date := private.br_month_arg(a ->> 'left_on');
   why text := private.br_text(a ->> 'reason');
   bad text[] := '{}';
   s public.br_staff;
@@ -1369,7 +1396,9 @@ begin
   end if;
   if exists (select 1 from public.br_entries e where e.staff_id = s.id and e.voided_at is null
     and (e.salary_month < private.br_month(started) or (left_month is not null and e.salary_month > left_month))) then
-    return private.br_finish(key, private.br_invalid('{started_on,left_on}'));
+    return private.br_finish(key, private.br_invalid('{started_on,left_on}') || jsonb_build_object('name', p.name,
+      'month', (select to_char(min(e.salary_month), 'YYYY-MM') from public.br_entries e where e.staff_id = s.id and e.voided_at is null
+        and (e.salary_month < private.br_month(started) or (left_month is not null and e.salary_month > left_month)))));
   end if;
   update public.br_payees x set name = nm, name_key = private.br_name_key(nm), version = x.version + 1 where x.id = p.id returning * into p;
   update public.br_staff x set role_title = role_text, usual_pay_kobo = pay, started_on = started, left_on = left_month, version = x.version + 1
@@ -1405,14 +1434,17 @@ language plpgsql stable security definer set search_path = ''
 as $$
 declare
   f jsonb := coalesce(filters, '{}');
-  m date := private.br_date(f ->> 'month');
+  m date := private.br_month_arg(f ->> 'month');
   q text := private.br_name_key(f ->> 'search');
   show_voided boolean := figure is null and coalesce((f ->> 'show_voided')::boolean, false);
   size int := 25;
 begin
   perform private.br_need_admin();
-  if figure is not null and (m is null or figure not in ('expense', 'other_income', 'interest', 'repayments', 'loan_received', 'owner_in', 'owner_out')) then
-    raise exception 'invalid' using errcode = 'P0001';
+  if (f ->> 'month' is not null and m is null) or (figure is not null and m is null) then
+    return private.br_invalid('{month}');
+  end if;
+  if figure is not null and figure not in ('expense', 'other_income', 'interest', 'repayments', 'loan_received', 'owner_in', 'owner_out') then
+    return private.br_invalid('{figure}');
   end if;
   return (with matched as (
     select e as r, e.id, e.paid_on, e.created_at from public.br_entries e
@@ -1425,7 +1457,7 @@ begin
       and (f ->> 'group_id' is null or c.group_id = private.br_uuid(f ->> 'group_id'))
       and (f ->> 'payee_id' is null or e.payee_id = private.br_uuid(f ->> 'payee_id'))
       and (f ->> 'loan_id' is null or e.loan_id = private.br_uuid(f ->> 'loan_id'))
-      and (f ->> 'salary_month' is null or e.salary_month = private.br_date(f ->> 'salary_month'))
+      and (f ->> 'salary_month' is null or e.salary_month = private.br_month_arg(f ->> 'salary_month'))
       and (f ->> 'method' is null or e.method = f ->> 'method')
       and (q = '' or private.br_name_key(concat_ws(' ', e.note, p.name, e.reference)) like '%' || q || '%')
   ), shown as (
@@ -1465,6 +1497,7 @@ begin
   if month is null then raise exception 'invalid' using errcode = 'P0001'; end if;
   return (select jsonb_build_object('rows', coalesce(jsonb_agg(jsonb_build_object('line_kind', r.line_kind, 'id', r.id, 'payout_id', r.payout_id,
       'distributor', r.distributor, 'day', r.day, 'counted_kobo', r.counted_kobo) order by r.day, r.payout_id, r.line_kind, r.id), '[]'),
+    'kept_payouts', private.br_kept_payouts(private.br_month(admin_br_payout_lines.month), private.br_month_end(private.br_month(admin_br_payout_lines.month))),
     'totals', jsonb_build_object('counted_kobo', coalesce(sum(r.counted_kobo), 0)))
     from private.br_payout_rows(private.br_month(admin_br_payout_lines.month), private.br_month_end(private.br_month(admin_br_payout_lines.month))) r);
 end
@@ -1597,8 +1630,8 @@ begin
   select least(min(x)) into first_day from (
     select min(c.credit_date) x from public.payment_credits c union all select min(r.refund_date) from public.refunds r
     union all select min(p.received_on) from public.sm_payments p union all select min(r.refunded_on) from public.sm_refunds r
-    union all select min(p.paid_on) from public.distributor_payouts p union all select min(e.paid_on) from public.br_entries e
-    union all select min(e.salary_month) from public.br_entries e union all select min(e.month) from public.br_month_events e) t;
+    union all select min(p.paid_on) from public.distributor_payouts p union all select min(e.paid_on) from public.br_entries e where e.voided_at is null
+    union all select min(e.salary_month) from public.br_entries e where e.voided_at is null union all select min(e.month) from public.br_month_events e) t;
   first_day := least(coalesce(private.br_month(first_day), this_month), this_month);
   return (select jsonb_build_object('rows', jsonb_agg(jsonb_build_object('month', to_char(g.m, 'YYYY-MM'), 'status', private.br_status(g.m::date),
       'version', coalesce((select x.version from public.br_months x where x.month = g.m::date), 0),
@@ -1630,7 +1663,7 @@ as $$
 begin
   perform private.br_need_admin();
   return (select coalesce(jsonb_agg(jsonb_build_object('id', s.id, 'payee_id', p.id, 'name', p.name, 'role_title', s.role_title, 'usual_pay_kobo', s.usual_pay_kobo,
-    'started_on', s.started_on, 'left_on', s.left_on, 'version', s.version) order by s.left_on is not null, p.name_key), '[]')
+    'started_on', s.started_on, 'left_on', s.left_on, 'version', s.version, 'history', public.admin_br_history('br_staff', s.id)) order by s.left_on is not null, p.name_key), '[]')
     from public.br_staff s join public.br_payees p on p.id = s.payee_id);
 end
 $$;

@@ -73,6 +73,7 @@ select is((pg_temp.month() ->> 'payouts')::bigint, 400000::bigint, 'payouts: cou
 select is(pg_temp.void('p1', 'received', 'Ada got it in cash') ->> 'result', 'done', 'the payout voided as "got this money"');
 select is((pg_temp.month() ->> 'payouts')::bigint, 400000::bigint, 'payouts: still counted, as its settlement stands');
 select is((select count(*)::int from jsonb_array_elements(pg_temp.plines() -> 'rows') r where r ->> 'line_kind' = 'kept_share'), 1, 'payouts: listed as kept money');
+select is((select (k ->> 'total_kobo') || ' ' || (k ->> 'void_reason') || ' ' || (k ->> 'got_this_money') from jsonb_array_elements(pg_temp.plines() -> 'kept_payouts') k), '400000 Ada got it in cash true', 'payouts: the voided payout is shown with its total, its reason and "got this money"');
 insert into public.sm_adjustment_settlements (order_id, kind, amount_kobo, note, by, at, payout_id)
 values ((pg_temp.o('d1')).id, 'adjustment', 100000, 'A negative line', pg_temp.person('staff'), now(), (pg_temp.p('p1')).id);
 select is((pg_temp.month() ->> 'payouts')::bigint, 300000::bigint, 'payouts: an adjustment line of a kept payout is taken off by its kind');

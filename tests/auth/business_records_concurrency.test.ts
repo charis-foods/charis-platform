@@ -43,20 +43,22 @@ const race = async (first: string, second: string): Promise<readonly [string, st
   expect(await until(b, `wait_event_type = 'Lock'`)).toBe(true)
   return [await holder, await waiter]
 }
-const month = (): string => `${String(randomInt(1990, 2020))}-${String(randomInt(1, 13)).padStart(2, '0')}`
+const month = (): string => `${String(randomInt(2000, 2026))}-${String(randomInt(1, 13)).padStart(2, '0')}`
 const fuel = (): string => sql(`select c.id from public.br_categories c join public.br_category_groups g on g.id = c.group_id where g.name = 'Delivery and logistics' and c.name = 'Fuel'`)
 const spend = (who: TestUser, day: string, amount = 1000, key = randomUUID()): string =>
   as(who.id, `select public.br_record_entry('${key}', 'expense', '${day}', ${String(amount)}, '${fuel()}', null, null, 'cash') ->> 'result'`)
 const lock = (who: TestUser, m: string): string => as(who.id, `select public.br_lock_month('${randomUUID()}', '${m}-01', 0) ->> 'result'`)
 const entries = (key: string): string => sql(`select count(*) from public.br_entries where request_key = '${key}'`)
 
-test('the same request key sent twice at once records one entry and both calls get the same result', async () => {
+test('the same request key sent twice at once records one entry and both calls get the same record', async () => {
   const who = await staff()
   const key = randomUUID()
   const day = `${month()}-10`
-  const [a, b] = await race(spend(who, day, 1000, key), spend(who, day, 1000, key))
-  expect(a).toMatch(/^done$/m)
-  expect(b).toMatch(/^done$/m)
+  const call = as(who.id, `select public.br_record_entry('${key}', 'expense', '${day}', 1000, '${fuel()}', null, null, 'cash') ->> 'record_id'`)
+  const [a, b] = await race(call, call)
+  const id = sql(`select id from public.br_entries where request_key = '${key}'`)
+  expect(a).toMatch(new RegExp(`^${id}$`, 'm'))
+  expect(b).toMatch(new RegExp(`^${id}$`, 'm'))
   expect(entries(key)).toBe('1')
 })
 
@@ -111,17 +113,17 @@ test('a loan voided while a repayment on it saves: one wins, never both', async 
 test('two edits moving entries in opposite directions between two months both finish without a deadlock', async () => {
   const who = await staff()
   const first = month()
-  const second = `${first.slice(0, 5)}${first.slice(5) === '12' ? '11' : String(Number(first.slice(5)) + 1).padStart(2, '0')}`
-  const [lowMonth, highMonth] = [first, second].sort()
+  const year = Number(first.slice(0, 4))
+  const [low, high] = [`${String(year)}-03`, `${String(year)}-04`]
   const [k1, k2] = [randomUUID(), randomUUID()]
-  sql(`begin; ${spend(who, `${lowMonth ?? first}-05`, 1000, k1)} commit;`)
-  sql(`begin; ${spend(who, `${highMonth ?? second}-05`, 2000, k2)} commit;`)
+  sql(`begin; ${spend(who, `${low}-05`, 1000, k1)} commit;`)
+  sql(`begin; ${spend(who, `${high}-05`, 2000, k2)} commit;`)
   const id = (k: string): string => sql(`select id from public.br_entries where request_key = '${k}'`)
   const move = (k: string, day: string, amount: number): string =>
     as(who.id, `select public.br_edit_entry('${randomUUID()}', '${id(k)}', 1, '${day}', ${String(amount)}, '${fuel()}', null, null, 'cash', null, null, null, 'Wrong month') ->> 'result'`)
-  const results = await Promise.all([sqlLater(`begin; ${move(k1, `${highMonth ?? second}-06`, 1000)} commit;`), sqlLater(`begin; ${move(k2, `${lowMonth ?? first}-06`, 2000)} commit;`)])
-  expect(results[0]).toMatch(/^done$/m)
-  expect(results[1]).toMatch(/^done$/m)
+  const [a, b] = await race(move(k1, `${high}-06`, 1000), move(k2, `${low}-06`, 2000))
+  expect(a).toMatch(/^done$/m)
+  expect(b).toMatch(/^done$/m)
 })
 
 test('an admin removed while their write runs: the write that started first commits, and no write commits after the removal', async () => {
@@ -133,4 +135,123 @@ test('an admin removed while their write runs: the write that started first comm
   expect(b).toMatch(/^done$/m)
   expect(await sqlLater(`begin; ${spend(who, `${m}-16`)} commit;`)).toContain('not_allowed')
   sql(`delete from public.admins where user_id = '${who.id}'`)
+})
+
+const staffMember = (who: TestUser, name: string, started: string): string => {
+  sql(`begin; ${as(who.id, `select public.br_save_staff('${randomUUID()}', null, '${name}', null, 100000, '${started}', null, null)`)} commit;`)
+  onTestFinished(() => { sql(`begin; set local session_replication_role = replica; delete from public.br_staff where payee_id in (select id from public.br_payees where name = '${name}'); delete from public.br_payees where name = '${name}'; commit;`) })
+  return sql(`select s.id from public.br_staff s join public.br_payees p on p.id = s.payee_id where p.name = '${name}'`)
+}
+const salary = (who: TestUser, person: string, m: string, paid: string): string =>
+  as(who.id, `select public.br_record_salaries('${randomUUID()}', '${m}-01', '${paid}', 'cash', '[{"staff_id": "${person}", "amount_kobo": 100000}]') ->> 'result'`)
+
+test('two salary saves for one person and month: one saves, the other must ask "Record another?"', async () => {
+  const who = await staff()
+  const m = month()
+  const person = staffMember(who, `Person ${randomUUID()}`, `${m.slice(0, 4)}-01-01`)
+  const [a, b] = await race(salary(who, person, m, `${m}-25`), salary(who, person, m, `${m}-26`))
+  expect(a).toMatch(/^done$/m)
+  expect(b).toMatch(/^already_paid$/m)
+  expect(sql(`select count(*) from public.br_entries where staff_id = '${person}' and salary_month = '${m}-01'`)).toBe('1')
+})
+
+test('a lock racing a salary for that month: the salary commits first, or it is refused, never after the lock', async () => {
+  const who = await staff()
+  const m = month()
+  const person = staffMember(who, `Person ${randomUUID()}`, `${m.slice(0, 4)}-01-01`)
+  const [a, b] = await race(lock(who, m), salary(who, person, m, `${m}-25`))
+  expect(a).toMatch(/^done$/m)
+  expect(b).toMatch(/^month_locked$/m)
+  expect(sql(`select count(*) from public.br_entries where staff_id = '${person}'`)).toBe('0')
+})
+
+test('a lock racing an edit that moves an entry into the month: the edit is refused once the lock commits', async () => {
+  const who = await staff()
+  const m = month()
+  const year = m.slice(0, 4)
+  const target = `${year}-${m.slice(5) === '01' ? '02' : '01'}`
+  const key = randomUUID()
+  sql(`begin; ${spend(who, `${m}-05`, 1000, key)} commit;`)
+  const entry = sql(`select id from public.br_entries where request_key = '${key}'`)
+  const [a, b] = await race(lock(who, target),
+    as(who.id, `select public.br_edit_entry('${randomUUID()}', '${entry}', 1, '${target}-05', 1000, '${fuel()}', null, null, 'cash', null, null, null, 'Wrong month') ->> 'result'`))
+  expect(a).toMatch(/^done$/m)
+  expect(b).toMatch(/^month_locked$/m)
+  expect(sql(`select to_char(paid_on, 'YYYY-MM') from public.br_entries where id = '${entry}'`)).toBe(m)
+})
+
+test('a lock racing a reopen of the same month: one wins, the other is stale', async () => {
+  const who = await staff()
+  const m = month()
+  sql(`begin; ${lock(who, m)} commit;`)
+  const [a, b] = await race(as(who.id, `select public.br_reopen_month('${randomUUID()}', '${m}-01', 1, 'Late receipt') ->> 'result'`), as(who.id, `select public.br_lock_month('${randomUUID()}', '${m}-01', 1) ->> 'result'`))
+  expect(a).toMatch(/^done$/m)
+  expect(b).toMatch(/^stale$/m)
+})
+
+test('two edits of one entry: the second is stale', async () => {
+  const who = await staff()
+  const m = month()
+  const key = randomUUID()
+  sql(`begin; ${spend(who, `${m}-05`, 1000, key)} commit;`)
+  const entry = sql(`select id from public.br_entries where request_key = '${key}'`)
+  const edit = (amount: number): string => as(who.id, `select public.br_edit_entry('${randomUUID()}', '${entry}', 1, '${m}-05', ${String(amount)}, '${fuel()}', null, null, 'cash', null, null, null, 'Typed wrong') ->> 'result'`)
+  const [a, b] = await race(edit(1100), edit(1200))
+  expect(a).toMatch(/^done$/m)
+  expect(b).toMatch(/^stale$/m)
+  expect(sql(`select amount_kobo from public.br_entries where id = '${entry}'`)).toBe('1100')
+})
+
+test('narrowing a person\'s dates racing a salary for the month being dropped: one wins, never both', async () => {
+  const who = await staff()
+  const m = month()
+  const name = `Person ${randomUUID()}`
+  const person = staffMember(who, name, `${m.slice(0, 4)}-01-01`)
+  const [a, b] = await race(salary(who, person, m, `${m}-25`),
+    as(who.id, `select public.br_save_staff('${randomUUID()}', '${person}', '${name}', null, 100000, '${m.slice(0, 4)}-01-01', '${m.slice(0, 4)}-01-01', 1) ->> 'result'`))
+  expect(a).toMatch(/^done$/m)
+  expect(b).toMatch(/^invalid$/m)
+})
+
+test('a loan edited down to the principal repaid while a repayment saves: one wins, the loan never owes below zero', async () => {
+  const who = await staff()
+  const m = month()
+  const loanKey = randomUUID()
+  sql(`begin; ${as(who.id, `select public.br_record_loan('${loanKey}', null, 'Lender ${loanKey}', '${m}-01', 100000, 'transfer')`)} commit;`)
+  onTestFinished(() => { sql(`begin; set local session_replication_role = replica; delete from public.br_payees where name = 'Lender ${loanKey}'; commit;`) })
+  const loan = sql(`select record_id from public.br_requests where key = '${loanKey}'`)
+  sql(`begin; ${as(who.id, `select public.br_record_entry('${randomUUID()}', 'loan_repayment', '${m}-10', 40000, null, null, null, 'transfer', null, null, '${loan}', 0)`)} commit;`)
+  const [a, b] = await race(as(who.id, `select public.br_record_entry('${randomUUID()}', 'loan_repayment', '${m}-20', 30000, null, null, null, 'transfer', null, null, '${loan}', 0) ->> 'result'`),
+    as(who.id, `select public.br_edit_loan('${randomUUID()}', '${loan}', 1, null, 'Lender ${loanKey}', '${m}-01', 40000, 'transfer', null, 'Smaller loan') ->> 'result'`))
+  expect(a).toMatch(/^done$/m)
+  expect(b).toMatch(/^below_repaid$/m)
+  expect(Number(sql(`select private.br_owed('${loan}')`))).toBeGreaterThanOrEqual(0)
+})
+
+test('a lock racing a void of an entry in that month: the void is refused once the lock commits', async () => {
+  const who = await staff()
+  const m = month()
+  const key = randomUUID()
+  sql(`begin; ${spend(who, `${m}-05`, 1000, key)} commit;`)
+  const entry = sql(`select id from public.br_entries where request_key = '${key}'`)
+  const [a, b] = await race(lock(who, m), as(who.id, `select public.br_void_entry('${randomUUID()}', '${entry}', 1, 'Wrong') ->> 'result'`))
+  expect(a).toMatch(/^done$/m)
+  expect(b).toMatch(/^month_locked$/m)
+  expect(sql(`select voided_at is null from public.br_entries where id = '${entry}'`)).toBe('t')
+})
+
+test('a lock racing a receipt added to an entry in that month: the receipt is refused once the lock commits', async () => {
+  const who = await staff()
+  const m = month()
+  const key = randomUUID()
+  sql(`begin; ${spend(who, `${m}-05`, 1000, key)} commit;`)
+  const entry = sql(`select id from public.br_entries where request_key = '${key}'`)
+  const fileKey = randomUUID()
+  const name = `${who.id}/${fileKey}/${randomUUID()}`
+  sql(`insert into storage.objects (bucket_id, name, metadata) values ('records', '${name}', '{"size": 1000, "mimetype": "image/png"}')`)
+  onTestFinished(() => { sql(`begin; set local storage.allow_delete_query = 'true'; delete from storage.objects where bucket_id = 'records' and name = '${name}'; commit;`) })
+  const [a, b] = await race(lock(who, m), as(who.id, `select public.br_add_files('${fileKey}', '${entry}', null, 1, array['${name}']) ->> 'result'`))
+  expect(a).toMatch(/^done$/m)
+  expect(b).toMatch(/^month_locked$/m)
+  expect(sql(`select count(*) from public.br_files where entry_id = '${entry}'`)).toBe('0')
 })

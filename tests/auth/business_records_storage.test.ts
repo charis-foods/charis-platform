@@ -58,3 +58,42 @@ test('no role can read, overwrite or delete a records file, admins included', as
   expect((await fetch(`${local.apiUrl}/storage/v1/object/records/${mine}`, { method: 'DELETE', headers: { apikey: local.publishableKey, authorization: `Bearer ${token}` } })).status).toBeGreaterThanOrEqual(400)
   expect(stored(mine)).toBe('1')
 })
+
+const upload = async (token: string, name: string, type: string, bytes: Uint8Array<ArrayBuffer>): Promise<number> =>
+  (await fetch(`${local.apiUrl}/storage/v1/object/records/${name}`, { method: 'POST', headers: { apikey: local.publishableKey, authorization: `Bearer ${token}`, 'content-type': type, 'x-upsert': 'false' }, body: bytes })).status
+const session = (id: string): string => sql(`select id from auth.sessions where user_id = '${id}' order by created_at desc limit 1`)
+const claims = (id: string): string => JSON.stringify({ sub: id, session_id: session(id), role: 'authenticated', aal: 'aal2' })
+
+test('a real upload is accepted by the record call, and the bucket refuses files over 10 MB and other types', async () => {
+  const { user, token } = await admin()
+  forget(user.id)
+  const key = randomUUID()
+  const name = `${user.id}/${key}/${randomUUID()}`
+  expect(await upload(token, name, 'image/png', png)).toBe(200)
+  const fuel = sql(`select c.id from public.br_categories c join public.br_category_groups g on g.id = c.group_id where g.name = 'Delivery and logistics' and c.name = 'Fuel'`)
+  const result = sql(`begin; select set_config('request.jwt.claims', '${claims(user.id)}', true) is null;
+    select public.br_record_entry('${key}', 'expense', (now() at time zone 'Africa/Lagos')::date, 1000, '${fuel}', null, null, 'cash', null, null, null, null, array['${name}']) ->> 'result'; commit;`)
+  expect(result).toMatch(/^done$/m)
+  expect(sql(`select mime_type || ' ' || size_bytes from public.br_files where storage_path = '${name}'`)).toBe(`image/png ${String(png.length)}`)
+  onTestFinished(() => { sql(`begin; set local session_replication_role = replica; delete from public.br_change_history where by = '${user.id}'; delete from public.br_files where added_by = '${user.id}';
+    delete from public.br_entry_versions where by = '${user.id}'; delete from public.br_entries where created_by = '${user.id}'; delete from public.br_requests where created_by = '${user.id}'; commit;`) })
+  expect(await upload(token, path(user.id), 'image/png', new Uint8Array(10485761))).not.toBe(200)
+  expect(await upload(token, path(user.id), 'text/plain', png)).not.toBe(200)
+  expect(await upload(token, path(user.id), 'image/png', new Uint8Array(10485760))).toBe(200)
+})
+
+test('a removed admin cannot upload, and no admin can read a records file by any route', async () => {
+  const { user, token } = await admin()
+  forget(user.id)
+  const mine = path(user.id)
+  expect(await put(token, mine)).toBe(200)
+  for (const route of [`/storage/v1/object/records/${mine}`, `/storage/v1/object/public/records/${mine}`]) {
+    expect((await fetch(`${local.apiUrl}${route}`, { headers: { apikey: local.publishableKey, authorization: `Bearer ${token}` } })).status).not.toBe(200)
+  }
+  const listed = await fetch(`${local.apiUrl}/storage/v1/object/list/records`, { method: 'POST', headers: { apikey: local.publishableKey, authorization: `Bearer ${token}`, 'content-type': 'application/json' }, body: JSON.stringify({ prefix: user.id }) })
+  expect(listed.status === 200 ? await listed.json() : []).toEqual([])
+  const signed = await fetch(`${local.apiUrl}/storage/v1/object/sign/records/${mine}`, { method: 'POST', headers: { apikey: local.publishableKey, authorization: `Bearer ${token}`, 'content-type': 'application/json' }, body: JSON.stringify({ expiresIn: 60 }) })
+  expect(signed.status).not.toBe(200)
+  sql(`update public.admins set status = 'removed' where user_id = '${user.id}'`)
+  expect(await put(token, path(user.id))).not.toBe(200)
+})
