@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Website answers list</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;900&amp;display=swap">
+<style>
+body{margin:0;font-family:Nunito,system-ui,sans-serif;color:#2D2D2D;background:#fff}
+a{color:#4D4637}a:hover{color:#2D2D2D}
+</style>
+</helmet>
+<div style="width: 1440px; height: 1000px; box-sizing: border-box; font-family: Nunito, system-ui, sans-serif; color: #2D2D2D; background: #F2F2F2">
+  <div style="height: 28px; background: #FFD336; display: flex; align-items: center; padding: 0 24px; font-size: 13px; font-weight: 900; letter-spacing: 0.08em">CHARIS STAFF AREA</div>
+  <nav aria-label="Staff" style="height: 56px; background: #4D4637; display: flex; align-items: center; gap: 22px; padding: 0 24px; color: #FFFFFF; font-weight: 600; font-size: 15px">
+    <span style="background: #FFD336; color: #2D2D2D; border-radius: 12px; padding: 4px 10px; font-size: 13px; font-weight: 700">Staff admin</span>
+    <a href="#" style="color: #FFFFFF; text-decoration: none">Home</a><a href="#" style="color: #FFFFFF; text-decoration: none">Orders</a><a href="#" style="color: #FFFFFF; text-decoration: none">Distributors</a><a href="#" style="color: #FFFFFF; text-decoration: none">Supermarkets</a><a href="#" style="color: #FFFFFF; text-decoration: none">Outlets</a>
+    <a href="#" aria-current="page" style="color: #FFFFFF; text-decoration: none; border-bottom: 3px solid #FFD336; padding-bottom: 2px">Website answers</a>
+    <a href="#" style="color: #FFFFFF; text-decoration: none">Settings</a>
+  </nav>
+  <main style="padding: 28px 32px; display: flex; flex-direction: column; gap: 18px">
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px">
+      <div><h1 style="margin: 0; font-size: 34px; font-weight: 900">Website answers</h1><p style="margin: 4px 0 0; color: #696666">What Ask Charis says on the website. Answers that are On show within a few minutes.</p></div>
+      <div style="display: flex; gap: 12px; align-items: center"><a href="AdminUnanswered.dc.html" style="font-weight: 700">Questions with no answer (12)</a><a href="AdminAnswerEdit.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 22px; background: #4D4637; color: #FFFFFF; font-weight: 700; text-decoration: none">Add answer</a></div>
+    </div>
+    <div style="background: #FFFFFF; border-radius: 16px; padding: 16px; display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end">
+      <label style="display: flex; flex-direction: column; gap: 6px; font-weight: 700; font-size: 15px">Topic<select style="min-height: 44px; min-width: 200px; border: 1px solid #8A8A8A; border-radius: 10px; padding: 0 10px; font-family: Nunito, sans-serif; font-size: 16px"><option>All topics</option></select></label>
+      <label style="display: flex; flex-direction: column; gap: 6px; font-weight: 700; font-size: 15px">Show<select style="min-height: 44px; min-width: 160px; border: 1px solid #8A8A8A; border-radius: 10px; padding: 0 10px; font-family: Nunito, sans-serif; font-size: 16px"><option>All</option></select></label>
+      <label style="flex: 1; display: flex; flex-direction: column; gap: 6px; font-weight: 700; font-size: 15px">Search questions and answers<input type="search" style="min-height: 44px; border: 1px solid #8A8A8A; border-radius: 10px; padding: 0 12px; font-family: Nunito, sans-serif; font-size: 16px"></label>
+    </div>
+    <div style="background: #FFFFFF; border-radius: 16px; overflow: hidden">
+      <table style="width: 100%; border-collapse: collapse; font-size: 15px">
+        <thead><tr style="background: #FAFAFA; text-align: left; font-size: 13px; color: #4D4637; text-transform: uppercase; letter-spacing: 0.04em"><th style="padding: 12px 16px">Main question</th><th style="padding: 12px 16px">Topic</th><th style="padding: 12px 16px">Suggested</th><th style="padding: 12px 16px">Status</th><th style="padding: 12px 16px">Last changed</th></tr></thead>
+        <tbody>
+          <tr style="border-top: 1px solid #ECECEC"><td style="padding: 14px 16px"><a href="AdminAnswerEdit.dc.html" style="font-weight: 700">Tell me about being a distributor</a></td><td style="padding: 14px 16px">Distributors</td><td style="padding: 14px 16px">Suggested 1</td><td style="padding: 14px 16px"><span style="background: #E9F4EA; color: #2E7D32; border-radius: 10px; padding: 3px 10px; font-weight: 700">On</span></td><td style="padding: 14px 16px; color: #696666">6 Dec 2026</td></tr>
+          <tr style="border-top: 1px solid #ECECEC"><td style="padding: 14px 16px"><a href="AdminAnswerEdit.dc.html" style="font-weight: 700">Can I buy in quantity and resell?</a></td><td style="padding: 14px 16px">Distributors</td><td style="padding: 14px 16px">Suggested 2</td><td style="padding: 14px 16px"><span style="background: #E9F4EA; color: #2E7D32; border-radius: 10px; padding: 3px 10px; font-weight: 700">On</span></td><td style="padding: 14px 16px; color: #696666">6 Dec 2026</td></tr>
+          <tr style="border-top: 1px solid #ECECEC"><td style="padding: 14px 16px"><a href="AdminAnswerEdit.dc.html" style="font-weight: 700">If I introduce a supermarket, do I make money?</a></td><td style="padding: 14px 16px">Distributors</td><td style="padding: 14px 16px">Suggested 3</td><td style="padding: 14px 16px"><span style="background: #E9F4EA; color: #2E7D32; border-radius: 10px; padding: 3px 10px; font-weight: 700">On</span></td><td style="padding: 14px 16px; color: #696666">6 Dec 2026</td></tr>
+          <tr style="border-top: 1px solid #ECECEC"><td style="padding: 14px 16px"><a href="AdminAnswerEdit.dc.html" style="font-weight: 700">How do I get paid for a supermarket I introduce?</a></td><td style="padding: 14px 16px">Distributors</td><td style="padding: 14px 16px; color: #696666">No</td><td style="padding: 14px 16px"><span style="background: #E9F4EA; color: #2E7D32; border-radius: 10px; padding: 3px 10px; font-weight: 700">On</span></td><td style="padding: 14px 16px; color: #696666">6 Dec 2026</td></tr>
+          <tr style="border-top: 1px solid #ECECEC"><td style="padding: 14px 16px"><a href="AdminAnswerEdit.dc.html" style="font-weight: 700">How long does delivery take?</a></td><td style="padding: 14px 16px">Buying and delivery</td><td style="padding: 14px 16px">Suggested 4</td><td style="padding: 14px 16px"><span style="background: #E9F4EA; color: #2E7D32; border-radius: 10px; padding: 3px 10px; font-weight: 700">On</span></td><td style="padding: 14px 16px; color: #696666">6 Dec 2026</td></tr>
+          <tr style="border-top: 1px solid #ECECEC"><td style="padding: 14px 16px"><a href="AdminAnswerEdit.dc.html" style="font-weight: 700">Is there a minimum order?</a></td><td style="padding: 14px 16px">Buying and delivery</td><td style="padding: 14px 16px; color: #696666">No</td><td style="padding: 14px 16px"><span style="background: #E9F4EA; color: #2E7D32; border-radius: 10px; padding: 3px 10px; font-weight: 700">On</span></td><td style="padding: 14px 16px; color: #696666">6 Dec 2026</td></tr>
+          <tr style="border-top: 1px solid #ECECEC"><td style="padding: 14px 16px"><a href="AdminAnswerEdit.dc.html" style="font-weight: 700">I own a supermarket. How can I stock Charis?</a></td><td style="padding: 14px 16px">Supermarkets</td><td style="padding: 14px 16px">Suggested 5</td><td style="padding: 14px 16px"><span style="background: #E9F4EA; color: #2E7D32; border-radius: 10px; padding: 3px 10px; font-weight: 700">On</span></td><td style="padding: 14px 16px; color: #696666">6 Dec 2026</td></tr>
+          <tr style="border-top: 1px solid #ECECEC"><td style="padding: 14px 16px"><a href="AdminAnswerEdit.dc.html" style="font-weight: 700">Where can I buy Charis Foods?</a></td><td style="padding: 14px 16px">About Charis</td><td style="padding: 14px 16px">Suggested 6</td><td style="padding: 14px 16px"><span style="background: #E9F4EA; color: #2E7D32; border-radius: 10px; padding: 3px 10px; font-weight: 700">On</span></td><td style="padding: 14px 16px; color: #696666">6 Dec 2026</td></tr>
+          <tr style="border-top: 1px solid #ECECEC"><td style="padding: 14px 16px"><a href="AdminAnswerEdit.dc.html" style="font-weight: 700">Do you deliver to my state?</a></td><td style="padding: 14px 16px">Buying and delivery</td><td style="padding: 14px 16px; color: #696666">No</td><td style="padding: 14px 16px"><span style="background: #F0F0F0; color: #4D4637; border-radius: 10px; padding: 3px 10px; font-weight: 700">Off</span></td><td style="padding: 14px 16px; color: #696666">6 Dec 2026</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>
