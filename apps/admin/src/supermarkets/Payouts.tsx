@@ -3,7 +3,7 @@ import { Confirm } from '@charis/shared/components/Confirm'
 import { CopyButton } from '@charis/shared/components/CopyButton'
 import { addDays, lagosDay, shortDate, today } from '@charis/shared/lib/dates'
 import { money } from '@charis/shared/lib/money'
-import { useState, type ReactElement } from 'react'
+import { useId, useState, type ReactElement } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { kobo } from '../ui/check'
 import { DateInput, MoneyInput, SelectInput, TextInput, Tick } from '../ui/Inputs'
@@ -98,7 +98,7 @@ const TrustPhone = ({ row }: Readonly<{ row: SmPayoutRow }>): ReactElement => {
 
 type Pick = Readonly<Record<string, boolean>>
 
-const unpaid = (o: SmOrder, closed: boolean): number => (o.share_owed_kobo > 0 ? o.share_owed_kobo : closed && o.share_status === 'forfeited' && o.written_off_at === null && o.received_kobo >= o.invoice_total_kobo ? Math.max(o.share_kobo - o.paid_out_kobo, 0) : 0)
+const unpaid = (o: SmOrder, closed: boolean): number => (o.share_owed_kobo > 0 ? o.share_owed_kobo : closed && o.share_status === 'forfeited' && o.written_off_at === null && o.received_kobo >= o.invoice_total_kobo ? Math.max(o.share_kobo - o.paid_out_kobo - o.settled_kobo, 0) : 0)
 
 export const RecordPayout = ({ distributor, row, orders, closed = false }: Readonly<{ distributor: string; row: SmPayoutRow | null; orders: readonly SmOrder[]; closed?: boolean }>): ReactElement => {
   const account = useSmPayoutAccount(distributor)
@@ -150,7 +150,7 @@ export const RecordPayout = ({ distributor, row, orders, closed = false }: Reado
           {tooBig && <p className="panel panel-waiting" role="status">The adjustments are larger than the shares due, so nothing is paid until more shares are due.</p>}
           <p className="muted">Untick an adjustment only if the money was already sent without it. It then waits for a later payout.</p>
           {allAdjustments.map((o) => <Tick key={o.id} checked={held[o.id] !== true} change={(v) => { setHeld({ ...held, [o.id]: !v }) }}>Take off {o.invoice_number}: {money(o.share_owed_kobo)}{o.distributor_reason === null ? '' : ` · ${o.distributor_reason}`}</Tick>)}
-          <p className="muted">Settled one outside the app? Open its order and use Settled by hand: {allAdjustments.map((o, n) => <span key={o.id}>{n > 0 ? ', ' : ''}<Link to={`/supermarkets/orders/${o.id}`}>{o.invoice_number}</Link></span>)}.</p>
+          <p className="muted">Settled one outside the site? Open its order and use Settle outside the site: {allAdjustments.map((o, n) => <span key={o.id}>{n > 0 ? ', ' : ''}<Link to={`/supermarkets/orders/${o.id}`}>{o.invoice_number}</Link></span>)}.</p>
         </>}
         <p aria-live="polite"><strong>Payout: {money(shares)}{less < 0 ? ` − ${money(-less)}` : ''} = {money(Math.max(total, 0))}</strong></p>
         {total > 0 && <CopyButton label={`Copy amount: ${money(total)}`} value={(total / 100).toFixed(2)} />}
@@ -193,7 +193,7 @@ const correctionWords: Readonly<Record<string, string>> = {
   no_shares: 'No share is left on this payout. To take the whole payout off, void it instead (below).',
 }
 
-const settledWords = 'An order in this payout has an adjustment settled by hand, so this payout cannot be corrected or voided. Handle it outside the app.'
+const settledWords = 'An order in this payout has a settlement outside the site, so this payout cannot be corrected or voided. To change it, first undo the settlement on the order page:'
 
 const methodWords = (p: SmPayout): string => (p.method === 'transfer' ? `Bank transfer to ${p.account_snapshot.bank_name} ••••${p.account_snapshot.account_number.slice(-4)}` : p.method === 'cash' ? 'Cash' : 'Cheque')
 
@@ -204,7 +204,9 @@ const PayoutRow = ({ p, orders, correction, name }: Readonly<{ p: SmPayout; orde
   const [reference, setReference] = useState(p.reference ?? '')
   const [reason, setReason] = useState('')
   const [voidReason, setVoidReason] = useState('')
-  const [notSent, setNotSent] = useState(false)
+  const [outcome, setOutcome] = useState<'' | 'not_received' | 'received'>('')
+  const [noOutcome, setNoOutcome] = useState(false)
+  const group = useId()
   const fix = useRun('Payout corrected.')
   const drop = useRun('Payout voided.')
   const amount = (text: string): number => { const negative = text.trim().startsWith('-'); const v = kobo(text.replace('-', '')) ?? 0; return negative ? -v : v }
@@ -217,9 +219,9 @@ const PayoutRow = ({ p, orders, correction, name }: Readonly<{ p: SmPayout; orde
   return (
     <li className="credit">
       <span><strong>{money(p.total_kobo)}</strong> · {shortDate(p.paid_on)} · {p.reference ?? 'no reference'} · {methodWords(p)}{p.corrects !== null ? ' · Correction' : ''}</span>
-      {p.voided_at !== null && <span>{correction !== undefined ? <><Badge words="Corrected" look="cancelled" /> {correction.correct_reason ?? ''}</> : <><Badge words="Voided" look="cancelled" /> {p.void_reason ?? ''} (the distributor sees this reason)</>}</span>}
+      {p.voided_at !== null && <span>{correction !== undefined ? <><Badge words="Corrected" look="cancelled" /> {correction.correct_reason ?? ''}</> : p.kept_money ? <><Badge words="Voided: they kept the money" look="cancelled" /> {p.void_reason ?? ''} (the shares are settled outside the site; see each order)</> : <><Badge words="Voided" look="cancelled" /> {p.void_reason ?? ''} (the distributor sees this reason)</>}</span>}
       <span className="muted">{p.lines.map((l) => `${l.invoice_number} ${money(l.amount_kobo)}`).join(' · ')}{p.phone_number_called === null ? '' : ` · called ${p.phone_number_called}`}{p.account_changed_after_call ? ' · Account changed after the call' : ''}</span>
-      {p.voided_at === null && p.has_settlement && <p className="panel panel-waiting" role="status">{settledWords}</p>}
+      {p.voided_at === null && p.has_settlement && <p className="panel panel-waiting" role="status">{settledWords} {p.lines.map((l, n) => <span key={l.order_id}>{n > 0 ? ', ' : ''}<Link to={`/supermarkets/orders/${l.order_id}`}>{l.invoice_number}</Link></span>)}.</p>}
       {p.voided_at === null && !p.has_settlement && <>
         <details className="action"><summary>Correct</summary><div className="form">
           <p className="muted">To take a share off this payout, set its amount to 0. It becomes due again.</p>
@@ -236,12 +238,21 @@ const PayoutRow = ({ p, orders, correction, name }: Readonly<{ p: SmPayout; orde
           </Confirm>
         </div></details>
         <details className="action"><summary>Void</summary><div className="form">
-          <p>Tick this only if {name} did not get this money: it never went out, or it went to someone else. If it went to someone else, recover it outside the app. If they did receive it, do not void: use Correct to change the amounts.</p>
+          <p>Void takes this payout record off. Choose what happened to this money.</p>
+          <fieldset className="field">
+            <legend>What happened to this money?</legend>
+            <label className="check"><input type="radio" name={group} checked={outcome === 'not_received'} aria-invalid={noOutcome && outcome === '' ? true : undefined} onChange={() => { setOutcome('not_received'); setNoOutcome(false) }} /><span>{name} did not get this money</span></label>
+            <p className="muted">It never went out, or it went to someone else (recover that outside the site). Their shares become due again and can go in a later payout. We'll email them.</p>
+            <label className="check"><input type="radio" name={group} checked={outcome === 'received'} aria-invalid={noOutcome && outcome === '' ? true : undefined} onChange={() => { setOutcome('received'); setNoOutcome(false) }} /><span>{name} got this money; the record was wrong</span></label>
+            <p className="muted">For example the payout was recorded twice. The payout record is removed, and its shares stay settled outside the site, so they are never owed again. No email is sent.</p>
+            {(noOutcome || fieldError(drop.errors, 'outcome') !== undefined) && outcome === '' && <span className="field-error">Choose what happened to this money.</span>}
+          </fieldset>
           <TextInput label="Reason (the distributor sees this)" value={voidReason} change={setVoidReason} error={fieldError(drop.errors, 'reason')} />
-          <Tick checked={notSent} change={setNotSent} error={fieldError(drop.errors, 'money_not_sent') === undefined ? undefined : `Tick this only if ${name} did not receive this money.`}>{name} did not receive this money</Tick>
           {drop.panel}
-          <Confirm action="Void payout" confirm="Yes, void it" destructive busy={drop.busy} check={() => true}
-            run={() => { drop.go(() => send('void_payout', { id: p.id, expected_version: p.version, reason: voidReason, money_not_sent: notSent })) }}><p>It stays listed as voided, with your reason. Its shares become due again and can go in a later payout. Shares of a closed or unlinked distributor stay forfeited. We'll email the distributor.</p></Confirm>
+          <Confirm action="Void payout" confirm="Yes, void it" destructive busy={drop.busy} check={() => { setNoOutcome(outcome === ''); return outcome !== '' }}
+            run={() => { if (outcome === '') return; drop.go(() => send('void_payout_outcome', { id: p.id, expected_version: p.version, reason: voidReason, outcome })) }}>
+            <p>{outcome === 'received' ? `The payout record of ${money(p.total_kobo)} is removed. ${name} got this money, so its shares stay settled outside the site and are never owed again. Each order shows the settlement, which can be undone there. No email is sent.` : `It stays listed as voided, with your reason. Its shares become due again and can go in a later payout. Shares of a closed or unlinked distributor stay forfeited. We'll email ${name}.`}</p>
+          </Confirm>
         </div></details>
       </>}
     </li>
