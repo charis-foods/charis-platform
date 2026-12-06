@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import Logo from "../../assets/CharisLogo.svg";
 import { BiMenu } from "react-icons/bi";
 import { useState, type ReactElement } from "react";
-import { portalRegister } from "../../distributorSignUp";
 
 const links = [
   { label: "Home", to: "/" },
@@ -29,9 +28,6 @@ export default function Header(): ReactElement {
             {link.label}
           </Link>
         ))}
-        <a className="header__button header__nav" href={portalRegister}>
-          Become a distributor
-        </a>
         <Link className="header__button" to="/contact">
           Get In Touch
         </Link>
@@ -54,9 +50,6 @@ export default function Header(): ReactElement {
                 {link.label}
               </Link>
             ))}
-            <a className="header__menuItem" href={portalRegister} onClick={close}>
-              Become a distributor
-            </a>
             <Link className="header__menuItem" to="/contact" onClick={close}>
               Get in Touch
             </Link>
