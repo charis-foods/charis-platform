@@ -1,5 +1,6 @@
 .footer {
-  height: 100vh;
+  padding: 64px 0 32px;
+  gap: 48px;
   width: 100%;
   background: #f8f8f8;
   display: flex;
@@ -12,7 +13,6 @@
   display: flex;
   flex-direction: row;
   justify-content: space-around;
-  margin-top: 15vh;
 }
 .footer__column {
   display: flex;
@@ -94,8 +94,7 @@
   align-items: center;
   justify-content: center;
   border-radius: 40px;
-  margin: 40px 20px;
-  margin-left: 0px;
+  margin: 24px 20px 0 0;
   cursor: pointer;
 }
 
@@ -110,7 +109,6 @@
 }
 
 .footer__bottom {
-  margin-bottom: 40px;
   display: flex;
   align-self: center;
   font-family: "Nunito";
@@ -122,18 +120,15 @@
 @media screen and (max-width:649px){
 
   .footer{
-    height: fit-content;
+    padding: 48px 0 24px;
+    gap: 32px;
   }
 
   .footer__top{
     display: flex;
     flex-direction: column;
-    gap: 80px;
-    padding-left: 20vw;
-  }
-
-  .footer__columnLeft{
-    margin-bottom: 50px;
+    gap: 32px;
+    padding: 0 20px;
   }
 
   .footer__middle{
@@ -141,8 +136,9 @@
   }
 
   .footer__bottom{
-    transform: scale(0.6);
-    margin-top: 100px;
+    padding: 0 20px;
+    font-size: 14px;
+    text-align: center;
   }
 
 }
