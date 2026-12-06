@@ -3,7 +3,7 @@ import type { ReactElement } from 'react'
 import { Link } from 'react-router-dom'
 import { Load } from '../data/Load'
 import { useLinked, usePayoutAccount, useShares } from '../supermarkets/data'
-import { counted, dueOf, howCharisPays, naira, nextPayout } from '../supermarkets/words'
+import { counted, dueDetail, dueOf, howCharisPays, naira, netOf } from '../supermarkets/words'
 
 export const LinkedFailed = ({ what, retry }: Readonly<{ what: string; retry: () => void }>): ReactElement => (
   <div className="panel panel-error" role="alert">{what}: {noConnection} <button type="button" className="button button-secondary" onClick={retry}>Try again</button></div>
@@ -25,9 +25,9 @@ export const Earnings = (): ReactElement | null => {
       <Load query={shares}>
         {(list) => {
           const due = dueOf(list)
-          const line = nextPayout(due)
+          const line = dueDetail(due)
           return due.due > 0
-            ? <><p><strong>Due to you: {naira(due.due)}</strong> ({counted(due.count, 'order')})</p>{line !== null && <p>{line}</p>}<NeedAccount /></>
+            ? <><p><strong>Due to you: {naira(netOf(due))}</strong> ({counted(due.count, 'order')})</p>{line !== null && <p>{line}</p>}{netOf(due) > 0 && <NeedAccount />}</>
             : <p>Nothing is due to you right now.</p>
         }}
       </Load>

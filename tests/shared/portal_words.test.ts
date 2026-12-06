@@ -2,7 +2,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, test } from 'vitest'
 import { WithContact } from '../../apps/portal/src/orders/contact'
-import { counted, dueOf, howCharisPays, naira, nextPayout, placeName } from '../../apps/portal/src/supermarkets/words'
+import { counted, dueDetail, dueOf, howCharisPays, naira, netOf, placeName } from '../../apps/portal/src/supermarkets/words'
 import { Timeline } from '../../packages/shared/components/Timeline'
 
 test('counts use the singular for one', () => {
@@ -17,14 +17,14 @@ test('a branch named like its account is named once', () => {
   expect(placeName('Mart', '', 'mart')).toBe('Mart')
 })
 
-test('the next payout line shows whenever money is due', () => {
+test('"Due to you" is the net, with "due, less owed back" under it only when something is owed back', () => {
   const shares = [{ share_status: 'due', owed_kobo: 400000 }, { share_status: 'due', owed_kobo: 100000 }, { share_status: 'pending', owed_kobo: 0 }, { share_status: 'adjusted', owed_kobo: -50000 }]
   expect(dueOf(shares)).toEqual({ count: 2, due: 500000, adjustment: 50000 })
-  expect(nextPayout(dueOf(shares))).toBe(`You'll receive ${naira(450000)} next payout (${naira(500000)} due, less ${naira(50000)} adjustment)`)
-  expect(nextPayout({ count: 1, due: 400000, adjustment: 0 })).toBe(`You'll receive ${naira(400000)} next payout`)
-  expect(nextPayout({ count: 1, due: 100000, adjustment: 300000 })).toBe(`You'll receive ${naira(0)} next payout (${naira(100000)} due, less ${naira(300000)} adjustment)`)
-  expect(nextPayout({ count: 0, due: 0, adjustment: 300000 })).toBeNull()
-  expect(nextPayout(dueOf([]))).toBeNull()
+  expect(netOf(dueOf(shares))).toBe(450000)
+  expect(dueDetail(dueOf(shares))).toBe(`${naira(500000)} due, less ${naira(50000)} owed back`)
+  expect([netOf({ count: 1, due: 400000, adjustment: 0 }), dueDetail({ count: 1, due: 400000, adjustment: 0 })]).toEqual([400000, null])
+  expect([netOf({ count: 1, due: 5000, adjustment: 8000 }), dueDetail({ count: 1, due: 5000, adjustment: 8000 })]).toEqual([0, `${naira(5000)} due, less ${naira(8000)} owed back`])
+  expect(netOf(dueOf([]))).toBe(0)
   expect(howCharisPays).toBe('Charis pays your share into your payout account once the supermarket has paid its invoice in full. Charis will phone you to confirm this account before paying.')
 })
 

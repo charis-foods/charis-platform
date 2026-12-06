@@ -1,6 +1,6 @@
 begin;
 \ir helpers/world.psql
-set constraints all immediate;
+set constraints all deferred;
 
 select pg_temp.lock();
 select pg_temp.set_account();
@@ -13,8 +13,13 @@ insert into public.outlets (id, name, branch_label, town_id, address, phone_e164
   ('00000000-0000-4000-8000-0000000000f2', 'Wide Choice Supermarket', 'Rumuola', '00000000-0000-4000-8000-0000000000e1', '2 Rumuola Road', '+2348010000002', 'draft', now(), now());
 
 create function pg_temp.j(q text) returns jsonb language plpgsql as $$
-declare r text := pg_temp.as_staff(q);
+declare r text;
 begin
+  update pg_temp.clock set at = at + interval '1 second' where true;
+  r := pg_temp.as_staff(q);
+  update pg_temp.clock set at = at + interval '1 second' where true;
+  set constraints all immediate;
+  set constraints all deferred;
   if r like 'ERR%' then return jsonb_build_object('error', r); end if;
   return r::jsonb;
 end $$;
@@ -81,10 +86,11 @@ select is(pg_temp.pay('d2', 'FT-D2') ->> 'share_status', 'due', 'd2 paid in full
 select is((pg_temp.last('approved', 'share_due')).payload ->> 'text' like '%Charis now has ₦8,000.00 due to you%', true, 'the next email states the new total');
 select is((select count(*)::int from public.notification_jobs where distributor_id = (pg_temp.dist('approved')).id and template = 'share_due' and replaced_by is null and status <> 'skipped'), 1, 'and replaces the older unsent one');
 select is(pg_temp.payout('s1', 'approved', pg_temp.line('d1', 400000)) ->> 'result', 'done', 'd1 is paid out');
-select is(private.job_still_true(pg_temp.last('approved', 'share_due')), false, 'item 24: an email stating more than is now due is not sent');
-select is(pg_temp.mails('approved', 'share_due'), 2, 'paying out sends no share email');
+select is(private.job_still_true((select j from public.notification_jobs j where j.distributor_id = (pg_temp.dist('approved')).id and j.template = 'share_due' and (j.payload ->> 'due_kobo')::bigint = 800000 order by j.seq limit 1)), false, 'item 24: an email stating more than is now due is not sent');
+select is(pg_temp.mails('approved', 'share_due'), 3, 'after the payout the net falls to ₦4,000 but stays above ₦0, so a follow-up is queued (owner, 6 December 2026)');
+select is((pg_temp.last('approved', 'share_due')).payload ->> 'text' like E'Dear Ada approved,\n\nCharis now has ₦4,000.00 due to you from supermarket orders.%', true, 'with the generic first sentence, since no order became due');
 select is(pg_temp.j(format('select public.void_payout_outcome(%L, %s, %L, ''not_received'')', (pg_temp.p('s1')).id, (pg_temp.p('s1')).version, 'never sent')) ->> 'result', 'done', 'the payout is voided, so d1 is due again');
-select is(pg_temp.mails('approved', 'share_due'), 2, 'the net is back to what the last email stated, so no new email is queued');
+select is(pg_temp.mails('approved', 'share_due'), 4, 'the net rises back to ₦8,000, which differs from the last email (₦4,000), so one more is queued');
 update public.distributors set approval_status = 'closed' where email = 'other@pgtap.test';
 select is(pg_temp.j(format('select public.add_sm_branch(%L, %L, %L, 1, false)', (select id from public.sm_accounts), '00000000-0000-4000-8000-0000000000f2', (pg_temp.dist('other')).id)) ->> 'error' is not null
   or pg_temp.mails('other', 'branch_linked') = 1, true, 'a distributor who is not approved is never sent a link email');

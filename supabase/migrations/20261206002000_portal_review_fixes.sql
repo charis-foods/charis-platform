@@ -46,33 +46,45 @@ as $$
   where o.distributor_id = distributor and private.sm_share_status(o) in ('due', 'adjusted')
 $$;
 
-create function private.sm_tell_due(target uuid) returns void
+create function private.sm_due_since(distributor uuid) returns timestamptz
+language sql stable security definer set search_path = ''
+as $$
+  select greatest(
+    (select max(p.recorded_at) from public.distributor_payouts p where p.distributor_id = distributor and p.voided_at is null),
+    (select max(s.at) from public.sm_adjustment_settlements s join public.sm_orders o on o.id = s.order_id where o.distributor_id = distributor and s.undone_at is null))
+$$;
+
+create function private.sm_tell_due(distributor uuid, target uuid) returns void
 language plpgsql security definer set search_path = ''
 as $$
 declare
   o public.sm_orders;
   d public.distributors;
   total bigint;
+  since timestamptz;
   now_at timestamptz;
 begin
-  select * into o from public.sm_orders x where x.id = target;
-  if o.id is null or o.distributor_id is null or private.sm_share_status(o) <> 'due' then return; end if;
-  select * into d from public.distributors x where x.id = o.distributor_id;
+  if distributor is null then return; end if;
+  select * into d from public.distributors x where x.id = distributor;
   if d.approval_status is distinct from 'approved' then return; end if;
   total := private.sm_due_total(d.id);
   if total <= 0 then return; end if;
+  since := private.sm_due_since(d.id);
   if (select (j.payload ->> 'due_kobo')::bigint from public.notification_jobs j
-      where j.template = 'share_due' and j.distributor_id = d.id and j.status <> 'skipped' order by j.seq desc limit 1) is not distinct from total then return; end if;
+      where j.template = 'share_due' and j.distributor_id = d.id and j.status <> 'skipped' and (since is null or j.created_at > since)
+      order by j.seq desc limit 1) is not distinct from total then return; end if;
+  select * into o from public.sm_orders x where x.id = target and x.distributor_id = d.id;
   now_at := private.clock_now();
   insert into public.notification_jobs (distributor_id, about, audience, recipient, template, payload, source_id, created_at)
   values (d.id, 'share_due', 'distributor', d.email, 'share_due', jsonb_build_object('app', 'portal', 'path', '/supermarkets', 'subject', 'Money is due to you from a supermarket',
     'due_kobo', total,
     'text', 'Dear ' || d.contact_name || E',\n\n'
-      || 'A supermarket has paid its invoice ' || o.invoice_number || ' in full. Charis now has ' || private.naira(total) || ' due to you from supermarket orders.'
+      || case when o.id is not null and private.sm_share_status(o) = 'due' then 'A supermarket has paid its invoice ' || o.invoice_number || ' in full. ' else '' end
+      || 'Charis now has ' || private.naira(total) || ' due to you from supermarket orders.'
       || E'\n\nCharis pays it into your payout account and will phone you to confirm this account before paying.'
       || case when exists (select 1 from public.payout_accounts a where a.distributor_id = d.id) then '' else ' Add your payout account under Profile in the portal so Charis can pay you.' end
       || E'\n\nSee the details in the portal under My supermarkets.'),
-    o.id::text, now_at);
+    coalesce(o.id, d.id)::text, now_at);
 end
 $$;
 
@@ -81,9 +93,12 @@ language plpgsql security definer set search_path = ''
 as $$
 begin
   case tg_table_name
-    when 'sm_orders' then perform private.sm_tell_due(new.id);
-    when 'sm_credit_moves' then perform private.sm_tell_due(new.from_order_id); perform private.sm_tell_due(new.to_order_id);
-    else perform private.sm_tell_due(new.order_id);
+    when 'sm_orders' then perform private.sm_tell_due(new.distributor_id, new.id);
+    when 'sm_credit_moves' then
+      perform private.sm_tell_due((select o.distributor_id from public.sm_orders o where o.id = new.from_order_id), new.from_order_id);
+      perform private.sm_tell_due((select o.distributor_id from public.sm_orders o where o.id = new.to_order_id), new.to_order_id);
+    when 'distributor_payouts' then perform private.sm_tell_due(new.distributor_id, null);
+    else perform private.sm_tell_due((select o.distributor_id from public.sm_orders o where o.id = new.order_id), new.order_id);
   end case;
   return null;
 end
@@ -94,6 +109,8 @@ create constraint trigger tell_due after insert or update on public.sm_returns d
 create constraint trigger tell_due after insert or update on public.sm_credit_moves deferrable initially deferred for each row execute function private.sm_due_changed();
 create constraint trigger tell_due after update on public.sm_order_lines deferrable initially deferred for each row execute function private.sm_due_changed();
 create constraint trigger tell_due after update on public.sm_orders deferrable initially deferred for each row execute function private.sm_due_changed();
+create constraint trigger tell_due after insert or update on public.distributor_payouts deferrable initially deferred for each row execute function private.sm_due_changed();
+create constraint trigger tell_due after insert or update on public.sm_adjustment_settlements deferrable initially deferred for each row execute function private.sm_due_changed();
 
 create function private.sm_tell_linked(target uuid) returns void
 language plpgsql security definer set search_path = ''

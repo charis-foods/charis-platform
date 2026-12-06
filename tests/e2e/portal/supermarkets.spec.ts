@@ -43,20 +43,48 @@ test('item 2 and 23: the shop filter is readable pill chips, with the shop named
   await expectNoSideScroll(portal.page)
 })
 
-test('item 21: the dashboard shows money due, the next payout, the payout account step, and how Charis pays', async ({ portal }) => {
+test('item 21: the dashboard shows money due, the payout account step, and how Charis pays', async ({ portal }) => {
   const { who } = await linkedWithDue(true)
   await portal.signIn.as(who)
   const card = portal.page.locator('section.card', { has: portal.page.getByRole('heading', { name: 'Supermarket earnings' }) })
   await expect(card).toContainText('Due to you: ₦8,000.00 (1 order)')
-  await expect(card).toContainText('You\'ll receive ₦8,000.00 next payout')
+  await expect(card).not.toContainText('owed back')
   await expect(card).toContainText('Add your payout account under Profile so Charis can pay you.')
   await expect(card).toContainText('Charis pays your share into your payout account once the supermarket has paid its invoice in full. Charis will phone you to confirm this account before paying.')
   await card.getByRole('link', { name: 'See My supermarkets' }).click()
   await expect(portal.page).toHaveURL(/\/supermarkets$/)
   const due = portal.page.locator('section.card', { has: portal.page.getByRole('heading', { name: 'Due to you' }) })
-  await expect(due).toContainText('You\'ll receive ₦8,000.00 next payout')
+  await expect(due.locator('strong')).toHaveText('₦8,000.00')
   await expect(due).toContainText('1 order')
   await expectNoSideScroll(portal.page)
+})
+
+const share = (status: 'due' | 'adjusted', owed: number): Record<string, unknown> => ({
+  order_id: randomUUID(), invoice_number: `CHR-INV-${status}`, account_name: 'E2E Mart', branch_name: 'E2E Mart', branch_label: 'Rumuola', town: 'Duetown', state: 'Rivers',
+  delivery_status: 'delivered', delivery_date: null, delivered_on: '2026-12-01', payment_status: 'paid', invoice_total_kobo: 2800000, margin_kobo: 800000, delivery_part_kobo: 0, part_limited: false,
+  share_kobo: status === 'due' ? owed : 0, owed_kobo: owed, paid_out_kobo: status === 'due' ? 0 : -owed, share_status: status, forfeit_cause: null, distributor_reason: status === 'adjusted' ? 'Return of 1 carton' : null,
+  paid_on: status === 'due' ? null : '2026-11-20', outlet_id: randomUUID(), settled_kobo: 0, settled_outside_kobo: 0,
+})
+
+test('B1 (owner, 6 December 2026): "Due to you" shows the net, with "due, less owed back" under it, and no payout account step at ₦0', async ({ portal }) => {
+  const { who } = await linkedWithDue(false)
+  await portal.page.route(/\/rest\/v1\/my_sm_shares\?select=\*/, (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([share('due', 5000), share('adjusted', -8000)]) }))
+  await portal.signIn.as(who)
+  const card = portal.page.locator('section.card', { has: portal.page.getByRole('heading', { name: 'Supermarket earnings' }) })
+  await expect(card).toContainText('Due to you: ₦0.00 (1 order)')
+  await expect(card).toContainText('₦50.00 due, less ₦80.00 owed back')
+  await expect(card).not.toContainText('Add your payout account')
+  await portal.goto('/supermarkets')
+  const due = portal.page.locator('section.card', { has: portal.page.getByRole('heading', { name: 'Due to you' }) })
+  await expect(due.locator('strong')).toHaveText('₦0.00')
+  await expect(due).toContainText('₦50.00 due, less ₦80.00 owed back')
+  await expect(portal.page.getByText('Add your payout account under', { exact: false })).toHaveCount(0)
+  await portal.page.unroute(/\/rest\/v1\/my_sm_shares\?select=\*/)
+  await portal.page.route(/\/rest\/v1\/my_sm_shares\?select=\*/, (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([share('due', 10000), share('adjusted', -3000)]) }))
+  await portal.reload()
+  await expect(due.locator('strong')).toHaveText('₦70.00')
+  await expect(due).toContainText('₦100.00 due, less ₦30.00 owed back')
+  await expect(portal.page.getByText('Add your payout account under', { exact: false }).first()).toBeVisible()
 })
 
 test('item 21: a distributor with nothing due is told so, and one with no linked shop sees no card', async ({ portal }) => {
@@ -64,7 +92,7 @@ test('item 21: a distributor with nothing due is told so, and one with no linked
   await portal.signIn.as(who)
   const card = portal.page.locator('section.card', { has: portal.page.getByRole('heading', { name: 'Supermarket earnings' }) })
   await expect(card).toContainText('Nothing is due to you right now.')
-  await expect(card).not.toContainText('next payout')
+  await expect(card).not.toContainText('owed back')
   await portal.header.signOut()
   await portal.signIn.as(await people.distributor())
   await expect(portal.page.getByRole('heading', { name: 'What needs doing' })).toBeVisible()

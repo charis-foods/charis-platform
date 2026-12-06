@@ -16,10 +16,9 @@ export const dueOf = (shares: readonly Owed[]): Due => {
   return { count: due.length, due: due.reduce((sum, s) => sum + s.owed_kobo, 0), adjustment: shares.filter((s) => s.share_status === 'adjusted').reduce((sum, s) => sum - s.owed_kobo, 0) }
 }
 
-export const nextPayout = ({ due, adjustment }: Due): string | null => {
-  if (due <= 0) return null
-  if (adjustment <= 0) return `You'll receive ${naira(due)} next payout`
-  return `You'll receive ${naira(Math.max(due - adjustment, 0))} next payout (${naira(due)} due, less ${naira(adjustment)} adjustment)`
-}
+export const netOf = ({ due, adjustment }: Due): number => Math.max(due - adjustment, 0)
+
+export const dueDetail = ({ due, adjustment }: Due): string | null =>
+  adjustment > 0 ? `${naira(due)} due, less ${naira(adjustment)} owed back` : null
 
 export const howCharisPays = 'Charis pays your share into your payout account once the supermarket has paid its invoice in full. Charis will phone you to confirm this account before paying.'

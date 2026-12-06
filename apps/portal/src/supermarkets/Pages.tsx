@@ -13,7 +13,7 @@ import { Load } from '../data/Load'
 import { Page } from '../layout/Page'
 import { paidBy, short, shareWords, useBranches, useLinked, usePayoutAccount, usePayoutLines, usePayouts, usePhoneUnconfirmed, shortAt, useSettlements, useShares, useVoidedPayouts, type PayoutAccount } from './data'
 import { readPayoutDraft, removePayoutDraft, savePayoutDraft } from './draft'
-import { counted, dueOf, howCharisPays, naira, nextPayout, placeName } from './words'
+import { counted, dueDetail, dueOf, howCharisPays, naira, netOf, placeName } from './words'
 
 const PhoneWaiting = (): ReactElement | null => {
   const unconfirmed = usePhoneUnconfirmed()
@@ -26,8 +26,7 @@ const PhoneWaiting = (): ReactElement | null => {
 const NoAccount = (): ReactElement | null => {
   const account = usePayoutAccount()
   const shares = useShares()
-  const due = (shares.data ?? []).some((s) => s.share_status === 'due')
-  if (account.data !== null || !due) return null
+  if (account.data !== null || shares.data === undefined || netOf(dueOf(shares.data)) <= 0) return null
   return <div className="panel panel-waiting" role="status">Add your payout account under <Link to="/profile">Profile</Link> so Charis can pay you.</div>
 }
 
@@ -52,12 +51,12 @@ export const MySupermarkets = (): ReactElement => {
         {(list) => {
           const waiting = list.filter((s) => s.share_status === 'pending')
           const due = dueOf(list)
-          const line = nextPayout(due)
+          const line = dueDetail(due)
           const outside = list.reduce((sum, s) => sum + s.settled_outside_kobo, 0)
           return (
             <div className="cards">
               <section className="card stack"><h2>Waiting for the supermarket</h2><strong>{naira(waiting.reduce((sum, s) => sum + s.share_kobo, 0))}</strong><span>{counted(waiting.length, 'order')}</span></section>
-              <section className="card stack"><h2>Due to you</h2><strong>{naira(due.due)}</strong><span>{counted(due.count, 'order')}</span>
+              <section className="card stack"><h2>Due to you</h2><strong>{naira(netOf(due))}</strong><span>{counted(due.count, 'order')}</span>
                 {line !== null && <span>{line}</span>}</section>
               <section className="card stack"><h2>Paid to you</h2>
                 <Load query={payouts}>{(paid) => <><strong>{naira(paid.reduce((sum, p) => sum + p.total_kobo, 0))}</strong><span>{counted(paid.length, 'payout')}</span></>}</Load>
