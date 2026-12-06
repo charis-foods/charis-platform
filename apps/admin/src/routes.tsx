@@ -1,5 +1,5 @@
 import { useEffect, type ReactElement } from 'react'
-import { Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes } from 'react-router-dom'
 import { Later, preload, type Load } from '@charis/shared/components/Later'
 import { Loading, ResetPassword, ScreenFailed, SignedOutOnly, SignIn, StaffOnly, UpdatePasswordRoute } from './auth/Screens'
 import { Header } from './layout/Header'
@@ -48,6 +48,7 @@ export const AppRoutes = (): ReactElement => {
         <Route path="/sign-in" element={<SignedOutOnly><SignIn /></SignedOutOnly>} />
         <Route path="/reset-password" element={<SignedOutOnly><ResetPassword /></SignedOutOnly>} />
         <Route path="/update-password" element={<UpdatePasswordRoute />} />
+        <Route path="/supermarkets/prices" element={<Navigate to="/settings/prices" replace />} />
         {screens.map(([path, load]) => <Route key={path} path={path} element={<StaffOnly><Later load={load} loading={<Loading />} failed={<ScreenFailed />} /></StaffOnly>} />)}
         <Route path="*" element={<Page title="Page not found"><Work><p>Check the address and try again.</p></Work></Page>} />
       </Routes>
