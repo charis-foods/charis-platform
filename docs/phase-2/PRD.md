@@ -1,6 +1,6 @@
 # Charis Where To Buy (Outlet Finder): Phase 2
 
-**Product Requirements Document** | Draft v5 | 4 December 2026 (v4: roles aligned with `docs/ARCHITECTURE.md`; architecture in `docs/phase-2/ARCHITECTURE.md`. v5: the five-reviewer review of PR #21 and the owner's decisions of 4 December 2026, §11; no rule is left Proposed)
+**Product Requirements Document** | Draft v6 | 6 December 2026 (v6: the website shows no shop contact details, owner, 6 December 2026, §5.5, FR-21 and §11; v4: roles aligned with `docs/ARCHITECTURE.md`; architecture in `docs/phase-2/ARCHITECTURE.md`. v5: the five-reviewer review of PR #21 and the owner's decisions of 4 December 2026, §11; no rule is left Proposed)
 **Read with:** `docs/PRD.md` (Phase 1), `docs/phase-2/ARCHITECTURE.md` (how Phase 2 is built), `docs/DESIGN.md` (styles), `docs/phase-2/DESIGN.md` (screens for this phase)
 
 **Decision** marks something the owner has agreed; every business rule here is now decided (§11).
@@ -28,7 +28,7 @@ The live **Where To Buy** page (`/where`, `src/components/WhereTo/WhereTo.jsx` i
 | Area | In Phase 2 | Later |
 |---|---|---|
 | Public search | Search by town, city or state; filter by outlet type and product | Not planned: "near me" search and map view (would need map positions, which Charis has decided not to record) |
-| Results | List of outlet cards with address, phone, directions link | Opening hours shown as "Open now" |
+| Results | List of outlet cards with address, products and a directions link, and no contact details | Opening hours shown as "Open now" |
 | Products | **Decision:** "Usually stocks" products per outlet, with a product filter | Live stock levels |
 | Staff management | Add, edit, publish, hide, and see change history of outlets; manage towns | Bulk import from a spreadsheet |
 | Link to Phase 1 | Optionally link an outlet to an approved distributor account (§5.5) | Distributor opts in to listing from the portal |
@@ -87,8 +87,9 @@ Two branches of the same business are two outlets. Each must have its own addres
 ### 5.5 Contact details
 
 - **Decision:** staff may list a shop without asking it first. No permission record is needed to publish.
-- Public contact details are the shop's business details only: shop phone, WhatsApp number, email, website or social page. Never a person's private number.
-- An outlet linked to a Phase 1 distributor account never copies the distributor's portal profile. Linking fills in only the business name, if the name is empty. The account's contact name, phone, email and delivery address are never copied: staff type the shop's public contact details themselves. Changing the distributor's portal profile does not change the public listing.
+- Contact details are the shop's business details only: shop phone, WhatsApp number, email, website or social page. Never a person's private number.
+- **Decision (6 Dec 2026):** the website never shows a shop's contact details. Staff keep them in the admin for their own use, and the public search does not return them (owner: "in Where To Buy page we should not put the phone numbers of the supermarkets.. I don't think they would want there numbers out", then "All contact details").
+- An outlet linked to a Phase 1 distributor account never copies the distributor's portal profile. Linking fills in only the business name, if the name is empty. The account's contact name, phone, email and delivery address are never copied: staff type the shop's contact details themselves. Changing the distributor's portal profile does not change the public listing.
 - **Decision (4 Dec 2026):** staff can link a shop to a distributor at any time, but only to an **approved** account (not pending, declined or closed), and remove the link at any time.
 - **Decision (4 Dec 2026):** when staff close a distributor's account, the close screen lists that distributor's published shops and staff choose: hide them (reason "Distributor account closed") or leave them on the website. Nothing happens on its own, and reopening the account changes nothing on the shops by itself. **Decision (4 Dec 2026):** the reopen screen lists the shops that were hidden when the account closed, each with a **Publish on website** button. Staff may publish such a shop again at any time, even while the account stays closed; the admin list notes "Linked account closed" on it.
 - Website links must start with `https://`.
@@ -131,7 +132,7 @@ Each card shows:
 - Outlet name, and branch label if any.
 - Outlet type (Supermarket, Grocery store, Distributor, ...).
 - Area and street address, town, state.
-- Phone (tap to call), WhatsApp (tap to open chat), email (tap to write) and website or social page (opens in a new tab), each only where provided (**Decision**, 4 Dec 2026).
+- No phone, WhatsApp, email or website (**Decision**, 6 Dec 2026, §5.5).
 - "Get directions" link.
 - "Usually stocks" products, as small product names (FR-23).
 
@@ -141,8 +142,8 @@ Each card shows:
 - **AC-21.2:** The result header states the place and count, e.g. "9 shops in Port Harcourt, Rivers", or for a shop-name search "1 shop named 'Kitchen World'" (grouped by town when there are several).
 - **AC-21.3:** **Decision:** results are sorted by area, then by name (A–Z). Outlets with no area come last in their town.
 - **AC-21.4:** Filter chips for outlet type and product narrow the list without a new search. Chips show only types present in the results. If the chosen filters match no shop, the page says "No shops match these filters." with a **Clear filters** button.
-- **AC-21.5:** A missing phone, WhatsApp, email or website is left out of the card, never shown as "-" or blank.
-- **AC-21.6:** Phone numbers are shown in a readable Nigerian format and dial correctly from a phone (`tel:` link with the +234 form).
+- **AC-21.5:** A card shows no phone, WhatsApp, email or website, and the public search returns none of them, even when staff have saved them.
+- **AC-21.6:** Withdrawn (6 Dec 2026): cards no longer show phone numbers.
 - **AC-21.7:** "Get directions" opens maps in a new tab, searched by the shop's name and written address (§5.3).
 - **AC-21.8:** At a 375-pixel-wide screen, cards are readable, tap targets are at least 44 pixels high, and nothing scrolls sideways: the page does not, and filter chips wrap onto more lines rather than scrolling in a strip.
 
@@ -255,7 +256,7 @@ None required. **Decision:** admin and staff are responsible for checking that l
 
 ## 10. Release quality requirements
 
-- A visitor on a 375-pixel phone can search, filter, call and get directions.
+- A visitor on a 375-pixel phone can search, filter and get directions.
 - Publish, edit and hide show correctly on the website within the cache time.
 - A direct database call from the website (or anyone on the internet) can read only published outlets' public fields and cannot write anything.
 - Draft and hidden outlets, internal notes and linked distributor IDs never appear in any public response.
@@ -284,7 +285,7 @@ None required. **Decision:** admin and staff are responsible for checking that l
 | Linking a distributor | **Decided 4 Dec 2026:** at any time, to approved accounts only; unlinking at any time |
 | Publishing a shop whose linked account is closed | **Decided 4 Dec 2026:** allowed at any time; staff decide |
 | Switched-off products | **Decided 4 Dec 2026:** not shown on shops while off; the tick is kept |
-| Shop email and website | **Decided 4 Dec 2026:** shown on the public card |
+| Shop email and website | **Decided 4 Dec 2026:** shown on the public card. **Replaced 6 Dec 2026:** the card shows no phone, WhatsApp, email or website (§5.5) |
 | Searching a neighbourhood | **Decided 4 Dec 2026:** matches areas too and shows that area's shops |
 | Reopening a closed distributor | **Decided 4 Dec 2026:** the reopen screen lists the shops hidden by the close, with Publish on website for each |
 | Same town name in two states | **Decided 4 Dec 2026:** the page asks "Which Surulere?" |
@@ -293,7 +294,7 @@ None required. **Decision:** admin and staff are responsible for checking that l
 
 ## 12. Definition of done
 
-A staff member adds a new town and a new outlet with the products it sells, publishes it, and a visitor on a phone finds it by searching that town, calls it and gets directions. The staff member then hides it with a reason and it disappears from the website, with the full history visible in the admin.
+A staff member adds a new town and a new outlet with the products it sells, publishes it, and a visitor on a phone finds it by searching that town and gets directions. The staff member then hides it with a reason and it disappears from the website, with the full history visible in the admin.
 
 The 11 existing Port Harcourt outlets are loaded and checked; the nine that pass are published and the two plus-code shops stay drafts (§8). The old hard-coded list is removed from the website code.
 
