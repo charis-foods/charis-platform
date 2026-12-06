@@ -24,6 +24,7 @@ export const OrderRow = ({ order: o }: Readonly<{ order: SmOrder }>): ReactEleme
         {o.status !== 'cancelled' && <Badge {...paymentWords[o.payment_status]} />}
       </span>
       <strong>{o.invoice_number} · {o.account_name}</strong>
+      {o.lpo_number !== null && <span>LPO {o.lpo_number}</span>}
       <span>{branchName(o.branch_name, o.branch_label)}{o.distributor_name === null ? '' : ` · ${o.distributor_name}`}</span>
       {o.status !== 'delivered' && o.status !== 'cancelled' && <span className="muted">{o.delivery_date === null ? 'No delivery date yet' : `Deliver ${shortDate(o.delivery_date)}`} · {o.branch_address ?? ''} · {phoneShown(o.branch_phone)}</span>}
       {o.delivered_on !== null && <span className="muted">Delivered {shortDate(o.delivered_on)}{o.days_since_delivery !== null && !o.complete ? ` · ${String(o.days_since_delivery)} days` : ''}</span>}
@@ -59,7 +60,7 @@ export const Orders = (): ReactElement => {
           {queueTabs[filter.tab] !== undefined && <button type="button" className="chip" aria-pressed>{queueTabs[filter.tab]}</button>}
         </div>
         <form className="search" role="search" onSubmit={(event: SubmitEvent) => { event.preventDefault(); set('q', text.trim()) }}>
-          <TextInput label="Search account, branch, invoice" type="search" value={text} change={setText} />
+          <TextInput label="Search account, branch, invoice, LPO" type="search" value={text} change={setText} />
           <button type="submit" className="button button-secondary">Search</button>
         </form>
         <div className="search">
@@ -109,7 +110,12 @@ export const LineEditor = ({ lines, change, errors, fixed, showErrors = false }:
 export const linesFor = (lines: readonly Line[]): { variant_id: string; qty: number }[] =>
   lines.filter((l) => l.variant !== '').map((l) => ({ variant_id: l.variant, qty: /^\d+$/.test(l.qty.trim()) ? Number(l.qty) : -1 }))
 
-type Frozen = Readonly<{ request: { account_id: string; outlet_id: string; lines: { variant_id: string; qty: number }[]; delivery_charge: number; distributor_part: number }; shown_prices: Record<string, { sm: number | null; dist: number | null }>; shown_distributor: string | null; shown_branch_version: number; total: number; margin: number }>
+export const lpoLabel = "Supermarket's order number (LPO)"
+export const lpoHelp = 'Optional. As the supermarket wrote it, up to 60 characters. It prints on the invoice.'
+export const lpoError = (typed: string, refused: string | undefined): string | undefined =>
+  typed.trim().length > 60 ? 'No more than 60 characters.' : refused === undefined ? undefined : 'Use letters or numbers, up to 60 characters.'
+
+type Frozen = Readonly<{ request: { account_id: string; outlet_id: string; lines: { variant_id: string; qty: number }[]; delivery_charge: number; distributor_part: number; lpo_number: string | null }; shown_prices: Record<string, { sm: number | null; dist: number | null }>; shown_distributor: string | null; shown_branch_version: number; total: number; margin: number }>
 
 export const NewOrder = (): ReactElement => {
   const navigate = useNavigate()
@@ -121,6 +127,7 @@ export const NewOrder = (): ReactElement => {
   const [lines, setLines] = useState<readonly Line[]>([{ key: 1, variant: '', qty: '' }])
   const [charge, setCharge] = useState('')
   const [part, setPart] = useState('')
+  const [lpo, setLpo] = useState('')
   const run = useRun('Invoice issued.')
   const chosen = (branches.data ?? []).find((b) => b.outlet_id === branch)
   const linked = chosen !== undefined && chosen.distributor_id !== null && chosen.distributor_status === 'approved'
@@ -147,7 +154,7 @@ export const NewOrder = (): ReactElement => {
   const [snap, setSnap] = useState<Frozen | null>(null)
   const freeze = (): Frozen | null => {
     if (chosen === undefined) return null
-    const request = { account_id: account, outlet_id: branch, lines: linesFor(lines), delivery_charge: chargeKobo, distributor_part: partKobo }
+    const request = { account_id: account, outlet_id: branch, lines: linesFor(lines), delivery_charge: chargeKobo, distributor_part: partKobo, lpo_number: lpo.trim() === '' ? null : lpo.trim() }
     const shown_prices = Object.fromEntries(request.lines.map((l) => { const p = (prices.data ?? []).find((x) => x.id === l.variant_id); return [l.variant_id, { sm: p?.sm_kobo ?? null, dist: p?.dist_kobo ?? null }] }))
     return { request, shown_prices, shown_distributor: linked ? chosen.distributor_id : null, shown_branch_version: chosen.version, total: totals.total, margin: totals.margin }
   }
@@ -164,6 +171,7 @@ export const NewOrder = (): ReactElement => {
             : linked ? <>Earns on orders: <strong>{chosen.distributor_name}</strong></>
               : `${chosen.distributor_name ?? 'The distributor'}'s account is closed, so this order earns no share. Link another distributor or none on the account page.`}</p>}
           <LineEditor lines={lines} change={setLines} errors={run.errors} showErrors={tried} />
+          <TextInput label={lpoLabel} value={lpo} change={setLpo} error={lpoError(lpo, fieldError(run.errors, 'lpo_number'))} help={lpoHelp} />
           <MoneyInput label="Delivery charge (Charis's cost, not on the invoice)" value={charge} change={setCharge} error={chargeBad && charge.trim() !== '' ? 'Check this.' : chargeBad && tried ? 'Fill this in. Enter 0 if delivery costs Charis nothing.' : fieldError(run.errors, 'delivery_charge')} />
           {linked && <MoneyInput label="Distributor carries" value={part} change={setPart} error={partBad ? 'Check this.' : fieldError(run.errors, 'distributor_part')}
             help={`Leave empty for the suggested half, ${money(suggested)}. Up to ${money(chargeKobo)} (the charge) and no more than their margin, ${money(totals.margin)}.`} />}
@@ -180,7 +188,7 @@ export const NewOrder = (): ReactElement => {
             <p className="muted">The figures are a preview; the database works them out again on save.</p>
           </div>
           {run.panel}
-          <Confirm action="Save and issue invoice" confirm="Yes, issue the invoice" busy={run.busy} check={() => { setTried(true); return account !== '' && branch !== '' && chosen !== undefined && !chargeBad && !partBad && linesOk(lines) }}
+          <Confirm action="Save and issue invoice" confirm="Yes, issue the invoice" busy={run.busy} check={() => { setTried(true); return account !== '' && branch !== '' && chosen !== undefined && !chargeBad && !partBad && lpo.trim().length <= 60 && linesOk(lines) }}
             onOpen={(open) => { setSnap(open ? freeze() : null) }}
             run={() => {
               const sent = snap ?? freeze()

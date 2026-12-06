@@ -11,7 +11,7 @@ import { useNames } from '../data'
 import { Load } from '../ui/Load'
 import { Page, Work } from '../ui/Page'
 import { branchName, causeWords, phoneShown, deliveryWords, paymentWords, send, shareLabel, useSmOrder, useSmOrderDetail, useSmOrders, type Reply, type SmOrder, type SmOrderDetail, type SmPayment, type SmSettlement } from './data'
-import { LineEditor, linesFor, linesOk, type Line } from './Orders'
+import { LineEditor, linesFor, linesOk, lpoError, lpoHelp, lpoLabel, type Line } from './Orders'
 import { fieldError, useRun } from './run'
 import { SmNav } from './SmNav'
 
@@ -40,7 +40,22 @@ const DateAction = ({ o }: Readonly<{ o: SmOrder }>): ReactElement => {
   )
 }
 
-const linesSeen = (lines: SmOrderDetail['lines']): string => lines.map((l) => `${String(l.line_no)}:${l.variant_id}:${String(l.qty_ordered)}`).join(',')
+const LpoAction = ({ o }: Readonly<{ o: SmOrder }>): ReactElement => {
+  const [lpo, setLpo] = useState(o.lpo_number ?? '')
+  const run = useRun('LPO number saved.')
+  const typed = lpo.trim() === '' ? null : lpo.trim()
+  return (
+    <Panel title={o.lpo_number === null ? 'Add LPO number' : 'Change LPO number'}>
+      <TextInput label={lpoLabel} value={lpo} change={setLpo} error={lpoError(lpo, fieldError(run.errors, 'lpo_number'))} help={lpoHelp} />
+      <p className="muted">The invoice copy already issued does not change. After saving, issue an updated copy below before sending it.</p>
+      {run.panel}
+      <button type="button" className="button button-start" disabled={run.busy || typed === o.lpo_number || lpo.trim().length > 60}
+        onClick={() => { run.go(() => send('set_sm_lpo_number', { id: o.id, expected_version: o.version, lpo_number: typed })) }}>Save LPO number</button>
+    </Panel>
+  )
+}
+
+const linesSeen =(lines: SmOrderDetail['lines']): string => lines.map((l) => `${String(l.line_no)}:${l.variant_id}:${String(l.qty_ordered)}`).join(',')
 
 const Deliver = ({ o, d }: Readonly<{ o: SmOrder; d: SmOrderDetail }>): ReactElement => {
   const live = d.lines.filter((l) => !l.removed)
@@ -414,8 +429,18 @@ const Charge = ({ o }: Readonly<{ o: SmOrder }>): ReactElement => {
 
 const InvoicePanel = ({ o, d }: Readonly<{ o: SmOrder; d: SmOrderDetail }>): ReactElement => {
   const current = d.invoices.find((i) => i.superseded_at === null)
-  const stale = current !== undefined && !current.cancelled && o.status !== 'cancelled' && o.written_off_at === null && current.received_at_issue_kobo !== o.received_kobo
+  const live = current !== undefined && !current.cancelled && o.status !== 'cancelled' && o.written_off_at === null
+  const stale = live && current.received_at_issue_kobo !== o.received_kobo
+  const lpoStale = live && current.lpo_number !== o.lpo_number
   const [problem, setProblem] = useState('')
+  const [receiptProblem, setReceiptProblem] = useState('')
+  const receipt = (): void => {
+    setReceiptProblem('')
+    openFile('invoice-pdf', { id: o.id, action: 'receipt', kind: 'supermarket' }).then((blob) => { saveBlob(blob, `Receipt-${o.invoice_number}.pdf`) }, () => { setReceiptProblem('The receipt could not be made. Reload the page and try again.') })
+  }
+  const noReceipt = o.payment_status !== 'paid' || o.receipt_ok ? null
+    : lpoStale ? 'Issue an updated copy first: the LPO number changed since this invoice was issued.'
+      : d.refunds.some((r) => r.voided_at === null) || d.moves.some((m) => m.from_order_id === o.id && m.voided_at === null) ? 'No receipt for this order: money was refunded or moved out of it.' : null
   const copy = useRun('Updated copy issued.')
   const [reason, setReason] = useState('')
   const remake = useRun('Asked for the PDF to be made again. Try Download PDF in a minute. If Download still fails after a few minutes, press Make the PDF again.')
@@ -434,16 +459,20 @@ const InvoicePanel = ({ o, d }: Readonly<{ o: SmOrder; d: SmOrderDetail }>): Rea
       {current !== undefined && <p>Version {current.version_no} · {money(current.total_kobo)} · issued {lagosTime(current.issued_at)}{current.cancelled ? ' · Cancelled' : ''}</p>}
       {current?.pdf_status === 'ready' && o.written_off_at !== null
         ? <p className="panel panel-waiting">This order's debt is written off, so no invoice copy can be sent. Undo the write-off to send one.</p>
-        : current?.pdf_status === 'ready' && (o.bank_ok || o.balance_kobo >= 0) && !stale
+        : current?.pdf_status === 'ready' && (o.bank_ok || o.balance_kobo >= 0) && !stale && !lpoStale
         ? <button type="button" className="button button-secondary" onClick={download}>Download PDF</button>
-        : current?.pdf_status === 'ready' ? <p className="panel panel-waiting">{stale ? `Issue an updated copy before sending: this one shows ${money(current.received_at_issue_kobo)} received, and ${money(o.received_kobo)} has been received now.` : 'Issue an updated copy before sending: the bank account on this one is no longer used.'}</p>
+        : current?.pdf_status === 'ready' ? <p className="panel panel-waiting">{stale ? `Issue an updated copy before sending: this one shows ${money(current.received_at_issue_kobo)} received, and ${money(o.received_kobo)} has been received now.`
+          : lpoStale ? `Issue an updated copy before sending: this one shows LPO number ${current.lpo_number ?? 'None'}, and the order now has ${o.lpo_number ?? 'none'}.` : 'Issue an updated copy before sending: the bank account on this one is no longer used.'}</p>
           : <><p className="muted">The PDF is being made.</p><button type="button" className="button button-secondary" onClick={retry}>Retry</button></>}
       {problem !== '' && <p role="status">{problem}</p>}
       {o.status !== 'cancelled' && o.written_off_at === null && <Panel title="Issue updated copy" open={stale || o.needs_new_version === true}>
         <Reason value={reason} change={setReason} errors={copy.errors} />
         {copy.panel}
-        <Confirm action="Issue updated copy" confirm="Yes, issue it" busy={copy.busy} check={() => true} run={() => { copy.go(() => send('issue_sm_invoice_copy', { id: o.id, expected_version: o.version, reason })) }}><p>Same lines, a new version that shows what has been received.</p></Confirm>
+        <Confirm action="Issue updated copy" confirm="Yes, issue it" busy={copy.busy} check={() => true} run={() => { copy.go(() => send('issue_sm_invoice_copy', { id: o.id, expected_version: o.version, reason })) }}><p>Same lines, a new version that shows what has been received and the order's LPO number.</p></Confirm>
       </Panel>}
+      {o.receipt_ok && <button type="button" className="button button-secondary" onClick={receipt}>Download receipt</button>}
+      {noReceipt !== null && <p className="panel panel-waiting">{noReceipt}</p>}
+      {receiptProblem !== '' && <p role="status">{receiptProblem}</p>}
       {current?.pdf_status === 'ready' && o.written_off_at === null && <Panel title="PDF file missing">
         <Reason value={lost} change={setLost} errors={remake.errors} />
         {remake.panel}
@@ -480,7 +509,7 @@ const eventTitles: Readonly<Record<string, string>> = {
   credit_moved_out: 'Credit moved to another order', credit_move_voided: 'Credit move undone', written_off: 'Debt written off', write_off_undone: 'Write-off undone', cancelled: 'Order cancelled',
   delivery_charge_changed: 'Delivery charge changed', distributor_given: 'Distributor given this order', share_settled: 'Share settled outside the site', adjustment_settled: 'Adjustment settled outside the site',
   settlement_undone: 'Settlement undone', payout_recorded: 'Payout recorded', payout_corrected: 'Payout corrected', payout_voided: 'Payout voided', invoice_pdf_remake_asked: 'PDF asked to be made again',
-  invoice_pdf_remade: 'PDF made again', shares_forfeited: 'Shares forfeited', shares_restored: 'Shares restored', unlink_restored: 'Shares restored after unlinking', branch_link_changed: 'Branch link changed',
+  invoice_pdf_remade: 'PDF made again', lpo_number_set: 'LPO number changed', shares_forfeited: 'Shares forfeited', shares_restored: 'Shares restored', unlink_restored: 'Shares restored after unlinking', branch_link_changed: 'Branch link changed',
 }
 
 const eventTitle = (type: string): string => {
@@ -508,6 +537,7 @@ const Body = ({ o, d }: Readonly<{ o: SmOrder; d: SmOrderDetail }>): ReactElemen
       <Work>
         <p><Badge {...deliveryWords[o.status]} /> {o.late === true && <Badge words="Delivery date passed" look="overdue" />} <Badge {...paymentWords[o.payment_status]} /></p>
         <p><Link to={`/supermarkets/accounts/${o.account_id}`}>{o.account_name}</Link> · {branchName(o.branch_name, o.branch_label)} · Entered {lagosDay(o.created_at)} by {o.entered_by_name ?? name(o.entered_by)}</p>
+        <p>LPO number: {o.lpo_number ?? 'None'}</p>
         <div className="stack">
           {open && <DateAction o={o} />}
           {open && <Deliver o={o} d={d} />}
@@ -520,6 +550,7 @@ const Body = ({ o, d }: Readonly<{ o: SmOrder; d: SmOrderDetail }>): ReactElemen
             words={`${money(-o.balance_kobo)} is written off.${o.distributor_id === null ? '' : ` ${o.distributor_name ?? 'The distributor'} will not be paid on this order.`}`} call={(reason) => send('write_off_sm_order', { id: o.id, expected_version: o.version, reason })} />}
           {off && <Simple title="Undo write-off" action="Undo write-off" confirm="Yes, undo" words="Use this when the money arrives." done="Write-off undone." call={(reason) => send('undo_sm_write_off', { id: o.id, expected_version: o.version, reason })} />}
           {o.balance_kobo > 0 && !off && o.status !== 'cancelled' && <><Refund o={o} /><ApplyCredit o={o} /></>}
+          {!off && o.status !== 'cancelled' && <LpoAction o={o} />}
         </div>
       </Work>
       <div className="columns">

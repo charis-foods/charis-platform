@@ -16,9 +16,9 @@ const sample: Supermarket = {
   seller: { legal_name: 'TEST SELLER', rc_number: 'TEST-RC', address: 'TEST address', phone: '08000000000', email: 'c@example.test' },
   lines: [{ product_name: 'Oats Cereal Mix', variant_label: '1 kg', ordering_unit: 'carton', units_per_ordering_unit: 12, qty: 8, sm_unit_price_kobo: 2400000, line_total_kobo: 19200000 }],
   total_kobo: 19200000, received_kobo: 10000000, due_kobo: 9200000,
-  bank: { bank_name: 'TEST BANK', account_name: 'TEST Charis account', account_number: '0123456789' }, delivered_on: '2026-12-02', pdf_status: 'pending',
+  bank: { bank_name: 'TEST BANK', account_name: 'TEST Charis account', account_number: '0123456789' }, delivered_on: '2026-12-02', pdf_status: 'pending', lpo_number: null, charis_tin: null,
   first_issued_at: '2026-11-30T09:00:00+00:00',
-  previous: { version_no: 1, issued_at: '2026-11-30T09:00:00+00:00', cancelled: false, total_kobo: 24000000, received_kobo: 0,
+  previous: { version_no: 1, issued_at: '2026-11-30T09:00:00+00:00', cancelled: false, total_kobo: 24000000, received_kobo: 0, lpo_number: null,
     lines: [{ product_name: 'Oats Cereal Mix', variant_label: '1 kg', ordering_unit: 'carton', units_per_ordering_unit: 12, qty: 10, sm_unit_price_kobo: 2400000 }] },
 }
 const first: Partial<Supermarket> = { version_no: 1, issued_at: '2026-11-30T09:00:00+00:00', previous: null, delivered_on: null }
@@ -74,7 +74,7 @@ test('a revised invoice names the version it replaces, what changed and the firs
 
 test('changes list added, removed and repriced lines, and says so when nothing changed', () => {
   const base = supermarketSchema.parse(sample)
-  const before = { version_no: 1, issued_at: '2026-11-30T09:00:00+00:00', cancelled: false, total_kobo: 24000000, received_kobo: 0, lines: base.lines.map((line) => ({ product_name: line.product_name, variant_label: line.variant_label, ordering_unit: line.ordering_unit, units_per_ordering_unit: line.units_per_ordering_unit, sm_unit_price_kobo: line.sm_unit_price_kobo, qty: 10 })) }
+  const before = { version_no: 1, issued_at: '2026-11-30T09:00:00+00:00', cancelled: false, total_kobo: 24000000, received_kobo: 0, lpo_number: null, lines: base.lines.map((line) => ({ product_name: line.product_name, variant_label: line.variant_label, ordering_unit: line.ordering_unit, units_per_ordering_unit: line.units_per_ordering_unit, sm_unit_price_kobo: line.sm_unit_price_kobo, qty: 10 })) }
   const extra = { product_name: 'Corn Flakes', variant_label: '500 g', ordering_unit: 'pack' as const, units_per_ordering_unit: 1, qty: 3, sm_unit_price_kobo: 150000 }
   const changed = changesFrom({ ...base, lines: [{ ...extra, line_total_kobo: 450000 }], previous: { ...before, lines: [...before.lines.map((l) => ({ ...l, qty: 8, sm_unit_price_kobo: 2500000 }))] } })
   expect(changed).toContain('Corn Flakes, 500 g (pack): added, quantity 3')
@@ -104,4 +104,26 @@ test('the database snapshot shape is accepted', () => {
   expect(supermarketSchema.parse(JSON.parse(JSON.stringify(sample)))).toEqual(sample)
   expect(supermarketSchema.parse({ ...sample, first_issued_at: undefined, previous: undefined })).toMatchObject({ first_issued_at: null, previous: null })
   expect(() => supermarketSchema.parse({ ...sample, kind: 'distributor' })).toThrow()
+  expect(supermarketSchema.parse({ ...sample, lpo_number: undefined, charis_tin: undefined })).toMatchObject({ lpo_number: null, charis_tin: null })
+})
+
+test('the LPO number prints when set, and not at all when empty', async () => {
+  const text = await textOf({ lpo_number: 'LPO/PH/2026/0457' })
+  expect(text).toContain('LPO number LPO/PH/2026/0457')
+  expect(await textOf()).not.toMatch(/LPO/)
+})
+
+test('Charis TIN prints with the seller only when it is saved', async () => {
+  const text = await textOf({ charis_tin: '12345678-0001' })
+  expect(text).toContain('TIN: 12345678-0001')
+  expect(text.indexOf('TEST-RC')).toBeLessThan(text.indexOf('TIN: 12345678-0001'))
+  expect(await textOf()).not.toMatch(/TIN/)
+})
+
+test('a later version lists a changed LPO number', () => {
+  const base = supermarketSchema.parse({ ...sample, lpo_number: 'LPO-2' })
+  const previous = base.previous === null ? null : { ...base.previous, lpo_number: 'LPO-1' }
+  expect(changesFrom({ ...base, previous })).toContain('LPO number: LPO-1 to LPO-2')
+  expect(changesFrom({ ...base, previous: previous === null ? null : { ...previous, lpo_number: null } })).toContain('LPO number: None to LPO-2')
+  expect(changesFrom({ ...base, lpo_number: null, previous: previous === null ? null : { ...previous, lpo_number: null } }).join(' ')).not.toMatch(/LPO/)
 })
