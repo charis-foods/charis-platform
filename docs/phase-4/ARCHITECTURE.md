@@ -1,16 +1,17 @@
 # Phase 4 Architecture: For Distributors, For Supermarkets, and Ask Charis
 
-**Status:** Draft v1, 6 December 2026. Written after the owner answered `docs/phase-4/PRD.md` §12 ("Accept all suggestions", 6 December 2026). Built in three pull requests (§8).
+**Status:** Draft v2, 6 December 2026. Written after the owner answered `docs/phase-4/PRD.md` §12 ("Accept all suggestions", 6 December 2026). v2: the owner's answers after the five-reviewer review the same day (lead time stays at least 7 days, the For distributors questions are live, footer-only links, the starting answers, the privacy line and the new styles approved), and exact rules for matching, prices, unanswered questions, abuse and release. Built in three pull requests (§8).
 **Read with:** `docs/ARCHITECTURE.md` (the whole system; it wins on anything shared), `docs/phase-4/PRD.md`, `docs/phase-4/DESIGN.md`, `docs/phase-2/ARCHITECTURE.md` (Where To Buy, whose public functions Ask Charis reuses).
 
 ---
 
 ## 1. How the parts connect
 
-- **The two pages** (`/distributors`, `/supermarkets`) are ordinary routes in `apps/website`, written in React like the other pages and built from the website's own components (DESIGN §2.1a). They read nothing from the database.
+- **The two pages** (`/distributors`, `/supermarkets`) are ordinary routes in `apps/website`, written in React like the other pages and built from the website's own components (DESIGN §2.1a). For supermarkets reads nothing from the database. For distributors reads the answers once, for its Questions section (PRD FR-40), through the same loader Ask Charis uses.
 - **Ask Charis** is a component in `apps/website` shown on every website page. When a visitor opens it the first time, it calls one public database function for the answers, `website_answers()`. Matching runs in the browser. A question that names a place calls the existing public `search_outlets` (Phase 2). A question nothing matches is sent to `record_unanswered(q)`.
+- **One loader:** `loadWebsiteAnswers()` in `apps/website/src/components/AskCharis/answers.ts` fetches at most once per tab and shares the result between the box and the For distributors page.
 - **Staff** manage answers in a new admin section, **Website answers**, through `save_website_answer` and read them through admin views, as Phase 2 does for outlets.
-- No AI service, no new library, no background job. The only new pieces are one table of answers, its append-only history, one table of unanswered questions, five functions and three views (§2 to §4).
+- No AI service, no new library, no background job. The only new pieces are one table of answers, its append-only history, one table of unanswered questions, six functions and three views (§2 to §5).
 
 ```mermaid
 flowchart LR
@@ -26,13 +27,16 @@ flowchart LR
 
 | Place | Change | PR |
 |---|---|---|
-| `apps/website/src/screens` and `components` | `DistributorsPage`, `SupermarketsPage`; routes in `App.tsx`; menu items in `Header`; footer links in `Footer` (Distributors to `/distributors`, a new Supermarkets link) | 1 |
+| `apps/website/src/screens` and `components` | `DistributorsPage`, `SupermarketsPage`; routes in `App.tsx`; the Questions section of `DistributorsPage` is added in PR 3 | 1 |
+| `apps/website/src/components/Footer` | Company gains Distributors (`/distributors`) and Supermarkets (`/supermarkets`) after Where To Buy; nothing else changes (PRD FR-42). `Header` is not changed | 1 |
+| `apps/website/src/components/ContactUs` | the line "New to Charis? Read about becoming a distributor" under the switch, to `/distributors` | 1 |
+| `apps/website/src/components/WhereTo/WhereTo.tsx` | the no-shops state's Become a distributor goes to `/distributors`; the page's other links are unchanged. Agreed with the Where To Buy restyle (PR #49), which does not change this state | 1 |
 | `apps/website/src/distributorSignUp.ts` | adds `portalSignIn` beside `portalRegister` | 1 |
-| `apps/website/src/aos.ts` | unchanged; the pages use `useAos()` on the items DESIGN §1 lists | 1 |
+| `apps/website/src/aos.ts` | adds AOS's `disable` for visitors who prefer reduced motion (every page gets it); the new pages use `useAos()` on the items DESIGN §1 lists only | 1 |
 | `supabase/migrations/2026120700xx_website_answers.sql` | tables, RLS, functions, views, grants, the 12 starting answers (PRD §8) | 2 |
 | `apps/admin/src/websiteAnswers/` | list, add and edit with preview, history, questions with no answer; menu item | 2 |
-| `apps/website/src/components/AskCharis/` | the button, the panel, matching, live answers | 3 |
-| Where To Buy page top | built separately by the Where To Buy restyle (FR-47 for that page), not in these PRs | n/a |
+| `apps/website/src/components/AskCharis/` | the button, the panel, `answers.ts`, matching, live answers; and the For distributors Questions section | 3 |
+| Where To Buy page top | the Where To Buy restyle (PR #49), not these PRs | n/a |
 
 ## 3. Data
 
@@ -41,15 +45,19 @@ flowchart LR
 | Column | Type | Rule |
 |---|---|---|
 | `id` | uuid, primary key | chosen by the client on create, so a repeated create is the same answer |
-| `question` | text | required, 3 to 120 characters, unique among all answers ignoring case and spaces |
+| `question` | text | required, 3 to 120 characters; unique on `private.answer_key(question)` |
 | `other_ways` | text[] | at most 10, each 2 to 80 characters |
-| `answer` | text | required, up to 600 characters; refused if it contains `₦` or a number followed by "naira" (`no_prices`, PRD FR-45) |
+| `answer` | text | required, 1 to 600 characters |
 | `buttons` | text[] | at most 2, each one of: `become_distributor`, `distributor_sign_in`, `contact`, `contact_supermarket`, `where_to_buy`, `distributors_page`, `supermarkets_page`, `products` |
 | `topic` | text | one of `distributors`, `supermarkets`, `products`, `buying`, `about`, `other` |
-| `suggested_order` | smallint, null | 1 to 6; unique among answers that are on; null when not suggested |
+| `show_products` | boolean | true only on the starting answer "What products do you make?": the box adds the product list under its text (§6). Not editable in the admin |
+| `suggested_order` | smallint, null | 1 to 6; null when not suggested; unique among answers that are on (a partial unique index), so at most 6 are suggested |
 | `active` | boolean | on or off |
 | `version` | int | starts at 1, +1 on every save |
 | `created_at`, `updated_at`, `created_by`, `updated_by` | | as other staff-managed tables |
+
+- **`private.answer_key(t)`**: lower case, every run of spaces made one space, trimmed, and `?`, `!` and `.` at the end removed. Used for `question` uniqueness and for `unanswered_questions.text_key`, so "How do I pay?" and "how do i pay" are the same.
+- **`no_prices`**: `question`, every `other_ways` entry and `answer` are refused (`no_prices`) if they contain `₦`; `NGN` (any case) followed by an optional space and a digit; a capital `N` that is not part of a word followed by an optional space and a digit (`N5,000`, `N 12500`); or a digit followed by an optional space and `naira` (any case). The same check is a database constraint and runs in `save_website_answer`.
 
 ### 3.2 `website_answer_events`
 
@@ -59,21 +67,28 @@ Append-only history, like `outlet_events`: `id`, `answer_id`, `type` (`created`,
 
 | Column | Rule |
 |---|---|
-| `text_key` (primary key) | the text in lower case with spaces collapsed |
+| `text_key` (primary key) | `private.answer_key(text)` |
 | `text` | the text as first typed, cut to 200 characters |
-| `times`, `first_at`, `last_at` | counts and dates |
+| `times`, `first_at`, `last_at` | counts and dates; an index on `last_at` |
 
-Kept for 90 days: `record_unanswered` deletes rows whose `last_at` is older than that each time it runs, so no scheduled job is needed. At most 5,000 rows: a new text is dropped when the table is full (a known text still counts up). Text that looks like a phone number (7 or more digits) or an email address is never stored. Nothing about the visitor is stored.
+`record_unanswered(q)`, in order:
+1. Deletes rows whose `last_at` is more than 90 days old (no scheduled job needed).
+2. Ignores the text if it has 7 or more digits once spaces, dashes, dots, brackets and `+` between them are removed, or contains something shaped like an email address (`x@y.z`).
+3. If the key is kept already, adds 1 to `times` and sets `last_at`.
+4. Otherwise, if fewer than 5,000 rows are kept, inserts it; if not, drops it.
+
+The admin view also shows only rows from the last 90 days, so nothing older is ever shown even when no visitor has asked anything for a while. Nothing about the visitor is stored.
 
 ## 4. Access
 
 - **Signed out (the website)** gets no table or view grant. It may execute only `website_answers()` and `record_unanswered(q)`, plus Phase 2's `search_outlets` and `outlet_places`.
-  - `website_answers()` is `security definer`, `stable`, read only, and returns only answers that are on: `id`, `question`, `other_ways`, `answer`, `buttons`, `topic`, `suggested_order`. It sets `Cache-Control: public, max-age=300` on success and never on an error, as the Phase 2 functions do, so a staff change shows within 5 minutes (AC-45.2).
-  - `record_unanswered(q)` is `security definer` and writes only `unanswered_questions`, under the rules in §3.3. It answers `{ result: 'done' }` whether or not the text was kept, so a caller learns nothing.
-  - **Load and abuse.** The database can't tell visitors apart (the website calls Supabase directly), so the limit of 10 a visitor an hour (PRD FR-46) is kept in the browser, and the table's 5,000-row cap and 200-character cut bound what anyone can write. A flood can only fill the list with junk, which staff dismiss; it can't reach other data.
+  - `website_answers()` is `security definer`, `stable`, read only, and returns only answers that are on: `id`, `question`, `other_ways`, `answer`, `buttons`, `topic`, `show_products`, `suggested_order`. It sets `Cache-Control: public, max-age=300` on success and never on an error, as the Phase 2 functions do, so a staff change shows within 5 minutes (AC-45.2). A tab that already loaded the answers keeps them until it is closed, so the admin's switch-off note says "Visitors with the website already open may still see it until they close the page."
+  - `record_unanswered(q)` is `security definer` and writes only `unanswered_questions`, under §3.3. It answers `{ result: 'done' }` whether or not the text was kept, so a caller learns nothing. It is the only place a signed-out visitor can write.
+- **Load and abuse.** The database can't tell visitors apart (the website calls Supabase directly), so the limit of 10 an hour (PRD FR-46) is kept in the browser, and the 5,000-row cap and 200-character cut bound what anyone can write. A flood can only fill the list with junk; it can't reach other data. Staff see the count and a full-list notice (DESIGN §4.3) and clear it with **Dismiss all older than 30 days** or one row at a time.
+- **The stop** (as Phase 2's): if `record_unanswered` is abused, the lead developer adds a one-line migration, `revoke execute on function public.record_unanswered(text) from anon;`, and deploys it. The box ignores any failure of that call, so visitors see no change; staff stop getting new texts until it is granted again. If `website_answers()` has to be stopped the same way, the box shows "Ask Charis isn't available right now." (AC-43.4) and the For distributors page leaves out its Questions.
 - **Admins** read through `admin_website_answers`, `admin_website_answer_events` and `admin_unanswered_questions` (all `security_invoker`, `where is_admin()`), and change data only through the functions in §5.
 - **Distributors** get nothing from these tables.
-- ARCHITECTURE §5.3's grants list, the pgTAP grant checks (`distributors.test.sql` "signed-out visitors can call only…", `safety_rules.test.sql` "a signed-in person can call only these functions") and `check:auth`'s recorded grants gain the new functions.
+- ARCHITECTURE §5.3's grants list, the §11.1 smoke check, the pgTAP grant checks (`distributors.test.sql` "signed-out visitors can call only…", `safety_rules.test.sql` "a signed-in person can call only these functions") and `check:auth`'s recorded grants gain the new functions.
 
 ## 5. Functions
 
@@ -83,20 +98,55 @@ Same rules as ARCHITECTURE §7 and Phase 2 §5: one transaction, lock first, che
 |---|---|---|
 | `website_answers()` | anyone | §4 |
 | `record_unanswered(q)` | anyone | §3.3 and §4 |
-| `save_website_answer(id, fields, expected_version)` | admin | Creates when no answer has this `id`, otherwise updates. Checks every rule in §3.1. Refuses a 7th suggested answer (`too_many_suggested`) and a suggested order already taken (`order_taken`). Writes `created`, `edited`, `switched_on` or `switched_off` |
+| `save_website_answer(id, fields, expected_version, from_text_key)` | admin | Creates when no answer has this `id` (`expected_version` null), otherwise updates (`expected_version` must match). A repeated create with the same `id` and the same fields is `done` with the saved version; with different fields it is `stale`. Checks every rule in §3.1. Refuses a 7th suggested answer (`too_many_suggested`) and a suggested order already held by an answer that is on (`order_taken`), including when an answer is switched on with an order another now holds. With `from_text_key` (Write an answer), deletes that unanswered row in the same transaction. Writes `created`, `edited`, `switched_on` or `switched_off` |
 | `dismiss_unanswered(text_key)` | admin | Deletes that row. Repeating it is harmless |
-| `answer_unanswered(text_key)` | admin | Returns the stored text, for Write an answer; the row is removed when the answer is saved with that text as its main question |
+| `dismiss_unanswered_older(days)` | admin | Deletes rows whose `last_at` is more than `days` (1 to 90) days old; returns how many |
+| `answer_unanswered(text_key)` | admin | Returns the stored text cut to 120 characters, for Write an answer |
 
-**How they answer**, as Phase 2: success `{ result: 'done', id, version }`; stale screen `{ result: 'stale', id, version, by, at }`; field problems as error `invalid_fields` with a detail such as `{"answer": "no_prices"}`, `{"question": "duplicate"}`, `{"suggested_order": "too_many_suggested"}`. The shared admin client maps these to the DESIGN §4.2 words.
+**How they answer**, as Phase 2: success `{ result: 'done', id, version }`; stale screen `{ result: 'stale', id, version, by, at }`; field problems as error `invalid_fields` with a detail such as `{"answer": "no_prices"}`, `{"question": "duplicate"}`, `{"suggested_order": "too_many_suggested"}`, `{"suggested_order": "order_taken"}`. The shared admin client maps these to the DESIGN §4.2 words.
 
 ## 6. Website details
 
-- **Matching (PRD FR-44)**, in the browser, on the loaded answers:
-  1. Price words (`price`, `cost`, `how much`, `naira`, `₦`) give the fixed price answer, before anything else.
-  2. Text is lower-cased, punctuation removed and small words dropped (`the`, `a`, `an`, `is`, `do`, `i`, `how`, `what`, `can`, `you`, `your`, `my`, `to`, `of`, `for`, `in`). Each answer scores the share of its main question's and other ways' words found in the text; the best is shown if it scores at least 0.6 and at least 0.15 above the next; otherwise up to 3 answers scoring at least 0.4 are offered as "Did you mean"; otherwise no match.
-  3. **Shops in a place:** if the text has "in", "near" or "around" followed by words, or is only a place, those words go to `search_outlets(q)`. A `town`, `state` or `area` answer gives the shops answer (count, up to 3 names and areas, See all shops to `/where?…`); `none` gives "We don't have shops in … yet."; anything else falls through to no match.
-  4. **Products:** the list of the five product pages the website already has, each linking to its page. This is the website's own list, not the database, as the product pages themselves are (builder's choice; PRD FR-44 point 4 reads "the products on the website's product pages").
-- **Unanswered:** sent once per text per visit, at most 10 an hour (browser `sessionStorage`, wrapped in try/catch so private browsing still works).
+### 6.1 Matching (PRD FR-44)
+
+In the browser, on the loaded answers. The text is cut to 200 characters first.
+
+**Words.** Lower case; every character that is not a letter, digit or `₦` becomes a space; split into words; drop the small words `the`, `a`, `an`, `is`, `are`, `do`, `does`, `i`, `how`, `what`, `can`, `you`, `your`, `my`, `me`, `to`, `of`, `for`, `in`, `and`, `there`, `it`, `be`, `from`, `on`, `at`, `with`, `we`, `us`; a word longer than 3 letters ending in `s` (but not `ss`) loses the `s`, so "distributors" matches "distributor".
+
+**Steps, in this order; the first that gives an answer wins:**
+
+1. **Price.** The text (lower case) contains the word `price`, `prices`, `pricing`, `priced`, `cost` or `costs`, the phrase `how much is`, `how much are`, `how much does` or `how much for`, or `₦` or `naira`, and does not contain `earn`, `earning`, `earnings`, `paid` or `payout`: the fixed price answer (PRD FR-44).
+2. **Shops in a place.** If the text has the word `in`, `near` or `around`, the words after its first one (punctuation removed, cut to 60 characters) go to `search_outlets(q)`:
+   - `kind` `town`, `state` or `area` with `total` > 0 and `fallback` false: the shops answer, naming `place.town` and `place.state` (or `place.state`, or `place.area`), the count, up to 3 shops' names and areas, and **See all shops** to `/where?q=…`.
+   - `kind` `town` or `state` with `total` 0, or `fallback` true: "We don't have shops in {place.town or place.state} yet." with **Contact us** and **Become a distributor**.
+   - anything else (`none`, `name`, `choose`, `all`) or any error: go on to step 3.
+3. **Staff answers.** Each answer's score is the best, over its main question and each other way, of the share of that phrase's words found in the text. A phrase of one word counts only when the text has at most 2 words. If the best score is at least 0.6 and at least 0.15 above the next answer's, show that answer (and, for `show_products`, the product list under its text). Otherwise, if any answers score at least 0.4, show up to 3 of them, best first, as "Did you mean". Otherwise go on.
+4. **No match.** "Sorry, I don't have an answer for that yet.", and `record_unanswered` once for that text in this tab (§6.3).
+
+**Products** are the five product pages the website already has (`/product/syrup`, `grain`, `meal`, `oats`, `date`), with their names, from the website's own list, not the database.
+
+### 6.2 Worked examples (with the PRD §8 starting answers; PR 3's Vitest table)
+
+| Visitor types | Result |
+|---|---|
+| can I buy in bulk and resell | search "bulk and resell" is `none`; staff answer "Can I buy in quantity and resell?" ("buy in bulk" scores 1.0) |
+| where can I buy in Port Harcourt | shops answer for Port Harcourt, Rivers |
+| shops in Kano (a known state, no shops) | "We don't have shops in Kano yet." |
+| How do I become a distributor? | "Tell me about being a distributor" ("become a distributor" 1.0) |
+| how do distributors get paid | "How do I get paid for a supermarket I introduce?" |
+| how much is a carton of syrup | price answer |
+| what are your prices | price answer |
+| how much do I earn from a supermarket | not price ("earn"); "How do I get paid…" and "If I introduce a supermarket…" both score 1.0, so Did you mean with both |
+| What products do you sell? | "What products do you make?" with the product list |
+| is there a minimum order | "Is there a minimum order?" |
+| do you deliver to Lagos | "Do you deliver to my state?" (no "in", so no shop search) |
+| what is the weather today | no match, recorded |
+| call me on 0803 123 4567 | no match, not recorded |
+
+### 6.3 Other website rules
+
+- **Unanswered:** sent once per text per tab, at most 10 an hour (browser `sessionStorage`, wrapped in try/catch so private browsing still works). Its failure is ignored.
+- **Loading:** `loadWebsiteAnswers()` waits up to 8 seconds; after that, or on an error, the box shows can't-load and the For distributors page leaves out its Questions. A late reply is ignored for that tab.
 - **State:** the conversation lives in `sessionStorage` for the tab, as PRD FR-43 says. Nothing else is stored.
 - **Placement:** one `AskCharis` in `App.tsx`, outside `Routes`, so it stays open across pages; hidden on `/contact`'s form only while the phone keyboard is open (DESIGN §3.1).
 
@@ -108,13 +158,16 @@ Routes `/website-answers`, `/website-answers/new`, `/website-answers/:id` and `/
 
 | PR | Contains | Done when |
 |---|---|---|
-| 1 | The two pages, menu, footer links, `portalSignIn` | e2e at desktop and 375px (headless): every section and button, the links, no side scroll, the animation rule (only DESIGN §1's items carry `data-aos`), no prices on either page, no long dashes |
-| 2 | Migration, admin section | pgTAP: every rule in §3 and §4, grants, the cap and 90 days, no prices; e2e: add, edit, switch off, suggested limit, history, dismiss, Write an answer |
-| 3 | Ask Charis | e2e at desktop and 375px: open and close, keyboard, every state in DESIGN §3.4, a staff change appearing, a price question, a place with and without shops, an unmatched question recorded once, can't-load |
+| 1 | The two pages (without the For distributors Questions), the footer links, the Contact line, Where To Buy's no-shops link, `portalSignIn`, reduced motion in `aos.ts` | e2e at desktop and 375px (headless): every section and button, the links (AC-40.2, AC-41.1, AC-42.1 to AC-42.3), the header unchanged, page titles, no side scroll, buttons in the page content at least 44px, only DESIGN §1's items carry `data-aos` and no heading or paragraph does, nothing moves with reduced motion (`emulateMedia`), no prices, no long dashes |
+| 2 | Migration, admin section | pgTAP: every rule in §3 to §5 with one-over and one-under boundaries (lengths 2/3 and 120/121, 80/81, 600/601, 10/11 phrases, order 0/1 and 6/7), every `no_prices` form in each field, duplicate questions by key, the 7th suggested, `order_taken` including switch-on, repeated and conflicting creates, stale saves, each event type written once, Write an answer removing its row, non-admin, distributor and signed-out callers refused with data unchanged; `record_unanswered` repeats, phone and email texts, 4,999/5,000/5,001 rows, 89/90/91 days; `website_answers()` setting `Cache-Control: public, max-age=300` on success and not on error; grants; the 12 starting answers (12 rows, 6 suggested, no long dash, no `no_prices` match, buttons in the list). e2e: add, edit, switch off, suggested limit, order taken, stale, history, dismiss, dismiss older, Write an answer |
+| 3 | Ask Charis and the For distributors Questions | Vitest: the §6.2 table, plurals, ties, the price words. e2e at desktop and 375px with route-stubbed results for each `search_outlets` kind, `fallback`, `total` 0 and an error: open and close, keyboard, every state in DESIGN §3.4, a staff change appearing, a price question, an unmatched question recorded once and its failure ignored, can't-load and a late reply, one fetch per tab shared with the page, the Questions section's order, cap and absence, the text field in view at 375 by 400 |
 
 Each PR is reviewed by the five-reviewer review and merged when it agrees 5/5 and CI is green (owner, 6 December 2026).
 
 ## 9. Release
 
-- The owner's answer to PRD Q5 lowers the earliest delivery to **2 days** after payment is confirmed: staff set Lead time to 2 in the admin's Settings at launch. No code change.
+- **Order:** the migration reaches production (`db push`, ARCHITECTURE §11.1) before the website that calls it. If the website is early, the box shows "isn't available" (AC-43.4) and the For distributors page leaves out its Questions, so nothing breaks.
+- **Lead time** stays at least 7 days (owner, 6 December 2026, "Keep 7 days"); nothing to change in Settings.
+- **Starting answers:** before the website goes live, the owner reads the 12 answers in the admin's Website answers and edits any wording (owner, 6 December 2026, "Seed the 12 answers now").
 - `website_answers()` and the Cache-Control header are checked once more on the hosted stack, as Phase 2's functions were (ARCHITECTURE §11).
+- **Restore:** after a database restore, admins re-check Website answers (edits since the backup are lost) and accept that unanswered questions since the backup are gone (ARCHITECTURE §7).

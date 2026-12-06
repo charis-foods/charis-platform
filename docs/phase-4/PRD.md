@@ -1,9 +1,9 @@
 # Charis Website: Distributor and Supermarket Pages, and Ask Charis (Phase 4)
 
-**Product Requirements Document** | Draft v2 | 6 December 2026 (v2: the owner accepted every answer in §12, "Accept all suggestions"; ready to build, `docs/phase-4/ARCHITECTURE.md`)
+**Product Requirements Document** | Draft v3 | 6 December 2026 (v2: the owner accepted every answer in §12, "Accept all suggestions". v3: the owner's answers after the five-reviewer review of 6 December 2026: delivery stays at least 7 days, the For distributors questions are live, the new pages go in the footer only, and the starting answers, the privacy line and the new styles are approved; the matching, price and unanswered rules made exact. Ready to build, `docs/phase-4/ARCHITECTURE.md`)
 **Read with:** `docs/PRD.md` (Phase 1, distributor portal), `docs/phase-2/PRD.md` (Where To Buy), `docs/phase-3/PRD.md` (supermarket orders and distributor earnings), `docs/DESIGN.md` (styles), `docs/phase-4/DESIGN.md` (screens for this phase), `docs/phase-4/mockups/`
 
-**Decision** marks something the owner has agreed. **Proposed** marks a recommendation waiting for the owner. The owner's open questions are collected in §12; nothing marked Proposed is built until it is answered.
+Everything in this PRD is a **Decision** by the owner (6 December 2026); §11 lists them and §12 records how each question was answered. There are no open questions.
 
 ---
 
@@ -22,7 +22,7 @@ Phase 4 has three parts:
 2. **For supermarkets** (`/supermarkets`): why stock Charis Foods, how supplying works, and one clear next step: the Supermarket form on the Contact page.
 3. **Ask Charis**: a small question-and-answer box on every website page. It answers from a list of answers kept in the Charis database, which staff manage in the admin, and from data the website already shows (shops and products). It is not an AI and costs nothing to run.
 
-**Proposed outcomes** (the owner sets any targets): more distributor applications that arrive already knowing how ordering and payment work; more supermarket enquiries through the Contact page; fewer calls asking the same questions.
+**Outcomes** (the owner sets any targets): more distributor applications that arrive already knowing how ordering and payment work; more supermarket enquiries through the Contact page; fewer calls asking the same questions. Phase 4 does not measure these; the one number it gives staff is how many questions had no answer (FR-46).
 
 ## 2. Words used in this document
 
@@ -33,7 +33,7 @@ Phase 4 has three parts:
 | **Answer** | One entry staff write in the admin: a main question, other ways people ask it, the answer text and up to two buttons (FR-45). |
 | **Live answer** | An answer the box builds from public data at the moment it is asked: shops in a place (from Where To Buy) or the list of products (FR-44). |
 | **Suggested question** | A question shown as a button in the box before the visitor types. |
-| **Unmatched question** | Something a visitor typed that no answer matched (FR-46, Proposed). |
+| **Unmatched question** | Something a visitor typed that no answer matched (FR-46). |
 
 ## 3. Scope
 
@@ -41,11 +41,11 @@ Phase 4 has three parts:
 |---|---|---|
 | For distributors page | New page `/distributors` with the sections in FR-40 | Video, testimonials from real distributors |
 | For supermarkets page | New page `/supermarkets` with the sections in FR-41 | Supermarkets ordering or signing in online (Phase 3 "Later") |
-| Navigation | Links to both pages from the website menu, footer and related pages (FR-42) | |
+| Navigation | Links to both pages from the website footer and related pages; the header menu is unchanged (FR-42) | |
 | Ask Charis | Box on every website page; suggested questions; typed questions matched to answers; buttons to the right page; "I don't know that yet" with Contact | Talking to a person in the box; WhatsApp hand-off; other languages |
 | Answers | Kept in the database, managed by staff in the admin (FR-45) | Answers per state or per distributor |
 | Live answers | Shops in a place, and the product list, from data the website already reads (FR-44) | Stock levels, delivery dates for an order |
-| Unmatched questions | **Proposed:** staff can see what visitors asked that had no answer (FR-46) | |
+| Unmatched questions | Staff can see what visitors asked that had no answer (FR-46) | |
 | Paid AI | **Not in Phase 4.** No AI service, no per-question cost (owner: "not with extra cost") | A paid AI only if the owner asks later |
 
 ## 4. Roles and permissions
@@ -57,7 +57,7 @@ As in earlier phases, there is one staff role, **admin**, and admins need their 
 | Read the two new pages | Yes | Yes | Yes |
 | Use Ask Charis | Yes, no sign-in | Yes | Yes |
 | Add, edit, order and switch off answers | No | No | Yes |
-| See unmatched questions (Proposed) | No | No | Yes |
+| See unmatched questions | No | No | Yes |
 
 ## 5. Content rules (every page and every answer)
 
@@ -72,9 +72,9 @@ Facts the owner gave on 6 December 2026, used in the pages and starting answers:
 
 | Topic | Owner's words | How the website says it |
 |---|---|---|
-| Delivery time | "7 days or less depending on delivery time and order quantity, so we advice you order early" | "Delivery takes up to 7 days after we confirm your payment, sometimes less, depending on where you are and how much you order. We advise ordering early." |
+| Delivery time | "7 days or less depending on delivery time and order quantity, so we advice you order early" | "Delivery is at least 7 days after we confirm your payment, depending on where you are and how much you order, so we advise ordering early." The owner kept the Phase 1 rule that delivery is never sooner than 7 days (6 December 2026, "Keep 7 days"), so the website never says "sometimes less". |
 | Minimum orders | "yes products have minimums" | "Each product has a minimum order, which you'll see when you order." No numbers on the website. |
-| Supermarket introductions | "dristibutors call charis and strike a deal then charis will update once we get the first orders" | "Call Charis to tell us about the supermarket and agree a deal. Once its first orders come in, we link that branch to you, and you earn on every order Charis delivers to it." |
+| Supermarket introductions | "dristibutors call charis and strike a deal then charis will update once we get the first orders" | "Register as a distributor first. Then call Charis to tell us about the supermarket and agree a deal. Once its first orders come in, we link that branch to you, and you earn on every order Charis delivers to it after that." (Phase 3: only an approved distributor can be linked, and only orders after the link earn.) |
 
 ## 6. Website pages
 
@@ -85,18 +85,18 @@ A visitor understands what a Charis distributor does, what they earn from, and h
 Sections, in this order:
 
 1. **Hero.** Title "Become a Charis distributor". One line: "Buy Charis Foods in bulk at distributor prices and resell in your area, **or** earn by bringing Charis to supermarkets. Do either, or both." (**Decision**, owner, 6 December 2026: "This should be or....  and earn by bringing Charis to supermarkets. we want people to know they can do either or both... it has to be clear".) Buttons: **Become a distributor** (portal register page) and **Distributor sign in** (portal sign-in page).
-2. **Two ways to earn with Charis.** Two cards side by side with an "or" between them: *Way 1: Buy in bulk and resell* (order cartons and packs at distributor prices, pay, and sell on at your own price) and *Way 2: Bring Charis to supermarkets* (introduce a supermarket; Charis supplies it and you earn on every order as the middleman, with no stock to buy). Under them: "Do one, or do both. It's up to you." It must be clear a visitor can do either one, or both (owner).
-3. **How it works.** Numbered steps: (1) Apply online: tell us about your business and where you are. (2) Charis reviews your application. (3) Once approved, see prices and order in your distributor account; each product has a minimum order. (4) Pay by bank transfer using your invoice and upload your receipt. (5) We confirm your payment and deliver within 7 days, sometimes sooner, depending on where you are and how much you order, so order early. (6) Resell.
-4. **Earn by introducing supermarkets.** How it works in steps: (1) Call Charis about the supermarket and agree a deal. (2) After its first orders, Charis links that branch to you. (3) On every order Charis delivers to it, you earn the difference between the supermarket price and the distributor price, less any share of the delivery cost agreed with you. (4) Once the supermarket has paid that invoice in full, Charis calls you on your trusted number and pays into the bank account saved in your account. (5) Follow your supermarkets, earnings and payouts under "My supermarkets". A short note: returned goods reduce the earnings on that order. Button: **Call or message Charis** (Contact page).
+2. **Two ways to earn with Charis.** Two cards side by side with an "or" between them: *Way 1: Buy in bulk and resell* (order cartons and packs at distributor prices, pay, and sell on at your own price) and *Way 2: Bring Charis to supermarkets* (as a registered distributor, introduce a supermarket; Charis supplies it and, once we link it to you, you earn on its orders as the middleman, with no stock to buy). Under them: "Do one, or do both. It's up to you." It must be clear a visitor can do either one, or both (owner).
+3. **How it works.** Numbered steps: (1) Apply online: tell us about your business and where you are. (2) Charis reviews your application. (3) Once approved, see prices and order in your distributor account; each product has a minimum order. (4) Pay by bank transfer using your invoice and upload your receipt. (5) We confirm your payment and deliver at least 7 days later, depending on where you are and how much you order, so order early. (6) Resell.
+4. **Earn by introducing supermarkets.** How it works in steps: (1) Register and be approved as a distributor, then call Charis about the supermarket and agree a deal. (2) After its first orders, Charis links that branch to you. (3) On every order Charis delivers to it after that, you earn the difference between the supermarket price and the distributor price, less the part of the delivery charge Charis sets for you. (4) Once the supermarket has paid that invoice in full, Charis calls you on your trusted number and pays into the bank account saved in your account. (5) Follow your supermarkets, earnings and payouts under "My supermarkets". A short note: returned goods reduce the earnings on that order. Button: **Call or message Charis** (Contact page).
 5. **Who can apply.** "Anyone can become a Charis distributor. All you need to do is order and pay, or introduce us to a supermarket." (**Decision**, owner, 6 December 2026: "this is wrong Anyone in Nigeria with a business that can receive deliveries... anyone can we dont care..as long as you pay or introduce us".)
-6. **Questions.** Up to 6 answers from the answers list tagged *Distributors*, shown as an accordion. The same answers Ask Charis gives.
+6. **Questions.** Up to 6 answers tagged *Distributors*, read live from the answers list when the page opens (the same answers Ask Charis gives; owner, 6 December 2026, "Live from answers"), shown as an accordion. Built with Ask Charis (ARCHITECTURE §8, PR 3).
 7. **Closing call to action.** "Ready to start?" with **Become a distributor**.
 
 **Acceptance criteria**
 - **AC-40.1:** The page shows no price, margin, earning amount in naira or minimum quantity number.
 - **AC-40.2:** Become a distributor goes to the portal register page; Distributor sign in to the portal sign-in page; both use the one sign-up address constant the website already has (`apps/website/src/distributorSignUp.ts`, extended for sign-in).
-- **AC-40.3:** The Questions section shows only answers that are switched on and tagged Distributors, in staff's order; if none, the section is left out.
-- **AC-40.4:** The page works at 375px with no side scroll, every button at least 44px tall, and headings in order (one `h1`).
+- **AC-40.3:** The Questions section shows only answers that are switched on and tagged Distributors: suggested ones first in their suggested order, then the rest by main question, at most 6. If there are none, or the answers can't be loaded, the section is left out and the rest of the page is unaffected.
+- **AC-40.4:** The page works at 375px with no side scroll, every button in the page's own content at least 44px tall (the shared header and footer stay as on the other pages), and headings in order (one `h1`).
 - **AC-40.5:** Page title "Become a Charis distributor | Charis Foods".
 
 ### FR-41: For supermarkets page (`/supermarkets`)
@@ -107,7 +107,7 @@ Sections:
 
 1. **Hero.** Title "Stock Charis Foods in your store". One line: "Wholesome breakfast and family foods your customers already ask for." Button: **Contact us about stocking Charis**, to `/contact?type=supermarket` (opens the Supermarket choice of the Contact form, as built in PR #38).
 2. **Our products.** The product range, with a picture and name each, linking to the existing product pages. No prices.
-3. **How supplying works.** Short steps: (1) Tell us about your store using the Supermarket form. (2) Charis calls you to agree products and quantities. (3) We deliver to your branch and send the invoice. (4) Pay by bank transfer, cash or cheque. **Proposed:** whether to say publicly that supermarkets pay after delivery (Phase 3 rule); see Q6.
+3. **How supplying works.** Short steps: (1) Tell us about your store using the Supermarket form. (2) Charis calls you to agree products and quantities. (3) We deliver to your branch and send the invoice. (4) Pay by bank transfer, cash or cheque. The page says "we'll agree payment terms with you", not that supermarkets pay after delivery (**Decision**, Q6).
 4. **Already sold near you.** One line and a button to Where To Buy.
 5. **Closing call to action.** "Interested? Tell us about your store." with the same Contact button.
 
@@ -116,25 +116,29 @@ Sections:
 - **AC-41.2:** No prices, no other shops' contact details.
 - **AC-41.3:** 375px, 44px buttons, one `h1`, as AC-40.4. Page title "Stock Charis Foods in your store | Charis Foods".
 
-### FR-47: Page tops in the About Us style (both new pages and Where To Buy)
+### FR-47: Page tops in the About Us style (the two new pages)
 
 The owner, 6 December 2026: "i dont like this headers with the images on where to buy and distributor etc.. it should look like about us.. with the scrolling effects and all.."
 
-- **Decision:** For distributors, For supermarkets and Where To Buy open like the About Us page: a large title, text and buttons on the left, with no cream band and no product pictures in the corners. For distributors and For supermarkets have a photo in a yellow-ringed circle on the right; Where To Buy has no picture. Only pictures, buttons and text that works as a design element (numbered circles, icon circles, the round "or", the formula card) animate as they come into view; plain text never animates. Where To Buy has no picture at its top, and its shop-card logos and Get directions buttons animate (owner, 6 December 2026: "what i meant is that not everything on the page should be animated.. pictures can be animated and buttons.. texts dont animate.. except its text that look like designs.. we just ahve to be smart with it", and "remove that funny header image and maybe no image on it"). Details in DESIGN §1 and §2.5. Details in DESIGN §1 and §2.5.
-- Where To Buy keeps its search, results and cards exactly as built in Phase 2; only its top changes. `docs/phase-2/DESIGN.md` §2.1 is updated to point here when this is built.
+- **Decision:** For distributors and For supermarkets open like the About Us page: a large title, text and buttons on the left, a photo in a yellow-ringed circle on the right, with no cream band and no product pictures in the corners. Only pictures, buttons and text that works as a design element (numbered circles, icon circles, the round "or", the formula card) animate as they come into view; plain text never animates (owner, 6 December 2026: "what i meant is that not everything on the page should be animated.. pictures can be animated and buttons.. texts dont animate.. except its text that look like designs.. we just ahve to be smart with it"). Details in DESIGN §1.
+- **Where To Buy's top** is restyled separately, in the Where To Buy restyle (PR #49), which records the owner's later decisions for that page (a photo, and cards that don't animate). This PRD does not set it.
 
 **Acceptance criteria**
-- **AC-47.1:** None of the three pages shows the cream band or corner product pictures.
-- **AC-47.2:** Only the items listed in DESIGN §1 animate (pictures, buttons, design-like text); no heading, paragraph or other plain text animates; nothing moves when the visitor prefers reduced motion.
-- **AC-47.3:** On Where To Buy the search field is still the first field on the page and visible without scrolling at 375px and on desktop.
+- **AC-47.1:** Neither new page shows the cream band or corner product pictures.
+- **AC-47.2:** On the two new pages only the items listed in DESIGN §1 animate (pictures, buttons, design-like text); no heading, paragraph or other plain text animates; nothing moves when the visitor prefers reduced motion.
 
 ### FR-42: Getting to the pages
 
-- **Proposed:** the menu gains **Distributors** and **Supermarkets**, after Where To Buy, on desktop and in the phone menu. See Q1 for other options.
-- The website's existing footer is used unchanged on both pages (owner, 6 December 2026: "use the correct footer"); its Company **Distributors** link goes to `/distributors` instead of Where To Buy (**Proposed**, Q15).
-- The Contact page's Distributor choice keeps going to the portal register page (PR #38); the Supermarket choice keeps its form. **Proposed:** a line under the switch, "New to Charis? Read about becoming a distributor" linking to `/distributors`.
-- Where To Buy's "We don't have shops for … yet" state keeps its Contact us and Become a distributor buttons; **Proposed:** Become a distributor links to `/distributors` instead of straight to the portal (Q2).
-- Both pages are added to the website's list of real pages (ARCHITECTURE §2 lists `/`, `/about`, `/where`, `/contact`, `/product/...`); that ARCHITECTURE change needs the owner's yes.
+- **Decision** (owner, 6 December 2026, "Footer only, keep rest"): the header menu is not changed. It stays Home, Our Products, About Us, Where To Buy, then Get In Touch, on desktop and in the phone menu (the Where To Buy restyle, PR #49, returns it to these items).
+- The website's existing footer is used on both pages (owner, 6 December 2026: "use the correct footer"). Its Company column gains **Distributors** (to `/distributors`) and **Supermarkets** (to `/supermarkets`) after Where To Buy. About Us, Blog, Where To Buy, Become a distributor (still the portal register page) and Contact Us stay as they are.
+- The Contact page's Distributor choice keeps going to the portal register page (PR #38); the Supermarket choice keeps its form. **Decision:** a line under the switch, "New to Charis? Read about becoming a distributor", linking to `/distributors`.
+- Where To Buy's "We don't have shops for … yet" state keeps its Contact us and Become a distributor buttons; **Decision** (Q2): that Become a distributor links to `/distributors` instead of straight to the portal. The page's other Become a distributor links are unchanged.
+- Both pages are in the website's list of real pages (ARCHITECTURE §2, v31).
+
+**Acceptance criteria**
+- **AC-42.1:** The footer's Company column lists About Us, Blog, Where To Buy, Distributors, Supermarkets, Become a distributor and Contact Us, with Distributors and Supermarkets going to the new pages and Become a distributor to the portal register page.
+- **AC-42.2:** The header menu is unchanged.
+- **AC-42.3:** The Contact page line and Where To Buy's no-shops Become a distributor go to `/distributors`.
 
 ## 7. Ask Charis
 
@@ -145,31 +149,32 @@ The owner, 6 December 2026: "i dont like this headers with the images on where t
 - A visitor presses a suggested question or types one and presses Send. The box shows the question, then the answer, then up to two buttons (for example **Become a distributor**, **Find shops**). Earlier questions stay above while the box is open.
 - If nothing matches, the box says "Sorry, I don't have an answer for that yet." with buttons **Contact us** and **See common questions** (which shows the suggested questions again).
 - If two or three answers are close, it says "Did you mean:" with those questions as buttons.
-- The box remembers the conversation while the visitor moves between pages, until they close the tab. Nothing is saved on the server except unmatched questions if FR-46 is approved.
+- The box remembers the conversation while the visitor moves between pages, until they close the tab. Nothing is saved on the server except unmatched questions (FR-46).
+- Under the text field, in small text: "Questions we can't answer are kept for 90 days to improve our answers. Don't include personal details." (**Decision**, owner, 6 December 2026.)
 - Close (X) and the Escape key close the box and return focus to the Ask Charis button.
 
 **Acceptance criteria**
 - **AC-43.1:** Works with a keyboard alone: Tab reaches the button, Enter opens, focus goes to the text field, Escape closes.
 - **AC-43.2:** New answers are announced to screen readers (`aria-live="polite"`).
-- **AC-43.3:** At 375px the box is full screen with no side scroll, the text field stays above the phone keyboard, and every button is at least 44px tall.
+- **AC-43.3:** At 375px the box is full screen with no side scroll, the text field stays in view when the phone keyboard takes the lower half of the screen (tested by shrinking the window to 375 by 400), and every button is at least 44px tall.
 - **AC-43.4:** If the answers can't be loaded, the button still opens the box, which says "Ask Charis isn't available right now." with Contact us. It never shows a technical error.
 - **AC-43.5:** The box adds no AI service, no tracking and no cookies.
-- **AC-43.6:** The page's own content loads first; the answers are fetched only when the box is opened for the first time.
+- **AC-43.6:** The page's own content loads first; the answers are fetched only when the box is opened for the first time, or when the For distributors page shows its Questions (FR-40), and at most once per tab.
 
 ### FR-44: How a question is answered
 
 In this order:
 
-1. **Price questions.** Any question about price, cost or how much (for example "how much is a carton of syrup") gets the fixed answer: "Prices are shown to approved distributors in their account. Register as a distributor to see them." with **Become a distributor**.
-2. **Staff answers.** The text is matched against each switched-on answer's main question and other ways of asking (ignoring case, punctuation and small words such as "the", "a", "how", "do"). The best match is shown if it is clearly better than the rest; otherwise "Did you mean:" with up to 3.
-3. **Shops in a place (live).** If the question names a town or state that Where To Buy knows ("where can I buy in Port Harcourt", "shops in Lagos"), the answer is built from the same public search as the Where To Buy page: "There are 9 shops that sell Charis Foods in Port Harcourt, Rivers." with up to 3 shop names and areas, and **See all shops** opening that place on Where To Buy. If the place has none: "We don't have shops in {place} yet." with **Contact us** and **Become a distributor**.
-4. **Products.** "What products do you sell?" lists the products on the website's product pages, each linking to its page (builder's choice, ARCHITECTURE §6: the product pages are the website's own list).
-5. **No match:** as in FR-43.
+1. **Price questions.** A question asking what something costs (for example "how much is a carton of syrup", "what are your prices") gets the fixed answer: "Prices are shown to approved distributors in their account. Register as a distributor to see them." with **Become a distributor**. A question about earnings ("how much do I earn") is not a price question. The exact words are in ARCHITECTURE §6.
+2. **Shops in a place (live).** If the question names a town, state or area that Where To Buy knows ("where can I buy in Port Harcourt", "shops in Lagos"), the answer is built from the same public search as the Where To Buy page: "There are 9 shops that sell Charis Foods in Port Harcourt, Rivers." with up to 3 shop names and areas, and **See all shops** opening that place on Where To Buy. If Where To Buy knows the place but has no shops there: "We don't have shops in {place} yet." with **Contact us** and **Become a distributor**. Words after "in" that are not a place ("can I buy in bulk") go on to step 3.
+3. **Staff answers.** The text is matched against each switched-on answer's main question and other ways of asking (ignoring case, punctuation, plurals and small words such as "the", "a", "how", "do"). The best match is shown if it is clearly better than the rest; otherwise "Did you mean:" with up to 3. The starting answer "What products do you make?" shows the products on the website's product pages, each linking to its page, under its text (ARCHITECTURE §6).
+4. **No match:** as in FR-43.
 
 **Acceptance criteria**
-- **AC-44.1:** A price question never shows a number, even if a staff answer mentions price.
+- **AC-44.1:** A price question never shows a number, and no staff answer can hold a price (the FR-45 rule, on the main question, other ways and answer).
 - **AC-44.2:** A shops answer never shows a phone, WhatsApp, email or website.
-- **AC-44.3:** Matching runs in the visitor's browser on the answers already loaded; each question makes at most one call to the database (only for a live shops answer).
+- **AC-44.3:** Matching runs in the visitor's browser on the answers already loaded; each question makes at most one Where To Buy search and at most one record of an unmatched question.
+- **AC-44.5:** The worked examples in ARCHITECTURE §6 give the answers listed there.
 - **AC-44.4:** Typed text longer than 200 characters is cut to 200 before matching.
 
 ### FR-45: Website answers in the admin
@@ -178,7 +183,7 @@ A new admin section, **Website answers**.
 
 - **List:** every answer with its main question, topic, on or off, suggested or not, and last changed date. Filter by topic. Search.
 - **Add or edit:**
-  - **Main question** (required, up to 120 characters).
+  - **Main question** (required, 3 to 120 characters).
   - **Other ways people ask** (up to 10 short phrases, each up to 80 characters).
   - **Answer** (required, up to 600 characters, plain text, line breaks kept; no links typed into the text).
   - **Buttons**: up to two, each chosen from a fixed list: Become a distributor, Distributor sign in, Contact us, Contact us about stocking Charis, Where To Buy, For distributors page, For supermarkets page, Our products.
@@ -186,7 +191,7 @@ A new admin section, **Website answers**.
   - **Show as a suggested question** (tick), and order.
   - **On or off.**
   - A live preview of how it looks in the box.
-- **Rules:** an answer that mentions "₦" or a number followed by "naira" is refused with "Don't put prices on the website." (AC-40.1, §5). Two answers can't have the same main question.
+- **Rules:** a main question, other way or answer that looks like a price ("₦", "NGN" or "N" before a number, or a number followed by "naira"; ARCHITECTURE §3.1) is refused with "Don't put prices on the website." (AC-40.1, §5). Two answers can't have the same main question, ignoring case, spaces and end punctuation.
 - Every change is recorded (who, when, what changed), like outlets in Phase 2.
 
 **Acceptance criteria**
@@ -195,32 +200,41 @@ A new admin section, **Website answers**.
 - **AC-45.3:** No more than 6 answers can be suggested at once; the screen says so.
 - **AC-45.4:** The admin works at 375px as other admin sections.
 
-### FR-46: Unmatched questions (Proposed)
+### FR-46: Unmatched questions
 
-- **Proposed:** when nothing matches, the box sends the typed text (nothing else: no name, no address, no device details) so staff can see what people ask and add answers.
-- An admin list **Questions with no answer** shows each text, how many times, and the last date, with **Write an answer** (opens a new answer with the text filled in) and **Dismiss**.
-- Texts are deleted after 90 days. Texts that look like a phone number or email are not saved.
-- A visitor can send at most 10 per hour, and the database keeps at most 5,000; beyond that new ones are dropped.
-- See Q8: the owner decides whether to collect these at all.
+- **Decision** (Q8): when nothing matches, the box sends the typed text (nothing else: no name, no address, no device details) so staff can see what people ask and add answers. The box tells visitors so (FR-43).
+- An admin list **Questions with no answer** shows each text, how many times, and the last date, with **Write an answer** (opens a new answer with the text filled in, cut to 120 characters) and **Dismiss**, plus **Dismiss all older than 30 days**. It shows how many are kept out of 5,000, and a notice when the list is full.
+- Saving an answer from **Write an answer** removes that row.
+- Texts are deleted after 90 days and never shown after that. Texts with 7 or more digits (ignoring spaces, dashes and brackets between them) or that look like an email address are not saved.
+- A visitor's browser sends at most 10 per hour, and the database keeps at most 5,000; beyond that new ones are dropped (a text already kept still counts up).
+
+**Acceptance criteria**
+- **AC-46.1:** An unmatched question is kept once, and asking it again adds to its count.
+- **AC-46.2:** "Call me on 0803 123 4567" and "me@example.com" are not kept.
+- **AC-46.3:** A text last asked more than 90 days ago is neither kept nor shown.
+- **AC-46.4:** With 5,000 kept, a new text is dropped and a kept text still counts up.
+- **AC-46.5:** Only admins can see, dismiss or answer them.
 
 ## 8. Starting answers
 
-Staff can change all of these in the admin. Drafted from the owner's words of 6 December 2026 and the Phase 1 and Phase 3 rules. **⚠️ needs the owner's confirmation before launch** (Q9).
+Staff can change all of these in the admin. Drafted from the owner's words of 6 December 2026 and the Phase 1 and Phase 3 rules. **Decision** (owner, 6 December 2026, "Seed the 12 answers now"): loaded by the Phase 4 migration, all switched on; the owner checks them in the admin before launch (ARCHITECTURE §9). The text below is loaded exactly; "Other ways" are extra phrases for matching, separated here by semicolons, and "Suggested" is the order shown when the box opens.
 
-| Topic | Main question | Answer | Buttons |
-|---|---|---|---|
-| Distributors | Tell me about being a distributor | A Charis distributor buys Charis Foods products directly from us at distributor prices and sells them on in their area, or earns by bringing Charis to supermarkets. You can do either, or both. Anyone can become one: all you need to do is order and pay, or introduce us to a supermarket. Register online, tell us where you are, and accept the terms. Charis reviews every application, and once you're approved you can see prices and place orders in your distributor account. | Become a distributor, For distributors page |
-| Distributors | Can I buy in quantity and resell? | Yes, that's what distributors do. Once approved, you order at distributor prices and resell at your own price. Each product has a minimum order, which you'll see when you order. You pay by bank transfer using your invoice, upload your receipt, and we confirm the payment. Prices are shown only to approved distributors. | Become a distributor |
-| Distributors | If I introduce a supermarket, do I make money? | Yes. Call Charis to tell us about the supermarket and agree a deal with us. Once the supermarket's first orders come in, we link that branch to you, and you earn on every order Charis delivers to it. | Contact us, For distributors page |
-| Distributors | How do I get paid for a supermarket I introduce? | For each order to a branch linked to you, you earn the difference between the supermarket price and the distributor price, less any share of the delivery cost agreed with you. Your earnings become due once the supermarket has paid that invoice in full. Charis then calls you on your trusted phone number to confirm, and pays into the bank account saved in your distributor account. You can follow your supermarkets, earnings and payouts under "My supermarkets". If goods are returned, your earnings on that order go down to match. | For distributors page |
-| Buying and delivery | How long does delivery take? | Delivery takes up to 7 days after we confirm your payment, sometimes less, depending on where you are and how much you order. We advise ordering early. | Become a distributor |
-| Buying and delivery | Is there a minimum order? | Yes. Each product has a minimum order, which you'll see in your distributor account when you order. | Become a distributor |
-| Buying and delivery | How do I pay? | When you place an order you get an invoice with Charis's bank details. Pay by bank transfer, then upload your receipt in your account. We check our bank and confirm your payment. | Distributor sign in |
-| Buying and delivery | Do you deliver to my state? ⚠️ | We deliver to many states across Nigeria. When you register, choose your state and town, and we'll confirm. ⚠️ Charis to confirm the wording (Q10). | Become a distributor |
-| Supermarkets | I own a supermarket. How can I stock Charis? | Tell us about your store using the Supermarket form on our Contact page, and we'll call you to agree products and quantities. | Contact us about stocking Charis, For supermarkets page |
-| Products | What products do you make? | (Live answer: the products that are switched on.) | Our products |
-| About Charis | Where can I buy Charis Foods? | (Live answer if a place is named; otherwise:) Find supermarkets and stores near you that sell Charis Foods on our Where To Buy page. | Where To Buy |
-| About Charis | How do I contact Charis? | Use the Contact page to send us a message, or call or email us using the details there. | Contact us |
+| Topic | Main question | Answer | Buttons | Other ways | Suggested |
+|---|---|---|---|---|---|
+| Distributors | Tell me about being a distributor | A Charis distributor buys Charis Foods products directly from us at distributor prices and sells them on in their area, or earns by bringing Charis to supermarkets. You can do either, or both. Anyone can become one: all you need to do is order and pay, or introduce us to a supermarket. Register online, tell us where you are, and accept the terms. Charis reviews every application, and once you're approved you can see prices and place orders in your distributor account. | Become a distributor, For distributors page | become a distributor; how to become a distributor; join as a distributor; what is a distributor | 1 |
+| Distributors | Can I buy in quantity and resell? | Yes, that's what distributors do. Once approved, you order at distributor prices and resell at your own price. Each product has a minimum order, which you'll see when you order. You pay by bank transfer using your invoice, upload your receipt, and we confirm the payment. Prices are shown only to approved distributors. | Become a distributor | buy in bulk; buy wholesale; resell; buy and sell | 2 |
+| Distributors | If I introduce a supermarket, do I make money? | Yes. Register as a distributor first. Then call Charis to tell us about the supermarket and agree a deal with us. Once the supermarket's first orders come in, we link that branch to you, and you earn on every order Charis delivers to it after that. | Contact us, For distributors page | introduce a supermarket; middleman; earn from supermarkets; make money | 3 |
+| Distributors | How do I get paid for a supermarket I introduce? | For each order to a branch linked to you, you earn the difference between the supermarket price and the distributor price, less the part of the delivery charge Charis sets for you. Your earnings become due once the supermarket has paid that invoice in full. Charis then calls you on your trusted phone number to confirm, and pays into the bank account saved in your distributor account. You can follow your supermarkets, earnings and payouts under "My supermarkets". If goods are returned, your earnings on that order go down to match. | For distributors page | how do I get paid; how much do I earn; earnings; payout | |
+| Buying and delivery | How long does delivery take? | Delivery is at least 7 days after we confirm your payment, depending on where you are and how much you order, so we advise ordering early. | Become a distributor | delivery time; when will my order arrive; how fast is delivery | 4 |
+| Buying and delivery | Is there a minimum order? | Yes. Each product has a minimum order, which you'll see in your distributor account when you order. | Become a distributor | minimum quantity; smallest order | |
+| Buying and delivery | How do I pay? | When you place an order you get an invoice with Charis's bank details. Pay by bank transfer, then upload your receipt in your account. We check our bank and confirm your payment. | Distributor sign in | payment; bank transfer; pay for my order | |
+| Buying and delivery | Do you deliver to my state? | When you register, choose your state and town, and we'll confirm whether we deliver there. | Become a distributor | do you deliver; delivery areas; which states | |
+| Supermarkets | I own a supermarket. How can I stock Charis? | Tell us about your store using the Supermarket form on our Contact page, and we'll call you to agree products and quantities. | Contact us about stocking Charis, For supermarkets page | stock Charis; supply my store; supermarket | 5 |
+| Products | What products do you make? | Here are the Charis Foods products. Tap one to see more. | Our products | what do you sell; your products; products | |
+| About Charis | Where can I buy Charis Foods? | Find supermarkets and stores near you that sell Charis Foods on our Where To Buy page. | Where To Buy | where to buy; find a shop; stores near me | 6 |
+| About Charis | How do I contact Charis? | Use the Contact page to send us a message, or call or email us using the details there. | Contact us | contact; phone number; talk to someone | |
+
+The box shows the product list under the "What products do you make?" answer (ARCHITECTURE §6, `show_products`).
 
 ## 9. Notifications
 
@@ -230,7 +244,7 @@ None. Ask Charis sends no emails. The Contact page's existing forms are unchange
 
 - Both pages and the box work at 375px and on desktop, with a keyboard and with a screen reader, to WCAG AA (as DESIGN §2).
 - The box opens in under one second on a slow 3G phone after the first load; answers are cached as the Where To Buy data is.
-- A direct database call from the internet can read only switched-on answers' public fields (question, other ways of asking, answer, buttons, topic, suggested, order) and cannot write anything, except unmatched questions if FR-46 is approved.
+- A direct database call from the internet can read only switched-on answers' public fields (question, other ways of asking, answer, buttons, topic, suggested, order) and cannot write anything, except unmatched questions (FR-46).
 - Browser tests cover both pages, the box's suggested, typed, did-you-mean, price, live shops, live products, no-match and can't-load cases, and the admin section, on desktop and phone, explicitly headless.
 
 ## 11. Business decisions
@@ -239,35 +253,37 @@ None. Ask Charis sends no emails. The Contact page's existing forms are unchange
 |---|---|
 | A free assistant with no AI service | **Decided 6 Dec 2026** ("not with extra cost") |
 | Answers kept in the database | **Decided 6 Dec 2026** ("can the answers come from our db") |
-| Delivery wording "up to 7 days, sometimes less, order early" | **Decided 6 Dec 2026** |
+| Delivery wording "at least 7 days after we confirm your payment, so order early"; the Phase 1 rule of at least 7 days stays (owner, 6 Dec 2026, "Keep 7 days", replacing Q5's 2 days) | **Decided 6 Dec 2026** |
 | Products have minimum orders; no numbers shown | **Decided 6 Dec 2026** |
 | Supermarket introductions: call Charis, agree a deal, linked after first orders | **Decided 6 Dec 2026** |
 | Two ways to earn, either or both: buy in bulk and resell, or bring Charis to supermarkets ("This should be or....  and earn by bringing Charis to supermarkets. we want people to know they can do either or both... it has to be clear") | **Decided 6 Dec 2026** |
 | Who can be a distributor: anyone, as long as they order and pay or introduce Charis to a supermarket ("this is wrong Anyone in Nigeria with a business that can receive deliveries... anyone can we dont care..as long as you pay or introduce us") | **Decided 6 Dec 2026** |
 | No prices, no shop contact details | **Decided** (Phase 1 rule; 6 Dec 2026) |
-| Everything in §12 | **Decided 6 Dec 2026** ("Accept all suggestions") |
+| Everything in §12 | **Decided 6 Dec 2026** ("Accept all suggestions"; Q1, Q5, Q9 and Q15 as answered again after the review) |
+| The For distributors questions are live from the answers list ("Live from answers") | **Decided 6 Dec 2026** |
+| Starting answers loaded now and checked by the owner before launch; the privacy line under Ask Charis; the new styles in DESIGN §6 approved | **Decided 6 Dec 2026** |
 
 ## 12. Questions for the owner
 
-**Answered 6 December 2026:** the owner accepted every answer in the Proposed column ("Accept all suggestions"), so each Proposed answer below, and each **Proposed** rule elsewhere in this PRD, is now a **Decision**. Q4 was answered separately (anyone can apply).
+**Answered 6 December 2026:** the owner accepted every answer in the Proposed column ("Accept all suggestions"), so each is now a **Decision**. Q4 was answered separately (anyone can apply). After the five-reviewer review the same day, the owner answered Q1, Q5, Q9 and Q15 again; the **Final** notes below win.
 
 | # | Question | Options | Proposed |
 |---|---|---|---|
-| Q1 | Where do the two new pages go in the menu? | (a) two new items "Distributors" and "Supermarkets"; (b) one item "Work with us" opening both; (c) footer and Contact page only | (a) |
+| Q1 | Where do the two new pages go in the menu? | (a) two new items "Distributors" and "Supermarkets"; (b) one item "Work with us" opening both; (c) footer and Contact page only | **Final:** (c), footer only; the menu is unchanged ("Footer only, keep rest") |
 | Q2 | Should "Become a distributor" buttons elsewhere on the website (Contact page Distributor choice, Where To Buy) go to the new `/distributors` page first, or straight to the portal register page as today? | (a) the new page first; (b) straight to register | (a) for Where To Buy; (b) for the Contact page, which you designed on 5 Dec |
 | Q3 | Should distributors earn on a supermarket's first orders, before Charis links the branch? Today the system only counts orders after the link. | (a) no, only after linking, as today; (b) yes, which needs a change to Phase 3 | (a) |
 | Q4 | Who can become a distributor? | **Answered 6 Dec 2026:** anyone; "as long as you pay or introduce us" (§11) | |
-| Q5 | Delivery setting: the portal makes the earliest delivery date 7 days after payment is confirmed. To deliver sooner, lower it (for example to 1 or 2 days) and staff choose the date. Change it? | (a) lower it to __ days; (b) keep 7 | (a) 2 days, so "up to 7 days, sometimes less" is true |
+| Q5 | Delivery setting: the portal makes the earliest delivery date 7 days after payment is confirmed. To deliver sooner, lower it (for example to 1 or 2 days) and staff choose the date. Change it? | (a) lower it to __ days; (b) keep 7 | **Final:** (b) keep 7 ("Keep 7 days"). Lowering it would reverse the Phase 1 rule (`docs/PRD.md` §4.4) and the database check |
 | Q6 | On the For supermarkets page, may we say supermarkets pay after delivery (the Phase 3 rule)? | (a) yes; (b) no, just "we'll agree payment terms with you" | (b), safer in public |
 | Q7 | Pictures for the two pages: use existing website photos, or will Charis supply photos of distributors, a warehouse or a supermarket shelf? | (a) existing photos; (b) Charis supplies new ones | (a) to start |
 | Q8 | Ask Charis: collect questions it couldn't answer (FR-46), so staff can add answers? Only the typed text is kept, for 90 days. | (a) yes; (b) no | (a) |
-| Q9 | Are the starting answers in §8 right? Change any wording, and add other questions people often ask you. | | |
+| Q9 | Are the starting answers in §8 right? Change any wording, and add other questions people often ask you. | | **Final:** load them now; the owner checks them in the admin before launch ("Seed the 12 answers now") |
 | Q10 | Which states or areas does Charis deliver to? Or should the website just say "choose your state when you register and we'll confirm"? | | "choose your state and we'll confirm" |
 | Q11 | Should Ask Charis appear on every website page, or only on Home, For distributors, For supermarkets and Contact? | (a) every page; (b) those four | (a) |
 | Q12 | The button name: "Ask Charis", or something else (for example "Questions?", "Help")? | | "Ask Charis" |
 | Q13 | Should the For distributors page show the distributor's earning formula ("supermarket price minus distributor price, less any delivery share"), or only "you earn on every order"? | (a) the formula, without numbers; (b) just "you earn" and "call us for details" | (a) |
 | Q14 | Distributor sign in: the website menu has no sign-in link yet (launch step 9 adds one). Add "Distributor sign in" on the For distributors page now? | (a) yes; (b) no | (a) |
-| Q15 | The footer's Company "Distributors" link goes to Where To Buy today. Point it at the new For distributors page, and add a "Supermarkets" link under it? | (a) Distributors to the new page, add Supermarkets; (b) Distributors to the new page only; (c) leave the footer exactly as it is | (a) |
+| Q15 | The footer's Company "Distributors" link goes to Where To Buy today. Point it at the new For distributors page, and add a "Supermarkets" link under it? | (a) Distributors to the new page, add Supermarkets; (b) Distributors to the new page only; (c) leave the footer exactly as it is | **Final:** the footer has no Distributors link today (it has Where To Buy and Become a distributor); Company gains Distributors and Supermarkets, and the rest stays ("Footer only, keep rest") |
 
 ## 13. Definition of done
 
@@ -275,4 +291,4 @@ A visitor on a phone opens the For distributors page, reads how ordering and sup
 
 ## 14. Architecture and design
 
-Screens, styles and states are in `docs/phase-4/DESIGN.md`, and the mockups in `docs/phase-4/mockups/`. How it is built (the answers table, its access rules, the public read function, caching and tests) will be written in `docs/phase-4/ARCHITECTURE.md` once the owner has answered §12, and summarised in `docs/ARCHITECTURE.md` with the owner's yes.
+Screens, styles and states are in `docs/phase-4/DESIGN.md`, and the mockups in `docs/phase-4/mockups/`. How it is built (the answers table, its access rules, the public functions, matching, caching, tests and release) is in `docs/phase-4/ARCHITECTURE.md`, summarised in `docs/ARCHITECTURE.md`.

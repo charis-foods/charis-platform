@@ -60,7 +60,7 @@ body{margin:0}
         <button type="submit" aria-label="Send" style="flex: none; width: 46px; height: 46px; border-radius: 50%; border: 0; background: #FFD336; display: inline-flex; align-items: center; justify-content: center; cursor: pointer"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2D2D2D" stroke-width="2.4"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>
       </div>
       <sc-if value="{{ emptyTried }}" hint-placeholder-val="{{ false }}"><span style="font-size: 14px; color: #C62828">Type a question first.</span></sc-if>
-      <span style="font-size: 13px; color: #696666">Answers come from Charis. Ask Charis is not a person.</span>
+      <span style="font-size: 13px; color: #696666">Answers come from Charis. Ask Charis is not a person. Questions we can't answer are kept for 90 days to improve our answers. Don't include personal details.</span>
     </form>
   </section>
 </x-dc>
@@ -80,8 +80,8 @@ class Component extends DCLogic {
     if (has(['port harcourt', 'rivers', ' ph'])) return { text: 'There are 9 shops that sell Charis Foods in Port Harcourt, Rivers.', shops: [{ name: 'Chanrais Supermarket', area: 'Port Harcourt-Aba Expressway, Port Harcourt' }, { name: 'Kitchen World', area: 'Aba Road, Port Harcourt' }, { name: 'Wide Choice Supermarket', area: 'Ada-George Road, Port Harcourt' }], buttons: ['See all shops'] };
     if (has(['kano'])) return { text: "We don't have shops in Kano yet.", buttons: ['Contact us', 'Become a distributor'] };
     if (has(['bulk', 'quantity', 'resell', 'wholesale'])) return { text: "Yes, that's what distributors do. Once approved, you order at distributor prices and resell at your own price. Each product has a minimum order, which you'll see when you order. You pay by bank transfer using your invoice, upload your receipt, and we confirm the payment.", buttons: ['Become a distributor'] };
-    if (has(['introduce', 'middleman', 'middle man']) || (has(['supermarket']) && has(['money', 'earn', 'paid', 'commission']))) return { text: "Yes. Call Charis to tell us about the supermarket and agree a deal with us. Once the supermarket's first orders come in, we link that branch to you, and you earn on every order Charis delivers to it.", buttons: ['Contact us', 'For distributors page'] };
-    if (has(['deliver', 'how long', 'delivery'])) return { text: 'Delivery takes up to 7 days after we confirm your payment, sometimes less, depending on where you are and how much you order. We advise ordering early.', buttons: ['Become a distributor'] };
+    if (has(['introduce', 'middleman', 'middle man']) || (has(['supermarket']) && has(['money', 'earn', 'paid', 'commission']))) return { text: "Yes. Register as a distributor first. Then call Charis to tell us about the supermarket and agree a deal with us. Once the supermarket's first orders come in, we link that branch to you, and you earn on every order Charis delivers to it after that.", buttons: ['Contact us', 'For distributors page'] };
+    if (has(['deliver', 'how long', 'delivery'])) return { text: 'Delivery is at least 7 days after we confirm your payment, depending on where you are and how much you order, so we advise ordering early.', buttons: ['Become a distributor'] };
     if (has(['minimum'])) return { text: "Yes. Each product has a minimum order, which you'll see in your distributor account when you order.", buttons: ['Become a distributor'] };
     if (has(['stock', 'my store', 'my shop', 'own a supermarket'])) return { text: "Tell us about your store using the Supermarket form on our Contact page, and we'll call you to agree products and quantities.", buttons: ['Contact us about stocking Charis', 'For supermarkets page'] };
     if (has(['product', 'what do you make', 'what do you sell'])) return { text: 'We make:', pills: ['Date Fruit Syrup', 'Oats Cereal Mix', 'Multigrain Cereal', 'Multigrain Wholemeal', 'Dates Seed Tea'], pillsAreLinks: true };
