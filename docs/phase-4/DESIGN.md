@@ -97,7 +97,7 @@ Order and wording from PRD FR-41.
 
 - The website's pill button, as `about__button`: brown (`--charis-brown`) with a 48px `--charis-yellow` circle holding a brown speech-bubble icon, and the words "Ask Charis" in white Nunito 700 16px. Fixed bottom right, 28px from the edges, with the site's soft shadow. On phones (under 650px) only the round icon shows, 16px from the edges. It never animates. While the box is open the same pill shows an X and the word "Close" (owner, 6 December 2026: "what about the chat", after the page rebuild in the site's own style; the button was missing from the rebuilt pages).
 - Accessible name "Ask Charis, open questions". Focus ring as every button (2px `--charis-brown`, 2px offset; on brown, the ring is `--charis-yellow`).
-- On phones it sits above the browser's bottom bar (`env(safe-area-inset-bottom)` added). It never covers a page's main button (PRD FR-43). The main buttons carry `data-bottom-cta`: on For distributors the hero's Become a distributor and Distributor sign in and the closing Become a distributor; on For supermarkets the hero's and the closing Contact us about stocking Charis; on Contact, Send for each form; on Where To Buy, Search; on Home and About Us, the hero buttons. While one is in view (an IntersectionObserver) the button moves up just enough to clear it (at least 72px), and on phones the two new pages' closing blocks also leave 96px below their button. PR 3 (which builds the button) tests at 375px, sweeping the scroll in steps of 20px or less past each `data-bottom-cta`, that the button's box never meets it. Other buttons, such as Where To Buy's wrapped town chips, may sit under it briefly as the visitor scrolls.
+- On phones it sits above the browser's bottom bar (`env(safe-area-inset-bottom)` added). It never covers a page's main button (PRD FR-43). The main buttons carry `data-bottom-cta`: on For distributors the hero's Become a distributor and Distributor sign in and the closing Become a distributor; on For supermarkets the hero's and the closing Contact us about stocking Charis; on Contact, Send for each form; on Where To Buy, Search; on Home and About Us, the hero buttons. While one is in view (an IntersectionObserver) the button moves up just enough to clear it (at least 72px), and on phones the two new pages' closing blocks also leave 96px below their button. PR 3 (which builds the button) tests at 375px, sweeping the scroll in steps of 20px or less past each `data-bottom-cta`, that, once each step has settled (two animation frames), the button's box never meets it. Other buttons, such as Where To Buy's wrapped town chips, may sit under it briefly as the visitor scrolls.
 
 ### 3.2 The box (desktop)
 
@@ -154,7 +154,7 @@ Admin layout as every section (yellow staff strip, brown bar, grey work surface;
 ### 4.1 List (`/website-answers`)
 
 - Title "Website answers", an **Add answer** brown button, and a **Questions with no answer (12)** link.
-- Filters: Topic (select), Show (All, On, Off, Suggested), search "Search questions and answers".
+- Filters: Topic (select), Show (All, On, Off, Suggested), search "Search questions and answers" (matches the main question, other ways and the answer text; Show Suggested lists only answers that are on).
 - Table: Main question, Topic, Suggested (shows "Suggested 1" to "Suggested 6" in order), Status (On / Off badge, the existing neutral and success badge styles), Last changed. Click a row to edit.
 - Phone: rows become cards with the same fields.
 
