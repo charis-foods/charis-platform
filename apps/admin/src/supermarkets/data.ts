@@ -82,7 +82,7 @@ const queueSchema = z.object({ queue: z.enum(['sm_pdf', 'sm_new_version', 'sm_la
 export type SmQueue = z.infer<typeof queueSchema>
 const priceSchema = z.object({ id: z.uuid(), label: z.string(), product: z.string(), dist_kobo: z.number().nullable(), sm_kobo: z.number().nullable(), sm_version: z.number().nullable() })
 export type SmPrice = z.infer<typeof priceSchema>
-const statementSchema = z.object({ opening_kobo: z.number().nullable(), closing_kobo: z.number(), rows: z.array(z.object({ at: when, invoice_number: z.string(), branch: z.string().nullable(), what: z.string(), charge_kobo: z.number(), payment_kobo: z.number(), balance_kobo: z.number() })) })
+const statementSchema = z.object({ opening_kobo: z.number().nullable(), closing_kobo: z.number(), rows: z.array(z.object({ at: when, invoice_number: z.string(), branch: z.string().nullable(), branch_label: z.string().nullable(), what: z.string(), reference: z.string().nullable(), charge_kobo: z.number(), payment_kobo: z.number(), balance_kobo: z.number() })) })
 export type SmStatement = z.infer<typeof statementSchema>
 const checkSchema = z.object({ id: z.number(), period_from: day, period_to: day, matched: z.number(), note: z.string().nullable(), done_at: when })
 const outletSchema = z.object({ id: z.uuid(), name: z.string().nullable(), branch_label: z.string().nullable(), address: z.string().nullable(), town_name: z.string().nullable(), phone_e164: z.string().nullable() })
@@ -105,8 +105,8 @@ export const useSmOrders = (filter: OrderFilter): UseQueryResult<readonly SmOrde
     else if (filter.tab === 'complete') q = q.eq('complete', true).neq('status', 'cancelled').is('written_off_at', null).order('created_at', { ascending: false })
     else if (filter.tab === 'written_off') q = q.not('written_off_at', 'is', null).order('created_at', { ascending: false })
     else if (filter.tab === 'cancelled') q = q.eq('status', 'cancelled').order('created_at', { ascending: false })
-    else if (filter.tab === 'q_pdf') q = q.eq('pdf_pending', true).order('created_at')
-    else if (filter.tab === 'q_new_version') q = q.eq('needs_new_version', true).order('created_at')
+    else if (filter.tab === 'q_pdf') q = q.in('id', rows(z.object({ order_id: z.uuid() }), await db.from('admin_sm_late_pdfs').select('order_id').throwOnError()).map((x) => x.order_id)).order('created_at')
+    else if (filter.tab === 'q_new_version') q = q.in('id', rows(z.object({ order_id: z.uuid() }), await db.from('admin_sm_stale_copies').select('order_id').throwOnError()).map((x) => x.order_id)).order('created_at')
     else if (filter.tab === 'q_late') q = q.eq('late', true).order('delivery_date')
     else if (filter.tab === 'q_credit') q = q.gt('balance_kobo', 0).neq('status', 'cancelled').order('created_at')
     else q = q.order('created_at', { ascending: false })

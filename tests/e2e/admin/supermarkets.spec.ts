@@ -200,7 +200,7 @@ test('a supermarket order goes from entry to a paid-out share, a return comes of
   await step('The statement closes on the account balance', async () => {
     await admin.goto(`/supermarkets/accounts/${accountId}`)
     await admin.button('Statement', true).click()
-    await expect(admin.main.getByRole('table').locator('td[data-label="Balance"]')).toHaveText(['-₦140,000.00', '-₦112,000.00', '-₦62,000.00', '₦0.00', '₦14,000.00', '-₦56,000.00', '₦14,000.00'])
+    await expect(admin.main.getByRole('table').locator('td[data-label="Balance"]')).toHaveText(['₦140,000.00 owed', '₦112,000.00 owed', '₦62,000.00 owed', '₦0.00', '₦14,000.00 credit', '₦56,000.00 owed', '₦14,000.00 credit'])
     await expect(admin.main.getByRole('table')).toContainText('Payment')
   })
 

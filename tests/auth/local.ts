@@ -254,9 +254,10 @@ export const waitFor = async <T>(read: () => T, done: (value: T) => boolean): Pr
   }
 }
 
+const kong = `http://supabase_kong_${dbContainer.slice('supabase_db_'.length)}:8000/functions/v1`
 const addresses = {
-  send_notifications_url: 'http://supabase_kong_charis:8000/functions/v1/send-notifications',
-  invoice_pdf_url: 'http://supabase_kong_charis:8000/functions/v1/invoice-pdf',
+  send_notifications_url: `${kong}/send-notifications`,
+  invoice_pdf_url: `${kong}/invoice-pdf`,
 } as const
 
 export type VaultName = keyof typeof addresses | 'webhook_secret'
