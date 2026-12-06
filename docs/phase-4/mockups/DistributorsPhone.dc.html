@@ -81,6 +81,9 @@ a:focus-visible,button:focus-visible{outline:2px solid #4D4637;outline-offset:2p
 .contact{margin:140px 20px 72px;padding:48px 28px}.contact__text{font-size:28px}.contact__dot{width:44px;height:44px}
 .footer{flex-direction:column;gap:24px}
 }
+.ask{position:fixed;right:28px;bottom:28px;z-index:20;display:inline-flex;align-items:center;gap:10px;padding:8px 22px 8px 8px;border:0;border-radius:100px;background:#4D4637;color:#FFFFFF;font-family:Nunito,sans-serif;font-weight:700;font-size:16px;box-shadow:0 10px 30px 5px rgba(160,160,160,.45);cursor:pointer}
+.ask__dot{width:48px;height:48px;border-radius:50%;background:#FFD336;display:inline-flex;align-items:center;justify-content:center}
+@media (max-width:649px){.ask{right:16px;bottom:16px;padding:8px}.ask__label{display:none}}
 </style>
 </helmet>
 <div class="page" style="font-family: Nunito, system-ui, sans-serif; color: #2D2D2D; background: #FFFFFF">
@@ -184,6 +187,7 @@ a:focus-visible,button:focus-visible{outline:2px solid #4D4637;outline-offset:2p
     <div style="display: flex; flex-direction: column; gap: 10px"><strong style="color: #2D2D2D">Charis Foods</strong><a href="#">About Us</a><a href="#">Where To Buy</a><a href="#">Contact</a></div>
     <div style="display: flex; flex-direction: column; gap: 10px"><strong style="color: #2D2D2D">Work with Charis</strong><a href="#">For distributors</a><a href="Supermarkets.dc.html">For supermarkets</a><a href="#">Become a distributor</a><a href="#">Distributor sign in</a></div>
   </footer>
+  <button type="button" class="ask" aria-label="Ask Charis, open questions"><span class="ask__dot"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="#4D4637"><path d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"></path></svg></span><span class="ask__label">Ask Charis</span></button>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":5200}}'>

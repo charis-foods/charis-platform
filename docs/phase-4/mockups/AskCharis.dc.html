@@ -19,10 +19,10 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid #4D46
   <div aria-hidden="true" style="position: absolute; inset: 0; padding: 24px 6%; opacity: 0.55">
     <div style="display: flex; justify-content: space-between; align-items: center"><img src="/_blob/d5ac000bfef3cef76fca45686d698178" alt="" style="height: 56px"><span style="font-weight: 600; color: #696666">Home · Our Products · About Us · Where To Buy · Distributors · Supermarkets</span></div>
     <div style="margin-top: 32px; background: rgba(255, 246, 214, 0.7); border-radius: 0; padding: 72px 24px; text-align: center"><div style="font-size: 56px; font-weight: 700; color: #091A24">Become a Charis distributor</div><div style="margin-top: 12px; font-size: 20px; color: #091A24">Buy in bulk and resell, or earn by bringing Charis to supermarkets. Do either, or both.</div></div>
-    <div style="display: flex; gap: 24px; margin-top: 48px"><div style="flex: 1; height: 180px; border-radius: 28px; background: #F8F8F8"></div><div style="flex: 1; height: 180px; border-radius: 28px; background: #F8F8F8"></div><div style="flex: 1; height: 180px; border-radius: 28px; background: #F8F8F8"></div></div>
+    <div style="display: flex; gap: 24px; margin-top: 48px"><div style="flex: 1; height: 180px; border-radius: 40px; background: #F8F8F8"></div><div style="flex: 1; height: 180px; border-radius: 40px; background: #F8F8F8"></div><div style="flex: 1; height: 180px; border-radius: 40px; background: #F8F8F8"></div></div>
   </div>
 
-  <section aria-label="Ask Charis" style="position: absolute; right: 24px; bottom: 100px; width: 380px; height: 600px; background: #FFFFFF; border-radius: 28px; box-shadow: 0 10px 40px 6px rgba(150, 150, 150, 0.45); display: flex; flex-direction: column; overflow: hidden">
+  <section aria-label="Ask Charis" style="position: absolute; right: 28px; bottom: 104px; width: 380px; height: 600px; background: #FFFFFF; border-radius: 40px; box-shadow: 0 10px 40px 6px rgba(150, 150, 150, 0.45); display: flex; flex-direction: column; overflow: hidden">
     <div style="flex: none; height: 56px; background: #4D4637; display: flex; align-items: center; gap: 10px; padding: 0 8px 0 14px">
       <span style="width: 34px; height: 34px; border-radius: 50%; background: #FFFFFF; display: inline-flex; align-items: center; justify-content: center"><img src="/_blob/d5ac000bfef3cef76fca45686d698178" alt="" style="height: 20px"></span>
       <h2 style="margin: 0; flex: 1; font-size: 18px; font-weight: 700; color: #FFFFFF">Ask Charis</h2>
@@ -45,14 +45,14 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid #4D46
           <sc-if value="{{ m.hasPills }}" hint-placeholder-val="{{ false }}">
             <div style="display: flex; flex-direction: column; gap: 8px; width: 100%">
               <sc-for list="{{ m.pills }}" as="p" hint-placeholder-count="3">
-                <button type="button" onClick="{{ p.pick }}" style="min-height: 44px; padding: 8px 16px; border: 1px solid #4D4637; border-radius: 22px; background: #FFFFFF; color: #4D4637; font-family: Nunito, sans-serif; font-size: 15px; font-weight: 600; text-align: left; cursor: pointer">{{ p.label }}</button>
+                <button type="button" onClick="{{ p.pick }}" style="min-height: 44px; padding: 8px 16px; border: 1px solid #DCDCDC; border-radius: 100px; background: #FFFFFF; color: #2D2D2D; display: flex; align-items: center; gap: 10px; font-family: Nunito, sans-serif; font-size: 15px; font-weight: 600; text-align: left; cursor: pointer"><span style="width: 10px; height: 10px; border-radius: 50%; background: #FFD336; flex: none"></span>{{ p.label }}</button>
               </sc-for>
             </div>
           </sc-if>
           <sc-if value="{{ m.hasButtons }}" hint-placeholder-val="{{ false }}">
             <div style="display: flex; flex-wrap: wrap; gap: 8px; max-width: 320px">
               <sc-for list="{{ m.buttons }}" as="b" hint-placeholder-count="2">
-                <a href="#" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid #4D4637; border-radius: 22px; color: #4D4637; font-size: 15px; font-weight: 600; text-decoration: none">{{ b.label }}</a>
+                <a href="#" style="align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 16px 4px 4px; border-radius: 100px; background: #4D4637; color: #FFFFFF; font-size: 15px; font-weight: 700; text-decoration: none"><span style="width: 34px; height: 34px; border-radius: 50%; background: #FFD336; display: inline-flex; align-items: center; justify-content: center; flex: none"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2D2D2D" stroke-width="2.4"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></span>{{ b.label }}</a>
               </sc-for>
             </div>
           </sc-if>
@@ -63,15 +63,15 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid #4D46
     <form onSubmit="{{ send }}" style="flex: none; border-top: 1px solid #DCDCDC; padding: 12px 14px 10px; display: flex; flex-direction: column; gap: 6px">
       <div style="display: flex; gap: 10px; align-items: center">
         <label for="ask" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Type your question</label>
-        <input id="ask" type="text" value="{{ q }}" onChange="{{ typed }}" placeholder="e.g. How do I become a distributor?" style="flex: 1; min-width: 0; box-sizing: border-box; min-height: 46px; padding: 0 14px; border: 1px solid #C6A42E; border-radius: 23px; font-family: Nunito, sans-serif; font-size: 16px; color: #2D2D2D">
-        <button type="submit" aria-label="Send" style="flex: none; width: 46px; height: 46px; border-radius: 50%; border: 0; background: #4D4637; display: inline-flex; align-items: center; justify-content: center; cursor: pointer"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFD336" stroke-width="2.4"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>
+        <input id="ask" type="text" value="{{ q }}" onChange="{{ typed }}" placeholder="e.g. How do I become a distributor?" style="flex: 1; min-width: 0; box-sizing: border-box; min-height: 46px; padding: 0 14px; border: 1px solid #C6A42E; border-radius: 100px; font-family: Nunito, sans-serif; font-size: 16px; color: #2D2D2D">
+        <button type="submit" aria-label="Send" style="flex: none; width: 46px; height: 46px; border-radius: 50%; border: 0; background: #FFD336; display: inline-flex; align-items: center; justify-content: center; cursor: pointer"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2D2D2D" stroke-width="2.4"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>
       </div>
       <sc-if value="{{ emptyTried }}" hint-placeholder-val="{{ false }}"><span style="font-size: 14px; color: #C62828">Type a question first.</span></sc-if>
       <span style="font-size: 13px; color: #696666">Answers come from Charis. Ask Charis is not a person.</span>
     </form>
   </section>
 
-  <button type="button" aria-label="Ask Charis, close questions" style="position: absolute; right: 24px; bottom: 24px; width: 60px; height: 60px; border-radius: 50%; border: 0; background: #4D4637; box-shadow: 0 10px 30px 5px rgba(180, 180, 180, 0.6); display: inline-flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFD336" stroke-width="2.6"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+  <button type="button" aria-label="Close Ask Charis" style="position: absolute; right: 28px; bottom: 28px; display: inline-flex; align-items: center; gap: 10px; padding: 8px 22px 8px 8px; border: 0; border-radius: 100px; background: #4D4637; color: #FFFFFF; font-family: Nunito, sans-serif; font-weight: 700; font-size: 16px; box-shadow: 0 10px 30px 5px rgba(160, 160, 160, 0.45); cursor: pointer"><span style="width: 48px; height: 48px; border-radius: 50%; background: #FFD336; display: inline-flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2D2D2D" stroke-width="2.6"><path d="M6 6l12 12M18 6L6 18"></path></svg></span>Close</button>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":820}}'>
@@ -108,8 +108,8 @@ class Component extends DCLogic {
   renderVals() {
     const pill = (label) => ({ label, pick: () => this.ask(label) });
     const linkPill = (label) => ({ label, pick: () => {} });
-    const charis = { align: 'flex-start', bg: '#FFF6D6', fg: '#2D2D2D', radius: '18px 18px 18px 6px' };
-    const visitor = { align: 'flex-end', bg: '#4D4637', fg: '#FFFFFF', radius: '18px 18px 6px 18px' };
+    const charis = { align: 'flex-start', bg: '#FFF6D6', fg: '#2D2D2D', radius: '24px 24px 24px 8px' };
+    const visitor = { align: 'flex-end', bg: '#4D4637', fg: '#FFFFFF', radius: '24px 24px 8px 24px' };
     const items = this.state.messages.map((m) => {
       if (m.kind === 'greet') return Object.assign({}, charis, { hasText: true, text: "Hi, I'm Ask Charis. I can answer common questions about Charis Foods.\nPopular questions:", hasShops: false, shops: [], hasPills: true, pills: this.suggestions().map(pill), hasButtons: false, buttons: [] });
       if (m.kind === 'visitor') return Object.assign({}, visitor, { hasText: true, text: m.text, hasShops: false, shops: [], hasPills: false, pills: [], hasButtons: false, buttons: [] });

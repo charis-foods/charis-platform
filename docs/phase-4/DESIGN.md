@@ -104,12 +104,13 @@ Order and wording from PRD FR-41.
 
 ### 3.1 The button
 
-- A 60px circle, `--charis-brown`, bottom right, 24px from the edges (16px on phones), `--shadow-card`. Inside, a speech-bubble icon in `--charis-yellow` (react-icons `BsChatDotsFill`). On desktop a label "Ask Charis" sits beside it in a white pill on first load and is hidden after the box has been opened once in the tab.
+- The website's pill button, as `about__button`: brown (`--charis-brown`) with a 48px `--charis-yellow` circle holding a brown speech-bubble icon, and the words "Ask Charis" in white Nunito 700 16px. Fixed bottom right, 28px from the edges, with the site's soft shadow. On phones (under 650px) only the round icon shows, 16px from the edges. It never animates. While the box is open the same pill shows an X and the word "Close" (owner, 6 December 2026: "what about the chat", after the page rebuild in the site's own style; the button was missing from the rebuilt pages).
 - Accessible name "Ask Charis, open questions". Focus ring as every button (2px `--charis-brown`, 2px offset; on brown, the ring is `--charis-yellow`).
 - On phones it sits above the browser's bottom bar (`env(safe-area-inset-bottom)` added). On the Contact page and the two new pages it moves up 72px when a sticky or full-width bottom button is in view, so it never covers it.
 
 ### 3.2 The box (desktop)
 
+- **Website look** (6 December 2026): the panel has the site's 40px corners; answer buttons are the site's brown pills with a 34px yellow circle and arrow; suggested questions and "Did you mean" items are white pills (1px `#DCDCDC`, fully rounded) with a small yellow dot; the Send button is a 46px yellow circle with a dark arrow, like the products scroller's arrow; message bubbles have 24px corners. These win over any older sizes below.
 - A panel 380px wide, up to 600px tall (never taller than the window minus 48px), anchored bottom right above the button; white, `--radius-lg`, `--shadow-card`.
 - **Header**: 56px, `--charis-brown` background, white Nunito 700 18px "Ask Charis", the Charis logo mark in a white circle at the left, a white X button (44px target) at the right, accessible name "Close Ask Charis".
 - **Conversation**: scrolls; 16px padding.
