@@ -28,6 +28,7 @@ test('add a town and an outlet, fix a map code, publish, and the website finds i
     const preview = admin.page.getByRole('region', { name: 'How it will look on the website' })
     await expect(preview.getByText(shop)).toBeVisible()
     await expect(preview.getByText('Usually stocks: Premium Date Fruit Syrup')).toBeVisible()
+    await expect(preview.getByText('Get directions', { exact: true })).toBeVisible()
     await expect(preview.getByText('0803 111 2233')).toHaveCount(0)
     await expect(admin.main.getByText("For Charis staff only. The website never shows a shop's phone, WhatsApp, email or website.")).toBeVisible()
   })

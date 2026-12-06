@@ -3,6 +3,8 @@ import { Confirm } from '@charis/shared/components/Confirm'
 import type { Act } from '@charis/shared/lib/call'
 import { lagosTime } from '@charis/shared/lib/dates'
 import { useEffect, useState, type ReactElement } from 'react'
+import { FiNavigation } from 'react-icons/fi'
+import { TiLocation } from 'react-icons/ti'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { z } from 'zod'
 import { useDistributors, usePlaces, useProducts } from '../data'
@@ -57,12 +59,14 @@ const saveThenPublish = (id: string, fields: OutletFields, products: readonly st
 
 const Preview = ({ fields, typeName, townLine, products }: Readonly<{ fields: OutletFields; typeName: string; townLine: string; products: readonly string[] }>): ReactElement => (
   <section className="outlet-card" aria-label="How it will look on the website">
-    <div className="outlet-card-top"><strong className="outlet-card-name">{fields.name.trim() === '' ? 'Business name' : fields.name}</strong>{typeName !== '' && <span className="badge">{typeName}</span>}</div>
-    {fields.branch_label.trim() !== '' && <span>{fields.branch_label}</span>}
-    {fields.description.trim() !== '' && <span className="muted">{fields.description}</span>}
-    <span>{[fields.address.trim() === '' ? 'Street address' : fields.address, fields.area, townLine].filter((part) => part.trim() !== '').join(', ')}</span>
-    {products.length > 0 && <span className="muted">Usually stocks: {products.join(' · ')}</span>}
-    <span className="outlet-card-buttons"><span className="button button-secondary">Get directions ↗</span></span>
+    <span className="outlet-card-pin" aria-hidden><TiLocation /></span>
+    <strong className="outlet-card-name">{fields.name.trim() === '' ? 'Business name' : fields.name}</strong>
+    {typeName !== '' && <span className="outlet-card-badge">{typeName}</span>}
+    {fields.branch_label.trim() !== '' && <span className="outlet-card-branch">{fields.branch_label}</span>}
+    {fields.description.trim() !== '' && <span className="outlet-card-text">{fields.description}</span>}
+    <span className="outlet-card-text">{[fields.address.trim() === '' ? 'Street address' : fields.address, fields.area, townLine].filter((part) => part.trim() !== '').join(', ')}</span>
+    {products.length > 0 && <span className="outlet-card-stocks">Usually stocks: {products.join(' · ')}</span>}
+    <span className="outlet-card-directions"><span className="outlet-card-directions-icon" aria-hidden><FiNavigation /></span>Get directions</span>
   </section>
 )
 
