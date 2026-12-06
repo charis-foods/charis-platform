@@ -5,7 +5,6 @@ import wholeMeal3Image from "../../assets/WholeMeal3.png";
 import oats3Image from "../../assets/Oats3.png";
 import datesSeedImage from "../../assets/DatesSeed.png";
 import "./ProductsScroller.css";
-import { useNavigate } from "react-router-dom";
 import { BsArrowRightShort } from "react-icons/bs";
 import Card from "./Card";
 import { useRef, type ReactElement } from "react";
@@ -13,7 +12,6 @@ import { useRef, type ReactElement } from "react";
 type ProductsScrollerProps = Readonly<{ headerText: string; page?: string }>
 
 export default function ProductsScroller({ headerText, page }: ProductsScrollerProps): ReactElement {
-  const navigate = useNavigate();
   const scrollEndRef = useRef<HTMLDivElement>(null)
 
   const slideLeft = () =>{
@@ -27,9 +25,9 @@ export default function ProductsScroller({ headerText, page }: ProductsScrollerP
     <div className="productsScroller">
       <div className="productsScroller__header">
         <span className="productsScroller__headerText" data-aos="fade-right">{headerText}</span>
-        <div className="arrowContainer" data-aos="fade-right" onClick={slideLeft} style={{ cursor:"pointer" }} >
-          <BsArrowRightShort />
-        </div>
+        <button type="button" className="arrowContainer" aria-label="Show more products" aria-controls="slider" data-aos="fade-right" onClick={slideLeft}>
+          <BsArrowRightShort aria-hidden="true" />
+        </button>
       </div>
       <div className="productsSroller__content" id="slider" >
         {page !== "syrup" && (
@@ -41,7 +39,7 @@ export default function ProductsScroller({ headerText, page }: ProductsScrollerP
             marginLeft={30}
             name="Premium Date Fruit Syrup"
             description="100% Natural"
-            onClick={() => { void navigate("/product/syrup") }}
+            to="/product/syrup"
             mobileImageleft={-30}
           />
         )}
@@ -54,7 +52,7 @@ export default function ProductsScroller({ headerText, page }: ProductsScrollerP
             marginLeft={130}
             name="Multi Grain Cereal"
             description="100% Whole Grains"
-            onClick={() => { void navigate("/product/grain") }}
+            to="/product/grain"
             mobileImageleft={50}
           />
         )}
@@ -67,7 +65,7 @@ export default function ProductsScroller({ headerText, page }: ProductsScrollerP
             marginLeft={130}
             name="Multi-grain Whole Meal"
             description="100% Whole Meal"
-            onClick={() => { void navigate("/product/meal") }}
+            to="/product/meal"
             mobileImageleft={20}
           />
         )}
@@ -80,7 +78,7 @@ export default function ProductsScroller({ headerText, page }: ProductsScrollerP
             marginLeft={130}
             name="Oats Cereal Mix"
             description="100% Natural"
-            onClick={() => { void navigate("/product/oats") }}
+            to="/product/oats"
             mobileImageleft={20}
           />
         )}
@@ -93,7 +91,7 @@ export default function ProductsScroller({ headerText, page }: ProductsScrollerP
             marginLeft={130}
             name="Dates Seed tea"
             description="100% Date Seed"
-            onClick={() => { void navigate("/product/date") }}
+            to="/product/date"
           />
         )}
         <div ref={scrollEndRef} ></div>
