@@ -19,6 +19,7 @@ Page tops follow the About Us page (PRD FR-47): title on the left; a photo in a 
 | `AskCharis.dc.html` | Website: Ask Charis | The box on desktop (interactive) |
 | `AskCharisStates.dc.html` | Website: Ask Charis | Did you mean, shops in a place, no shops there, price question, no answer yet, can't load |
 | `AskCharisPhone.dc.html` | Website: Ask Charis | The box on a phone, full screen |
+| `AskPanel.dc.html` | Website: Ask Charis | The chat panel itself, shared: every page screen opens it from its Ask Charis button (press Play on a page screen) |
 | `AdminAnswers.dc.html` | Staff admin: Website answers | Answers list |
 | `AdminAnswerEdit.dc.html` | Staff admin: Website answers | Add or edit an answer, with live preview |
 | `AdminUnanswered.dc.html` | Staff admin: Website answers | Questions with no answer (Proposed, PRD Q8) |
