@@ -50,7 +50,7 @@ const General = ({ saved }: Readonly<{ saved: Saved }>): ReactElement => {
           <TextInput label="Seller legal name" value={v.seller_legal_name} change={(seller_legal_name) => { set({ seller_legal_name }) }} error={say(e, 'seller_legal_name', 'This cannot be empty')} />
           <FormRow>
             <TextInput label="RC number" size="s" value={v.seller_rc_number} change={(seller_rc_number) => { set({ seller_rc_number }) }} error={say(e, 'seller_rc_number', 'This cannot be empty')} />
-            <TextInput label="Charis TIN (optional)" size="s" value={v.charis_tin} change={(charis_tin) => { set({ charis_tin }) }} error={say(e, 'charis_tin', 'Check the TIN: up to 40 characters')} />
+            <TextInput label="Charis TIN (optional)" size="s" value={v.charis_tin} change={(charis_tin) => { set({ charis_tin }) }} error={say(e, 'charis_tin', 'Enter the TIN with letters or numbers, up to 40 characters.')} />
           </FormRow>
           <p className="field-help">The TIN is printed on supermarket invoices and receipts when it is filled in. Leave it empty to leave it off. Invoices already issued keep what they show.</p>
           <AreaInput label="Seller address" value={v.seller_address} change={(seller_address) => { set({ seller_address }) }} error={say(e, 'seller_address', 'This cannot be empty')} />
