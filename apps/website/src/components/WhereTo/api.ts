@@ -25,7 +25,7 @@ const placeSchema = z.object({
 
 const outletSchema = z.object({
   name: text, branch_label: maybe, type: text, type_slug: text, description: maybe, area: maybe, address: text,
-  town: text, town_slug: text, state: text, state_slug: text, phone: maybe, whatsapp: maybe, email: maybe, web_url: maybe,
+  town: text, town_slug: text, state: text, state_slug: text,
   products: z.array(text),
 })
 
@@ -76,22 +76,7 @@ export const search = (params: SearchParams): Promise<SearchResult> => call('sea
 
 export const isRefusedText = (error: unknown): boolean => error instanceof ApiError && error.status === 400 && error.message === 'invalid_fields'
 
-export const phoneShown = (e164: string): string => `0${e164.slice(4, 7)} ${e164.slice(7, 10)} ${e164.slice(10)}`
-
 export const directions = (outlet: Outlet): string =>
   `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
     [outlet.name, outlet.branch_label, outlet.address, outlet.area, outlet.town, outlet.state].filter((part): part is string => typeof part === 'string' && part !== '').join(', '),
   )}`
-
-export const whatsapp = (e164: string): string => `https://wa.me/${e164.replace('+', '')}`
-
-export const siteName = (url: string): string => {
-  try {
-    const host = new URL(url).hostname.replace(/^www\./, '')
-    if (host.endsWith('facebook.com')) return 'Facebook'
-    if (host.endsWith('instagram.com')) return 'Instagram'
-    return 'Website'
-  } catch {
-    return 'Website'
-  }
-}
