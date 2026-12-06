@@ -2477,6 +2477,48 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"unanswered_questions": {
+                  Row: {
+                    "first_at": string,"last_at": string,"text": string,"text_key": string,"times": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "first_at": string,"last_at": string,"text": string,"text_key": string,"times"?: number
+                  }
+                  Update: {
+                    "first_at"?: string,"last_at"?: string,"text"?: string,"text_key"?: string,"times"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"website_answer_events": {
+                  Row: {
+                    "actor_id": string | null,"answer_id": string,"at": string,"changes": Json,"id": number,"type": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_id"?: string | null,"answer_id": string,"at": string,"changes"?: Json,"id"?: number,"type": string
+                  }
+                  Update: {
+                    "actor_id"?: string | null,"answer_id"?: string,"at"?: string,"changes"?: Json,"id"?: number,"type"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"website_answers": {
+                  Row: {
+                    "active": boolean,"answer": string,"buttons": (string)[],"created_at": string,"created_by": string | null,"id": string,"other_ways": (string)[],"question": string,"show_products": boolean,"suggested_order": number | null,"topic": string,"updated_at": string,"updated_by": string | null,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"answer": string,"buttons"?: (string)[],"created_at": string,"created_by"?: string | null,"id": string,"other_ways"?: (string)[],"question": string,"show_products"?: boolean,"suggested_order"?: number | null,"topic": string,"updated_at": string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Update: {
+                    "active"?: boolean,"answer"?: string,"buttons"?: (string)[],"created_at"?: string,"created_by"?: string | null,"id"?: string,"other_ways"?: (string)[],"question"?: string,"show_products"?: boolean,"suggested_order"?: number | null,"topic"?: string,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
                 }
           }
           Views: {
@@ -3518,6 +3560,22 @@ isOneToOne: false
                         Relationships: [
                     
                   ]
+                },"admin_website_answer_events": {
+                  Row: {
+                    "actor_id": string | null,"actor_name": string | null,"answer_id": string | null,"at": string | null,"changes": Json | null,"id": number | null,"type": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                },"admin_website_answers": {
+                  Row: {
+                    "active": boolean | null,"answer": string | null,"buttons": (string)[] | null,"created_at": string | null,"id": string | null,"last_changed_at": string | null,"last_changed_by": string | null,"other_ways": (string)[] | null,"question": string | null,"show_products": boolean | null,"suggested_order": number | null,"topic": string | null,"updated_at": string | null,"version": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
                 }
           }
           Functions: {
@@ -3997,6 +4055,27 @@ isOneToOne: false
                            },
 "write_off_sm_order":
 { Args: { "expected_version": number,"id": string,"reason": string }; Returns: Json
+                           },
+"admin_unanswered_questions":
+{ Args: { "count_only"?: boolean }; Returns: Json
+                           },
+"answer_unanswered":
+{ Args: { "text_key": string }; Returns: Json
+                           },
+"dismiss_unanswered":
+{ Args: { "text_key": string }; Returns: Json
+                           },
+"dismiss_unanswered_older":
+{ Args: { "days": number }; Returns: Json
+                           },
+"record_unanswered":
+{ Args: { "q": string }; Returns: Json
+                           },
+"save_website_answer":
+{ Args: { "expected_version": number | null,"fields": Json,"from_text_key"?: string | null,"id": string }; Returns: Json
+                           },
+"website_answers":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            }
           }
           Enums: {
