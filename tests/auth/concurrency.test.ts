@@ -123,8 +123,9 @@ test('removing a test account while its invoice PDF is being finished: the remov
   const removing = sqlLater(`set application_name = '${removal}'; ${removeEverythingSql(who.email)}`)
   expect(await until(removal, `wait_event_type = 'Lock'`)).toBe(true)
   const [finished, removed] = await Promise.all([finishing, removing])
-  expect(finished).not.toContain('deadlock')
-  expect(removed).not.toContain('deadlock')
+  expect(finished).toMatch(/^[tf]$/m)
+  expect(finished).not.toContain('ERROR')
+  expect(removed).not.toContain('ERROR')
   expect(orders(who)).toBe('0')
 })
 

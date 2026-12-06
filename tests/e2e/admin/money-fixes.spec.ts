@@ -409,10 +409,19 @@ test('Mark delivered tells staff when the lines change while it is open, and con
   const delivered = (): string => sql(`select o.status || ' ' || string_agg(l.line_no || ':' || coalesce(l.qty_delivered::text, 'none'), ',' order by l.line_no) from public.sm_orders o join public.sm_order_lines l on l.order_id = o.id where o.id = '${order}' group by o.status`)
   await admin.as()
   await admin.goto(`/supermarkets/orders/${order}`)
+
+  await step('A change before the panel is opened is simply shown, with no "changed" message', async () => {
+    sql(`begin; update public.sm_order_lines set qty_ordered = 3 where order_id = '${order}' and line_no = 1; update public.sm_orders set version = version + 1 where id = '${order}'; commit;`)
+    await refetch(admin.page)
+    await expect(admin.main.getByText('ordered 3', { exact: false })).toBeVisible()
+  })
+
   const deliver = await openPanel(admin.page, 'Mark delivered')
-  const changed = deliver.getByText('The order changed. Check the lines and confirm again.', { exact: false })
-  await deliver.getByLabel('Received by').fill('Store keeper')
+  const changed = deliver.getByText('The order changed. Check the lines below.', { exact: false })
+  const again = deliver.getByRole('alert').filter({ hasText: 'The order changed. Check the lines and confirm again.' })
+  await expect(deliver.getByLabel(/^Delivered: Premium Date Fruit Syrup/)).toHaveValue('3')
   await expect(changed).toHaveCount(0)
+  await deliver.getByLabel('Received by').fill('Store keeper')
 
   await step('A colleague adds a line after the panel opened: the panel says so and shows the line with the quantity ordered', async () => {
     sql(`begin;
@@ -426,27 +435,33 @@ test('Mark delivered tells staff when the lines change while it is open, and con
     await expectNoSideScroll(admin.page)
   })
 
-  await step('The lines change again while the confirm step is open: Yes saves nothing and the panel says so', async () => {
+  await step('Opening the confirm step keeps the message, beside the Yes button', async () => {
     await deliver.getByRole('button', { name: 'Mark delivered', exact: true }).last().click()
-    await expect(changed).toHaveCount(0)
+    await expect(changed).toBeVisible()
+    await expect(again).toBeVisible()
+  })
+
+  await step('The lines change again while the confirm step is open: Yes saves nothing, the confirm stays open and its message is in view', async () => {
     sql(`begin; update public.sm_order_lines set qty_ordered = 2 where order_id = '${order}' and line_no = 2; update public.sm_orders set version = version + 1 where id = '${order}'; commit;`)
     await refetch(admin.page)
     await expect(deliver.getByLabel(/^Delivered: Oats/)).toHaveValue('2')
+    await admin.page.evaluate(() => { window.scrollTo(0, 0) })
     await deliver.getByRole('button', { name: 'Yes, delivered' }).click()
-    await expect(changed).toBeVisible()
+    await expect(again).toBeInViewport()
+    await expect(deliver.getByRole('button', { name: 'Yes, delivered' })).toBeVisible()
     expect(delivered()).toBe('invoiced 1:none,2:none')
   })
 
   await step('A change the screen has not loaded yet: the server refuses the stale confirm and says so', async () => {
     sql(`update public.sm_orders set version = version + 1 where id = '${order}'`)
-    await admin.confirm('Mark delivered', 'Yes, delivered')
+    await deliver.getByRole('button', { name: 'Yes, delivered' }).click()
     await expect(deliver.getByText('Nothing was changed.', { exact: false })).toBeVisible()
     expect(delivered()).toBe('invoiced 1:none,2:none')
   })
 
-  await step('Confirming again records every line', async () => {
+  await step('Confirming again records every line and clears the message', async () => {
     await admin.confirm('Mark delivered', 'Yes, delivered')
     await expect(admin.text('Marked delivered.')).toBeVisible()
-    expect(delivered()).toBe('delivered 1:2,2:2')
+    expect(delivered()).toBe('delivered 1:3,2:2')
   })
 })
