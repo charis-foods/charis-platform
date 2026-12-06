@@ -99,7 +99,7 @@ const attempt = async (job: Job, text: string, settings: Send, timeoutMs: number
   }
 }
 
-const deliver = async (job: Job, dependencies: Dependencies): Promise<Outcome> => {
+const deliver = async (job: Job, dependencies: Dependencies, stillTrue: () => Promise<boolean>): Promise<Outcome> => {
   const settings = readSettings(dependencies.env)
   if (typeof settings === 'string') return { outcome: 'failed', error: settings }
   const { app, path, text: body } = job.payload
@@ -113,6 +113,7 @@ const deliver = async (job: Job, dependencies: Dependencies): Promise<Outcome> =
     case 'send': {
       const first = await attempt(job, text, settings, dependencies.timeoutMs)
       if (first.outcome !== 'unknown') return first
+      if (!(await stillTrue())) return { outcome: 'unknown', error: `${first.error}, and it was not tried again because it is out of date` }
       const second = await attempt(job, text, settings, dependencies.timeoutMs)
       return second.outcome === 'sent' ? second : { outcome: 'unknown', error: second.error }
     }
@@ -126,7 +127,7 @@ export const handle = async (request: Request, dependencies: Dependencies): Prom
   const body = requestSchema.safeParse(parseJson(await request.text()))
   if (!body.success) return new Response(null, { status: 400 })
 
-  const rpc = async (name: 'claim_notification_job' | 'finish_notification_job', args: Readonly<Record<string, string | null>>): Promise<unknown> => {
+  const rpc = async (name: 'claim_notification_job' | 'recheck_notification_job' | 'finish_notification_job', args: Readonly<Record<string, string | null>>): Promise<unknown> => {
     const response = await fetch(`${server.data.SUPABASE_URL}/rest/v1/rpc/${name}`, {
       method: 'POST',
       headers: { apikey: server.data.SUPABASE_SECRET_KEYS, 'content-type': 'application/json' },
@@ -141,7 +142,7 @@ export const handle = async (request: Request, dependencies: Dependencies): Prom
     const claim = claimSchema.parse(await rpc('claim_notification_job', { job_id: body.data.id }))
     if (claim === null) return new Response(null, { status: 204 })
     const job = jobSchema.safeParse(claim)
-    const result: Outcome = job.success ? await deliver(job.data, dependencies) : { outcome: 'failed', error: 'The saved email is not valid' }
+    const result: Outcome = job.success ? await deliver(job.data, dependencies, async () => z.boolean().parse(await rpc('recheck_notification_job', { job_id: claim.id }))) : { outcome: 'failed', error: 'The saved email is not valid' }
     const finished = await rpc('finish_notification_job', { job_id: claim.id, outcome: result.outcome, error: result.outcome === 'sent' ? null : result.error })
     return new Response(null, { status: finished === true ? 204 : 500 })
   } catch (error) {
