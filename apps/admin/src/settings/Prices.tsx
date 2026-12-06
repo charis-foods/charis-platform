@@ -77,8 +77,9 @@ const PriceRow = ({ product, hidden, variant, sm }: Readonly<{ product: string; 
     if (run.reply?.result === 'stale' && handledSm.current !== run.reply) {
       handledSm.current = run.reply
       setSmTyped(null)
+      show({ look: 'waiting', words: reloaded })
     }
-  }, [run.reply])
+  }, [run.reply, show])
   const smKobo = kobo(smShown)
   const saveSm = (): void => {
     if (smKobo === null) return
@@ -103,13 +104,13 @@ const PriceRow = ({ product, hidden, variant, sm }: Readonly<{ product: string; 
       </td>
       <td data-label="Supermarket price (₦)">
         <PriceField label={`Supermarket price for ${name} (₦)`} value={smShown} change={changeSm} error={fieldError(run.errors, 'price_kobo')}
-          help={savedSm === null ? 'Not set yet. It cannot go on a supermarket order.' : `Now ${money(savedSm)}.`} save={saveSm} saveWords={`supermarket price for ${name}`} busy={run.busy} ready={smKobo !== null} notice={run.panel} />
+          help={savedSm === null ? 'Not set yet. It cannot go on a supermarket order.' : `Now ${money(savedSm)}.`} save={saveSm} saveWords={`supermarket price for ${name}`} busy={run.busy} ready={smKobo !== null} notice={run.reply?.result === 'stale' ? null : run.panel} />
       </td>
       <td data-label="Margin">
         <div className="stack price-margin">
           <span>{margin === null ? 'None' : money(Math.max(0, margin))}</span>
           {warn && <span className="field-error price-warning"><FiAlertTriangle aria-hidden="true" /><span>Distributors earn nothing on this product{savedDist === null ? ' (it has no distributor price)' : ''}.</span></span>}
-          {after !== null && <span className="field-help">After you save: {money(after)}</span>}
+          {after !== null && <span className="field-help">After you save: {money(after)}{after === 0 ? ' (distributors would earn nothing)' : ''}</span>}
         </div>
       </td>
     </tr>
