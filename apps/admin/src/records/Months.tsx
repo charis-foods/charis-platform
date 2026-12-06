@@ -3,7 +3,7 @@ import { lagosTime } from '@charis/shared/lib/dates'
 import { useState, type ReactElement } from 'react'
 import { Load } from '../ui/Load'
 import { useMonths, type MonthRow } from './data'
-import { downloadCsv, firstDay, MonthBadge, Reason, RecordsPage, ReplyPanel, reasonError, SendAgain, thisMonth } from './parts'
+import { downloadCsv, firstDay, MonthBadge, monthStatusWords, Reason, RecordsPage, ReplyPanel, reasonError, SendAgain, thisMonth } from './parts'
 import { ChangedPanel } from './Report'
 import { useSender } from './requests'
 import { monthWords } from './words'
@@ -65,7 +65,7 @@ export const Months = (): ReactElement => {
         <>
           <div className="actions"><button type="button" className="button button-secondary" onClick={() => {
             downloadCsv('months.csv', [['Month', 'Status', 'Locked by', 'Locked at', 'Events', 'Distributor sales changed', 'Supermarket sales changed', 'Payouts changed'],
-              ...m.rows.map((r) => [r.month, r.status, r.locked_by ?? '', r.locked_at ?? '', r.events.map(eventLine).join(' | '),
+              ...m.rows.map((r) => [r.month, monthStatusWords[r.status], r.locked_by ?? '', r.locked_at ?? '', r.events.map(eventLine).join(' | '),
                 r.changed === null ? '' : { amount: r.changed.sales_distributor }, r.changed === null ? '' : { amount: r.changed.sales_supermarket }, r.changed === null ? '' : { amount: r.changed.payouts }])])
           }}>Download CSV</button></div>
           <ul className="plain-list">{m.rows.map((r) => <MonthCard key={r.month} row={r} />)}</ul>

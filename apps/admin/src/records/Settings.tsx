@@ -3,7 +3,7 @@ import { useState, type ReactElement, type SubmitEvent } from 'react'
 import { Load } from '../ui/Load'
 import { SelectInput, TextInput } from '../ui/Inputs'
 import { useHistory, useSettings, type Category, type Group, type Payee, type PayeeKind } from './data'
-import { HistoryList, historyRows, OnBadge, RecordsPage, ReplyPanel } from './parts'
+import { HistoryList, historyRows, OnBadge, RecordsPage, ReplyPanel, SendAgain, useNames } from './parts'
 import { useSender } from './requests'
 import { tooLong, typeName } from './words'
 
@@ -12,7 +12,8 @@ const editableKinds = [['supplier', 'Supplier'], ['lender', 'Lender'], ['other',
 
 const History = ({ table, id }: Readonly<{ table: 'br_categories' | 'br_payees'; id: string }>): ReactElement => {
   const history = useHistory(table, id)
-  return <Load query={history}>{(h) => <HistoryList rows={historyRows(h)} />}</Load>
+  const names = useNames()
+  return <Load query={history}>{(h) => <HistoryList rows={historyRows(h, names)} />}</Load>
 }
 
 const nameError = (name: string, max: number): string | undefined => (name.trim() === '' ? typeName : name.trim().length > max ? tooLong(max) : undefined)
@@ -23,9 +24,10 @@ const CategoryRow = ({ c }: Readonly<{ c: Category }>): ReactElement => {
   const [name, setName] = useState(c.name)
   const [error, setError] = useState<string | undefined>(undefined)
   const [history, setHistory] = useState(false)
+  const [base, setBase] = useState<number | null>(null)
   const save = (changes: Readonly<{ name?: string; active?: boolean }>): void => {
-    void sender.send('br_save_category', crypto.randomUUID(), { category_id: c.id, group_id: null, name: changes.name ?? c.name, active: changes.active ?? null, expected_version: c.version }).then((r) => {
-      if (r?.result === 'done') setRenaming(false)
+    void sender.send('br_save_category', crypto.randomUUID(), { category_id: c.id, group_id: null, name: changes.name ?? c.name, active: changes.active ?? null, expected_version: changes.name === undefined ? c.version : base ?? c.version }).then((r) => {
+      if (r?.result === 'done') { setRenaming(false); setBase(null) }
       if (r?.result === 'duplicate') setError(`"${changes.name ?? c.name}" is already there.`)
     })
   }
@@ -36,8 +38,9 @@ const CategoryRow = ({ c }: Readonly<{ c: Category }>): ReactElement => {
         {c.system === null ? <OnBadge on={c.active} /> : <span className="muted">Always on</span>}
       </div>
       <ReplyPanel sender={sender} context={{ locked: 'entry' }} />
+      {sender.waiting !== null && sender.reply === null && <SendAgain sender={sender} words={<p>A change here</p>} />}
       <div className="actions">
-        <button type="button" className="button button-secondary" onClick={() => { setRenaming(!renaming) }}>Rename</button>
+        <button type="button" className="button button-secondary" onClick={() => { setBase(renaming ? null : c.version); setRenaming(!renaming) }}>Rename</button>
         {c.system === null && <button type="button" className="button button-secondary" disabled={sender.busy} onClick={() => { save({ active: !c.active }) }}>{c.active ? 'Switch off' : 'Switch on'}</button>}
         <button type="button" className="link-button" onClick={() => { setHistory(!history) }}>History</button>
       </div>
@@ -84,9 +87,10 @@ const PayeeRow = ({ p }: Readonly<{ p: Payee }>): ReactElement => {
   const [name, setName] = useState(p.name)
   const [error, setError] = useState<string | undefined>(undefined)
   const [history, setHistory] = useState(false)
+  const [base, setBase] = useState<number | null>(null)
   const save = (changes: Readonly<{ name?: string; kind?: PayeeKind; active?: boolean }>): void => {
-    void sender.send('br_save_payee', crypto.randomUUID(), { payee_id: p.id, name: changes.name ?? p.name, kind: changes.kind ?? p.kind, note: p.note, active: changes.active ?? null, expected_version: p.version }).then((r) => {
-      if (r?.result === 'done') setRenaming(false)
+    void sender.send('br_save_payee', crypto.randomUUID(), { payee_id: p.id, name: changes.name ?? p.name, kind: changes.kind ?? p.kind, note: p.note, active: changes.active ?? null, expected_version: changes.name === undefined ? p.version : base ?? p.version }).then((r) => {
+      if (r?.result === 'done') { setRenaming(false); setBase(null) }
       if (r?.result === 'duplicate') setError(`"${changes.name ?? p.name}" is already there.`)
     })
   }
@@ -95,6 +99,8 @@ const PayeeRow = ({ p }: Readonly<{ p: Payee }>): ReactElement => {
       <td data-label="Payee">
         <strong>{p.name}</strong>
         <ReplyPanel sender={sender} context={{ locked: 'entry' }} />
+        {sender.waiting !== null && sender.reply === null && <SendAgain sender={sender} words={<p>A change to {p.name}</p>} />}
+      {sender.waiting !== null && sender.reply === null && <SendAgain sender={sender} words={<p>A change here</p>} />}
         {renaming && (
           <form className="inline-add" noValidate onSubmit={(event: SubmitEvent<HTMLFormElement>) => { event.preventDefault(); const e = nameError(name, 120); setError(e); if (e === undefined) save({ name: name.trim() }) }}>
             <TextInput label="New name" value={name} change={setName} error={error} />
@@ -111,7 +117,7 @@ const PayeeRow = ({ p }: Readonly<{ p: Payee }>): ReactElement => {
       <td data-label="Actions">
         {p.kind !== 'staff' && (
           <div className="actions">
-            <button type="button" className="button button-secondary" onClick={() => { setRenaming(!renaming) }}>Rename</button>
+            <button type="button" className="button button-secondary" onClick={() => { setBase(renaming ? null : p.version); setRenaming(!renaming) }}>Rename</button>
             <button type="button" className="button button-secondary" disabled={sender.busy} onClick={() => { save({ active: !p.active }) }}>{p.active ? 'Switch off' : 'Switch on'}</button>
           </div>
         )}
@@ -144,6 +150,7 @@ const Payees = ({ payees }: Readonly<{ payees: readonly Payee[] }>): ReactElemen
         <button type="submit" className="button button-secondary" disabled={sender.busy}>Add</button>
       </form>
       <ReplyPanel sender={sender} context={{ locked: 'entry' }} />
+      {sender.waiting !== null && sender.reply === null && <SendAgain sender={sender} words={<p>A change here</p>} />}
       <p className="muted">Staff are added on Salaries. A payee can also be added while recording an entry.</p>
       <table className="table sm-table">
         <thead><tr><th>Payee</th><th>Kind</th><th>Entries</th><th className="amount">Out this year</th><th className="amount">In this year</th><th>Status</th><th><span className="visually-hidden">Actions</span></th></tr></thead>

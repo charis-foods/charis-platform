@@ -4,9 +4,8 @@ import { useState, type ReactElement, type SubmitEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Load } from '../ui/Load'
 import { DateInput, MoneyInput, SelectInput, TextInput, Tick } from '../ui/Inputs'
-import { useNotice } from '../ui/notice'
 import { kindSchema, useEntry, useLoans, useMonths, useSettings, type EntryDetail, type Kind, type Loan, type Method, type RecordSettings, type Reply } from './data'
-import { FieldNote, LockedPanel, Pills, ReceiptPicker, RecordsPage, ReplyPanel, SearchPayee, SendAgain, saveBlocked, useReceipts } from './parts'
+import { arriveWith, FieldNote, LockedPanel, Pills, ReceiptPicker, RecordsPage, ReplyPanel, SearchPayee, SendAgain, saveBlocked, useReceipts } from './parts'
 import { useSender } from './requests'
 import {
   fileProblemWords, futureDate, interestAbove, kindWords, methodWords, otherNote, pickCategory, pickDate, pickMethod, savedWords, sayWhy, tooLong, typeAmount, typeInterest, what,
@@ -71,7 +70,6 @@ const serverWords = (field: string, v: Values, loan: Loan | undefined): string =
 
 const Form = ({ settings, loans, locked, editing, start }: Readonly<{ settings: RecordSettings; loans: readonly Loan[]; locked: Lock; editing: EntryDetail | null; start: Values }>): ReactElement => {
   const navigate = useNavigate()
-  const { show } = useNotice()
   const sender = useSender(editing === null ? 'entry-new' : 'entry-edit', editing?.id ?? 'new')
   const [v, setV] = useState<Values>(start)
   const [key, setKey] = useState(() => sender.waiting?.key ?? crypto.randomUUID())
@@ -79,7 +77,13 @@ const Form = ({ settings, loans, locked, editing, start }: Readonly<{ settings: 
   const [errors, setErrors] = useState<Readonly<Record<string, string>>>({})
   const [different, setDifferent] = useState(false)
   const [matches, setMatches] = useState<Extract<Reply, { result: 'possible_duplicate' }>['matches']>([])
-  const set = (change: Partial<Values>): void => { setV({ ...v, ...change }); setErrors({}) }
+  const [version] = useState(editing?.version ?? null)
+  const [stale, setStale] = useState(false)
+  const set = (change: Partial<Values>): void => {
+    setV({ ...v, ...change })
+    setErrors({})
+    if (['date', 'amount', 'payee', 'reference', 'kind'].some((k) => k in change)) { setMatches([]); setDifferent(false) }
+  }
   const kind = v.kind
   const payees = settings.payees.filter((p) => p.active).map((p) => p.name)
   const loan = loans.find((l) => l.id === (editing?.loan_id ?? v.loan))
@@ -98,19 +102,25 @@ const Form = ({ settings, loans, locked, editing, start }: Readonly<{ settings: 
       reference: kind === 'salary' ? null : v.reference.trim() === '' ? null : v.reference.trim(), note: v.note.trim() === '' ? null : v.note.trim(),
       interest_kobo: kind === 'loan_repayment' ? parseNaira(v.interest) : null,
     }
-    if (editing !== null) return { entry_id: editing.id, expected_version: editing.version, ...common, reason: v.reason.trim() }
+    if (editing !== null) return { entry_id: editing.id, expected_version: version, ...common, reason: v.reason.trim() }
     return { kind, ...common, loan_id: kind === 'loan_repayment' ? v.loan : null, file_paths: receipts.paths.length === 0 ? null : receipts.paths, confirm_duplicate: different }
   }
 
-  const answer = (reply: Reply | null): void => {
+  const answer = (reply: Reply | null, sent: Readonly<Record<string, unknown>> | null = null): void => {
     if (reply === null) return
+    setKey(crypto.randomUUID())
     if (reply.result === 'done' || reply.result === 'already_recorded') {
       const id = editing?.id ?? reply.record_id ?? null
-      show({ look: 'success', words: savedWords(parseNaira(v.amount) ?? 0, v.note.trim() !== '' ? v.note.trim() : kindWords[kind === '' ? 'expense' : kind], v.date) })
-      if (id !== null) void navigate(`/records/entries/${id}`, { replace: editing === null })
+      const amount = typeof sent?.['amount_kobo'] === 'number' ? sent['amount_kobo'] : parseNaira(v.amount) ?? 0
+      const notice = reply.result === 'already_recorded'
+        ? arriveWith('waiting', 'This was already saved. Nothing new was added.')
+        : arriveWith('success', savedWords(amount, v.note.trim() !== '' ? v.note.trim() : kindWords[kind === '' ? 'expense' : kind], v.date === '' && typeof sent?.['paid_on'] === 'string' ? sent['paid_on'] : v.date))
+      setV(start)
+      receipts.reset()
+      if (id !== null) void navigate(`/records/entries/${id}`, { replace: editing === null, state: notice })
       return
     }
-    setKey(crypto.randomUUID())
+    if (reply.result === 'stale') setStale(true)
     if (reply.result === 'possible_duplicate') setMatches(reply.matches)
     if (reply.result === 'invalid') {
       setErrors(Object.fromEntries(reply.fields.map((f) => [f, serverWords(f, v, loan)])))
@@ -120,7 +130,8 @@ const Form = ({ settings, loans, locked, editing, start }: Readonly<{ settings: 
 
   const submit = (event: SubmitEvent<HTMLFormElement>): void => {
     event.preventDefault()
-    const found = check(v, settings, editing)
+    if (stale) return
+    const found = { ...(v.kind === '' ? { kind: 'Pick what it is.' } : {}), ...check(v, settings, editing) }
     setErrors(found)
     if (Object.keys(found).length > 0 || lockedMonth !== null || (oldMonth !== null) || blocked !== undefined) return
     void sender.send(editing === null ? 'br_record_entry' : 'br_edit_entry', key, build()).then(answer)
@@ -128,7 +139,8 @@ const Form = ({ settings, loans, locked, editing, start }: Readonly<{ settings: 
 
   if (sender.waiting !== null && sender.reply === null) {
     const w = sender.waiting.args
-    return <SendAgain sender={sender} words={<p>{typeof w['amount_kobo'] === 'number' ? money(w['amount_kobo']) : ''} {typeof w['paid_on'] === 'string' ? `on ${shortDate(w['paid_on'])}` : ''}</p>} />
+    const pending = sender.waiting.args
+    return <SendAgain sender={sender} onAnswer={(r) => { answer(r, pending) }} words={<p>{typeof w['amount_kobo'] === 'number' ? money(w['amount_kobo']) : ''} {typeof w['paid_on'] === 'string' ? `on ${shortDate(w['paid_on'])}` : ''}</p>} />
   }
 
   const loanOptions = [['', 'Pick the loan'] as const, ...loans.filter((l) => !l.voided).map((l) => [l.id, `${l.lender}, ${shortDate(l.received_on)} (still owed ${money(l.owed_kobo)})`] as const)]
@@ -136,7 +148,7 @@ const Form = ({ settings, loans, locked, editing, start }: Readonly<{ settings: 
   return (
     <form className="stack" noValidate onSubmit={submit}>
       {editing === null
-        ? <Pills label="What is it?" options={newKinds.map((k) => [k, kindWords[k]] as const)} value={kind !== '' && isNewKind(kind) ? kind : ''} change={(k) => { set({ kind: k }) }} />
+        ? <Pills label="What is it?" options={newKinds.map((k) => [k, kindWords[k]] as const)} value={kind !== '' && isNewKind(kind) ? kind : ''} change={(k) => { set({ kind: k }) }} error={errors['kind']} />
         : <p><strong>What kind it is can't change: {kindWords[editing.kind]}.</strong> To change it, void this entry and record it again.</p>}
       {editing === null && <p className="muted">Salaries are recorded on <Link to="/records/salaries">Salaries</Link>, and new loans on <Link to="/records/loans/new">Loans</Link>.</p>}
       {oldMonth !== null && <LockedPanel month={oldMonth} what="entry" />}
@@ -149,9 +161,9 @@ const Form = ({ settings, loans, locked, editing, start }: Readonly<{ settings: 
       {kind === 'loan_repayment' && <MoneyInput label="Interest part (₦, needed)" value={v.interest} change={(interest) => { set({ interest }) }} error={errors['interest_kobo']} help={was(editing === null ? null : money(editing.interest_kobo ?? 0))} />}
       {kind === 'salary' && editing !== null && <p>{editing.payee ?? 'This person'}, {what({ kind: 'salary', note: null, salary_month: editing.salary_month })}, People › Salaries and wages. To change the person or month, void this and record it again.</p>}
       {showsCategory && <SelectInput label="Category" value={v.category} options={categoryOptions(settings, kind, editing?.category_id ?? null)} change={(category) => { set({ category }) }} error={errors['category_id']} help={was(editing === null ? null : `${editing.group ?? ''} › ${editing.category ?? ''}`)} />}
-      {showsPayee && <SearchPayee label={kind === 'other_income' ? 'Received from' : 'Paid to'} value={v.payee} change={(payee) => { set({ payee }) }} names={payees} error={errors['payee']} help="Pick a name, or type a new one. A new name is added with the entry." />}
+      {showsPayee && <SearchPayee label={kind === 'other_income' ? 'Received from' : 'Paid to'} value={v.payee} change={(payee) => { set({ payee }) }} names={payees} error={errors['payee']} help={editing === null ? 'Pick a name, or type a new one. A new name is added with the entry.' : `Pick a name, or type a new one. Was ${editing.payee ?? 'None'}`} />}
       {(kind === 'owner_in' || kind === 'owner_out') && <FieldNote>Owner money has no category. It shows in the cash view only.</FieldNote>}
-      <Pills label="How was it paid?" options={methodOptions} value={v.method} change={(method) => { set({ method }) }} error={errors['method']} />
+      <Pills label="How was it paid?" options={methodOptions} value={v.method} change={(method) => { set({ method }) }} error={errors['method']} help={was(editing === null ? null : methodWords[editing.method])} />
       {kind !== 'salary' && <TextInput label="Reference" value={v.reference} change={(reference) => { set({ reference }) }} error={errors['reference']} help={was(editing === null ? null : editing.reference ?? 'None')} />}
       <TextInput label={showsCategory && isOther(settings, v.category) ? 'Note (needed for Other)' : 'Note'} value={v.note} change={(note) => { set({ note }) }} error={errors['note']} help={was(editing === null ? null : editing.note ?? 'None')} />
       {editing === null && <ReceiptPicker receipts={receipts} />}
@@ -166,7 +178,8 @@ const Form = ({ settings, loans, locked, editing, start }: Readonly<{ settings: 
       {editing !== null && <TextInput label="Why are you changing it? (needed)" value={v.reason} change={(reason) => { set({ reason }) }} error={errors['reason']} />}
       <ReplyPanel sender={sender} context={{ locked: editing === null ? 'new' : 'entry' }} />
       <div className="actions">
-        <button type="submit" className="button" disabled={sender.busy || lockedMonth !== null || oldMonth !== null || blocked !== undefined || (matches.length > 0 && !different)}>{editing === null ? 'Save entry' : 'Save changes'}</button>
+        <button type="submit" className="button" disabled={sender.busy || stale || lockedMonth !== null || oldMonth !== null || blocked !== undefined || (matches.length > 0 && !different)}>{editing === null ? 'Save entry' : 'Save changes'}</button>
+        {stale && <span className="field-help">Reload the page to see the change, then edit again.</span>}
         {blocked !== undefined && <span className="field-help">{blocked}</span>}
         <Link className="button button-secondary" to={editing === null ? '/records/entries' : `/records/entries/${editing.id}`}>Cancel</Link>
       </div>

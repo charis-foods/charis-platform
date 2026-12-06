@@ -6,13 +6,14 @@ import { money } from '@charis/shared/lib/money'
 import type { Look } from '@charis/shared/lib/status'
 import { useEffect, useId, useRef, useState, type ReactElement, type ReactNode } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
+import { z } from 'zod'
 import { useAccount } from '../auth/account'
 import { openFile, saveBlob } from '../files'
 import { AreaInput } from '../ui/Inputs'
 import { Page } from '../ui/Page'
-import { uploadRecordFile, type History, type LoanStatus, type MonthStatus, type RecordFile } from './data'
+import { methodSchema, uploadRecordFile, useMonths, useSettings, type Reply, type History, type LoanStatus, type MonthStatus, type RecordFile } from './data'
 import type { Sender } from './requests'
-import { lockedWords, monthWords, replyPanel, sayWhy, sendAgainWords, tooLong, type Context } from './words'
+import { lockedWords, methodWords, monthWords, replyPanel, sayWhy, sendAgainWords, tooLong, type Context } from './words'
 
 const sections = [
   ['/records', 'Monthly report'], ['/records/entries', 'Entries'], ['/records/salaries', 'Salaries'], ['/records/loans', 'Loans'],
@@ -35,14 +36,26 @@ const SectionNav = (): ReactElement => {
   )
 }
 
-export const RecordsPage = ({ title, heading, children }: Readonly<{ title: string; heading?: ReactNode; children: ReactNode }>): ReactElement => (
-  <Page title={title} heading={heading ?? title}>
-    <div className="settings records">
-      <SectionNav />
-      <div className="stack">{children}</div>
-    </div>
-  </Page>
-)
+const arrivedSchema = z.object({ notice: z.object({ look: z.enum(['success', 'waiting']), words: z.string() }) })
+export type Arrived = z.infer<typeof arrivedSchema>
+export const arriveWith = (look: 'success' | 'waiting', words: string): Arrived => ({ notice: { look, words } })
+
+export const RecordsPage = ({ title, heading, children }: Readonly<{ title: string; heading?: ReactNode; children: ReactNode }>): ReactElement => {
+  const location = useLocation()
+  const state: unknown = location.state
+  const arrived = arrivedSchema.safeParse(state)
+  return (
+    <Page title={title} heading={heading ?? title}>
+      <div className="settings records">
+        <SectionNav />
+        <div className="stack">
+          {arrived.success && <div className={`panel panel-${arrived.data.notice.look}`} role="status">{arrived.data.notice.words}</div>}
+          {children}
+        </div>
+      </div>
+    </Page>
+  )
+}
 
 export const thisMonth = (): string => today().slice(0, 7)
 export const addMonths = (month: string, n: number): string => {
@@ -56,24 +69,41 @@ export const lastDay = (month: string): string => {
   const [y, m] = [Number(month.slice(0, 4)), Number(month.slice(5, 7))]
   return `${month.slice(0, 7)}-${String(new Date(Date.UTC(y, m, 0)).getUTCDate()).padStart(2, '0')}`
 }
-export const monthOptions = (count = 36): readonly (readonly [string, string])[] => Array.from({ length: count }, (_, n) => addMonths(thisMonth(), -n)).map((m) => [m, monthWords(m)] as const)
+const monthCount = (first: string): number => {
+  const [y, m] = [Number(first.slice(0, 4)), Number(first.slice(5, 7))]
+  const [ny, nm] = [Number(thisMonth().slice(0, 4)), Number(thisMonth().slice(5, 7))]
+  return Math.max(1, (ny - y) * 12 + (nm - m) + 1)
+}
+export const monthOptions = (first = addMonths(thisMonth(), -35), extra: string | null = null): readonly (readonly [string, string])[] => {
+  const from = extra !== null && extra < first ? extra : first
+  return Array.from({ length: monthCount(from) }, (_, n) => addMonths(thisMonth(), -n)).map((m) => [m, monthWords(m)] as const)
+}
+export const useFirstMonth = (): string => {
+  const months = useMonths()
+  const oldest = months.data?.rows.at(-1)?.month
+  const floor = addMonths(thisMonth(), -35)
+  return oldest !== undefined && oldest < floor ? oldest : floor
+}
 export const isMonth = (value: string | null): value is string => value !== null && /^\d{4}-(0[1-9]|1[0-2])$/.test(value)
 
 const monthLook: Readonly<Record<MonthStatus, readonly [string, Look]>> = { open: ['Open', 'awaiting'], locked: ['Locked', 'delivered'], reopened: ['Reopened', 'review'] }
 export const MonthBadge = ({ status }: Readonly<{ status: MonthStatus }>): ReactElement => <Badge words={monthLook[status][0]} look={monthLook[status][1]} />
 const loanLook: Readonly<Record<LoanStatus, readonly [string, Look]>> = { voided: ['Voided', 'cancelled'], paid_off: ['Paid off', 'confirmed'], not_repaid: ['Not repaid yet', 'awaiting'], being_repaid: ['Being repaid', 'awaiting'] }
+export const loanWords: Readonly<Record<LoanStatus, string>> = { voided: 'Voided', paid_off: 'Paid off', not_repaid: 'Not repaid yet', being_repaid: 'Being repaid' }
+export const monthStatusWords: Readonly<Record<MonthStatus, string>> = { open: 'Open', locked: 'Locked', reopened: 'Reopened' }
 export const LoanBadge = ({ status }: Readonly<{ status: LoanStatus }>): ReactElement => <Badge words={loanLook[status][0]} look={loanLook[status][1]} />
 export const VoidedBadge = (): ReactElement => <Badge words="Voided" look="cancelled" />
 export const OnBadge = ({ on }: Readonly<{ on: boolean }>): ReactElement => <Badge words={on ? 'On' : 'Switched off'} look={on ? 'confirmed' : 'awaiting'} />
 
 export const Amount = ({ kobo, voided = false }: Readonly<{ kobo: number; voided?: boolean }>): ReactElement => voided ? <s className="muted">{money(kobo)}</s> : <>{money(kobo)}</>
 
-export const Pills = <T extends string>({ label, options, value, change, error, disabled = false }: Readonly<{ label: string; options: readonly (readonly [T, string])[]; value: T | ''; change: (value: T) => void; error?: string | undefined; disabled?: boolean }>): ReactElement => {
+export const Pills = <T extends string>({ label, options, value, change, error, help, disabled = false }: Readonly<{ label: string; options: readonly (readonly [T, string])[]; value: T | ''; change: (value: T) => void; error?: string | undefined; help?: string | undefined; disabled?: boolean }>): ReactElement => {
   const id = useId()
   return (
     <fieldset className="field pills" aria-describedby={error === undefined ? undefined : `${id}-error`}>
       <legend>{label}</legend>
       <div className="tabs">{options.map(([key, words]) => <button key={key} type="button" className="chip" aria-pressed={value === key} disabled={disabled} onClick={() => { change(key) }}>{words}</button>)}</div>
+      {help !== undefined && <span className="field-help">{help}</span>}
       {error !== undefined && <span id={`${id}-error`} className="field-error">{error}</span>}
     </fieldset>
   )
@@ -91,11 +121,11 @@ export const ReplyPanel = ({ sender, context, children }: Readonly<{ sender: Sen
   return <div ref={box} className={`panel panel-${shown.look}`} role={shown.look === 'error' ? 'alert' : 'status'}>{shown.words}{children}</div>
 }
 
-export const SendAgain = ({ sender, words }: Readonly<{ sender: Sender; words: ReactNode }>): ReactElement => (
+export const SendAgain = ({ sender, words, onAnswer }: Readonly<{ sender: Sender; words: ReactNode; onAnswer?: (reply: Reply | null) => void }>): ReactElement => (
   <div className="panel panel-waiting" role="status">
     <p>{sendAgainWords}</p>
     {words}
-    <div className="actions"><button type="button" className="button" disabled={sender.busy} onClick={() => { void sender.again() }}>Send it again</button></div>
+    <div className="actions"><button type="button" className="button" disabled={sender.busy} onClick={() => { void sender.again().then((reply) => { onAnswer?.(reply) }) }}>Send it again</button></div>
   </div>
 )
 
@@ -119,19 +149,32 @@ export const HistoryList = ({ rows, title = 'History' }: Readonly<{ rows: readon
   </section>
 )
 
-const fieldNames: Readonly<Record<string, string>> = { name: 'Name', kind: 'Kind', note: 'Note', active: 'On', role_title: 'Role', usual_pay_kobo: 'Usual pay', started_on: 'Started', left_on: 'Left', received_on: 'Date received', amount_kobo: 'Amount', method: 'Method', terms_note: 'Terms', lender_payee_id: 'Lender' }
-const show = (key: string, value: unknown): string => {
+const fieldNames: Readonly<Record<string, string>> = {
+  name: 'Name', kind: 'Kind', paid_on: 'Date', amount_kobo: 'Amount', interest_kobo: 'Interest part', category_id: 'Category', payee_id: 'Paid to or from', method: 'Method', reference: 'Reference', note: 'Note',
+  active: 'On', role_title: 'Role', usual_pay_kobo: 'Usual pay', started_on: 'Started', left_on: 'Left', received_on: 'Date received', terms_note: 'Terms', lender_payee_id: 'Lender',
+}
+export type Names = Readonly<Record<string, string>>
+const show = (key: string, value: unknown, names: Names): string => {
   if (value === null || value === undefined) return 'None'
   if (key.endsWith('_kobo') && typeof value === 'number') return money(value)
+  if (key.endsWith('_id') && typeof value === 'string') return names[value] ?? 'Another one'
   if (typeof value === 'boolean') return value ? 'Yes' : 'No'
+  const method = methodSchema.safeParse(value)
+  if (key === 'method' && method.success) return methodWords[method.data]
   return typeof value === 'string' || typeof value === 'number' ? String(value) : 'Changed'
 }
-export const changes = (before: Readonly<Record<string, unknown>> | null, after: Readonly<Record<string, unknown>> | null): ReactNode => {
+export const changes = (before: Readonly<Record<string, unknown>> | null, after: Readonly<Record<string, unknown>> | null, names: Names = {}): ReactNode => {
   if (before === null || after === null) return null
   const lines = Object.keys(fieldNames).filter((k) => k in after && JSON.stringify(before[k]) !== JSON.stringify(after[k]))
-  return lines.length === 0 ? null : <ul className="changes">{lines.map((k) => <li key={k}>{fieldNames[k]}: {show(k, before[k])} to {show(k, after[k])}</li>)}</ul>
+  return lines.length === 0 ? null : <ul className="changes">{lines.map((k) => <li key={k}>{fieldNames[k]}: {show(k, before[k], names)} to {show(k, after[k], names)}</li>)}</ul>
 }
-export const historyRows = (list: readonly History[]): readonly HistoryRow[] => list.map((h, n) => ({ key: `${h.at}-${String(n)}`, action: h.action, by: h.by, at: h.at, reason: h.reason, detail: changes(h.before, h.after) }))
+export const historyRows = (list: readonly History[], names: Names = {}): readonly HistoryRow[] => list.map((h, n) => ({ key: `${h.at}-${String(n)}`, action: h.action, by: h.by, at: h.at, reason: h.reason, detail: changes(h.before, h.after, names) }))
+export const useNames = (): Names => {
+  const settings = useSettings()
+  const s = settings.data
+  if (s === undefined) return {}
+  return Object.fromEntries([...s.payees.map((p) => [p.id, p.name] as const), ...s.groups.flatMap((g) => g.categories.map((c) => [c.id, `${g.name} › ${c.name}`] as const))])
+}
 
 const csvCell = (value: string): string => `"${(/^[=+\-@\t\r]/.test(value) ? `'${value}` : value).replace(/"/g, '""')}"`
 export const nairaCell = (kobo: number): string => (kobo / 100).toFixed(2)
@@ -217,16 +260,14 @@ const fileName = (f: RecordFile, n: number): string => `Receipt ${String(n + 1)}
 export const SavedFiles = ({ files, blocked, onRemove, busy }: Readonly<{ files: readonly RecordFile[]; blocked: boolean; onRemove: (file: RecordFile, reason: string) => void; busy: boolean }>): ReactElement => {
   const [opening, setOpening] = useState<string | null>(null)
   const [failed, setFailed] = useState<string | null>(null)
+  const [shown, setShown] = useState<Readonly<Record<string, string>>>({})
+  useEffect(() => () => { Object.values(shown).forEach((url) => { URL.revokeObjectURL(url) }) }, [shown])
   const [reasons, setReasons] = useState<Readonly<Record<string, string>>>({})
   const [errors, setErrors] = useState<Readonly<Record<string, string | undefined>>>({})
-  const open = (f: RecordFile, n: number): void => {
+  const open = (f: RecordFile): void => {
     setOpening(f.id)
     setFailed(null)
-    openFile('get-record-file', { id: f.id }).then((blob) => {
-      const url = URL.createObjectURL(blob)
-      if (window.open(url, '_blank', 'noopener') === null) saveBlob(blob, fileName(f, n))
-      setTimeout(() => { URL.revokeObjectURL(url) }, 60_000)
-    }, () => { setFailed(f.id) }).finally(() => { setOpening(null) })
+    openFile('get-record-file', { id: f.id }).then((blob) => { setShown((now) => ({ ...now, [f.id]: URL.createObjectURL(blob) })) }, () => { setFailed(f.id) }).finally(() => { setOpening(null) })
   }
   if (files.length === 0) return <p className="muted">No receipts.</p>
   return (
@@ -235,11 +276,14 @@ export const SavedFiles = ({ files, blocked, onRemove, busy }: Readonly<{ files:
         <li key={f.id} className="file-card">
           <div className="file-row">
             {f.present
-              ? <button type="button" className="link-button" disabled={opening === f.id} onClick={() => { open(f, n) }}>{fileName(f, n)}</button>
+              ? <button type="button" className="link-button" disabled={opening === f.id || shown[f.id] !== undefined} onClick={() => { open(f) }}>{fileName(f, n)}</button>
               : <span><span className="field-error">File missing</span> {fileName(f, n)}</span>}
             <span className="muted">Added by {f.added_by}, {lagosTime(f.added_at)}</span>
           </div>
           {failed === f.id && <span className="field-error">The file couldn't be opened. Try again.</span>}
+          {shown[f.id] !== undefined && (f.mime_type === 'application/pdf'
+            ? <iframe className="receipt" src={shown[f.id]} title={fileName(f, n)} />
+            : <img className="receipt-image" src={shown[f.id]} alt={fileName(f, n)} />)}
           {!blocked && (
             <Confirm action="Remove" confirm="Yes, remove it" destructive busy={busy}
               check={() => { const e = reasonError(reasons[f.id] ?? ''); setErrors({ ...errors, [f.id]: e }); return e === undefined }}

@@ -5,12 +5,12 @@ import { Link } from 'react-router-dom'
 import { Load } from '../ui/Load'
 import { DateInput, SelectInput } from '../ui/Inputs'
 import { useByCategory, useMachinery, useYear } from './data'
-import { downloadCsv, firstDay, lastDay, lastFullMonth, MonthBadge, RecordsPage, thisMonth } from './parts'
+import { downloadCsv, firstDay, lastDay, lastFullMonth, MonthBadge, monthStatusWords, RecordsPage, thisMonth, useFirstMonth } from './parts'
 import { monthWords, reportError, resultWords, what } from './words'
 
-const years = (): readonly (readonly [string, string])[] => {
+const years = (first: string): readonly (readonly [string, string])[] => {
   const now = Number(thisMonth().slice(0, 4))
-  return Array.from({ length: Math.max(1, now - 2019) }, (_, n) => String(now - n)).map((y) => [y, y] as const)
+  return Array.from({ length: Math.max(1, now - Number(first.slice(0, 4)) + 1) }, (_, n) => String(now - n)).map((y) => [y, y] as const)
 }
 const Failed = (): ReactElement => <div className="panel panel-error" role="alert">{reportError}</div>
 
@@ -23,7 +23,7 @@ const YearView = ({ year }: Readonly<{ year: number }>): ReactElement => {
       const shown = started < 0 ? [] : y.months.slice(started).filter((m) => m.month <= thisMonth())
       return (
         <>
-          <div className="actions"><button type="button" className="button button-secondary" onClick={() => { downloadCsv(`year-${String(year)}.csv`, [['Month', 'Income', 'Spending', 'Profit or loss', 'Result', 'Year so far', 'Status'], ...y.months.map((m) => [m.month, { amount: m.income }, { amount: m.spending }, { amount: m.profit }, m.profit === 0 ? 'Broke even' : m.profit > 0 ? 'Profit' : 'Loss', { amount: m.year_to_date }, m.status])]) }}>Download CSV</button></div>
+          <div className="actions"><button type="button" className="button button-secondary" onClick={() => { downloadCsv(`year-${String(year)}.csv`, [['Month', 'Income', 'Spending', 'Profit or loss', 'Result', 'Year so far', 'Status'], ...shown.map((m) => [m.month, { amount: m.income }, { amount: m.spending }, { amount: m.profit }, m.profit === 0 ? 'Broke even' : m.profit > 0 ? 'Profit' : 'Loss', { amount: m.year_to_date }, monthStatusWords[m.status]])]) }}>Download CSV</button></div>
           {started > 0 && <p className="muted">{monthWords(y.months[0]?.month ?? `${String(year)}-01`)} to {monthWords(y.months[started - 1]?.month ?? `${String(year)}-01`)}: no records yet.</p>}
           {shown.length === 0 ? <p>Nothing recorded for {year} yet.</p> : (
             <table className="table sm-table">
@@ -66,7 +66,7 @@ const ByCategory = (): ReactElement => {
               {c.rows.map((r) => (
                 <li key={r.category_id} className="bar-row">
                   <span>{r.group} › {r.category}</span>
-                  <span className="bar" aria-hidden><span style={{ width: `${String(Math.max(r.share, 0.5))}%` }} /></span>
+                  <span className="share-bar" aria-hidden><span style={{ width: `${String(Math.max(r.share, 0.5))}%` }} /></span>
                   <span className="amount">{money(r.total_kobo)} ({r.share.toFixed(1)}%)</span>
                 </li>
               ))}
@@ -107,9 +107,10 @@ const MachineryView = ({ year }: Readonly<{ year: number }>): ReactElement => {
 
 export const Reports = (): ReactElement => {
   const [year, setYear] = useState(thisMonth().slice(0, 4))
+  const first = useFirstMonth()
   return (
     <RecordsPage title="Reports">
-      <SelectInput label="Year" value={year} options={years()} change={setYear} />
+      <SelectInput label="Year" value={year} options={years(first)} change={setYear} />
       <section className="work-panel"><h2>Year at a glance</h2><YearView year={Number(year)} /></section>
       <section className="work-panel"><h2>Spending by category</h2><ByCategory /></section>
       <section className="work-panel"><h2>Machinery bought</h2><MachineryView year={Number(year)} /></section>

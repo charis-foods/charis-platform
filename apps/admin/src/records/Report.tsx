@@ -5,7 +5,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { Load } from '../ui/Load'
 import { SelectInput } from '../ui/Inputs'
 import { useMonth, usePayouts, useSales, type Changed, type MonthReport } from './data'
-import { downloadCsv, firstDay, isMonth, lastFullMonth, MonthBadge, monthOptions, RecordsPage, type Cell } from './parts'
+import { downloadCsv, firstDay, isMonth, lastFullMonth, MonthBadge, monthOptions, RecordsPage, useFirstMonth, type Cell } from './parts'
 import { monthWords, reportError, resultWords } from './words'
 
 const ReportFailed = ({ retry }: Readonly<{ retry: () => void }>): ReactElement => (
@@ -38,7 +38,7 @@ const lines = (r: MonthReport, view: 'profit' | 'cash'): readonly Line[] => {
     { key: 'oi', label: 'Other income', csv: 'Other income', amount: r.other_income, to: entries('other_income'), strong: true },
     ...income.flatMap((g) => g.categories.map((c) => ({ key: c.category_id, label: c.category, csv: `Other income › ${c.category}`, amount: c.total_kobo, to: `/records/entries?figure=other_income&month=${m}&category=c:${c.category_id}`, level: 2 as const }))),
   ]
-  const payouts: Line = { key: 'po', label: 'Distributor payouts', csv: 'Distributor payouts', amount: r.payouts, to: `/records/payouts?month=${m}`, source: 'from Supermarkets › Distributor payouts' }
+  const payouts: Line = { key: 'po', label: 'Distributor payouts', csv: 'Distributor payouts', amount: r.payouts, to: `/records/payouts?month=${m}`, source: 'from Supermarkets › Distributor payouts, with any payout voided as "got this money" counted and named on the list' }
   if (view === 'profit') return [...sales, ...expenseLines, payouts, { key: 'it', label: 'Loan interest', csv: 'Loan interest', amount: r.interest, to: entries('interest') }]
   return [...sales, { key: 'lr', label: 'Loans received', csv: 'Loans received', amount: r.loan_received, to: entries('loan_received') }, { key: 'oin', label: 'Owner money in', csv: 'Owner money in', amount: r.owner_in, to: entries('owner_in') },
     ...expenseLines, payouts, { key: 'rp', label: 'Loan repayments', csv: 'Loan repayments', amount: r.repayments, to: entries('repayments') }, { key: 'oout', label: 'Owner money out', csv: 'Owner money out', amount: r.owner_out, to: entries('owner_out') }]
@@ -107,9 +107,10 @@ export const MonthlyReport = (): ReactElement => {
   const [params, setParams] = useSearchParams()
   const month = isMonth(params.get('month')) ? params.get('month') ?? lastFullMonth() : lastFullMonth()
   const report = useMonth(firstDay(month))
+  const first = useFirstMonth()
   return (
     <RecordsPage title="Monthly report">
-      <SelectInput label="Month" value={month} options={monthOptions()} change={(m) => { setParams({ month: m }, { replace: true }) }} />
+      <SelectInput label="Month" value={month} options={monthOptions(first, month)} change={(m) => { setParams({ month: m }, { replace: true }) }} />
       {report.isError && !report.isFetching ? <ReportFailed retry={() => { void report.refetch() }} /> : <Load query={report}>{(r) => <Body r={r} />}</Load>}
     </RecordsPage>
   )

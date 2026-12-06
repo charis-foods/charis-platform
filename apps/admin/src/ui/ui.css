@@ -111,8 +111,8 @@
 .tile-waiting { border-color: var(--charis-gold); background: var(--charis-cream); }
 .bars { gap: 10px; }
 .bar-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) auto; align-items: center; gap: 12px; }
-.bar { display: block; height: 12px; border-radius: var(--radius-pill); background: var(--border-soft); overflow: hidden; }
-.bar span { display: block; height: 100%; background: var(--charis-brown); }
+.share-bar { display: block; height: 12px; border-radius: var(--radius-pill); background: var(--border-soft); overflow: hidden; }
+.share-bar span { display: block; height: 100%; background: var(--charis-brown); }
 .salary-row { gap: 8px; }
 .setting-row { display: flex; flex-direction: column; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--border-soft); }
 .changes { margin: 4px 0 0; }
@@ -123,4 +123,8 @@
   .records-pick { display: flex; }
   .bar-row { grid-template-columns: minmax(0, 1fr); }
   .records .actions .button, .records form .button { flex: 1 1 100%; }
+}
+@media (max-width: 649px) {
+  .sm-table td.wide { display: block; text-align: left; }
+  .sm-table td.wide::before { content: none; }
 }

@@ -48,7 +48,7 @@ export const AccountProvider = ({ children }: Readonly<{ children: ReactNode }>)
       if (lastUser.current !== null && lastUser.current !== next) client.clear()
       lastUser.current = next
       setUserId(next)
-      if (next === null) endRecovery()
+      if (next === null) { endRecovery(); forgetRecordRequests() }
       else setLeft(false)
       setRecovery(inRecovery())
     })

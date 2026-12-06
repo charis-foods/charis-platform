@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import type { Page } from '@playwright/test'
 import { staffTwo } from '../framework/data'
 import { expect, test } from '../framework/fixtures'
-import { expectNoSideScroll } from '../framework/layout'
+import { expectNoSideScroll, isPhone } from '../framework/layout'
 import { pastYear, recordsDb } from '../framework/records'
 import { step } from '../framework/step'
 
@@ -36,6 +37,10 @@ test('an expense with a receipt, a possible duplicate, an edit with a reason and
     await admin.goto('/records/entries/new')
     await step('Business records is in the staff menu and the form records an expense with a receipt', async () => {
       await expect(admin.page.getByRole('link', { name: 'Business records' }).first()).toBeAttached()
+      if (isPhone(admin.page)) await expect(admin.page.getByLabel('Business records', { exact: true })).toBeVisible()
+      else await expect(admin.page.getByRole('navigation', { name: 'Business records' }).getByRole('link')).toHaveCount(7)
+      await admin.page.getByRole('button', { name: 'Save entry' }).click()
+      await expect(admin.page.getByText('Pick what it is.')).toBeVisible()
       await expect(admin.page.getByLabel(/^Receipts/)).toHaveAttribute('accept', 'image/jpeg,image/png,application/pdf')
       await expect(admin.page.getByLabel(/^Receipts/)).not.toHaveAttribute('capture')
       await admin.page.getByRole('button', { name: 'Save entry' }).click()
@@ -45,8 +50,20 @@ test('an expense with a receipt, a possible duplicate, an edit with a reason and
       await admin.page.getByRole('button', { name: 'Save entry' }).click()
       await expect(admin.page.getByRole('heading', { level: 1, name: note })).toBeVisible()
       await expect(admin.page.getByText(`Saved: ₦15,000.00, ${note}`, { exact: false })).toBeVisible()
-      await expect(admin.page.getByRole('button', { name: /^Receipt 1 \(PNG/ })).toBeVisible()
+      const download = admin.page.waitForEvent('download', { timeout: 3000 }).then(() => true, () => false)
+      await admin.page.getByRole('button', { name: /^Receipt 1 \(PNG/ }).click()
+      await expect(admin.page.getByRole('img', { name: /^Receipt 1 \(PNG/ })).toBeVisible()
+      expect(await download).toBe(false)
       expect(recordsDb.entryAmount(note)).toBe('1500000 false')
+    })
+    await step('A receipt whose file has gone shows File missing and can be removed with a reason', async () => {
+      recordsDb.dropFileObject(note)
+      await admin.page.reload()
+      await expect(admin.page.getByText('File missing', { exact: true })).toBeVisible()
+      await admin.page.getByLabel('Why remove it? (needed)').fill('The photo was lost')
+      await admin.confirm('Remove', 'Yes, remove it')
+      await expect(admin.page.getByText('No receipts.')).toBeVisible()
+      await expect(admin.page.getByText('Receipt removed', { exact: false })).toBeVisible()
     })
     await step('The same payment again shows the possible duplicate, and Save waits for the tick', async () => {
       await admin.goto('/records/entries/new')
@@ -75,6 +92,7 @@ test('an expense with a receipt, a possible duplicate, an edit with a reason and
       await admin.page.getByRole('button', { name: 'Save changes' }).click()
       await expect(admin.page.getByText('₦16,000.00').first()).toBeVisible()
       await expect(admin.page.getByText('The receipt says 16,000', { exact: false })).toBeVisible()
+      await expect(admin.page.getByText('Amount: ₦15,000.00 to ₦16,000.00')).toBeVisible()
       await expectNoSideScroll(admin.page)
     })
     await step('Void needs a reason, then the two-step confirmation, and the entry becomes read-only', async () => {
@@ -116,6 +134,8 @@ test('a month is locked in two steps, new and saved records say so before anythi
       expect(recordsDb.monthLocked(month)).toBe('none')
       await card.getByRole('button', { name: `Yes, lock ${monthName(month)}` }).click()
       await expect(card.getByText(`Saved. ${monthName(month)} is locked. Download the Months CSV and keep it with your records.`)).toBeVisible()
+      await expect(card.getByText(/^Last locked by Test Staff, /)).toBeVisible()
+      await expectNoSideScroll(admin.page)
       expect(recordsDb.monthLocked(month)).toBe('true')
     })
     await step('A new entry dated in the month shows the locked panel and Save is off', async () => {
@@ -183,11 +203,11 @@ test('salaries: every tick starts empty, Save is off until someone is ticked, an
     await step('Ticking someone already paid asks first; No unticks, Yes records another', async () => {
       const box = admin.page.getByRole('checkbox', { name: new RegExp(name) })
       await expect(admin.page.getByText('Already paid ₦50,000.00', { exact: false })).toBeVisible()
-      await box.check()
+      await box.click()
       await expect(admin.page.getByText(`${name} already has a salary for ${monthName(month)}`, { exact: false })).toBeVisible()
       await admin.page.getByRole('button', { name: 'No, untick' }).click()
       await expect(box).not.toBeChecked()
-      await box.check()
+      await box.click()
       await admin.page.getByRole('button', { name: 'Yes, record another' }).click()
       await expect(box).toBeChecked()
       await admin.page.getByLabel(`Amount paid to ${name} (₦)`).fill('5000')
@@ -195,6 +215,14 @@ test('salaries: every tick starts empty, Save is off until someone is ticked, an
       await pill(admin.page, 'How was it paid?', 'Cash')
       await admin.page.getByRole('button', { name: 'Save 1 salary entry' }).click()
       await expect(admin.page.getByText('Saved: 1 salary, total ₦5,000.00.')).toBeVisible()
+    })
+    await step('The salary link filters Entries by salary month, and its chip can be removed', async () => {
+      await admin.page.getByRole('link', { name: 'See them in Entries' }).click()
+      await expect(admin.page.getByText('₦5,000.00').first()).toBeVisible()
+      await admin.page.getByRole('button', { name: new RegExp(`^Salary month ${monthName(month)}`) }).click()
+      await expect(admin.page).not.toHaveURL(/salary_month/)
+      await expect(admin.page).not.toHaveURL(/kind=/)
+      await expect(admin.page.getByLabel('Month', { exact: true })).toBeVisible()
     })
   } finally {
     recordsDb.clean('1900', [name])
@@ -243,14 +271,28 @@ test('a report figure opens Entries with a Counted total equal to the figure, an
     await expect(admin.page.getByText('Nothing recorded', { exact: false })).toHaveCount(0)
     await expect(admin.page.getByText('from orders').first()).toBeVisible()
     await expect(admin.page.getByText('Loss: ₦2,500.00').first()).toBeVisible()
+    await expectNoSideScroll(admin.page)
     const download = admin.page.waitForEvent('download')
     await admin.page.getByRole('button', { name: 'Download CSV' }).click()
-    expect((await download).suggestedFilename()).toBe(`report-${month}.csv`)
+    const file = await download
+    expect(file.suggestedFilename()).toBe(`report-${month}.csv`)
+    const csv = readFileSync(await file.path(), 'utf8').replace(/^\uFEFF/, '').split('\r\n')
+    expect(csv[0]).toBe('"View","Line","Amount","Result"')
+    expect(csv).toContain('"Profit","Delivery and logistics › Fuel",25.00,""')
+    expect(csv).toContain('"Profit","Result",-25.00,"Loss"')
     await admin.page.getByRole('link', { name: 'Fuel', exact: true }).click()
     await expect(admin.page.getByRole('button', { name: new RegExp(`Expenses, ${monthName(month)}`) })).toBeVisible()
     await expect(admin.page.locator('.sm-totals > div', { has: admin.page.getByText('Counted', { exact: true }) }).getByText('₦2,500.00')).toBeVisible()
     await expect(admin.page.getByText('Show voided')).toHaveCount(0)
     await expectNoSideScroll(admin.page)
+    const entriesCsv = admin.page.waitForEvent('download')
+    await admin.page.getByRole('button', { name: 'Download CSV' }).click()
+    const rows = readFileSync(await (await entriesCsv).path(), 'utf8').replace(/^\uFEFF/, '').split('\r\n')
+    expect(rows).toHaveLength(2)
+    expect(rows[1]).toContain(',25.00,')
+    await admin.goto(`/records?month=${month}`)
+    await admin.page.getByRole('button', { name: 'Cash in and out' }).click()
+    await expect(admin.page.getByText('More out than in: ₦2,500.00').first()).toBeVisible()
   } finally {
     recordsDb.clean(year, [payee])
   }
@@ -283,7 +325,107 @@ test('a loan with a repayment: the loan page tiles and the repayment form opened
     await expect(admin.page.locator('.tile', { hasText: 'Still owed' }).getByText('₦90,000.00')).toBeVisible()
     await expect(admin.page.locator('.tile', { hasText: 'Interest paid' }).getByText('₦1,000.00')).toBeVisible()
     await expectNoSideScroll(admin.page)
+    await admin.goto('/records/loans')
+    await expect(admin.page.getByRole('link', { name: lender })).toBeVisible()
+    await expectNoSideScroll(admin.page)
   } finally {
     recordsDb.clean(year, [lender])
+  }
+})
+
+test('categories and payees: add, rename, switch off and on, change kind, with system categories always on', async ({ admin }) => {
+  const category = unique('E2E Gas')
+  const renamed = `${category} cylinders`
+  const payee = unique('E2E Gas Seller')
+  try {
+    await admin.as()
+    await admin.goto('/records/settings')
+    const group = admin.page.locator('section.work-panel', { has: admin.page.getByRole('heading', { name: 'Premises', exact: true }) })
+    await expect(group.locator('li.setting-row', { hasText: 'Other' }).getByText('Always on')).toBeVisible()
+    await expect(group.locator('li.setting-row', { hasText: 'Other' }).getByRole('button', { name: 'Switch off' })).toHaveCount(0)
+    await group.getByLabel('Add a category to Premises').fill(category)
+    await group.getByRole('button', { name: 'Add', exact: true }).click()
+    const row = group.locator('li.setting-row', { hasText: category })
+    await expect(row).toBeVisible()
+    await group.getByLabel('Add a category to Premises').fill(category)
+    await group.getByRole('button', { name: 'Add', exact: true }).click()
+    await expect(group.getByText(`"${category}" is already there.`)).toBeVisible()
+    await row.getByRole('button', { name: 'Rename' }).click()
+    await row.getByLabel('New name').fill(renamed)
+    await row.getByRole('button', { name: 'Save name' }).click()
+    const again = group.locator('li.setting-row', { hasText: renamed })
+    await again.getByRole('button', { name: 'Switch off' }).click()
+    await expect(again.getByText('Switched off')).toBeVisible()
+    await again.getByRole('button', { name: 'Switch on' }).click()
+    await expect(again.getByText('On', { exact: true })).toBeVisible()
+    await again.getByRole('button', { name: 'History' }).click()
+    await expect(again.getByText(`Name: ${category} to ${renamed}`)).toBeVisible()
+    await expectNoSideScroll(admin.page)
+    await admin.page.getByRole('button', { name: 'Payees', exact: true }).click()
+    await admin.page.getByLabel('Add a payee').fill(payee)
+    await admin.page.getByRole('button', { name: 'Add', exact: true }).click()
+    await expect(admin.page.getByText(payee, { exact: true })).toBeVisible()
+    await admin.page.getByLabel(`Kind of ${payee}`).selectOption('lender')
+    await expect(admin.page.getByLabel(`Kind of ${payee}`)).toHaveValue('lender')
+    await expectNoSideScroll(admin.page)
+  } finally {
+    recordsDb.clean('1900', [category, renamed, payee])
+  }
+})
+
+test('a reply lost after the save shows Send it again, which records once, and the next entry gets a new key', async ({ admin }) => {
+  const year = pastYear()
+  const note = unique('E2E lost reply')
+  const next = unique('E2E after the lost reply')
+  try {
+    await admin.as()
+    await admin.goto('/records/entries/new')
+    await pill(admin.page, 'What is it?', 'Owner money in')
+    await admin.page.getByLabel('Date paid').fill(`${year}-09-01`)
+    await admin.page.getByLabel('Amount (₦)').fill('700')
+    await pill(admin.page, 'How was it paid?', 'Cash')
+    await admin.page.getByLabel('Note', { exact: true }).fill(note)
+    let dropped = false
+    await admin.page.route('**/rest/v1/rpc/br_record_entry', async (route) => {
+      if (dropped) { await route.continue(); return }
+      dropped = true
+      await route.fetch()
+      await route.abort()
+    })
+    await admin.page.getByRole('button', { name: 'Save entry' }).click()
+    await expect(admin.page.getByText('Nothing is shown as saved until it is.', { exact: false })).toBeVisible()
+    expect(recordsDb.entries(note)).toBe('1')
+    await admin.page.reload()
+    await expect(admin.page.getByText('We didn\'t hear back about this one. Send it again to check.')).toBeVisible()
+    await admin.page.getByRole('button', { name: 'Send it again' }).click()
+    await expect(admin.page.getByRole('heading', { level: 1, name: note })).toBeVisible()
+    expect(recordsDb.entries(note)).toBe('1')
+    await admin.goto('/records/entries/new')
+    await pill(admin.page, 'What is it?', 'Owner money in')
+    await admin.page.getByLabel('Date paid').fill(`${year}-09-02`)
+    await admin.page.getByLabel('Amount (₦)').fill('800')
+    await pill(admin.page, 'How was it paid?', 'Cash')
+    await admin.page.getByLabel('Note', { exact: true }).fill(next)
+    await admin.page.getByRole('button', { name: 'Save entry' }).dblclick()
+    await expect(admin.page.getByRole('heading', { level: 1, name: next })).toBeVisible()
+    expect(recordsDb.entries(next)).toBe('1')
+  } finally {
+    recordsDb.clean(year)
+  }
+})
+
+test('a signed-out visitor cannot open Business records', async ({ page }) => {
+  await page.goto('/records')
+  await expect(page.getByRole('heading', { level: 1 })).not.toHaveText('Monthly report')
+  await expect(page.getByText('Monthly report')).toHaveCount(0)
+})
+
+test('Reports and Months fit a phone', async ({ admin }) => {
+  await admin.as()
+  for (const path of ['/records/reports', '/records/months', '/records/entries']) {
+    await admin.goto(path)
+    await expect(admin.page.getByRole('heading', { level: 1 })).toBeVisible()
+    await expect(admin.page.getByRole('status').filter({ hasText: 'Loading' })).toHaveCount(0)
+    await expectNoSideScroll(admin.page)
   }
 })

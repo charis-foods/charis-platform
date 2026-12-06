@@ -7,7 +7,7 @@ import { Load } from '../ui/Load'
 import { SelectInput, TextInput, Tick } from '../ui/Inputs'
 import { allEntries, figureSchema, kindSchema, kinds, useEntries, useEntry, useSettings, type Entry, type EntryDetail, type EntryFilters, type Figure } from './data'
 import { useLocked } from './EntryForm'
-import { Amount, downloadCsv, HistoryList, isMonth, LockedPanel, monthOptions, Reason, ReceiptPicker, RecordsPage, ReplyPanel, reasonError, SavedFiles, saveBlocked, thisMonth, useReceipts, VoidedBadge, type HistoryRow } from './parts'
+import { Amount, changes, downloadCsv, HistoryList, isMonth, SendAgain, useFirstMonth, useNames, LockedPanel, monthOptions, Reason, ReceiptPicker, RecordsPage, ReplyPanel, reasonError, SavedFiles, saveBlocked, thisMonth, useReceipts, VoidedBadge, type HistoryRow } from './parts'
 import { useSender } from './requests'
 import { kindWords, methodWords, monthWords, nothingMatches, voidedWords, what } from './words'
 
@@ -43,13 +43,15 @@ export const Entries = (): ReactElement => {
     ...(cat === undefined ? {} : { category_id: cat }), ...(fromSalary ? { salary_month: salaryMonth } : {}), ...(figure === null && voided ? { show_voided: true } : {}),
   }
   const list = useEntries(filters, figure, pages === 1 ? 1 : 0)
-  const change = (key: string, value: string | null): void => {
+  const change = (key: string, value: string | null, also: readonly string[] = []): void => {
     const next = new URLSearchParams(params)
     if (value === null || value === '') next.delete(key)
     else next.set(key, value)
+    also.forEach((k) => { next.delete(k) })
     setParams(next, { replace: true })
     setPages(1)
   }
+  const first = useFirstMonth()
   const categoryOptions = [['', 'Every group and category'] as const, ...(settings.data?.groups ?? []).flatMap((g) => [[`g:${g.id}`, g.name] as const, ...g.categories.map((c) => [`c:${c.id}`, `${g.name} › ${c.name}`] as const)])]
   return (
     <RecordsPage title="Entries">
@@ -58,12 +60,12 @@ export const Entries = (): ReactElement => {
         {(figure !== null || fromSalary) && (
           <div className="tabs">
             {figure !== null && <button type="button" className="chip" onClick={() => { change('figure', null) }}>{figureWords[figure]}, {monthWords(month)} <span aria-hidden>×</span><span className="visually-hidden"> (remove this filter)</span></button>}
-            {fromSalary && <button type="button" className="chip" onClick={() => { change('salary_month', null); change('kind', null) }}>Salary month {monthWords(salaryMonth)} <span aria-hidden>×</span><span className="visually-hidden"> (remove this filter)</span></button>}
+            {fromSalary && <button type="button" className="chip" onClick={() => { change('salary_month', null, ['kind']) }}>Salary month {monthWords(salaryMonth)} <span aria-hidden>×</span><span className="visually-hidden"> (remove this filter)</span></button>}
           </div>
         )}
         <div className="search">
           <TextInput label="Search" type="search" value={search} change={(s) => { setSearch(s); setPages(1) }} />
-          {!fromSalary && <SelectInput label="Month" value={month} options={[...(figure === null ? [['', 'Every month'] as const] : []), ...monthOptions()]} change={(m) => { change('month', m === '' ? 'all' : m) }} />}
+          {!fromSalary && <SelectInput label="Month" value={month} options={[...(figure === null ? [['', 'Every month'] as const] : []), ...monthOptions(first, month === '' ? null : month)]} change={(m) => { change('month', m === '' ? 'all' : m) }} />}
           <SelectInput label="Kind" value={kind ?? ''} options={[['', 'Every kind'], ...kinds.map((k) => [k, kindWords[k]] as const)]} change={(k) => { change('kind', k) }} />
           <SelectInput label="Group or category" value={category} options={categoryOptions} change={(c) => { setCategory(c); setPages(1) }} />
         </div>
@@ -114,8 +116,10 @@ const Detail = ({ e }: Readonly<{ e: EntryDetail }>): ReactElement => {
   const [reason, setReason] = useState('')
   const [reasonErr, setReasonErr] = useState<string | undefined>(undefined)
   const fresh = (): void => { setKey(crypto.randomUUID()) }
+  const names = useNames()
+  const byVersion = new Map(e.versions.map((v) => [v.version, v.row]))
   const history: readonly HistoryRow[] = [
-    ...e.versions.map((v) => ({ key: `v${String(v.version)}`, action: v.action, by: v.by, at: v.at, reason: v.reason })),
+    ...e.versions.map((v) => ({ key: `v${String(v.version)}`, action: v.action, by: v.by, at: v.at, reason: v.reason, detail: v.action === 'edited' ? changes(byVersion.get(v.version - 1) ?? null, v.row, names) : undefined })),
     ...e.file_history.map((h, n) => ({ key: `f${String(n)}`, action: h.action, by: h.by, at: h.at, reason: h.reason })),
   ].sort((a, b) => b.at.localeCompare(a.at))
   const addFiles = (): void => { void sender.send('br_add_files', key, { entry_id: e.id, loan_id: null, expected_version: e.version, paths: receipts.paths }).then((r) => { if (r?.result === 'done') receipts.reset(); fresh() }) }
@@ -126,6 +130,7 @@ const Detail = ({ e }: Readonly<{ e: EntryDetail }>): ReactElement => {
       {lockedMonth !== null && <LockedPanel month={lockedMonth} what="entry" />}
       {e.kind === 'loan_received' && <div className="panel panel-neutral" role="status">Change this on the loan. <Link to={`/records/loans/${e.loan_id ?? ''}`}>Open the loan</Link></div>}
       <ReplyPanel sender={sender} context={{ locked: 'entry' }} />
+      {sender.waiting !== null && sender.reply === null && <SendAgain sender={sender} words={<p>A change to this entry</p>} />}
       <section className="work-panel">
         <dl className="facts">
           <dt>Kind</dt><dd>{kindWords[e.kind]}</dd>

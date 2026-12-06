@@ -7,7 +7,7 @@ import { Load } from '../ui/Load'
 import { DateInput, MoneyInput, SelectInput, TextInput } from '../ui/Inputs'
 import { useSheet, useStaff, type Method, type Reply, type Sheet, type Staff } from './data'
 import { useLocked } from './EntryForm'
-import { addMonths, firstDay, HistoryList, historyRows, monthOptions, Pills, RecordsPage, ReplyPanel, SendAgain, thisMonth } from './parts'
+import { addMonths, firstDay, HistoryList, historyRows, monthOptions, useFirstMonth, useNames, Pills, RecordsPage, ReplyPanel, SendAgain, thisMonth } from './parts'
 import { useSender } from './requests'
 import { futureDate, lockedWords, methodWords, monthWords, pickDate, pickMethod, salariesSaved, salaryCount, sayWhy, tooLong, typeAmount, typeName } from './words'
 
@@ -16,11 +16,11 @@ const nairaText = (kobo: number): string => (kobo / 100).toFixed(2)
 type Line = Readonly<{ ticked: boolean; amount: string; note: string; second: boolean }>
 type Paid = Extract<Reply, { result: 'already_paid' }>['people']
 
-const SheetForm = ({ sheet, month, setMonth }: Readonly<{ sheet: Sheet; month: string; setMonth: (m: string) => void }>): ReactElement => {
+type Shared = Readonly<{ paidOn: string; setPaidOn: (d: string) => void; method: Method | ''; setMethod: (m: Method) => void; first: string }>
+
+const SheetForm = ({ sheet, month, setMonth, paidOn, setPaidOn, method, setMethod, first }: Readonly<{ sheet: Sheet; month: string; setMonth: (m: string) => void }> & Shared): ReactElement => {
   const sender = useSender('salaries', month)
   const locked = useLocked()
-  const [paidOn, setPaidOn] = useState('')
-  const [method, setMethod] = useState<Method | ''>('')
   const [lines, setLines] = useState<Readonly<Record<string, Line>>>({})
   const [asking, setAsking] = useState<string | null>(null)
   const [errors, setErrors] = useState<Readonly<Record<string, string>>>({})
@@ -70,13 +70,13 @@ const SheetForm = ({ sheet, month, setMonth }: Readonly<{ sheet: Sheet; month: s
       lines: ticked.map((r) => { const l = line(r.staff_id, r.usual_pay_kobo); return { staff_id: r.staff_id, amount_kobo: parseNaira(l.amount), note: l.note.trim() === '' ? null : l.note.trim(), confirm_second: l.second } }),
     }).then(answer)
   }
-  if (sender.waiting !== null && sender.reply === null) return <SendAgain sender={sender} words={<p>Salaries for {monthWords(month)}</p>} />
+  if (sender.waiting !== null && sender.reply === null) return <SendAgain sender={sender} onAnswer={answer} words={<p>Salaries for {monthWords(month)}</p>} />
   const people: Paid = sender.reply?.result === 'already_paid' ? sender.reply.people : []
   const asked = sheet.rows.find((r) => r.staff_id === asking)
   return (
     <form className="stack" noValidate onSubmit={submit}>
       {saved !== null && <div className="panel panel-success" role="status">{salariesSaved(saved.n, saved.total)} <Link to={`/records/entries?kind=salary&salary_month=${month}`}>See them in Entries</Link></div>}
-      <SelectInput label="Salary month" value={month} options={monthOptions()} change={(m) => { setMonth(m); setLines({}); setSaved(null) }} />
+      <SelectInput label="Salary month" value={month} options={monthOptions(first)} change={(m) => { setMonth(m); setLines({}); setSaved(null) }} />
       <DateInput label="Date paid" value={paidOn} max={today()} change={(d) => { setPaidOn(d); setErrors({}) }} error={errors['paid_on']} />
       {lockedMonth !== null && <div className="panel panel-waiting" role="status">{lockedWords(lockedMonth, 'salary')} <Link to="/records/months">Go to Months</Link></div>}
       <Pills label="How was it paid?" options={methodOptions} value={method} change={(m) => { setMethod(m); setErrors({}) }} error={errors['method']} />
@@ -126,8 +126,9 @@ const StaffForm = ({ person, done }: Readonly<{ person: Staff | null; done: () =
   const [left, setLeft] = useState(person?.left_on?.slice(0, 7) ?? '')
   const [why, setWhy] = useState('')
   const [errors, setErrors] = useState<Readonly<Record<string, string>>>({})
+  const [version] = useState(person?.version ?? null)
   const payChanged = person !== null && parseNaira(pay) !== person.usual_pay_kobo
-  const months = [...monthOptions(120)].reverse()
+  const months = [...monthOptions(addMonths(thisMonth(), -239), person?.started_on.slice(0, 7) ?? null)].reverse()
   const submit = (event: SubmitEvent<HTMLFormElement>): void => {
     event.preventDefault()
     const found: Record<string, string> = {}
@@ -142,7 +143,7 @@ const StaffForm = ({ person, done }: Readonly<{ person: Staff | null; done: () =
     if (Object.keys(found).length > 0) return
     void sender.send('br_save_staff', crypto.randomUUID(), {
       staff_id: person?.id ?? null, name: name.trim(), role_title: role.trim() === '' ? null : role.trim(), usual_pay_kobo: kobo, started_on: firstDay(started),
-      left_on: left === '' ? null : firstDay(left), expected_version: person?.version ?? null, reason: payChanged ? why.trim() : null,
+      left_on: left === '' ? null : firstDay(left), expected_version: version, reason: payChanged ? why.trim() : null,
     }).then((r) => {
       if (r?.result === 'done') done()
       if (r?.result === 'invalid') setErrors(Object.fromEntries(r.fields.map((f) => [f, f === 'started_on' || f === 'left_on' ? (r.name !== undefined && r.month !== undefined && r.month !== null ? `${r.name} has a salary for ${monthWords(r.month)}. Keep that month inside their dates.` : 'The left month can\'t be before the started month.') : f === 'name' ? typeName : 'Check this.'])))
@@ -158,6 +159,7 @@ const StaffForm = ({ person, done }: Readonly<{ person: Staff | null; done: () =
       <SelectInput label="Left (month, empty if still working)" value={left} options={[['', 'Still working'], ...months]} change={setLeft} error={errors['left_on']} />
       {payChanged && <TextInput label="Why change the pay? (needed)" value={why} change={setWhy} error={errors['reason']} />}
       <ReplyPanel sender={sender} context={{ locked: 'entry' }} />
+      {sender.waiting !== null && sender.reply === null && <SendAgain sender={sender} onAnswer={(r) => { if (r?.result === 'done') done() }} words={<p>{name}</p>} />}
       <div className="actions">
         <button type="submit" className="button" disabled={sender.busy}>{person === null ? 'Add to the pay list' : 'Save'}</button>
         <button type="button" className="button button-secondary" onClick={done}>Cancel</button>
@@ -167,6 +169,7 @@ const StaffForm = ({ person, done }: Readonly<{ person: Staff | null; done: () =
 }
 
 const PayList = ({ staff }: Readonly<{ staff: readonly Staff[] }>): ReactElement => {
+  const names = useNames()
   const [editing, setEditing] = useState<string | null>(null)
   const [history, setHistory] = useState<string | null>(null)
   return (
@@ -176,7 +179,7 @@ const PayList = ({ staff }: Readonly<{ staff: readonly Staff[] }>): ReactElement
       <table className="table sm-table">
         <thead><tr><th>Person</th><th>Role</th><th>Started</th><th className="amount">Usual pay</th><th>Status</th><th><span className="visually-hidden">Actions</span></th></tr></thead>
         <tbody>
-          {staff.map((s) => (
+          {staff.map((s) => [
             <tr key={s.id}>
               <td data-label="Person">{s.name}</td>
               <td data-label="Role">{s.role_title ?? 'None'}</td>
@@ -186,11 +189,15 @@ const PayList = ({ staff }: Readonly<{ staff: readonly Staff[] }>): ReactElement
               <td data-label="Actions">
                 <button type="button" className="button button-secondary" onClick={() => { setEditing(s.id) }}>Edit</button>{' '}
                 <button type="button" className="link-button" onClick={() => { setHistory(history === s.id ? null : s.id) }}>History</button>
-                {editing === s.id && <StaffForm person={s} done={() => { setEditing(null) }} />}
-                {history === s.id && <HistoryList rows={historyRows(s.history)} />}
               </td>
-            </tr>
-          ))}
+            </tr>,
+            ...(editing === s.id || history === s.id ? [
+              <tr key={`${s.id}-more`} className="wide-row"><td colSpan={6} className="wide">
+                {editing === s.id && <StaffForm person={s} done={() => { setEditing(null) }} />}
+                {history === s.id && <HistoryList rows={historyRows(s.history, names)} />}
+              </td></tr>,
+            ] : []),
+          ])}
         </tbody>
       </table>
     </section>
@@ -198,14 +205,17 @@ const PayList = ({ staff }: Readonly<{ staff: readonly Staff[] }>): ReactElement
 }
 
 export const Salaries = (): ReactElement => {
-  const [month, setMonth] = useState(addMonths(thisMonth(), 0))
+  const [month, setMonth] = useState(thisMonth())
+  const [paidOn, setPaidOn] = useState('')
+  const [method, setMethod] = useState<Method | ''>('')
+  const first = useFirstMonth()
   const sheet = useSheet(firstDay(month))
   const staff = useStaff()
   return (
     <RecordsPage title="Salaries">
       <section className="work-panel">
         <h2>Record salaries paid</h2>
-        <Load query={sheet}>{(s) => <SheetForm key={month} sheet={s} month={month} setMonth={setMonth} />}</Load>
+        <Load query={sheet}>{(s) => <SheetForm key={month} sheet={s} month={month} setMonth={setMonth} paidOn={paidOn} setPaidOn={setPaidOn} method={method} setMethod={setMethod} first={first} />}</Load>
       </section>
       <Load query={staff}>{(s) => <PayList staff={s} />}</Load>
     </RecordsPage>

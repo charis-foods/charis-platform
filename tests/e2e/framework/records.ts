@@ -1,7 +1,9 @@
 import { randomInt } from 'node:crypto'
 import { sql } from '../../auth/local'
 
-export const pastYear = (): string => String(randomInt(2001, 2020))
+const years = Array.from({ length: 19 }, (_, n) => String(2001 + n)).map((y) => [randomInt(1000), y] as const).sort((a, b) => a[0] - b[0]).map(([, y]) => y)
+let next = 0
+export const pastYear = (): string => years[next++ % years.length] ?? '2001'
 
 export const recordsDb = {
   clean: (year: string, names: readonly string[] = []): void => {
@@ -22,8 +24,14 @@ export const recordsDb = {
       delete from public.br_change_history where table_name in ('br_payees', 'br_staff') and row_id in (select p.id from public.br_payees p where ${people} union select s.id from public.br_staff s join public.br_payees p on p.id = s.payee_id where ${people});
       delete from public.br_staff where payee_id in (select p.id from public.br_payees p where ${people});
       delete from public.br_payees p where ${people};
+      delete from public.br_change_history where table_name = 'br_categories' and row_id in (select c.id from public.br_categories c where ${names.length === 0 ? 'false' : `c.name in (${quoted})`});
+      delete from public.br_categories c where ${names.length === 0 ? 'false' : `c.name in (${quoted})`};
       commit;`)
   },
   entryAmount: (note: string): string => sql(`select amount_kobo || ' ' || (voided_at is not null) from public.br_entries where note = '${note.replace(/'/g, "''")}' order by created_at desc limit 1`),
+  entries: (note: string): string => sql(`select count(*) from public.br_entries where note = '${note.replace(/'/g, "''")}'`),
+  dropFileObject: (note: string): void => {
+    sql(`begin; set local storage.allow_delete_query = 'true'; delete from storage.objects where bucket_id = 'records' and name in (select f.storage_path from public.br_files f join public.br_entries e on e.id = f.entry_id where e.note = '${note.replace(/'/g, "''")}'); commit;`)
+  },
   monthLocked: (month: string): string => sql(`select coalesce((select locked::text from public.br_months where month = '${month}-01'), 'none')`),
 }
