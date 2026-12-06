@@ -3,7 +3,7 @@
 Saved on 6 December 2026 from the Claude Design canvas **"Charis Business Records: Phase 5 mockups"**:
 https://claude.ai/artifact/Xc82bhkFnzuQcxycN6FnzX
 
-This folder is a snapshot of that canvas (updated 6 December 2026 after the review of PR #52), so the screens stay in the repo even if the canvas changes. Open the canvas and press **Play** on a screen marked interactive to click through it. Requirements are in `../PRD.md` and screen rules in `../DESIGN.md`; where they differ, `../DESIGN.md` and `docs/DESIGN.md` win. Buttons marked "Mockup" only switch between states for viewing; they are not part of the design.
+This folder is a snapshot of that canvas (updated 6 December 2026 after the review of PR #52), so the screens stay in the repo even if the canvas changes. The `.dc.html` files need the canvas runtime, so open them in the canvas, not from the repo. Open the canvas and press **Play** on a screen marked interactive to click through it. Requirements are in `../PRD.md` and screen rules in `../DESIGN.md`; where they differ, `../DESIGN.md` and `docs/DESIGN.md` win. Buttons marked "Mockup" only switch between states for viewing; they are not part of the design.
 
 **All names, amounts and dates are made-up examples.**
 
