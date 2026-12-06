@@ -5,7 +5,7 @@ import { lagosTime } from '@charis/shared/lib/dates'
 import { money, parseNaira } from '@charis/shared/lib/money'
 import { unitSchema } from '@charis/shared/lib/status'
 import { useMutation } from '@tanstack/react-query'
-import { useState, type ReactElement } from 'react'
+import { useEffect, useRef, useState, type ReactElement } from 'react'
 import { Navigate, NavLink, useParams } from 'react-router-dom'
 import { useAccount } from '../auth/account'
 import { db, projectUrl } from '../auth/client'
@@ -15,6 +15,7 @@ import { AreaInput, Facts, MoneyInput, SelectInput, TextInput, Tick } from '../u
 import { Load } from '../ui/Load'
 import { SupermarketPrice } from '../supermarkets/Prices'
 import { Page, Work } from '../ui/Page'
+import { useNotice } from '../ui/notice'
 import { useAction } from '../ui/useAction'
 import { historyRow, type HistoryChange, type HistoryNames } from './history'
 
@@ -82,14 +83,36 @@ const Bank = ({ saved }: Readonly<{ saved: Saved }>): ReactElement => {
 type Variant = Product['product_variants'][number]
 const units = [['', 'Choose'], ['unit', 'Unit'], ['pack', 'Pack'], ['carton', 'Carton']] as const
 
+const rulesOf = (variant: Variant | null): Readonly<{ label: string; unit: string; units: string; min: string; step: string; available: boolean }> =>
+  ({ label: variant?.label ?? '', unit: variant?.ordering_unit ?? '', units: variant?.units_per_ordering_unit?.toString() ?? '', min: variant?.min_qty?.toString() ?? '', step: variant?.qty_increment?.toString() ?? '', available: variant?.available ?? false })
+const reloaded = 'Another admin changed this while you had it open. Their values are shown now. Nothing was saved. Make your change again if you still need it.'
+
 const VariantForm = ({ productId, variant, zones, done }: Readonly<{ productId: string; variant: Variant | null; zones: readonly Zone[]; done?: () => void }>): ReactElement => {
-  const [v, setV] = useState({ label: variant?.label ?? '', unit: variant?.ordering_unit ?? '', units: variant?.units_per_ordering_unit?.toString() ?? '', min: variant?.min_qty?.toString() ?? '', step: variant?.qty_increment?.toString() ?? '', available: variant?.available ?? false })
+  const [v, setV] = useState(rulesOf(variant))
   const [price, setPrice] = useState(naira(variant?.variant_prices?.price_kobo ?? null))
   const [ruleVersion, setRuleVersion] = useState(variant?.version ?? null)
   const [priceVersion, setPriceVersion] = useState(variant?.variant_prices?.version ?? null)
   const action = useAction((acted) => { if (typeof acted.version === 'number') setRuleVersion(acted.version); done?.() })
   const priceAction = useAction((acted) => { if (typeof acted.version === 'number') setPriceVersion(acted.version) })
   const restrict = useAction()
+  const { show } = useNotice()
+  const handledRules = useRef<unknown>(null)
+  const handledPrice = useRef<unknown>(null)
+  useEffect(() => {
+    if (variant === null) return
+    if (action.result?.result === 'stale' && handledRules.current !== action.result) {
+      handledRules.current = action.result
+      setV(rulesOf(variant))
+      setRuleVersion(variant.version)
+      show({ look: 'waiting', words: reloaded })
+    }
+    if (priceAction.result?.result === 'stale' && handledPrice.current !== priceAction.result) {
+      handledPrice.current = priceAction.result
+      setPrice(naira(variant.variant_prices?.price_kobo ?? null))
+      setPriceVersion(variant.variant_prices?.version ?? null)
+      show({ look: 'waiting', words: reloaded })
+    }
+  }, [action.result, priceAction.result, variant, show])
   const set = (changes: Partial<typeof v>): void => { setV((now) => ({ ...now, ...changes })) }
   const e = action.errors
   const save = (): void => {
