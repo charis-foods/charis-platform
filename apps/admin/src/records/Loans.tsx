@@ -9,7 +9,7 @@ import { useNotice } from '../ui/notice'
 import { useLoan, useLoans, useSettings, type LoanDetail, type Method, type Reply } from './data'
 import { useLocked } from './EntryForm'
 import {
-  Amount, arriveWith, useBase, downloadCsv, HistoryList, loanWords, useNames, historyRows, LoanBadge, LockedPanel, Pills, Reason, ReceiptPicker, RecordsPage, ReplyPanel, reasonError, SavedFiles, saveBlocked, SearchPayee, SendAgain, useReceipts, VoidedBadge,
+  Amount, arriveWith, StaleNotice, useBase, downloadCsv, HistoryList, loanWords, useNames, historyRows, LoanBadge, LockedPanel, Pills, Reason, ReceiptPicker, RecordsPage, ReplyPanel, reasonError, SavedFiles, saveBlocked, SearchPayee, SendAgain, useReceipts, VoidedBadge,
 } from './parts'
 import { useSender } from './requests'
 import { fileProblemWords, futureDate, lenderLocked, loanVoidedWords, methodWords, pickDate, pickMethod, savedWords, sayWhy, tooLong, typeAmount, what } from './words'
@@ -53,7 +53,7 @@ export const Loans = (): ReactElement => {
 
 type LoanValues = Readonly<{ lender: string; date: string; amount: string; method: Method | ''; terms: string; reason: string }>
 
-const LoanForm = ({ editing, lenders, staffNames, firstRepayment, onDone }: Readonly<{ editing: LoanDetail | null; lenders: readonly Readonly<{ id: string; name: string }>[]; staffNames: readonly string[]; firstRepayment: string | null; onDone?: () => void }>): ReactElement => {
+const LoanForm = ({ editing, lenders, staffNames, firstRepayment, onDone, hold = false }: Readonly<{ editing: LoanDetail | null; lenders: readonly Readonly<{ id: string; name: string }>[]; staffNames: readonly string[]; firstRepayment: string | null; onDone?: () => void; hold?: boolean }>): ReactElement => {
   const navigate = useNavigate()
   const { show } = useNotice()
   const locked = useLocked()
@@ -71,7 +71,7 @@ const LoanForm = ({ editing, lenders, staffNames, firstRepayment, onDone }: Read
   const block = saveBlocked(receipts)
   const submit = (event: SubmitEvent<HTMLFormElement>): void => {
     event.preventDefault()
-    if (stale) return
+    if (stale || hold) return
     const found: Record<string, string> = {}
     const amount = parseNaira(v.amount)
     const typed = v.lender.trim()
@@ -125,7 +125,8 @@ const LoanForm = ({ editing, lenders, staffNames, firstRepayment, onDone }: Read
       {editing !== null && <Reason label="Why are you changing it? (needed)" value={v.reason} change={(reason) => { set({ reason }) }} error={errors['reason']} />}
       <ReplyPanel sender={sender} context={{ locked: editing === null ? 'new' : 'loan' }} />
       <div className="actions">
-        <button type="submit" className="button" disabled={sender.busy || stale || lockedMonth !== null || block !== undefined}>{editing === null ? 'Save loan' : 'Save changes'}</button>
+        <button type="submit" className="button" disabled={sender.busy || stale || hold || lockedMonth !== null || block !== undefined}>{editing === null ? 'Save loan' : 'Save changes'}</button>
+        {hold && !stale && <span className="field-help">Wait for the change above to finish, or reload the page. What you typed is kept.</span>}
         {stale && <span className="field-help">Reload the page to see the change, then edit again.</span>}
         {block !== undefined && <span className="field-help">{block}</span>}
       </div>
@@ -164,6 +165,7 @@ const LoanBody = ({ l }: Readonly<{ l: LoanDetail }>): ReactElement => {
       {l.voided && <div className="panel panel-cancelled" role="status"><VoidedBadge /> {l.void_reason}</div>}
       {lockedMonth !== null && <><LockedPanel month={lockedMonth} what="loan" /><p className="muted">Repayments dated in an open month can still be recorded.</p></>}
       <ReplyPanel sender={sender} context={{ locked: 'loan', voidLoan: true }} />
+      {sender.reply?.result !== 'stale' && <StaleNotice stale={base.stale} last={l.last} />}
       {sender.waiting !== null && sender.reply === null && <SendAgain sender={sender} onAnswer={base.answer} words={<p>A change to this loan</p>} />}
       <div className="tiles">
         <div className="tile"><span className="tile-label">Received</span><span className="tile-count">{money(l.amount_kobo)}</span></div>
@@ -184,7 +186,7 @@ const LoanBody = ({ l }: Readonly<{ l: LoanDetail }>): ReactElement => {
             : <Link className="button" to={`/records/entries/new?kind=loan_repayment&loan=${l.id}`}>+ Record a repayment</Link>}
           <button type="button" className="button button-secondary" disabled={blocked} onClick={() => { setEditing(!editing) }}>Edit loan</button>
         </div>
-        {editing && !blocked && <LoanForm editing={l} lenders={lenders} staffNames={staff} firstRepayment={live[0]?.paid_on ?? null} onDone={() => { base.expect(); setEditing(false) }} />}
+        {editing && !l.voided && lockedMonth === null && <LoanForm editing={l} lenders={lenders} staffNames={staff} firstRepayment={live[0]?.paid_on ?? null} hold={blocked} onDone={() => { base.expect(); setEditing(false) }} />}
       </section>
       <section className="work-panel">
         <h2>Repayments</h2>

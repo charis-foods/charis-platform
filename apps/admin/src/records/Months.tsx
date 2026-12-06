@@ -3,7 +3,7 @@ import { lagosTime } from '@charis/shared/lib/dates'
 import { useState, type ReactElement } from 'react'
 import { Load } from '../ui/Load'
 import { useMonths, type MonthRow } from './data'
-import { downloadCsv, firstDay, useBase, MonthBadge, monthStatusWords, Reason, RecordsPage, ReplyPanel, reasonError, SendAgain, thisMonth } from './parts'
+import { downloadCsv, firstDay, StaleNotice, useBase, MonthBadge, monthStatusWords, Reason, RecordsPage, ReplyPanel, reasonError, SendAgain, thisMonth } from './parts'
 import { ChangedPanel } from './Report'
 import { useSender } from './requests'
 import { monthWords } from './words'
@@ -33,6 +33,7 @@ const MonthCard = ({ row }: Readonly<{ row: MonthRow }>): ReactElement => {
       {saved !== null && <div className="panel panel-success" role="status">{saved}</div>}
       {sender.waiting !== null && sender.reply === null && <SendAgain sender={sender} onAnswer={(r) => { base.answer(r); if (r?.result === 'done') done(sender.waiting?.name === 'br_reopen_month' ? 'reopened' : 'locked') }} words={<p>{monthWords(row.month)}</p>} />}
       <ReplyPanel sender={sender} context={{ locked: 'entry' }} />
+      {sender.reply?.result !== 'stale' && <StaleNotice stale={base.stale} last={row.events.at(-1) ?? null} />}
       <ChangedPanel month={row.month} changed={row.changed} />
       {row.events.length > 0 && (
         <>

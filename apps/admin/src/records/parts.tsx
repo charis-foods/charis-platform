@@ -13,7 +13,7 @@ import { AreaInput } from '../ui/Inputs'
 import { Page } from '../ui/Page'
 import { methodSchema, uploadRecordFile, useMonths, useSettings, type Reply, type History, type LoanStatus, type MonthStatus, type RecordFile } from './data'
 import type { Sender } from './requests'
-import { lockedWords, methodWords, monthWords, replyPanel, sayWhy, sendAgainWords, tooLong, type Context } from './words'
+import { lockedWords, methodWords, monthWords, replyPanel, sayWhy, sendAgainWords, staleWords, tooLong, type Context } from './words'
 
 const sections = [
   ['/records', 'Monthly report'], ['/records/entries', 'Entries'], ['/records/salaries', 'Salaries'], ['/records/loans', 'Loans'],
@@ -152,6 +152,9 @@ export const useBase = (current: number): Base => {
     expect: () => { setAfter(version) },
   }
 }
+
+export const StaleNotice = ({ stale, last = null }: Readonly<{ stale: boolean; last?: Readonly<{ by: string; at: string }> | null }>): ReactElement | null =>
+  stale ? <div className="panel panel-waiting" role="status">{staleWords(last ?? { by: null, at: null })}</div> : null
 
 export const Reason = ({ label, value, change, error }: Readonly<{ label: string; value: string; change: (value: string) => void; error: string | undefined }>): ReactElement => (
   <AreaInput label={label} value={value} change={change} error={error} />

@@ -7,7 +7,7 @@ import { Load } from '../ui/Load'
 import { SelectInput, TextInput, Tick } from '../ui/Inputs'
 import { allEntries, figureSchema, kindSchema, kinds, useEntries, useEntry, useSettings, type Entry, type EntryDetail, type EntryFilters, type Figure } from './data'
 import { useLocked } from './EntryForm'
-import { Amount, changes, useBase, downloadCsv, HistoryList, isMonth, SendAgain, useFirstMonth, useNames, LockedPanel, monthOptions, Reason, ReceiptPicker, RecordsPage, ReplyPanel, reasonError, SavedFiles, saveBlocked, thisMonth, useReceipts, VoidedBadge, type HistoryRow } from './parts'
+import { Amount, changes, StaleNotice, useBase, downloadCsv, HistoryList, isMonth, SendAgain, useFirstMonth, useNames, LockedPanel, monthOptions, Reason, ReceiptPicker, RecordsPage, ReplyPanel, reasonError, SavedFiles, saveBlocked, thisMonth, useReceipts, VoidedBadge, type HistoryRow } from './parts'
 import { useSender } from './requests'
 import { kindWords, methodWords, monthWords, nothingMatches, voidedWords, what } from './words'
 
@@ -132,6 +132,7 @@ const Detail = ({ e }: Readonly<{ e: EntryDetail }>): ReactElement => {
       {lockedMonth !== null && <LockedPanel month={lockedMonth} what="entry" />}
       {e.kind === 'loan_received' && <div className="panel panel-neutral" role="status">Change this on the loan. <Link to={`/records/loans/${e.loan_id ?? ''}`}>Open the loan</Link></div>}
       <ReplyPanel sender={sender} context={{ locked: 'entry' }} />
+      {sender.reply?.result !== 'stale' && <StaleNotice stale={base.stale} last={e.last} />}
       {sender.waiting !== null && sender.reply === null && <SendAgain sender={sender} onAnswer={base.answer} words={<p>A change to this entry</p>} />}
       <section className="work-panel">
         <dl className="facts">

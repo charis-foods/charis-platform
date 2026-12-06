@@ -3,7 +3,7 @@ import { useState, type ReactElement, type SubmitEvent } from 'react'
 import { Load } from '../ui/Load'
 import { SelectInput, TextInput } from '../ui/Inputs'
 import { useHistory, useSettings, type Category, type Group, type Payee, type PayeeKind } from './data'
-import { HistoryList, historyRows, OnBadge, useBase, RecordsPage, ReplyPanel, SendAgain, useNames } from './parts'
+import { HistoryList, historyRows, OnBadge, StaleNotice, useBase, RecordsPage, ReplyPanel, SendAgain, useNames } from './parts'
 import { useSender } from './requests'
 import { tooLong, typeName } from './words'
 
@@ -39,6 +39,7 @@ const CategoryRow = ({ c }: Readonly<{ c: Category }>): ReactElement => {
         {c.system === null ? <OnBadge on={c.active} /> : <span className="muted">Always on</span>}
       </div>
       <ReplyPanel sender={sender} context={{ locked: 'entry' }} />
+      {sender.reply?.result !== 'stale' && <StaleNotice stale={base.stale} />}
       {sender.waiting !== null && sender.reply === null && <SendAgain sender={sender} words={<p>A change here</p>} />}
       <div className="actions">
         <button type="button" className="button button-secondary" onClick={() => { setRenaming(!renaming) }}>Rename</button>
@@ -101,6 +102,7 @@ const PayeeRow = ({ p }: Readonly<{ p: Payee }>): ReactElement => {
       <td data-label="Payee">
         <strong>{p.name}</strong>
         <ReplyPanel sender={sender} context={{ locked: 'entry' }} />
+        {sender.reply?.result !== 'stale' && <StaleNotice stale={base.stale} />}
         {sender.waiting !== null && sender.reply === null && <SendAgain sender={sender} words={<p>A change to {p.name}</p>} />}
         {renaming && (
           <form className="inline-add" noValidate onSubmit={(event: SubmitEvent<HTMLFormElement>) => { event.preventDefault(); const e = nameError(name, 120); setError(e); if (e === undefined) save({ name: name.trim() }) }}>
