@@ -1,6 +1,6 @@
 # Phase 4 Design: For Distributors, For Supermarkets, and Ask Charis
 
-**Draft v2** | 6 December 2026 (v2: after the five-reviewer review; the owner approved the new styles in §6, kept the header menu, and chose the privacy line; Where To Buy's top moved to its own restyle, PR #49)
+**Draft v3** | 6 December 2026 (v3: the header menu gains Distributors and Supermarkets (owner, 6 December 2026); reduced motion by CSS as PR #49; Ask Charis box sizes, states and pills settled after the second review round. v2: after the five-reviewer review; the owner approved the new styles in §6, kept the header menu, and chose the privacy line; Where To Buy's top moved to its own restyle, PR #49)
 **Read with:** `docs/DESIGN.md` (verified website styles; it wins on colour, size and state), `docs/phase-2/DESIGN.md` (Where To Buy, whose look these pages share), `docs/phase-4/PRD.md` (what to build; it wins on wording and behaviour), `docs/phase-4/mockups/` (it wins on layout).
 
 Every colour and size below is a `docs/DESIGN.md` token unless it is listed in §6, *New styles* (approved by the owner, 6 December 2026).
@@ -9,7 +9,7 @@ Every colour and size below is a `docs/DESIGN.md` token unless it is listed in �
 
 ## 1. What to keep from the website
 
-- Header, menu and fonts exactly as on the other website pages (`apps/website/src/components/Header`); the footer as on the other pages with two new Company links (§2.4). Nunito everywhere.
+- Header, menu, footer and fonts as on the other website pages, with the menu and footer links in §2.4. Nunito everywhere.
 - **The About Us page's look for every page top** (owner, 6 December 2026: "i dont like this headers with the images on where to buy and distributor etc.. it should look like about us.. with the scrolling effects and all.."). No cream band and no product pictures in the corners. Instead, as `apps/website/src/components/AboutUs`: a large Nunito 900 64px title in `--text-strong` at the top left (left margin 10%, about 10vh below the header), the lead text in 18px `--text-body` under it, the page's buttons under that, and a large photo on the right (about 40% wide). On phones (≤649px) the photo comes first, centred, then the title (40px) and text.
 - **Animation: selective, "be smart with it"** (owner, 6 December 2026: "what i meant is that not everything on the page should be animated.. pictures can be animated and buttons.. texts dont animate.. except its text that look like designs.. we just ahve to be smart with it").
 
@@ -22,7 +22,7 @@ Every colour and size below is a `docs/DESIGN.md` token unless it is listed in �
   | Text that is a design element: the yellow numbered step circles, the yellow icon circles on the cards, the round "or" | `zoom-in` (grows from 60% and fades in) |
   | Design box made of words: the "How you earn" formula card | `fade-up` |
 
-  **Never animated:** headings, paragraphs, step text, question rows, card text, shop names and addresses, the "How supplying works" steps on For supermarkets, numbers and all (owner, 6 December 2026: "this should not be animatec"), the "Do one, or do both. It's up to you." line (owner, 6 December 2026: "this should not be animated"), the Call or message Charis button, and the Become a distributor buttons except the one next to "Ready to start?" (owner, 6 December 2026: "thi should not be animated Call or message Charis", "this should not be animated Become a distributor"), the header, menu, footer and the Ask Charis button. Strength as About Us: AOS defaults, 100px travel, 800ms, ease (owner, 6 December 2026: "the animations are not as strong as the about page"). Each animated item plays as it comes into view (10% showing) and again when the visitor scrolls back down to it (AOS `once: false`); only lists of like items (steps, filter buttons, shop cards) are 100ms apart. Uses the site's existing AOS (`useAos()`); no new library. Reduced motion turns it off: `aos.ts` gains AOS's `disable` option for visitors who prefer reduced motion, which every page using it gets.
+  **Never animated:** headings, paragraphs, step text, question rows, card text, shop names and addresses, the "How supplying works" steps on For supermarkets, numbers and all (owner, 6 December 2026: "this should not be animatec"), the "Do one, or do both. It's up to you." line (owner, 6 December 2026: "this should not be animated"), the Call or message Charis button, and the Become a distributor buttons except the one next to "Ready to start?" (owner, 6 December 2026: "thi should not be animated Call or message Charis", "this should not be animated Become a distributor"), the header, menu, footer and the Ask Charis button. Strength as About Us: AOS defaults, 100px travel, 800ms, ease (owner, 6 December 2026: "the animations are not as strong as the about page"). Each animated item plays as it comes into view (10% showing) and again when the visitor scrolls back down to it (AOS `once: false`); only lists of like items (steps, filter buttons, shop cards) are 100ms apart. Uses the site's existing AOS (`useAos()`); no new library. Reduced motion turns it off with the same CSS rule the Where To Buy restyle (PR #49) uses: `@media (prefers-reduced-motion: reduce) { [data-aos] { opacity: 1; transform: none; transition: none } }`.
 - Section titles as on About Us: Nunito 700 40px `--text-strong`, no bar under them (30px on phones).
 - Brown primary buttons (`--charis-brown`, white text, `--radius-pill`) and outlined secondary buttons (1px `--charis-brown`, brown text), at least 44px tall.
 - The yellow icon circles (`--charis-yellow` circle, `--text-strong` icon), never white text on yellow.
@@ -88,7 +88,7 @@ Order and wording from PRD FR-41.
 
 ### 2.4 Menu and footer
 
-- **Header menu unchanged** (owner, 6 December 2026, "Footer only, keep rest"): Home, Our Products, About Us, Where To Buy, then the Get In Touch button, as the Where To Buy restyle (PR #49) leaves it. No menu item is underlined on the two new pages.
+- **Header menu** (owner, 6 December 2026: "it should be distributor and supermarkets there thats it"): Home, Our Products, About Us, Where To Buy, **Distributors**, **Supermarkets**, then the Get In Touch button, with no sign-in link and no Become a distributor (PR #49 removes it). With seven items the menu text drops to 15px between 1025px and 1199px so it stays on one line; below 1025px the phone menu lists them in the same order. The current page's item has the 3px `--charis-yellow` underline, as Where To Buy.
 - **Footer: the website's existing footer** (`apps/website/src/components/Footer`; owner, 6 December 2026: "use the correct footer"): logo, "Charis Foods" and "Functional and wholesome foods."; Discover (the five products); Company; Social (yellow round Instagram, Facebook and Twitter icons); and the copyright line. The one change: Company becomes About Us, Blog, Where To Buy, **Distributors** (to `/distributors`), **Supermarkets** (to `/supermarkets`), Become a distributor (still the portal register page), Contact Us, in the same link style. No new footer column.
 
 ## 3. Ask Charis
@@ -101,16 +101,16 @@ Order and wording from PRD FR-41.
 
 ### 3.2 The box (desktop)
 
-- **Website look** (6 December 2026): the panel has the site's 40px corners; answer buttons are the site's brown pills with a 34px yellow circle and arrow; suggested questions and "Did you mean" items are white pills (1px `#DCDCDC`, fully rounded) with a small yellow dot; the Send button is a 46px yellow circle with a dark arrow, like the products scroller's arrow; message bubbles have 24px corners. These win over any older sizes below.
-- A panel 380px wide, up to 600px tall (never taller than the window minus 48px), anchored bottom right above the button; white, `--radius-lg`, `--shadow-card`.
+- **Website look** (6 December 2026), matching the mockups.
+- A panel 380px wide, up to 600px tall (never taller than the window minus 48px), anchored bottom right above the button; white, the site's 40px corners, `--shadow-card`.
 - **Header**: 56px, `--charis-brown` background, white Nunito 700 18px "Ask Charis", the Charis logo mark in a white circle at the left, a white X button (44px target) at the right, accessible name "Close Ask Charis".
 - **Conversation**: scrolls; 16px padding.
-  - Charis's messages: left, `--charis-cream` background, `--text-strong` 16px, 18px radius with the bottom-left corner 6px.
+  - Charis's messages: left, `--charis-cream` background, `--text-strong` 16px, 24px radius with the bottom-left corner 6px.
   - Visitor's messages: right, `--charis-brown` background, white 16px, bottom-right corner 6px.
-  - Buttons under an answer: outlined pills (1px `--charis-brown`, brown text, 15px Nunito 600, at least 44px tall), wrapping.
-  - Suggested questions and "Did you mean" items: the same pills, one per line, full width, left-aligned text.
+  - Buttons under an answer: the site's brown pills with a 34px `--charis-yellow` circle and arrow, white 15px Nunito 600 text, at least 44px tall, wrapping.
+  - Suggested questions and "Did you mean" items: white pills (1px `#DCDCDC`, fully rounded) with a small yellow dot, one per line, full width, left-aligned text, at least 44px tall.
   - A live shops answer shows up to three small rows (shop name 16px bold, area and town 14px `--text-body`) inside the message, then **See all shops**.
-- **Typing area**: pinned to the bottom, 1px `--border` top line; text field 16px with the label "Type your question" visually hidden but read by screen readers, placeholder "e.g. How do I become a distributor?" in `--text-body`; a 44px brown round Send button with an arrow icon, accessible name "Send".
+- **Typing area**: pinned to the bottom, 1px `--border` top line; text field 16px with the label "Type your question" visually hidden but read by screen readers, placeholder "e.g. How do I become a distributor?" in `--text-body`; a 46px `--charis-yellow` round Send button with a dark arrow (like the products scroller's arrow), accessible name "Send".
 - A small line under the field, 13px `--text-body`: "Answers come from Charis. Ask Charis is not a person. Questions we can't answer are kept for 90 days to improve our answers. Don't include personal details." (owner, 6 December 2026).
 
 ### 3.3 The box (phone, ≤649px)
@@ -123,22 +123,23 @@ Order and wording from PRD FR-41.
 | State | What shows |
 |---|---|
 | First open | Greeting, then "Popular questions" and up to 6 suggested questions |
-| Loading answers (first open only) | Three grey bars in place of the suggestions for up to 8 seconds, then the suggestions or, if the answers haven't arrived or failed, the can't-load state. Answers arriving after that are ignored until the visitor opens the box again in a new tab |
+| Loading answers | Three grey bars in place of the suggestions for up to 8 seconds, then the suggestions or, if the answers haven't arrived or failed, the can't-load state |
 | Answer | The question (right), the answer (left), its buttons |
 | Did you mean | "Did you mean:" and up to 3 question pills |
 | Price question | Fixed price answer with **Become a distributor** |
 | Live shops | "There are 9 shops that sell Charis Foods in Port Harcourt, Rivers.", three shop rows, **See all shops** |
 | Live shops, none | "We don't have shops in Kano yet." with **Contact us** and **Become a distributor** |
-| Live products | "We make:" and the product names as pills linking to each product page |
+| Live shops, more than one match | "I found more than one match for Surulere. See them on Where To Buy." with **See all shops** |
+| Live products | The "What products do you make?" answer's own text, then the product names as pills linking to each product page (`show_products`) |
 | No match | "Sorry, I don't have an answer for that yet." with **Contact us** and **See common questions** |
-| Can't load | "Ask Charis isn't available right now." with **Contact us** |
+| Can't load | "Ask Charis isn't available right now." with **Try again** and **Contact us**; Try again, or opening the box again, tries once more |
 | Empty Send | Nothing is sent; the field shows "Type a question first." under it |
 
 ### 3.5 Behaviour
 
 - Opening moves focus to the text field; Escape or X closes and returns focus to the button.
 - The conversation (`role="log"`, `aria-live="polite"`) announces each new Charis message.
-- A pill pressed after it was used (for example a suggestion pressed twice) simply asks again.
+- A suggested or "Did you mean" pill shows its own answer directly, without matching its words again; pressed twice, it shows the answer twice.
 - No typing indicator delay: answers appear at once (no pretend "thinking").
 - Motion: the panel fades and rises 8px in 150ms; none when the visitor prefers reduced motion.
 
@@ -172,7 +173,7 @@ Errors beside the field, as everywhere: "Write the main question", "Don't put pr
 ### 4.3 Questions with no answer (`/website-answers/unanswered`)
 
 - Table: What visitors typed, Times asked, Last asked; sorted by times asked. Only texts asked in the last 90 days show.
-- Each row: **Write an answer** (opens Add answer with the text in Main question, cut to 120 characters; saving removes the row) and **Dismiss**. Above the table, **Dismiss all older than 30 days**.
+- Each row: **Write an answer** (opens Add answer with the text in Main question, cut to 120 characters; saving removes the row) and **Dismiss**. Above the table, **Dismiss all** with a choice of All, Older than 1 day, Older than 7 days or Older than 30 days, and a confirm ("Dismiss {n} questions? This can't be undone.").
 - A note at the top: "Kept for 90 days. Only the typed words are kept, nothing about the visitor." and the count "{n} of 5,000 kept". When 5,000 are kept, a yellow notice: "The list is full, so new questions aren't being kept. Dismiss old ones to make room."
 
 ## 5. Accessibility checklist for this phase
@@ -195,7 +196,7 @@ Errors beside the field, as everywhere: "Write the main question", "Don't put pr
 | P4-5 | FAQ accordion | §2.2 |
 | P4-5a | "Two ways to earn" cards with the round "or" between them | §2.2 |
 | P4-6 | Withdrawn 6 December 2026: the existing footer is used unchanged | §2.4 |
-| P4-7 | Ask Charis round button and its first-load label pill | §3.1 |
+| P4-7 | Ask Charis button (brown pill with a yellow circle; round icon on phones) | §3.1 |
 | P4-8 | Ask Charis panel, message bubbles and pills | §3.2 |
 | P4-9 | Admin Website answers screens with live preview | §4 |
 
