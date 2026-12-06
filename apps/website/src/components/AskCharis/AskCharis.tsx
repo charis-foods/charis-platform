@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactElement } from 'react'
 import { BsArrowRightShort, BsChatDotsFill } from 'react-icons/bs'
 import { IoClose } from 'react-icons/io5'
-import { useLocation } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { z } from 'zod'
+import logo from '../../assets/CharisLogo.svg'
 import { answerSchema, currentAnswers, loadWebsiteAnswers, onAnswers, recordUnanswered, searchOutlets, shopSchema } from './api'
 import { Buttons, PillLink, products } from './buttons'
 import { ask, order, type Answer, type Reply } from './match'
@@ -163,8 +164,11 @@ export const AskCharis = (): ReactElement => {
   }, [pathname])
 
   const answerById = async (id: string): Promise<void> => {
+    setWaiting('answers')
     const got = await load()
-    const found = got?.find((a) => a.id === id)
+    setWaiting(null)
+    if (got === null) { say({ kind: 'cant_load' }); return }
+    const found = got.find((a) => a.id === id)
     say(found === undefined ? { kind: 'gone' } : { kind: 'reply', reply: { kind: 'answer', answer: found } })
   }
 
@@ -224,7 +228,7 @@ export const AskCharis = (): ReactElement => {
       case 'answer': return (
         <>
           <p className="askCharis__bubble">{r.answer.answer}</p>
-          {r.answer.show_products && <div className="askCharis__pills">{products.map((p) => <PillLink key={p.to} href={p.to} onFollow={follow}>{p.label}</PillLink>)}</div>}
+          {r.answer.show_products && <div className="askCharis__choices">{products.map((p) => <Link key={p.to} className="askCharis__choice" to={p.to} onClick={follow}><span className="askCharis__choiceDot" aria-hidden="true" />{p.label}</Link>)}</div>}
           <Buttons keys={r.answer.buttons} path={pathname} onFollow={follow} />
         </>
       )
@@ -274,7 +278,7 @@ export const AskCharis = (): ReactElement => {
         <>
           <p className="askCharis__bubble">Ask Charis isn't available right now.</p>
           <div className="askCharis__pills">
-            <button type="button" className="askCharis__pill" onClick={() => { void load().then((got) => { if (got !== null) common() }) }}><span className="askCharis__pillDot" aria-hidden="true">→</span><span>Try again</span></button>
+            <button type="button" className="askCharis__pill" onClick={() => { void load().then((got) => { if (got !== null) common(); else say({ kind: 'cant_load' }) }) }}><span className="askCharis__pillDot" aria-hidden="true">→</span><span>Try again</span></button>
             {pathname !== '/contact' && <PillLink href="/contact" onFollow={follow}>Contact us</PillLink>}
           </div>
         </>
@@ -291,6 +295,7 @@ export const AskCharis = (): ReactElement => {
         type="button"
         className="askCharis__button"
         style={{ transform: lift === 0 ? undefined : `translateY(-${String(lift)}px)` }}
+        onKeyDown={(event) => { if (event.key === 'Escape' && open) { event.preventDefault(); close() } }}
         aria-label={open ? 'Close Ask Charis' : 'Ask Charis, open questions'}
         aria-expanded={open}
         onClick={() => { if (open) close(); else openBox() }}
@@ -302,14 +307,15 @@ export const AskCharis = (): ReactElement => {
         <div
           ref={box}
           className="askCharis__box"
+          style={lift === 0 || isPhone() ? undefined : { bottom: `${String(104 + lift)}px` }}
           role={isPhone() ? 'dialog' : 'complementary'}
           aria-modal={isPhone() ? true : undefined}
           aria-label="Ask Charis"
           onKeyDown={trap}
         >
           <div className="askCharis__head">
-            <span className="askCharis__mark" aria-hidden="true">C</span>
-            <span className="askCharis__title">Ask Charis</span>
+            <span className="askCharis__mark" aria-hidden="true"><img src={logo} alt="" className="askCharis__logo" /></span>
+            <h2 className="askCharis__title">Ask Charis</h2>
             <button type="button" className="askCharis__close" aria-label="Close Ask Charis" onClick={close}><IoClose aria-hidden="true" /></button>
           </div>
           <div ref={log} className="askCharis__log" role="log" aria-live="polite">

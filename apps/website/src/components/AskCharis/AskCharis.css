@@ -73,8 +73,9 @@
 }
 
 .askCharis__mark {
-  width: 32px;
-  height: 32px;
+  flex: none;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
   background: var(--surface);
   color: var(--charis-brown);
@@ -84,8 +85,14 @@
   font-weight: 900;
 }
 
+.askCharis__logo {
+  height: 20px;
+  width: auto;
+}
+
 .askCharis__title {
   flex: 1;
+  margin: 0;
   font-size: 18px;
   font-weight: 700;
 }
@@ -222,14 +229,16 @@
   color: var(--text-strong);
   font-family: "Nunito", sans-serif;
   font-size: 15px;
+  font-weight: 600;
   text-align: left;
+  text-decoration: none;
   cursor: pointer;
 }
 
 .askCharis__choiceDot {
   flex: none;
-  width: 8px;
-  height: 8px;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
   background: var(--charis-yellow);
 }
