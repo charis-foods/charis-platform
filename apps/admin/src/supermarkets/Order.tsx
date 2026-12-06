@@ -10,7 +10,7 @@ import { DateInput, Facts, MoneyInput, SelectInput, TextInput, Tick } from '../u
 import { useNames } from '../data'
 import { Load } from '../ui/Load'
 import { Page, Work } from '../ui/Page'
-import { branchName, causeWords, phoneShown, deliveryWords, paymentWords, send, shareWords, useSmOrder, useSmOrderDetail, useSmOrders, type Reply, type SmOrder, type SmOrderDetail, type SmPayment } from './data'
+import { branchName, causeWords, phoneShown, deliveryWords, paymentWords, send, shareLabel, useSmOrder, useSmOrderDetail, useSmOrders, type Reply, type SmOrder, type SmOrderDetail, type SmPayment, type SmSettlement } from './data'
 import { LineEditor, linesFor, linesOk, type Line } from './Orders'
 import { fieldError, useRun } from './run'
 import { SmNav } from './SmNav'
@@ -296,18 +296,45 @@ const Simple = ({ title, action, confirm, words, done, destructive = false, call
   )
 }
 
-const SettleByHand = ({ o }: Readonly<{ o: SmOrder }>): ReactElement => {
+const SettleOutside = ({ o }: Readonly<{ o: SmOrder }>): ReactElement => {
   const [note, setNote] = useState('')
-  const run = useRun('Adjustment settled by hand.')
+  const run = useRun('Settled outside the site.')
+  const who = o.distributor_name ?? 'the distributor'
+  const lead = o.distributor_name ?? 'The distributor'
+  const due = o.share_owed_kobo > 0
+  const amount = money(Math.abs(o.share_owed_kobo))
+  const what = due ? `${lead}'s share of ${amount} is marked settled outside the site. It no longer shows as due to them, and it leaves the payouts and the due figures.` : `The ${amount} adjustment is marked settled outside the site. It no longer comes off a payout, and it leaves the payouts figures.`
   return (
-    <Panel title="Settled by hand">
-      <p>Use this when the {money(-o.share_owed_kobo)} adjustment was settled outside the app, for example because no later payout covered it. It then no longer comes off a payout.</p>
+    <Panel title="Settle outside the site">
+      <p>{due ? `Use this when ${who} was paid this share another way, or the share was waived.` : 'Use this when the adjustment was settled outside the site, for example paid back, or waived because no later payout covered it.'}</p>
       <TextInput label="Note (staff only)" value={note} change={setNote} error={fieldError(run.errors, 'note')} />
       {run.panel}
-      <p><strong>This cannot be undone.</strong> Afterwards this order's payout and returns can no longer be voided or corrected here. The whole payout it is in is then locked, not just this order.</p>
-      <Confirm action="Mark settled by hand" confirm="Yes, it is settled" destructive busy={run.busy} check={() => true}
-        run={() => { run.go(() => send('settle_sm_adjustment', { id: o.id, expected_version: o.version, note })) }}>
-        <p>{money(-o.share_owed_kobo)} is no longer owed by {o.distributor_name ?? 'the distributor'}. They see it as settled.</p>
+      <p className="panel panel-waiting">{what} While it is settled, this order cannot be cancelled or have its delivery charge changed, its returns cannot be voided, and no payout it is in can be voided or corrected. You can undo the settlement on this page.</p>
+      <Confirm action="Mark settled outside the site" confirm="Yes, it is settled" destructive busy={run.busy} check={() => true}
+        run={() => { run.go(() => send('settle_sm_order', { id: o.id, expected_version: o.version, note })) }}>
+        <p>{what} {lead} sees it as settled, not the note.</p>
+      </Confirm>
+    </Panel>
+  )
+}
+
+const settledWords = (s: SmSettlement): string => `${s.kind === 'share' ? 'Share' : 'Adjustment'} of ${money(s.amount_kobo)} settled outside the site`
+
+const UndoSettlement = ({ o, s }: Readonly<{ o: SmOrder; s: SmSettlement }>): ReactElement => {
+  const [reason, setReason] = useState('')
+  const run = useRun('Settlement undone.')
+  const who = o.distributor_name ?? 'the distributor'
+  const lead = o.distributor_name ?? 'The distributor'
+  const payout = s.distributor_payouts
+  const what = `${s.kind === 'share' ? `The ${money(s.amount_kobo)} counts as not paid again: it can show as due to ${who} again.` : `The ${money(s.amount_kobo)} adjustment is held again and comes off a later payout.`}${payout === null ? '' : ` The payout dated ${shortDate(payout.paid_on)} will show to ${who} as voided, with its reason ("${payout.void_reason ?? ''}").`} ${lead} is not emailed about this${payout === null ? '.' : ', so tell them.'}`
+  return (
+    <Panel title={`Undo settlement of ${money(s.amount_kobo)}`}>
+      <Reason value={reason} change={setReason} errors={run.errors} />
+      {run.panel}
+      <p className="panel panel-waiting">{what} The settlement stays in the history, marked undone.</p>
+      <Confirm action="Undo settlement" confirm="Yes, undo it" destructive busy={run.busy} check={() => true}
+        run={() => { run.go(() => send('undo_sm_settlement', { settlement_id: s.id, expected_version: o.version, reason })) }}>
+        <p>{what}</p>
       </Confirm>
     </Panel>
   )
@@ -429,7 +456,7 @@ const Body = ({ o, d }: Readonly<{ o: SmOrder; d: SmOrderDetail }>): ReactElemen
   const open = o.status === 'invoiced' || o.status === 'scheduled'
   const off = o.written_off_at !== null
   const paidOut = o.paid_out_kobo !== 0
-  const settled = d.events.some((e) => e.type === 'adjustment_settled')
+  const settled = d.settlements.some((s) => s.undone_at === null)
   const voidReturn = (id: string) => (reason: string) => send('void_sm_return', { return_id: id, expected_version: o.version, reason })
   return (
     <>
@@ -441,7 +468,7 @@ const Body = ({ o, d }: Readonly<{ o: SmOrder; d: SmOrderDetail }>): ReactElemen
           {open && <Deliver o={o} d={d} />}
           {!off && o.status !== 'cancelled' && o.balance_kobo < 0 && <RecordPayment o={o} />}
           {open && !o.money_recorded && <ChangeOrder o={o} d={d} />}
-          {open && !paidOut && <Cancel o={o} />}
+          {open && !paidOut && !settled && <Cancel o={o} />}
           {o.status === 'delivered' && !off && <Return o={o} d={d} />}
           {o.status === 'delivered' && !off && !paidOut && !d.returns.some((r) => r.voided_at === null) && <Simple title="Undo delivery" action="Undo delivery" confirm="Yes, undo" words="The delivered quantities are cleared." done="Delivery undone." call={(reason) => send('undo_sm_delivery', { id: o.id, expected_version: o.version, reason })} />}
           {o.status === 'delivered' && !off && o.balance_kobo < 0 && <Simple title="Write off debt" action="Write off debt" confirm="Yes, write it off" destructive done="Debt written off."
@@ -454,7 +481,7 @@ const Body = ({ o, d }: Readonly<{ o: SmOrder; d: SmOrderDetail }>): ReactElemen
         <Work title="Lines">
           <ul className="plain-list">{d.lines.filter((l) => !l.removed).map((l) => <li key={l.line_no}>{l.product_name}, {l.variant_label} · ordered {l.qty_ordered}{l.qty_delivered === null ? '' : ` · delivered ${String(l.qty_delivered)}`}{l.qty_returned > 0 ? ` · returned ${String(l.qty_returned)}` : ''} · {money(l.sm_unit_price_kobo)}</li>)}</ul>
           {d.returns.map((r) => <div key={r.id} className="credit"><span>Return: line {r.line_no}, {r.qty} · {r.reason} · shown to distributor: {r.distributor_reason}{r.voided_at === null ? '' : ' · Undone'}</span>
-            {r.voided_at === null && !off && settled && <p className="muted">This order has an adjustment settled by hand, so this return cannot be voided. Handle it outside the app.</p>}
+            {r.voided_at === null && !off && settled && <p className="muted">This order has a settlement outside the site, so this return cannot be voided. Undo the settlement first (under Distributor share).</p>}
             {r.voided_at === null && !off && !settled && <Simple title="Void return" action="Void return" confirm="Yes, void it" words="The quantity counts as delivered again." done="Return voided." call={voidReturn(r.id)} />}</div>)}
         </Work>
         <Work title="Money">
@@ -476,14 +503,17 @@ const Body = ({ o, d }: Readonly<{ o: SmOrder; d: SmOrderDetail }>): ReactElemen
         <Work title="Distributor share">
           {o.distributor_id === null ? <p>No distributor on this order.</p> : <>
             <Facts rows={[['Distributor', <Link key="d" to={`/distributors/${o.distributor_id}`}>{o.distributor_name}</Link>], ['Margin', money(o.margin_kobo)], ['Their part of delivery', money(o.distributor_part_kobo)], ['Share', money(o.share_kobo)],
-              ['Status', <Badge key="s" words={`${shareWords[o.share_status].words}${o.share_status === 'forfeited' && o.forfeit_cause !== null ? ` (${causeWords[o.forfeit_cause]})` : ''}${o.share_status === 'adjusted' ? ` · ${money(o.share_owed_kobo)} next payout` : ''}`} look={shareWords[o.share_status].look} />]]} />
-            {d.events.filter((e) => e.type === 'adjustment_settled').map((e) => <p key={e.id}>Adjustment of {money(typeof e.data['amount_kobo'] === 'number' ? e.data['amount_kobo'] : 0)} settled by hand on {lagosDay(e.at)}: {typeof e.data['reason'] === 'string' ? e.data['reason'] : ''}</p>)}
-            {o.share_status === 'adjusted' && <SettleByHand o={o} />}
+              ['Status', <Badge key="s" words={`${shareLabel(o).words}${o.share_status === 'forfeited' && o.forfeit_cause !== null ? ` (${causeWords[o.forfeit_cause]})` : ''}${o.share_status === 'adjusted' ? ` · ${money(o.share_owed_kobo)} next payout` : ''}`} look={shareLabel(o).look} />]]} />
+            {d.settlements.map((s) => <div key={s.id} className="credit">
+              <span>{settledWords(s)} on {lagosDay(s.at)}: {s.note}{s.undone_at === null ? '' : ` · Undone on ${lagosDay(s.undone_at)}: ${s.undo_reason ?? ''}`}</span>
+              {s.undone_at === null && <UndoSettlement o={o} s={s} />}
+            </div>)}
+            {(o.share_status === 'due' || o.share_status === 'adjusted') && <SettleOutside o={o} />}
           </>}
         </Work>
         <Work title="Delivery charge">
           <p>Delivery charge (Charis's cost, not on the invoice) {money(o.delivery_charge_kobo)}{o.distributor_id === null ? '' : ` · Distributor carries ${money(o.distributor_part_kobo)}`}</p>
-          {!paidOut && !off && o.status !== 'cancelled' && <Charge o={o} />}
+          {!paidOut && !settled && !off && o.status !== 'cancelled' && <Charge o={o} />}
         </Work>
       </div>
       <Work title="History">

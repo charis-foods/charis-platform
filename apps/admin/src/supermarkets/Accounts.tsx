@@ -127,8 +127,8 @@ const forfeitWords = (name: string, count: number, kobo: number): string => `${n
 
 const useForfeit = (b: SmBranch): Readonly<{ ready: boolean; count: number; kobo: number }> => {
   const orders = useSmDistributorOrders(b.distributor_id ?? '')
-  const unpaid = (orders.data ?? []).filter((o) => o.outlet_id === b.outlet_id && o.share_kobo > o.paid_out_kobo && o.forfeited_closed_at === null && o.forfeited_unlinked_at === null && o.written_off_at === null && o.status !== 'cancelled')
-  return { ready: b.distributor_id === null || orders.isSuccess, count: unpaid.length, kobo: unpaid.reduce((sum, o) => sum + o.share_kobo - o.paid_out_kobo, 0) }
+  const unpaid = (orders.data ?? []).filter((o) => o.outlet_id === b.outlet_id && o.share_kobo > o.paid_out_kobo + o.settled_kobo && o.forfeited_closed_at === null && o.forfeited_unlinked_at === null && o.written_off_at === null && o.status !== 'cancelled')
+  return { ready: b.distributor_id === null || orders.isSuccess, count: unpaid.length, kobo: unpaid.reduce((sum, o) => sum + o.share_kobo - o.paid_out_kobo - o.settled_kobo, 0) }
 }
 
 const BranchForfeit = ({ branch: b }: Readonly<{ branch: SmBranch }>): ReactElement => {
