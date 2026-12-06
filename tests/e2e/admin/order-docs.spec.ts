@@ -41,6 +41,13 @@ test('the LPO number on an order, the Charis TIN in Settings, and a receipt only
   const reference = unique('FT-DOCS').replace(' ', '-')
   await admin.as()
 
+  await step('A TIN with no letter or number is refused with a clear message', async () => {
+    await admin.settings.open('general')
+    await admin.field('Charis TIN (optional)').fill('-')
+    await admin.settings.save.click()
+    await expect(admin.text('Enter the TIN with letters or numbers, up to 40 characters.', true)).toBeVisible()
+  })
+
   await step('Save the Charis TIN in Settings', async () => {
     await admin.settings.open('general')
     await admin.field('Charis TIN (optional)').fill(tin)
