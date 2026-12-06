@@ -35,6 +35,11 @@ dt{font-size:14px;color:#696666;font-weight:700}
 dd{margin:4px 0 0;font-size:17px;font-weight:600}
 .hist{display:flex;flex-direction:column;gap:4px;padding:14px 0;border-top:1px solid #F0F0F0}
 .file{display:flex;flex-wrap:wrap;gap:10px;align-items:center;border:1px solid #DCDCDC;border-radius:15px;padding:8px 12px}
+.frow{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;border:1px solid #DCDCDC;border-radius:15px;padding:8px 12px}
+.pick{position:relative;border:2px dashed #696666;background:rgba(255,246,214,0.3);border-radius:20px;padding:18px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;font-weight:700;color:#4D4637}
+.pick:focus-within{outline:2px solid #4D4637;outline-offset:3px}
+.pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.pick.off{border-color:#DCDCDC;color:#696666;background:#F8F8F8}
 </style>
 </helmet>
 <div style="font-family: Nunito, system-ui, sans-serif; color: #2D2D2D; background: #F8F8F8; min-height: 1700px">
@@ -100,6 +105,10 @@ dd{margin:4px 0 0;font-size:17px;font-weight:600}
             <label class="lab">Category<select class="fld"><option>Premises › Power and diesel</option><option>Delivery and logistics › Fuel</option></select></label>
             <label class="lab">Paid to<input class="fld" type="text" value="Filling station, Trans-Amadi"></label>
           </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 16px">
+            <label class="lab">Method<select class="fld"><option>Cash</option><option>Transfer</option><option>POS</option><option>Cheque</option></select><span style="font-weight: 400; font-size: 14px; color: #696666">Was Cash</span></label>
+            <label class="lab">Reference<input class="fld" type="text" value=""><span style="font-weight: 400; font-size: 14px; color: #696666">Was none</span></label>
+          </div>
           <label class="lab">Note<input class="fld" type="text" value="120 litres for the factory generator"></label>
           <label class="lab">Why are you changing it? (needed)
             <textarea class="fld" rows="2" onChange="{{typeEditReason}}">{{editReason}}</textarea>
@@ -130,16 +139,23 @@ dd{margin:4px 0 0;font-size:17px;font-weight:600}
 
         <div style="display: flex; flex-direction: column; gap: 8px">
           <span style="font-size: 14px; color: #696666; font-weight: 700">Receipts</span>
-          <div class="file"><a href="#" style="font-weight: 700; flex: 1 1 200px">receipt-diesel.jpg</a>
-            <sc-if value="{{canChange}}" hint-placeholder-val="{{ true }}"><button type="button" class="btnred" onClick="{{startRemove}}">Remove</button></sc-if>
-          </div>
+          <sc-if value="{{dieselShown}}" hint-placeholder-val="{{ true }}">
+            <div class="frow"><a href="#" style="font-weight: 700; flex: 1 1 200px">receipt-diesel.jpg</a><span style="color: #696666; font-size: 14px">1.8 MB</span>
+              <button type="button" class="btnred" disabled="{{noChange}}" onClick="{{removeDiesel}}">Remove</button>
+            </div>
+          </sc-if>
+          <sc-if value="{{pumpShown}}" hint-placeholder-val="{{ true }}">
+            <div class="frow"><span style="font-weight: 700; flex: 1 1 200px">pump-reading.jpg</span><span style="color: #C62828; font-weight: 700">File missing</span>
+              <button type="button" class="btnred" disabled="{{noChange}}" onClick="{{removePump}}">Remove</button>
+            </div>
+          </sc-if>
           <sc-if value="{{removing}}" hint-placeholder-val="{{ false }}">
             <div class="conf" style="flex-direction: column; align-items: stretch">
-              <label class="lab">Why remove this receipt? (needed)<input class="fld" type="text" value="{{removeReason}}" onChange="{{typeRemoveReason}}">
+              <label class="lab">Why remove {{removeName}}? (needed)<input class="fld" type="text" value="{{removeReason}}" onChange="{{typeRemoveReason}}">
                 <sc-if value="{{removeErr}}" hint-placeholder-val="{{ false }}"><span class="err">Say why. A reason is needed.</span></sc-if>
               </label>
               <sc-if value="{{removeConfirm}}" hint-placeholder-val="{{ false }}">
-                <strong>Remove receipt-diesel.jpg from this entry? It stays in the history.</strong>
+                <strong>Remove {{removeName}} from this entry? It leaves the list and stays named in the history.</strong>
               </sc-if>
               <div style="display: flex; flex-wrap: wrap; gap: 10px">
                 <button type="button" class="btnred" onClick="{{removeNext}}">{{removeLabel}}</button>
@@ -147,13 +163,10 @@ dd{margin:4px 0 0;font-size:17px;font-weight:600}
               </div>
             </div>
           </sc-if>
-          <div class="file"><span style="font-weight: 700; flex: 1 1 200px">pump-reading.jpg</span><span style="color: #C62828; font-weight: 700">File missing</span></div>
           <sc-if value="{{showFailed}}" hint-placeholder-val="{{ false }}">
-            <div style="background: #FDECEC; border: 1px solid #C62828; border-radius: 15px; padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
-              <span style="color: #C62828; font-weight: 700; flex: 1 1 240px">Receipt not saved. Add it again.</span>
-              <label class="btn2"><input type="file" accept="image/jpeg,image/png,application/pdf" style="position: absolute; width: 1px; height: 1px; opacity: 0">+ Add a photo or file</label>
-            </div>
+            <div style="background: #FDECEC; border: 1px solid #C62828; border-radius: 15px; padding: 10px 14px; color: #C62828; font-weight: 700">Receipt not saved. Add it again.</div>
           </sc-if>
+          <label class="{{pickCls}}">Choose files or take a photo<span style="font-weight: 400; font-size: 14px; color: #696666">{{pickHint}}</span><input type="file" multiple accept="image/jpeg,image/png,application/pdf" disabled="{{noChange}}"></label>
         </div>
 
         <sc-if value="{{isView}}" hint-placeholder-val="{{ true }}">
@@ -206,7 +219,7 @@ dd{margin:4px 0 0;font-size:17px;font-weight:600}
           <div class="hist"><strong>Version 3 · edited</strong><span style="color: #696666">Ada O., 6 Dec 2026 · Reason: {{editReason}}</span></div>
         </sc-if>
         <sc-if value="{{removedDone}}" hint-placeholder-val="{{ false }}">
-          <div class="hist"><strong>Receipt removed: receipt-diesel.jpg</strong><span style="color: #696666">Ada O., 6 Dec 2026 · Reason: {{removeReason}}</span></div>
+          <div class="hist"><strong>Receipt removed: {{removedNames}}</strong><span style="color: #696666">Ada O., 6 Dec 2026 · Reason: {{removeReason}}</span></div>
         </sc-if>
         <div class="hist"><strong>Version 2 · amount ₦59,000.00 → ₦95,000.00</strong><span style="color: #696666">Ada O., 5 Dec 2026, 09:02 · Reason: Typed 59,000, the receipt says 95,000</span></div>
         <div class="hist"><strong>Version 1 · recorded</strong><span style="color: #696666">Ada O., 4 Dec 2026, 16:10</span></div>
@@ -219,7 +232,7 @@ dd{margin:4px 0 0;font-size:17px;font-weight:600}
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { step: 'view', locked: false, reason: '', tried: false, editReason: '', editAmount: '95,000.00', stale: false, failed: false, removeReason: '', removeTried: false, removed: false };
+    this.state = { step: 'view', locked: false, reason: '', tried: false, editReason: '', editAmount: '95,000.00', stale: false, failed: false, removeReason: '', removeTried: false, removed: [], target: 'diesel' };
   }
   renderVals() {
     const st = this.state;
@@ -232,7 +245,11 @@ class Component extends DCLogic {
       lockCls: st.locked ? 'btn' : 'btn2',
       showOpen: () => this.setState({ locked: false, step: 'view' }),
       showLocked: () => this.setState({ locked: true, step: 'view' }),
-      canChange: !st.locked && (s === 'view' || s === 'edited') && !st.removed,
+      showFailed: st.failed && !st.locked,
+      toggleFailed: () => this.setState({ failed: !st.failed }),
+      noChange: st.locked || s === 'edit',
+      pickCls: st.locked ? 'pick off' : 'pick',
+      pickHint: st.locked ? 'November is locked: reopen it to add receipts' : 'JPG, PNG or PDF, up to 10 MB, 3 at most',
       isView: s === 'view' || s === 'edited',
       showDetails: s !== 'edit',
       isEditing: s === 'edit',
@@ -241,21 +258,24 @@ class Component extends DCLogic {
       askConfirm: s === 'confirm',
       isVoided: s === 'voided',
       wasEdited: s === 'edited',
+      dieselShown: st.removed.indexOf('diesel') < 0,
+      pumpShown: st.removed.indexOf('pump') < 0,
       removing: s === 'remove' || s === 'removeConfirm',
       removeConfirm: s === 'removeConfirm',
+      removeName: st.target === 'pump' ? 'pump-reading.jpg (file missing)' : 'receipt-diesel.jpg',
       removeLabel: s === 'removeConfirm' ? 'Yes, remove it' : 'Remove receipt',
       removeErr: st.removeTried && blank(st.removeReason),
-      removedDone: st.removed,
+      removedDone: st.removed.length > 0,
+      removedNames: st.removed.map((x) => (x === 'pump' ? 'pump-reading.jpg' : 'receipt-diesel.jpg')).join(', '),
       removeReason: st.removeReason,
       typeRemoveReason: (e) => this.setState({ removeReason: e.target.value }),
-      startRemove: () => this.setState({ step: 'remove', removeTried: false }),
+      removeDiesel: () => this.setState({ step: 'remove', target: 'diesel', removeTried: false, removeReason: '' }),
+      removePump: () => this.setState({ step: 'remove', target: 'pump', removeTried: false, removeReason: '' }),
       removeNext: () => {
         if (blank(st.removeReason)) { this.setState({ removeTried: true }); return; }
         if (s === 'remove') { this.setState({ step: 'removeConfirm' }); return; }
-        this.setState({ step: 'view', removed: true });
+        this.setState({ step: 'view', removed: st.removed.concat([st.target]) });
       },
-      showFailed: st.failed && !st.locked,
-      toggleFailed: () => this.setState({ failed: !st.failed }),
       reason: st.reason,
       voidErr: st.tried && blank(st.reason),
       amountShown: s === 'voided' ? '₦95,000.00 (voided)' : '₦' + st.editAmount,

@@ -97,9 +97,10 @@ td{padding:10px;border-top:1px solid #F0F0F0;vertical-align:middle}
         <div style="display: flex; flex-wrap: wrap; gap: 14px; align-items: center; border-top: 1px solid #F0F0F0; padding-top: 18px">
           <span style="font-size: 18px"><strong>{{count}}</strong> people · total <strong class="num">{{total}}</strong></span>
           <span style="flex: 1"></span>
-          <button type="button" class="btn">Save {{count}} salary entries</button>
+          <sc-if value="{{noneTicked}}" hint-placeholder-val="{{ true }}"><span style="color: #696666; font-weight: 700">Tick who was paid</span></sc-if>
+          <button type="button" class="btn" disabled="{{noneTicked}}" style="{{saveStyle}}">Save {{count}} salary entries</button>
         </div>
-        <p style="margin: 0; color: #696666; font-size: 14px">Each person becomes one entry under People › Salaries and wages. Someone already paid for the month starts unticked. A month that is locked can't take salaries until it is reopened.</p>
+        <p style="margin: 0; color: #696666; font-size: 14px">Each person becomes one entry under People › Salaries and wages. Every tick starts empty. A salary needs both the month it is for and the month it was paid open: November 2026 is locked, so a November salary is refused until it is reopened.</p>
       </section>
 
       <section class="panel" aria-labelledby="pay" style="display: flex; flex-direction: column; gap: 14px">
@@ -121,7 +122,7 @@ td{padding:10px;border-top:1px solid #F0F0F0;vertical-align:middle}
               <label class="lab">Left (leave empty if still working)<input class="fld" type="month" value=""></label>
             </div>
             <sc-if value="{{isEditForm}}" hint-placeholder-val="{{ false }}">
-              <label class="lab">Why change the pay? (needed when the pay changes)<input class="fld" type="text" value="{{fReason}}" onChange="{{typeFReason}}">
+              <label class="lab">Why change the pay? (needed because the pay changed from ₦300,000.00)<input class="fld" type="text" value="{{fReason}}" onChange="{{typeFReason}}">
                 <sc-if value="{{fErr}}" hint-placeholder-val="{{ false }}"><span class="err">Say why. A reason is needed.</span></sc-if>
               </label>
             </sc-if>
@@ -158,12 +159,12 @@ class Component extends DCLogic {
       fReason: '',
       fTried: false,
       people: [
-        { name: 'Ngozi A.', role: 'Production lead', usual: 300000, amount: 300000, paid: true, note: '', already: false, again: false },
-        { name: 'Emeka O.', role: 'Production assistant', usual: 180000, amount: 180000, paid: true, note: '', already: false, again: false },
-        { name: 'Funmi B.', role: 'Production assistant', usual: 180000, amount: 200000, paid: true, note: 'December bonus ₦20,000.00', already: false, again: false },
-        { name: 'Tunde K.', role: 'Driver', usual: 150000, amount: 150000, paid: true, note: '', already: false, again: false },
-        { name: 'Aisha M.', role: 'Sales and admin', usual: 250000, amount: 250000, paid: true, note: '', already: false, again: false },
-        { name: 'Chinedu E.', role: 'Security', usual: 90000, amount: 90000, paid: true, note: '', already: false, again: false },
+        { name: 'Ngozi A.', role: 'Production lead', usual: 300000, amount: 300000, paid: false, note: '', already: false, again: false },
+        { name: 'Emeka O.', role: 'Production assistant', usual: 180000, amount: 180000, paid: false, note: '', already: false, again: false },
+        { name: 'Funmi B.', role: 'Production assistant', usual: 180000, amount: 200000, paid: false, note: 'December bonus ₦20,000.00', already: false, again: false },
+        { name: 'Tunde K.', role: 'Driver', usual: 150000, amount: 150000, paid: false, note: '', already: false, again: false },
+        { name: 'Aisha M.', role: 'Sales and admin', usual: 250000, amount: 250000, paid: false, note: '', already: false, again: false },
+        { name: 'Chinedu E.', role: 'Security', usual: 90000, amount: 90000, paid: false, note: '', already: false, again: false },
         { name: 'Blessing U.', role: 'Bookkeeper, part time', usual: 200000, amount: 200000, paid: false, note: '', already: true, again: false }
       ]
     };
@@ -198,6 +199,8 @@ class Component extends DCLogic {
     return {
       rows: rows,
       count: ticked.length,
+      noneTicked: ticked.length === 0,
+      saveStyle: ticked.length === 0 ? 'background: #F8F8F8; color: #696666; border-color: #DCDCDC; cursor: not-allowed' : '',
       total: fmt(ticked.reduce((s, p) => s + p.amount, 0)),
       formOpen: f !== null,
       isEditForm: f === 'edit',

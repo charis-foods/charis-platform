@@ -1,6 +1,6 @@
 # Charis Business Records: Phase 5
 
-**Product Requirements Document** | Draft v3 | 6 December 2026 (v3: the five-reviewer review of PR #52 and the owner's answers of 6 December 2026: every Proposed rule accepted, payouts voided as "got this money" counted, locked months covering every record, system categories, the edit screen, every reopen shown, §5, §6, §7, §11; v2: the owner's answers to §11, 6 December 2026: every admin, cash basis, machinery counted when paid, no lending, no automatic delivery charge, past records, locked months that can be reopened, no bank balances, bills recorded when paid, "Other" for anything missing)
+**Product Requirements Document** | Draft v4 | 6 December 2026 (v4: review round 2 of PR #52 and the owner's answer of 6 December 2026 that a salary needs both its months open (D6); "got this money" payouts counted by their real amount; repayments refused on a voided loan; the pay list includes the start and leaving months; salary ticks start empty; loans not dated after today; builder choices marked as such; the share of expenses; the CSV sign, §5, §6, §7, §11; v3: the five-reviewer review of PR #52 and the owner's answers of 6 December 2026: every Proposed rule accepted, payouts voided as "got this money" counted, locked months covering every record, system categories, the edit screen, every reopen shown, §5, §6, §7, §11; v2: the owner's answers to §11, 6 December 2026: every admin, cash basis, machinery counted when paid, no lending, no automatic delivery charge, past records, locked months that can be reopened, no bank balances, bills recorded when paid, "Other" for anything missing)
 **Read with:** `docs/PRD.md` (Phase 1), `docs/phase-3/PRD.md` (supermarket orders and payouts), `docs/ARCHITECTURE.md`, `docs/DESIGN.md`
 
 **Decision** marks something the owner has agreed. On 6 December 2026 the owner accepted every rule this document first wrote as Proposed (review of PR #52, D1), so every rule here is decided. The owner's answers are collected in §11.
@@ -68,14 +68,14 @@ Permissions are enforced by the database on every request (`is_admin()`); hiding
 ### 5.1 Entries
 
 - Each entry has: date paid (or received), amount in naira and kobo (above zero), direction (out or in), category, payee (optional for small cash spends), method (transfer, cash, cheque, POS), reference (optional), note, and up to 3 receipt files (photo or PDF).
-- **Decision (owner, 6 December 2026):** records must be editable when a mistake is made. An admin can edit any field of an entry except what kind it is, with a reason, or void it with a reason. To change the kind, void it and record it again. Every version is kept with who, when, what changed and why. Nothing is deleted. A void cannot be undone; the entry is recorded again (owner, 6 December 2026).
+- **Decision (owner, 6 December 2026):** records must be editable when a mistake is made. An admin can edit any field of an entry except what kind it is, with a reason, or void it with a reason. To change the kind, or the loan a repayment belongs to, void it and record it again. A loan's "loan received" entry is changed only through the loan. Every version is kept with who, when, what changed and why. Nothing is deleted. A void cannot be undone; the entry is recorded again (owner, 6 December 2026).
 - **Decision (owner, 6 December 2026):** records from before launch can be entered. An entry can be dated in the past, but not after today (Lagos date).
-- **Decision (owner, 6 December 2026):** a month is **locked** once it is checked, and "you can still go back". A locked month refuses every change dated in it: new entries, edits, voids, salaries, loans, repayments, and adding or removing receipts. To change it, an admin **reopens** it with a reason, makes the change and locks it again. Every lock and every reopen is recorded and shown (AC-55.1).
+- **Decision (owner, 6 December 2026):** a month is **locked** once it is checked, and "you can still go back". A locked month refuses every change dated in it: new entries, edits, voids, salaries, loans, repayments, and adding or removing receipts. **Decision (owner, 6 December 2026, D6):** a salary needs both the month it is for and the month it was paid open. To change it, an admin **reopens** it with a reason, makes the change and locks it again. Every lock and every reopen is recorded and shown (AC-55.1).
 - **Decision (owner, 6 December 2026):** sales and distributor payouts belong to the order and payout screens, so a later correction there still changes a locked month's figures. The report then says so, with the amount (§6.3).
 
 ### 5.2 Categories
 
-**Decision (owner, 6 December 2026), the starting list.** The admin can add, rename and switch off categories, but never delete one that has entries. Categories marked **(system)** can be renamed but never switched off.
+**Decision (owner, 6 December 2026), the starting list.** The admin can add, rename and switch off categories, but never delete one that has entries. **Builder choice (review of PR #52, round 1):** categories marked **(system)** can be renamed but never switched off, so salaries and "Other" always work.
 
 | Group | Categories |
 |---|---|
@@ -90,12 +90,12 @@ Permissions are enforced by the database on every request (`is_admin()`); hiding
 - Each category belongs to one group, so the report can show both totals.
 - **Decision (owner, 6 December 2026):** anything that fits no category goes under its group's **Other**, which needs a note.
 - **Salaries and wages** is used only by salary entries (§5.3), so its total always matches the salaries recorded.
-- **Loan interest is not a category.** It is worked out from loan repayments (§5.4) and shown as its own line in the report, so it can never be counted twice.
+- **Loan interest is not a category** (builder choice, review of PR #52, round 1). It is worked out from loan repayments (§5.4) and shown as its own line in the report, so it can never be counted twice.
 
 ### 5.3 Salaries
 
-- The admin keeps a **staff pay list**: name, role, usual monthly pay, start date, and the month they left (if they left). This is not a sign-in account.
-- **Decision (owner, 6 December 2026):** "Record salaries" shows every person on the pay list with their usual pay pre-filled. The admin changes any amount (a bonus, a deduction, a part month), ticks who was paid, and saves. Each ticked person becomes one entry in People › Salaries and wages.
+- The admin keeps a **staff pay list**: name, role, usual monthly pay, start date, and the month they left (if they left). This is not a sign-in account. A person is on a month's list from the month they start to the month they leave, both included, so a last part-month can be paid.
+- **Decision (owner, 6 December 2026):** "Record salaries" shows every person on the pay list with their usual pay pre-filled. Every tick starts empty. The admin changes any amount (a bonus, a deduction, a part month), ticks who was paid, and saves; Save stays off until someone is ticked. Each ticked person becomes one entry in People › Salaries and wages.
 - A person already paid for that month shows "Already paid ₦X on {date}" and starts unticked. Ticking them again asks "Record another?" for that person (for example a bonus or arrears). A voided salary does not count as paid.
 - No automatic monthly entries: nothing is recorded until the admin saves it, because the site only records money that has moved.
 
@@ -105,7 +105,7 @@ Permissions are enforced by the database on every request (`is_admin()`); hiding
 - **Decision (owner, 6 December 2026):** the amount received is recorded as money in, but it is **not income** and does not count as profit.
 - A **repayment** has a date, the total paid, and how much of it was interest. The admin types the interest part (from the lender's statement); the rest reduces the loan. Only the interest counts against profit.
 - The loan shows: received, principal repaid, still owed, interest paid to date. When still owed reaches ₦0 the loan shows as **paid off**.
-- **Decision (owner, 6 December 2026):** a repayment cannot take still owed below ₦0, and a loan's amount cannot be edited below the principal already repaid. Charis does not lend money (owner, 6 December 2026), so there are no loans given out.
+- **Decision (owner, 6 December 2026):** a repayment cannot take still owed below ₦0, and a loan's amount cannot be edited below the principal already repaid. A repayment on a voided loan is refused. A loan cannot be dated after today. Charis does not lend money (owner, 6 December 2026), so there are no loans given out.
 - A loan is edited with a reason and voided only when it has no repayments.
 
 ### 5.5 Machinery and equipment
@@ -142,15 +142,15 @@ Each figure opens the list of records behind it: entries, payments received, ref
 ### 6.2 Other reports
 
 - **Year at a glance:** the twelve months side by side, with profit, total income and total spending, and a running total for the year.
-- **Spending by category:** any date range, highest first, with the share of total spending.
+- **Spending by category:** any date range, highest first, with each category's share of total expenses (machinery included; payouts and loan interest are not categories).
 - **Loans:** every loan with what is still owed, and the total owed.
 - **Machinery:** every machinery entry in a year, with the total.
-- **Download:** each report and each list downloads as a CSV file for an accountant, with the same figures as the screen (amounts in naira with two decimals).
+- **Download:** each report and each list downloads as a CSV file for an accountant, with the same figures as the screen: amounts in naira with two decimals, a loss as a negative number with the word "Loss" beside it, and the monthly report with both its profit and cash views.
 
 ### 6.3 Money already in the system
 
 - **Sales income** is read from what the system already records, never typed again. **Decision (owner, 6 December 2026):** it counts **when the money arrives** (cash basis): Phase 1 payment credits and Phase 3 supermarket payments, less refunds, by their received date; voided ones are left out.
-- **Distributor payouts** (Phase 3) count as money out on their payout date, as a line of their own. A voided payout is left out, except one voided as "{name} got this money; the record was wrong": that money did go out, so it still counts on its payout date while its "Settled outside the site" mark stands (owner, 6 December 2026). If that mark is undone, the payout stops counting.
+- **Distributor payouts** (Phase 3) count as money out on their payout date, as a line of their own. A voided payout is left out, except one voided as "{name} got this money; the record was wrong": that money did go out, so it still counts on its payout date while its "Settled outside the site" marks stand, at the amount actually paid (shares less any adjustment taken off) (owner, 6 December 2026). If a mark is undone, only that line stops counting.
 - Shares "settled outside the site" with no payout behind them are not counted, because the site has no record of money going out for them; if money went out, the admin records it as an expense.
 - **The Phase 3 delivery charge** on a supermarket order is Charis's estimate of the delivery cost, not a payment. **Decision (owner, 6 December 2026):** it is **not** counted. The real fuel and driver costs are recorded as entries, so nothing is counted twice.
 - When a sale or payout in a locked month changes later (§5.1), the report and the Months screen show "Sales changed since this month was locked" (or "Payouts changed…") with the amount (owner, 6 December 2026).
@@ -174,10 +174,10 @@ Each figure opens the list of records behind it: entries, payments received, ref
 
 ### FR-53: Salaries
 - **AC-53.1:** staff pay list (§5.3), with add and edit (with a reason for a pay change).
-- **AC-53.2:** "Record salaries" as in §5.3; a person already paid for the month is shown and starts unticked, and recording them again needs "Record another?".
+- **AC-53.2:** "Record salaries" as in §5.3; every tick starts empty and Save is off until someone is ticked; a person already paid for the month is shown, and recording them again needs "Record another?"; a salary is refused while its salary month or its paid month is locked.
 
 ### FR-54: Loans
-- **AC-54.1:** record, edit and void a loan, and record its repayments (§5.4), with the still owed figure worked out by the database.
+- **AC-54.1:** record, edit and void a loan, and record its repayments (§5.4), with the still owed figure worked out by the database; a repayment on a voided loan and a loan dated after today are refused; a loan or repayment in a locked month shows the locked message before anything is typed.
 
 ### FR-55: Lock and reopen a month
 - **AC-55.1:** Months lists each month with its status (open or locked), who locked it and when, and every reopen with its date, who and reason (§5.1).
@@ -222,7 +222,8 @@ An admin records a month of business: ingredient and packaging purchases with re
 | D2 | A sale or payout corrected after its month is locked | It still changes the month, and the report says so (§5.1, §6.3) |
 | D3 | Undo a void | No; record it again (§5.1) |
 | D4 | Receipt files are not in the database backup, as for Phase 1 receipts | Accepted for now, with a written recovery step (ARCHITECTURE §8.3) |
-| D5 | A payout voided as "got this money" | Counts as money out while its "Settled outside the site" mark stands (§6.3) |
+| D5 | A payout voided as "got this money" | Counts as money out while its "Settled outside the site" marks stand, at the amount actually paid (§6.3) |
+| D6 | Which month the lock checks for a salary (review round 2) | Both months open: the month it is for and the month it was paid (§5.1) |
 
 ## 12. Architecture and design
 

@@ -27,6 +27,11 @@ a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,te
 .fld{min-height:44px;border:1px solid #696666;border-radius:15px;padding:0 14px;font-size:16px;font-family:inherit;background:#FFFFFF;color:#2D2D2D}
 .hint{font-weight:400;font-size:14px;color:#696666}
 .row{display:flex;flex-wrap:wrap;gap:16px}
+.pick{position:relative;border:2px dashed #696666;background:rgba(255,246,214,0.3);border-radius:20px;padding:18px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;font-weight:700;color:#4D4637}
+.pick:focus-within{outline:2px solid #4D4637;outline-offset:3px}
+.pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.frow{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;border:1px solid #DCDCDC;border-radius:15px;padding:8px 12px}
+.frow .st{font-weight:700;font-size:14px}
 </style>
 </helmet>
 <div style="font-family: Nunito, system-ui, sans-serif; color: #2D2D2D; background: #F8F8F8; min-height: 1500px">
@@ -72,7 +77,7 @@ a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,te
 
         <div class="row">
           <label class="lab">Date paid<input class="fld" type="date" value="2026-12-05" max="2026-12-06"><span class="hint">Not later than today</span></label>
-          <label class="lab">Amount (₦)<input class="fld" type="text" inputmode="numeric" value="95,000"></label>
+          <label class="lab">Amount (₦)<input class="fld" type="text" inputmode="decimal" value="95,000.00"></label>
         </div>
 
         <sc-if value="{{showCategory}}" hint-placeholder-val="{{ true }}">
@@ -85,14 +90,14 @@ a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,te
               </select>
               <span class="hint">{{categoryHint}}</span>
             </label>
-            <label class="lab">{{payeeLabel}}<input class="fld" type="text" value="Filling station, Trans-Amadi"><span class="hint">Pick one or type a new name. Optional for small cash spends.</span></label>
+            <label class="lab">{{payeeLabel}}<input class="fld" type="text" value="Filling station, Trans-Amadi"><span class="hint">Pick one or type a new name; a new name is added when you save. Optional for small cash spends.</span></label>
           </div>
         </sc-if>
 
         <sc-if value="{{isRepayment}}" hint-placeholder-val="{{ false }}">
           <div class="row">
-            <label class="lab">Loan<select class="fld"><option>Kudi Microfinance, received 3 Nov 2026 (₦4,800,000.00 still owed)</option></select></label>
-            <label class="lab">Interest part (₦)<input class="fld" type="text" value="75,000"><span class="hint">From the lender's statement. The rest comes off the loan.</span></label>
+            <label class="lab">Loan<select class="fld"><option>Kudi Microfinance, received 3 Nov 2026 (₦4,800,000.00 still owed)</option></select><span class="hint">Voided and paid-off loans are not listed.</span></label>
+            <label class="lab">Interest part (₦)<input class="fld" type="text" inputmode="decimal" value="75,000.00"><span class="hint">From the lender's statement. The rest comes off the loan.</span></label>
           </div>
         </sc-if>
 
@@ -118,11 +123,10 @@ a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,te
         </label>
 
         <div style="display: flex; flex-direction: column; gap: 10px">
-          <span style="font-weight: 700; font-size: 15px">Receipts (up to 3: PDF, JPG or PNG, 10 MB each)</span>
-          <div style="display: flex; flex-wrap: wrap; gap: 10px">
-            <span style="display: inline-flex; align-items: center; gap: 10px; border: 1px solid #DCDCDC; border-radius: 15px; padding: 8px 12px; font-weight: 600">receipt-diesel.jpg <button type="button" class="btn2" style="min-height: 36px; padding: 0 12px; font-size: 14px">Remove</button></span>
-            <label class="btn2" style="gap: 8px"><input type="file" style="position: absolute; width: 1px; height: 1px; opacity: 0">+ Add a photo or file</label>
-          </div>
+          <span style="font-weight: 700; font-size: 15px">Receipts (up to 3: JPG, PNG or PDF, 10 MB each)</span>
+          <label class="pick">Choose files or take a photo<span style="font-weight: 400; font-size: 14px; color: #696666">Your phone offers the camera, photos or files</span><input type="file" multiple accept="image/jpeg,image/png,application/pdf"></label>
+          <div class="frow"><span style="flex: 1 1 160px; font-weight: 600">receipt-diesel.jpg</span><span style="color: #696666; font-size: 14px">1.8 MB</span><span class="st" style="color: #2E7D32">Uploaded</span><button type="button" class="btn2" style="min-height: 44px">Remove</button></div>
+          <div class="frow"><span style="flex: 1 1 160px; font-weight: 600">pump-reading.heic</span><span style="color: #696666; font-size: 14px">3.2 MB</span><span class="st" style="color: #C62828">pump-reading.heic couldn't be added. Use JPG, PNG or PDF. On an iPhone, take a screenshot and choose that.</span><button type="button" class="btn2" style="min-height: 44px">Remove</button></div>
         </div>
 
         <div style="border-top: 1px solid #F0F0F0; padding-top: 18px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center">

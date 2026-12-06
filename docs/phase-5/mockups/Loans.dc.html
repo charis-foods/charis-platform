@@ -39,6 +39,11 @@ td{padding:12px 10px;border-top:1px solid #F0F0F0;vertical-align:top}
 .sub{display:block;font-size:13px;color:#696666;font-weight:600}
 .tot td{font-weight:900;border-top:2px solid #2D2D2D}
 .void td{color:#696666}
+.pick{position:relative;border:2px dashed #696666;background:rgba(255,246,214,0.3);border-radius:20px;padding:18px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;font-weight:700;color:#4D4637}
+.pick:focus-within{outline:2px solid #4D4637;outline-offset:3px}
+.pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.frow{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;border:1px solid #DCDCDC;border-radius:15px;padding:8px 12px}
+.btn[disabled],.btn2[disabled],.btnred[disabled]{background:#F8F8F8;color:#696666;border-color:#DCDCDC;cursor:not-allowed}
 </style>
 </helmet>
 <div style="font-family: Nunito, system-ui, sans-serif; color: #2D2D2D; background: #F8F8F8; min-height: 1900px">
@@ -79,7 +84,7 @@ td{padding:12px 10px;border-top:1px solid #F0F0F0;vertical-align:top}
           <h2 style="margin: 0; font-size: 22px">Record a loan</h2>
           <p style="margin: 0; color: #696666">Record it after the money has arrived. It shows as money in on the cash view, never as income.</p>
           <div style="display: flex; flex-wrap: wrap; gap: 16px">
-            <label class="lab">Lender<input class="fld" type="text" value="Bright Packaging Ltd"><span style="font-weight: 400; font-size: 14px; color: #696666">Pick one or type a new name</span></label>
+            <label class="lab">Lender<input class="fld" type="text" value="Bright Packaging Ltd"><span style="font-weight: 400; font-size: 14px; color: #696666">Pick one or type a new name; a new name is added when you save</span></label>
             <label class="lab">Date received<input class="fld" type="date" value="2026-12-01" max="2026-12-06"></label>
           </div>
           <div style="display: flex; flex-wrap: wrap; gap: 16px">
@@ -89,7 +94,8 @@ td{padding:12px 10px;border-top:1px solid #F0F0F0;vertical-align:top}
           <label class="lab">Interest and terms<input class="fld" type="text" value="Supplier credit, no interest, repay by March 2027"></label>
           <div style="display: flex; flex-direction: column; gap: 8px">
             <span style="font-weight: 700; font-size: 15px">Agreement (up to 3: JPG, PNG or PDF, 10 MB each)</span>
-            <label class="btn2" style="align-self: flex-start"><input type="file" accept="image/jpeg,image/png,application/pdf" style="position: absolute; width: 1px; height: 1px; opacity: 0">+ Add a photo or file</label>
+            <label class="pick">Choose files or take a photo<span style="font-weight: 400; font-size: 14px; color: #696666">Your phone offers the camera, photos or files</span><input type="file" multiple accept="image/jpeg,image/png,application/pdf"></label>
+            <div class="frow"><span style="flex: 1 1 160px; font-weight: 600">credit-terms.pdf</span><span style="color: #696666; font-size: 14px">240 KB</span><span style="font-weight: 700; font-size: 14px; color: #2E7D32">Uploaded</span><button type="button" class="btn2">Remove</button></div>
           </div>
           <div style="display: flex; gap: 10px; flex-wrap: wrap">
             <button type="button" class="btn" onClick="{{saveNew}}">Save loan</button>
@@ -137,11 +143,22 @@ td{padding:12px 10px;border-top:1px solid #F0F0F0;vertical-align:top}
             <p style="margin: 4px 0 0; color: #696666">Received 3 Nov 2026 by transfer. Terms: 18% a year, 24 monthly repayments. <a href="#">Agreement.pdf</a></p>
           </div>
           <div style="display: flex; gap: 10px; flex-wrap: wrap">
-            <button type="button" class="btn2" onClick="{{openEdit}}">Edit loan</button>
-            <button type="button" class="btnred" onClick="{{tryVoidKudi}}">Void loan</button>
+            <button type="button" class="btn2" disabled="{{novLocked}}" onClick="{{openEdit}}">Edit loan</button>
+            <button type="button" class="btnred" disabled="{{novLocked}}" onClick="{{tryVoidKudi}}">Void loan</button>
             <a class="btn" href="RecordEntry.dc.html">+ Record a repayment</a>
           </div>
         </div>
+        <div role="group" aria-label="Mockup: November" style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 14px; color: #696666">
+          <span>Mockup only, show November as:</span>
+          <button type="button" class="{{openCls}}" aria-pressed="{{novOpenNow}}" onClick="{{setOpen}}">open</button>
+          <button type="button" class="{{lockCls}}" aria-pressed="{{novLocked}}" onClick="{{setLocked}}">locked</button>
+        </div>
+        <sc-if value="{{novLocked}}" hint-placeholder-val="{{ false }}">
+          <div style="background: #FFF6D6; border: 1px solid #C99F0A; border-radius: 15px; padding: 14px 16px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
+            <strong>November 2026 is locked. Reopen it on Months to change this loan.</strong> <a href="Months.dc.html" style="font-weight: 700">Go to Months</a>
+            <span style="flex: 1 1 100%; color: #696666">Repayments dated in an open month can still be recorded.</span>
+          </div>
+        </sc-if>
         <sc-if value="{{kudiRefused}}" hint-placeholder-val="{{ false }}">
           <div style="background: #FDECEC; border: 1px solid #C62828; border-radius: 15px; padding: 12px 16px; color: #C62828; font-weight: 700">This loan has repayments, so it can't be voided. Void its repayments first, then the loan.</div>
         </sc-if>
@@ -156,7 +173,7 @@ td{padding:12px 10px;border-top:1px solid #F0F0F0;vertical-align:top}
             <label class="lab">Why are you changing it? (needed)<input class="fld" type="text" value="{{editReason}}" onChange="{{typeEditReason}}">
               <sc-if value="{{editErr}}" hint-placeholder-val="{{ false }}"><span class="err">Say why. A reason is needed.</span></sc-if>
             </label>
-            <p style="margin: 0; color: #696666; font-size: 14px">November 2026 is locked, so a change to the date or amount is refused until it is <a href="Months.dc.html">reopened</a>.</p>
+            <p style="margin: 0; color: #696666; font-size: 14px">The date can't be after today. Both the old and the new month must be open.</p>
             <div style="display: flex; gap: 10px; flex-wrap: wrap"><button type="button" class="btn" onClick="{{saveEdit}}">Save changes</button><button type="button" class="btn2" onClick="{{closeAll}}">Go back</button></div>
           </form>
         </sc-if>
@@ -186,7 +203,7 @@ td{padding:12px 10px;border-top:1px solid #F0F0F0;vertical-align:top}
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { panel: null, hasNew: false, newVoided: false, voidReason: '', voidTried: false, editReason: '', editTried: false, kudiRefused: false };
+    this.state = { panel: null, hasNew: false, newVoided: false, voidReason: '', voidTried: false, editReason: '', editTried: false, kudiRefused: false, novLocked: true };
   }
   renderVals() {
     const st = this.state;
@@ -222,6 +239,12 @@ class Component extends DCLogic {
       editErr: st.editTried && blank(st.editReason),
       typeEditReason: (e) => this.setState({ editReason: e.target.value }),
       saveEdit: () => { if (blank(st.editReason)) { this.setState({ editTried: true }); return; } this.setState({ panel: null }); },
+      novLocked: st.novLocked,
+      novOpenNow: !st.novLocked,
+      openCls: st.novLocked ? 'btn2' : 'btn',
+      lockCls: st.novLocked ? 'btn' : 'btn2',
+      setOpen: () => this.setState({ novLocked: false }),
+      setLocked: () => this.setState({ novLocked: true, panel: null, kudiRefused: false }),
       kudiRefused: st.kudiRefused,
       tryVoidKudi: () => this.setState({ kudiRefused: true, panel: null })
     };

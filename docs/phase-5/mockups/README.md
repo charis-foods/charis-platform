@@ -14,14 +14,15 @@ This folder is a snapshot of that canvas (updated 6 December 2026 after the revi
 | `Main.dc.html` | Monthly report, profit view and cash view (interactive) |
 | `Entries.dc.html` | Entries list with filters |
 | `RecordEntry.dc.html` | Record an entry: kinds, categories, Other needs a note (interactive) |
-| `Salaries.dc.html` | Salaries: already paid, record another, the staff add and edit form (interactive) |
-| `Loans.dc.html` | Loans: record, edit and void a loan, one loan's repayments (interactive) |
+| `Salaries.dc.html` | Salaries: ticks start empty, already paid, record another, the staff add and edit form (interactive) |
+| `Loans.dc.html` | Loans: record, edit and void a loan, a loan in a locked month, one loan's repayments (interactive) |
 | `EntryDetail.dc.html` | One entry: edit with a reason, void, remove a receipt, locked month, failed upload (interactive) |
 | `Reports.dc.html` | Year at a glance, spending by category, machinery bought |
 | `Months.dc.html` | Lock, reopen with a reason, lock again, every reopen listed (interactive) |
 | `PhoneRecord.dc.html` | Record an expense on a phone with a receipt from the camera, photos or files |
 | `Categories.dc.html` | Categories and payees: add, rename, switch off; Other always on (interactive) |
 | `PhoneLists.dc.html` | On a phone: monthly report, entries, loans and year as cards (interactive) |
+| `PhoneMore.dc.html` | On a phone: salaries, one entry, one loan, months, categories and payees, spending by category (interactive) |
 | `canvas.json` | Canvas layout |
 
 ## Files and images
