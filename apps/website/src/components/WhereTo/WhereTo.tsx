@@ -1,4 +1,4 @@
-import ladyWithABabyImage from '../../assets/LadyWithABaby.png'
+import ladyWithABabyImage from '../../assets/LadyWithABaby.jpg'
 import { useEffect, useMemo, useRef, useState, type SubmitEvent, type KeyboardEvent, type ReactElement, type ReactNode } from 'react'
 import { Link, NavigationType, useLocation, useNavigationType, useSearchParams } from 'react-router-dom'
 import { TiLocation } from 'react-icons/ti'

@@ -226,15 +226,12 @@
   box-sizing: border-box;
 }
 
-.whereTo__browseTitle,
 .whereTo__resultsTitle {
   margin: 0;
   font-weight: 700;
   font-size: 40px;
   color: var(--text-strong);
 }
-
-.whereTo__browseTitle { font-size: 24px; margin-bottom: 16px; }
 
 .whereTo__resultsTop {
   display: flex;

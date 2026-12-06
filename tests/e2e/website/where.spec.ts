@@ -602,6 +602,12 @@ const shopsInATown = async (page: Page, count: number): Promise<string> => {
   return town
 }
 
+const photoSettled = async (page: Page): Promise<void> => {
+  await expect(page.locator('.whereTo__photo')).toHaveClass(/aos-animate/)
+  await expect(page.locator('.whereTo__photo')).toHaveCSS('opacity', '1')
+  await expect(page.locator('.whereTo__photo')).toHaveCSS('transform', /^(none|matrix\(1, 0, 0, 1, 0, 0\))$/)
+}
+
 test('the page top has the title, the lead line and the ringed photo, with no cream band or corner pictures', async ({ page }) => {
   await shopsInATown(page, 1)
   await page.evaluate(() => { window.scrollTo(0, 0) })
@@ -615,30 +621,35 @@ test('the page top has the title, the lead line and the ringed photo, with no cr
   await expect(page.getByRole('heading', { level: 1 })).toHaveCSS('font-size', isPhone(page) ? '40px' : '64px')
   await expect(page.getByRole('heading', { level: 1 })).toHaveCSS('font-weight', '900')
   await expect(page.getByRole('combobox', { name: 'Town, city or state' })).toBeInViewport()
-  await page.waitForTimeout(1000)
+  await photoSettled(page)
   const photo = await page.locator('.whereTo__ring').boundingBox()
   const title = await page.getByRole('heading', { level: 1 }).boundingBox()
   expect(photo !== null && title !== null && (isPhone(page) ? photo.y + photo.height <= title.y : photo.x >= title.x + title.width)).toBe(true)
 })
 
-test('only the photo and the shop pin circles animate, and new results animate too', async ({ page }) => {
-  await shopsInATown(page, 3)
-  expect(await page.locator('[data-aos]').evaluateAll((items) => items.map((e) => `${e.classList.item(0) ?? ''} ${e.getAttribute('data-aos') ?? ''}`))).toEqual(['whereTo__photo fade-left', 'outletCard__icon zoom-in', 'outletCard__icon zoom-in', 'outletCard__icon zoom-in'])
+test('only the photo and the shop pin circles animate, a pin below the fold zooms in when reached, and new results animate too', async ({ page }) => {
+  await shopsInATown(page, 4)
+  expect(await page.locator('[data-aos]').evaluateAll((items) => items.map((e) => `${e.classList.item(0) ?? ''} ${e.getAttribute('data-aos') ?? ''}`))).toEqual(['whereTo__photo fade-left', 'outletCard__icon zoom-in', 'outletCard__icon zoom-in', 'outletCard__icon zoom-in', 'outletCard__icon zoom-in'])
   for (const still of ['.outletCard', '.whereTo__search', '.whereTo__search *', '.whereTo__filters', '.whereTo__filters *', '.whereTo__chip', 'h1', 'h2', 'h3', 'p', 'label', '.outletCard__directions', '.outletCard__place']) {
     expect(await page.locator(still).evaluateAll((items) => items.filter((e) => e.hasAttribute('data-aos') || e.closest('[data-aos]') !== null).length), still).toBe(0)
   }
+  await expect(page.locator('body')).toHaveAttribute('data-aos-duration', '800')
+  const last = page.locator('.outletCard__icon').last()
+  await page.evaluate(() => { window.scrollTo(0, 0) })
+  await expect.poll(() => last.evaluate((e) => e.getBoundingClientRect().top > window.innerHeight)).toBe(true)
+  await expect(last).not.toHaveClass(/aos-animate/)
+  await expect(last).toHaveCSS('opacity', '0')
+  await expect(last).toHaveCSS('transform', 'matrix(0.6, 0, 0, 0.6, 0, 0)')
+  await last.evaluate((e) => { e.scrollIntoView({ block: 'center' }) })
+  await expect(last).toHaveClass(/aos-animate/)
+  await expect(last).toHaveCSS('opacity', '1')
+  await expect(last).toHaveCSS('transform', /^(none|matrix\(1, 0, 0, 1, 0, 0\))$/)
   const types = page.getByRole('group', { name: 'Type' })
   await types.getByRole('button', { name: /^Pharmacy/ }).click()
   await expect(page.locator('.outletCard')).toHaveCount(1)
   await types.getByRole('button', { name: 'All', exact: true }).click()
-  await expect(page.locator('.outletCard')).toHaveCount(3)
-  await expect(page.locator('.outletCard__icon.aos-init')).toHaveCount(3)
-  const last = page.locator('.outletCard__icon').last()
-  await last.scrollIntoViewIfNeeded()
-  await page.evaluate(() => { window.scrollBy(0, 300) })
-  await expect(last).toHaveClass(/aos-animate/)
-  await expect(last).toHaveCSS('opacity', '1')
-  await expect(page.locator('body')).toHaveAttribute('data-aos-duration', '800')
+  await expect(page.locator('.outletCard')).toHaveCount(4)
+  await expect(page.locator('.outletCard__icon.aos-init')).toHaveCount(4)
 })
 
 test('with reduced motion nothing moves', async ({ page }) => {
@@ -649,17 +660,24 @@ test('with reduced motion nothing moves', async ({ page }) => {
   expect(await page.locator('.whereTo [data-aos]').evaluateAll((items) => items.map((e) => getComputedStyle(e)).filter((style) => style.opacity !== '1' || style.transform !== 'none' || style.transitionDuration !== '0s').length)).toBe(0)
 })
 
-test('no side scroll at 375px, 800px and 1440px, with cards 360px wide, three to a row at 1440px and one on phones', async ({ page }) => {
+test('no side scroll at 375px, 800px and 1440px, with cards 360px wide, three to a row at 1440px, one on phones, and the photo first at tablet width', async ({ page }) => {
   await shopsInATown(page, 4)
   for (const width of isPhone(page) ? [375] : [800, 1440]) {
     await page.setViewportSize({ width, height: 900 })
+    await page.evaluate(() => { window.scrollTo(0, 0) })
+    await photoSettled(page)
     await page.evaluate(() => { window.scrollTo(0, document.documentElement.scrollHeight) })
-    await page.waitForTimeout(1200)
-    await expectNoSideScroll(page)
+    await expect(async () => { await expectNoSideScroll(page) }).toPass()
     const boxes = await page.locator('.outletCard').evaluateAll((cards) => cards.map((card) => { const box = card.getBoundingClientRect(); return { width: Math.round(box.width), top: Math.round(box.top + window.scrollY) } }))
     expect(boxes.map((box) => box.width)).toEqual(Array.from({ length: 4 }, () => (width === 375 ? 330 : 360)))
     const rows = boxes.map((box) => boxes.filter((other) => other.top === box.top).length)
     if (width === 1440) expect(rows).toEqual([3, 3, 3, 1])
     if (width === 375) expect(rows).toEqual([1, 1, 1, 1])
+    if (width === 800) {
+      const ring = await page.locator('.whereTo__ring').evaluate((e) => { const box = e.getBoundingClientRect(); return { width: Math.round(box.width), bottom: box.bottom + window.scrollY } })
+      const title = await page.getByRole('heading', { level: 1 }).evaluate((e) => e.getBoundingClientRect().top + window.scrollY)
+      expect(ring.width).toBe(340)
+      expect(ring.bottom).toBeLessThanOrEqual(title)
+    }
   }
 })
