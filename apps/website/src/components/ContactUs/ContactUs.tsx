@@ -2,7 +2,7 @@ import "./ContactUs.css";
 import { BsTelephoneFill } from "react-icons/bs";
 import { MdArrowForward, MdCheck, MdEmail } from "react-icons/md";
 import { useEffect, useRef, useState, type SubmitEvent, type ReactElement } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { portalRegister } from "../../distributorSignUp";
 import GeneralFields, { checkGeneral, emptyGeneral, firstGeneralError, generalMessage, type GeneralErrors, type GeneralField, type GeneralValues } from "./GeneralFields";
 import StockistFields, { checkStockist, emptyStockist, firstStockistError, stockistMessage, type StockistErrors, type StockistField, type StockistValues } from "./StockistFields";
@@ -197,6 +197,9 @@ export default function ContactUs(): ReactElement {
               </a>
             </div>
           </fieldset>
+          <p className="contact__newTo">
+            New to Charis? <Link to="/distributors">Read about becoming a distributor</Link>
+          </p>
           <p className="contact__required">All fields are required unless marked optional.</p>
           <fieldset className="contact__entry" disabled={sending}>
             <legend className="contact__visuallyHidden">Your message</legend>
