@@ -75,8 +75,8 @@ flowchart LR
   subgraph SB["Supabase (one project per environment)"]
     AUTH["Auth<br/>email+password · Google"]
     DB["Postgres<br/>tables · RLS · RPC functions"]
-    ST["Storage<br/>receipts and invoices (private) · product images (public)"]
-    EF["Edge Functions<br/>send-notifications · invoice-pdf · get-receipt"]
+    ST["Storage<br/>receipts, invoices and business records (private) · product images (public)"]
+    EF["Edge Functions<br/>send-notifications · invoice-pdf · get-receipt · get-record-file (Phase 5)"]
     HOOK["Database webhook<br/>on new email job or invoice"]
   end
 
@@ -171,6 +171,7 @@ charis-platform/
 │   │       ├── settings/             # products, prices, zones, bank, lead time, admins
 │   │       ├── outlets/              # Phase 2: Where To Buy outlets, towns, types
 │   │       ├── supermarkets/         # Phase 3: orders, accounts, Who owes us, payouts
+│   │       ├── records/              # Phase 5: business records (expenses, salaries, loans, months, reports)
 │   │       └── routes.tsx
 │   └── website/                      # → foodsfromcharis.com (public website, no sign-in)
 │       ├── index.html · vite.config.ts
@@ -179,7 +180,7 @@ charis-platform/
 │   ├── config.toml
 │   ├── migrations/                   # all schema, RLS, functions, storage policies
 │   ├── seed.sql                      # test products, test staff — local/test only
-│   ├── functions/                    # Deno: send-notifications, invoice-pdf, get-receipt; exact imports, deno.lock
+│   ├── functions/                    # Deno: send-notifications, invoice-pdf, get-receipt, get-record-file (Phase 5); exact imports, deno.lock
 │   └── tests/                        # pgTAP tests for RLS and RPCs
 ├── tests/e2e/
 │   ├── portal/                       # distributor journeys, 375px and desktop
@@ -281,6 +282,7 @@ Look: yellow "CHARIS STAFF AREA" strip, brown bar with white links and a "Staff 
 | `/notifications` | Dashboard alerts; unsent emails with Resend; all emails sent, searchable by recipient | NOT-03/04 |
 | `/outlets`, `/outlets/new`, `/outlets/:id`, `/outlets/towns`, `/outlets/types` | Phase 2 Where To Buy: outlet list, add and edit with preview and history, towns, outlet types (`docs/phase-2/ARCHITECTURE.md` §6) | FR-24–28 |
 | `/supermarkets/orders`, `/supermarkets/orders/new`, `/supermarkets/orders/:id`, `/supermarkets/accounts`, `/supermarkets/accounts/new`, `/supermarkets/accounts/:id`, `/supermarkets/owed`, `/supermarkets/payouts`, `/supermarkets/payouts/:distributorId` | Phase 3: supermarket orders, accounts and branches, Who owes us, distributor payouts; `/settings` gains the supermarket price and `/distributors/:id` a Supermarkets tab (`docs/phase-3/ARCHITECTURE.md` §9) | FR-29–38 |
+| `/records`, `/records/entries`, `/records/entries/new`, `/records/entries/:id`, `/records/entries/:id/edit`, `/records/salaries`, `/records/loans`, `/records/loans/new`, `/records/loans/:id`, `/records/reports`, `/records/months`, `/records/sales`, `/records/payouts`, `/records/settings` | Phase 5 Business records: monthly report, entries, salaries, loans, reports, months, categories and payees; files open through `get-record-file` (`docs/phase-5/ARCHITECTURE.md` §9, `docs/phase-5/DESIGN.md` §2) | FR-50 to FR-56 |
 | `/settings/*` | Products, prices, units, minimums, zones, locations, bank account, lead time, notification recipients, admins (list and Remove access), product description and image, delivery restrictions, change history | §10 |
 
 Screen behaviour that matters for correctness:
@@ -1037,7 +1039,7 @@ Each stage delivers the portal and admin screens that go with it, so the stage c
 | 8. Phase 2, Where To Buy | outlet tables, the two public search functions, staff outlet functions, the 11 shops as drafts (**built**) | website `/where` page in `apps/website` (**built**, released with §11.4) | Outlets section (**built**) | `docs/phase-2/ARCHITECTURE.md` §8 |
 | 9. Phase 3, supermarket orders and distributor earnings | `sm_*` and payout tables, money functions, six distributor emails, `invoice-pdf` supermarket kind (**built**) | My supermarkets, Payouts, payout account (**built**) | Supermarkets section, distributor Supermarkets tab, home tiles (**built**) | `docs/phase-3/ARCHITECTURE.md` §13 |
 | 10. Phase 4, For distributors, For supermarkets and Ask Charis | `website_answers`, its history, `unanswered_questions`, two `anon` and five admin functions, the 12 starting answers | `/distributors`, `/supermarkets`, header and footer links (website and portal), Ask Charis in `apps/website` | Website answers section | `docs/phase-4/ARCHITECTURE.md` §8 |
-| 11. Phase 5, business records | the `br_*` tables, functions and reports, the private `records` bucket (database built in PR #54) | none | Business records (`/records/*`) and `get-record-file`, in the screens PR | `docs/phase-5/ARCHITECTURE.md` §11 |
+| 11. Phase 5, business records | the `br_*` tables, functions and reports, the private `records` bucket (database built in PR #54) | none | Business records (`/records/*`) and `get-record-file` (screens PR) | `docs/phase-5/ARCHITECTURE.md` §11 |
 
 Within stage 1, staff sign-in was built in two parts, basic first; the second factor and the lead developer's functions followed, before the hosted proof below (§5.4).
 
