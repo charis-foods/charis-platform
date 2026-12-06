@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Business records: categories and payees</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;900&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#4D4637}a:hover{color:#2D2D2D}
+a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #4D4637;outline-offset:3px}
+.bar a:focus-visible{outline-color:#FFFFFF}
+.topl{color:#FFFFFF;font-weight:600;text-decoration:none;padding:6px 0;border-bottom:3px solid transparent}
+.topl.on{border-bottom-color:#FFD336}
+.sn{display:flex;align-items:center;min-height:44px;padding:0 16px;border-radius:15px;color:#2D2D2D;text-decoration:none;font-weight:600}
+.sn.on{background:#FFF6D6;color:#4D4637;font-weight:700}
+.panel{background:#FFFFFF;border:1px solid #DCDCDC;border-radius:40px;padding:24px}
+.num{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.badge{display:inline-flex;align-items:center;gap:6px;border-radius:100px;padding:3px 12px;font-weight:700;font-size:13px;border:1px solid;white-space:nowrap}
+.b-ok{background:#E9F4EA;color:#2E7D32;border-color:#2E7D32}
+.b-await{background:#F8F8F8;color:#2D2D2D;border-color:#9A9A9A}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;border-radius:100px;background:#4D4637;color:#FFFFFF;font-weight:700;text-decoration:none;border:1px solid #4D4637;cursor:pointer;font-size:16px;font-family:inherit}
+.btn2{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:100px;background:#FFFFFF;color:#4D4637;font-weight:700;text-decoration:none;border:1px solid #4D4637;cursor:pointer;font-size:15px;font-family:inherit}
+.tab{min-height:44px;padding:0 20px;border-radius:100px;border:1px solid #696666;background:#FFFFFF;color:#2D2D2D;font-weight:700;font-size:16px;font-family:inherit;cursor:pointer}
+.tab.on{background:#FFF6D6;border:2px solid #4D4637;color:#4D4637}
+.lab{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:15px;flex:1 1 220px}
+.fld{min-height:44px;border:1px solid #696666;border-radius:15px;padding:0 14px;font-size:16px;font-family:inherit;background:#FFFFFF;color:#2D2D2D}
+table{border-collapse:collapse;width:100%;min-width:640px}
+th{text-align:left;font-size:14px;color:#696666;font-weight:700;padding:8px 10px}
+td{padding:10px;border-top:1px solid #F0F0F0;vertical-align:middle}
+.grp td{font-weight:900;background:#F8F8F8;font-size:17px}
+.off td{color:#696666}
+.sub{display:block;font-size:13px;color:#696666;font-weight:600}
+</style>
+</helmet>
+<div style="font-family: Nunito, system-ui, sans-serif; color: #2D2D2D; background: #F8F8F8; min-height: 1500px">
+  <div style="background: #FFD336; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 8px 6%; font-size: 14px; font-weight: 700">
+    <span style="letter-spacing: 0.06em">CHARIS STAFF AREA: distributors can't see this</span>
+    <span style="flex: 1"></span><span>Signed in as Ada O.</span><a href="#" style="color: #2D2D2D">Sign out</a>
+  </div>
+  <header class="bar" style="background: #4D4637; display: flex; flex-wrap: wrap; align-items: center; gap: 18px 22px; padding: 14px 6%">
+    <span style="display: inline-flex; background: #FFFFFF; border-radius: 15px; padding: 4px 10px"><img src="/_blob/da42854f7edb444171cf3ef7cef78f0d" alt="Charis" style="height: 48px; width: auto"></span>
+    <span style="background: #FFD336; color: #2D2D2D; font-weight: 700; font-size: 13px; border-radius: 100px; padding: 4px 12px">Staff admin</span>
+    <nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 8px 20px">
+      <a class="topl" href="#">Queues</a><a class="topl" href="#">Applications</a><a class="topl" href="#">Distributors</a><a class="topl" href="#">Orders</a><a class="topl" href="#">Outlets</a><a class="topl" href="#">Supermarkets</a><a class="topl on" href="Main.dc.html" aria-current="page">Business records</a><a class="topl" href="#">Notifications</a><a class="topl" href="#">Settings</a>
+    </nav>
+  </header>
+
+  <div style="display: flex; flex-wrap: wrap; gap: 24px; padding: 28px 6%; align-items: flex-start">
+    <nav aria-label="Business records" class="panel" style="flex: 1 1 220px; max-width: 260px; padding: 14px; display: flex; flex-direction: column; gap: 4px">
+      <a class="sn" href="Main.dc.html">Monthly report</a>
+      <a class="sn" href="Entries.dc.html">Entries</a>
+      <a class="sn" href="Salaries.dc.html">Salaries</a>
+      <a class="sn" href="Loans.dc.html">Loans</a>
+      <a class="sn" href="Reports.dc.html">Reports</a>
+      <a class="sn" href="Months.dc.html">Months</a>
+      <a class="sn on" href="Categories.dc.html" aria-current="page">Categories and payees</a>
+    </nav>
+
+    <main style="flex: 999 1 640px; min-width: 0; max-width: 1000px; display: flex; flex-direction: column; gap: 20px">
+      <div>
+        <h1 style="margin: 0; font-size: 32px; font-weight: 900">Categories and payees</h1>
+        <p style="margin: 4px 0 0; color: #696666">Nothing here is ever deleted. Switching one off hides it from new entries; past entries keep it.</p>
+      </div>
+
+      <div role="group" aria-label="Show" style="display: flex; gap: 10px; flex-wrap: wrap">
+        <button type="button" class="{{catTabCls}}" aria-pressed="{{onCats}}" onClick="{{showCats}}">Categories</button>
+        <button type="button" class="{{payTabCls}}" aria-pressed="{{onPayees}}" onClick="{{showPayees}}">Payees</button>
+      </div>
+
+      <sc-if value="{{onCats}}" hint-placeholder-val="{{ true }}">
+        <div style="display: flex; flex-direction: column; gap: 20px">
+          <form class="panel" aria-label="Add a category" style="display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end">
+            <label class="lab">Group
+              <select class="fld" onChange="{{pickGroup}}">
+                <sc-for list="{{groupNames}}" as="g" hint-placeholder-count="7"><option value="{{g.id}}">{{g.name}}</option></sc-for>
+              </select>
+            </label>
+            <label class="lab">New category name<input class="fld" type="text" value="{{newName}}" onChange="{{typeName}}"></label>
+            <button type="button" class="btn" onClick="{{addCategory}}">Add category</button>
+            <sc-if value="{{hasMsg}}" hint-placeholder-val="{{ false }}">
+              <p style="flex: 1 1 100%; margin: 0; font-weight: 700; color: {{msgColor}}">{{msg}}</p>
+            </sc-if>
+          </form>
+
+          <section class="panel" aria-label="Categories" style="padding: 12px 16px">
+            <div style="overflow-x: auto">
+            <table>
+              <thead><tr><th scope="col">Category</th><th scope="col" class="num">Entries</th><th scope="col">Status</th><th scope="col"></th></tr></thead>
+              <tbody>
+                <sc-for list="{{groups}}" as="g" hint-placeholder-count="7">
+                  <tr class="grp"><td colspan="4">{{g.name}}</td></tr>
+                  <sc-for list="{{g.cats}}" as="c" hint-placeholder-count="3">
+                    <tr class="{{c.rowCls}}">
+                      <td>{{c.name}}<span class="sub">{{c.hint}}</span></td>
+                      <td class="num">{{c.count}}</td>
+                      <td>
+                        <sc-if value="{{c.active}}" hint-placeholder-val="{{ true }}"><span class="badge b-ok">On</span></sc-if>
+                        <sc-if value="{{c.inactive}}" hint-placeholder-val="{{ false }}"><span class="badge b-await">Switched off</span></sc-if>
+                      </td>
+                      <td style="text-align: right; white-space: nowrap">
+                        <sc-if value="{{c.canToggle}}" hint-placeholder-val="{{ true }}">
+                          <button type="button" class="btn2" onClick="{{c.rename}}">Rename</button>
+                          <button type="button" class="btn2" onClick="{{c.toggle}}" style="margin-left: 8px">{{c.toggleLabel}}</button>
+                        </sc-if>
+                        <sc-if value="{{c.isOther}}" hint-placeholder-val="{{ false }}">
+                          <span style="color: #696666; font-size: 14px">Always on</span>
+                        </sc-if>
+                      </td>
+                    </tr>
+                  </sc-for>
+                </sc-for>
+              </tbody>
+            </table>
+            </div>
+          </section>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{onPayees}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-direction: column; gap: 20px">
+          <form class="panel" aria-label="Add a payee" style="display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end">
+            <label class="lab">Name<input class="fld" type="text" value="{{newPayee}}" onChange="{{typePayee}}"></label>
+            <label class="lab">Kind<select class="fld"><option>Supplier</option><option>Lender</option><option>Other</option></select></label>
+            <button type="button" class="btn" onClick="{{addPayee}}">Add payee</button>
+            <sc-if value="{{hasPayMsg}}" hint-placeholder-val="{{ false }}">
+              <p style="flex: 1 1 100%; margin: 0; font-weight: 700; color: {{payMsgColor}}">{{payMsg}}</p>
+            </sc-if>
+            <p style="flex: 1 1 100%; margin: 0; color: #696666; font-size: 14px">Staff are added on <a href="Salaries.dc.html">Salaries</a>. A payee can also be added while recording an entry.</p>
+          </form>
+          <section class="panel" aria-label="Payees" style="padding: 12px 16px">
+            <div style="overflow-x: auto">
+            <table>
+              <thead><tr><th scope="col">Name</th><th scope="col">Kind</th><th scope="col" class="num">Entries</th><th scope="col" class="num">Paid in 2026</th><th scope="col">Status</th><th scope="col"></th></tr></thead>
+              <tbody>
+                <sc-for list="{{payees}}" as="p" hint-placeholder-count="6">
+                  <tr class="{{p.rowCls}}">
+                    <td>{{p.name}}</td><td>{{p.kind}}</td><td class="num">{{p.count}}</td><td class="num">{{p.total}}</td>
+                    <td>
+                      <sc-if value="{{p.active}}" hint-placeholder-val="{{ true }}"><span class="badge b-ok">On</span></sc-if>
+                      <sc-if value="{{p.inactive}}" hint-placeholder-val="{{ false }}"><span class="badge b-await">Switched off</span></sc-if>
+                    </td>
+                    <td style="text-align: right; white-space: nowrap">
+                      <button type="button" class="btn2">Rename</button>
+                      <button type="button" class="btn2" onClick="{{p.toggle}}" style="margin-left: 8px">{{p.toggleLabel}}</button>
+                    </td>
+                  </tr>
+                </sc-for>
+              </tbody>
+            </table>
+            </div>
+          </section>
+        </div>
+      </sc-if>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1500}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    const c = (name, count, extra) => Object.assign({ name: name, count: count, active: true, other: false }, extra || {});
+    this.state = {
+      tab: 'cats',
+      group: 'goods',
+      newName: '',
+      msg: '',
+      ok: true,
+      newPayee: '',
+      payMsg: '',
+      payOk: true,
+      groups: [
+        { id: 'goods', name: 'Making the goods', cats: [c('Ingredients and raw materials', 41), c('Packaging and labels', 12), c('Factory supplies', 3), c('Other', 1, { other: true })] },
+        { id: 'people', name: 'People', cats: [c('Salaries and wages', 35), c('Casual labour', 8), c('Staff welfare', 0), c('Other', 0, { other: true })] },
+        { id: 'logistics', name: 'Delivery and logistics', cats: [c('Fuel', 27), c('Drivers and transport hire', 9), c('Vehicle repairs and servicing', 4), c('Delivery fees paid to others', 2), c('Other', 0, { other: true })] },
+        { id: 'premises', name: 'Premises', cats: [c('Rent', 5), c('Power and diesel', 18), c('Water', 2), c('Repairs and maintenance', 3), c('Other', 0, { other: true })] },
+        { id: 'machinery', name: 'Machinery and equipment', cats: [c('Machines', 1), c('Generators', 0), c('Vehicles', 0), c('Freezers and cold storage', 1), c('Tools and other equipment', 2), c('Other', 0, { other: true })] },
+        { id: 'running', name: 'Running the business', cats: [c('Phone and internet', 6), c('Software and hosting', 2), c('Bank charges', 11), c('Marketing', 4), c('Professional fees', 1), c('Licences, levies and taxes paid', 2), c('Travel', 0, { active: false }), c('Other', 7, { other: true })] },
+        { id: 'income', name: 'Other income', cats: [c('Sale of old equipment', 1), c('Grants', 0), c('Other', 0, { other: true })] }
+      ],
+      payees: [
+        { name: 'Mile 1 Market, Ibeh Stores', kind: 'Supplier', count: 14, total: '₦6,210,000', active: true },
+        { name: 'Bright Packaging Ltd', kind: 'Supplier', count: 9, total: '₦2,340,000', active: true },
+        { name: 'Filling station, Rumuokoro', kind: 'Supplier', count: 22, total: '₦812,000', active: true },
+        { name: 'Eko Food Machines', kind: 'Supplier', count: 1, total: '₦3,600,000', active: true },
+        { name: 'Kudi Microfinance', kind: 'Lender', count: 2, total: '₦275,000', active: true },
+        { name: 'Old landlord, Elelenwo', kind: 'Other', count: 6, total: '₦900,000', active: false }
+      ]
+    };
+  }
+  renderVals() {
+    const st = this.state;
+    const setGroups = (fn) => this.setState({ groups: st.groups.map(fn) });
+    const groups = st.groups.map((g, gi) => ({
+      name: g.name,
+      cats: g.cats.map((cat, ci) => ({
+        name: cat.name,
+        count: cat.count,
+        hint: cat.other ? 'Needs a note on every entry' : (cat.count > 0 ? '' : 'No entries yet'),
+        active: cat.active,
+        inactive: !cat.active,
+        rowCls: cat.active ? '' : 'off',
+        isOther: cat.other,
+        canToggle: !cat.other,
+        toggleLabel: cat.active ? 'Switch off' : 'Switch on',
+        rename: () => this.setState({ msg: 'Rename opens a name field here; entries keep the category under its new name.', ok: true }),
+        toggle: () => setGroups((gg, j) => (j !== gi ? gg : Object.assign({}, gg, { cats: gg.cats.map((x, k) => (k === ci ? Object.assign({}, x, { active: !x.active }) : x)) })))
+      }))
+    }));
+    const payees = st.payees.map((p, i) => ({
+      name: p.name, kind: p.kind, count: p.count, total: p.total,
+      active: p.active, inactive: !p.active, rowCls: p.active ? '' : 'off',
+      toggleLabel: p.active ? 'Switch off' : 'Switch on',
+      toggle: () => this.setState({ payees: st.payees.map((x, j) => (j === i ? Object.assign({}, x, { active: !x.active }) : x)) })
+    }));
+    const key = (s) => String(s).trim().toLowerCase().replace(/\s+/g, ' ');
+    return {
+      onCats: st.tab === 'cats',
+      onPayees: st.tab === 'payees',
+      catTabCls: st.tab === 'cats' ? 'tab on' : 'tab',
+      payTabCls: st.tab === 'payees' ? 'tab on' : 'tab',
+      showCats: () => this.setState({ tab: 'cats' }),
+      showPayees: () => this.setState({ tab: 'payees' }),
+      groupNames: st.groups.map((g) => ({ id: g.id, name: g.name })),
+      groups: groups,
+      payees: payees,
+      newName: st.newName,
+      pickGroup: (e) => this.setState({ group: e.target.value }),
+      typeName: (e) => this.setState({ newName: e.target.value }),
+      hasMsg: st.msg !== '',
+      msg: st.msg,
+      msgColor: st.ok ? '#2E7D32' : '#C62828',
+      addCategory: () => {
+        const name = st.newName.trim();
+        const g = st.groups.find((x) => x.id === st.group);
+        if (!name) { this.setState({ msg: 'Type a name for the category.', ok: false }); return; }
+        if (g.cats.some((x) => key(x.name) === key(name))) { this.setState({ msg: '"' + name + '" is already in ' + g.name + '.', ok: false }); return; }
+        const cats = g.cats.slice();
+        cats.splice(cats.length - 1, 0, { name: name, count: 0, active: true, other: false });
+        this.setState({ groups: st.groups.map((x) => (x.id === g.id ? Object.assign({}, x, { cats: cats }) : x)), newName: '', msg: 'Added "' + name + '" to ' + g.name + '.', ok: true });
+      },
+      newPayee: st.newPayee,
+      typePayee: (e) => this.setState({ newPayee: e.target.value }),
+      hasPayMsg: st.payMsg !== '',
+      payMsg: st.payMsg,
+      payMsgColor: st.payOk ? '#2E7D32' : '#C62828',
+      addPayee: () => {
+        const name = st.newPayee.trim();
+        if (!name) { this.setState({ payMsg: 'Type a name for the payee.', payOk: false }); return; }
+        if (st.payees.some((x) => key(x.name) === key(name))) { this.setState({ payMsg: '"' + name + '" is already a payee.', payOk: false }); return; }
+        this.setState({ payees: st.payees.concat([{ name: name, kind: 'Supplier', count: 0, total: '₦0', active: true }]), newPayee: '', payMsg: 'Added "' + name + '".', payOk: true });
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -20,6 +20,7 @@ This folder is a snapshot of that canvas, so the agreed screens stay in the repo
 | `Reports.dc.html` | Year at a glance, spending by category, machinery bought |
 | `Months.dc.html` | Lock, reopen with a reason, lock again (interactive) |
 | `PhoneRecord.dc.html` | Record an expense on a phone with a receipt photo |
+| `Categories.dc.html` | Categories and payees: add, rename, switch off; Other always on (interactive) |
 | `canvas.json` | Canvas layout |
 
 ## Files and images

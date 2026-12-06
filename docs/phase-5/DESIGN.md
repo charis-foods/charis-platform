@@ -3,7 +3,7 @@
 **Draft v1** | 6 December 2026
 **Read with:** `docs/phase-5/PRD.md` (requirements), `docs/phase-5/ARCHITECTURE.md` (how it is built), `docs/DESIGN.md` (verified fonts, colours, components: use only those values)
 
-This describes each screen of the new **Business records** section in the staff admin. Clickable mockups: https://claude.ai/artifact/Xc82bhkFnzuQcxycN6FnzX (one page, nine screens; press Play on a screen marked interactive). A snapshot is saved in `docs/phase-5/mockups/`.
+This describes each screen of the new **Business records** section in the staff admin. Clickable mockups: https://claude.ai/artifact/Xc82bhkFnzuQcxycN6FnzX (one page, ten screens; press Play on a screen marked interactive). A snapshot is saved in `docs/phase-5/mockups/`.
 
 All names, amounts and dates in this document and the mockups are made-up examples.
 
@@ -82,8 +82,10 @@ All names, amounts and dates in this document and the mockups are made-up exampl
 ### 2.9 On a phone, `PhoneRecord.dc.html`
 - The section links become a select above the page. The entry form is one column, full-width buttons, and the receipt button opens the camera ("Take a photo or add a file").
 
-### 2.10 Categories and payees (`/records/settings`)
-- Not drawn. Two lists in the Settings panel style: categories by group (add, rename, switch off; "Other" in every group cannot be switched off) and payees (add, rename, switch off). A category or payee with entries is never deleted.
+### 2.10 Categories and payees (`/records/settings`), `Categories.dc.html`
+- Two tabs: **Categories** and **Payees**.
+- **Categories:** add a category to a group (a name already in that group is refused beside the field); each group lists its categories with their number of entries, an On or Switched off badge, **Rename** and **Switch off** (or **Switch on**). Each group's **Other** is always on and says it needs a note. Nothing is deleted.
+- **Payees:** add a payee (name and kind: supplier, lender, other; a name already used is refused); each payee shows its kind, number of entries and what was paid to it this year, with **Rename** and **Switch off**. Staff are added on Salaries, and a payee can also be added while recording an entry.
 
 ## 3. Words
 
