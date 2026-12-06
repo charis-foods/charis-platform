@@ -113,7 +113,7 @@ const deliver = async (job: Job, dependencies: Dependencies, stillTrue: () => Pr
     case 'send': {
       const first = await attempt(job, text, settings, dependencies.timeoutMs)
       if (first.outcome !== 'unknown') return first
-      if (!(await stillTrue())) return { outcome: 'unknown', error: `${first.error}, and it was not tried again because it is out of date` }
+      if (!(await stillTrue())) return { outcome: 'unknown', error: `${first.error}, and it was not tried again because it is out of date (a newer email replaced it, or what it said is no longer true)` }
       const second = await attempt(job, text, settings, dependencies.timeoutMs)
       return second.outcome === 'sent' ? second : { outcome: 'unknown', error: second.error }
     }

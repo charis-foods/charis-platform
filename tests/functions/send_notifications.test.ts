@@ -143,7 +143,7 @@ test('an email that a newer email replaced after the first unclear try is not tr
   answers = [{ status: 500 }]
   expect(await run(job.id)).toBe(204)
   expect(sent.map(({ key }) => key)).toEqual([job.id])
-  expect(result(job.id)).toBe('unknown: The email provider answered 500, and it was not tried again because it is out of date')
+  expect(result(job.id)).toBe('unknown: The email provider answered 500, and it was not tried again because it is out of date (a newer email replaced it, or what it said is no longer true)')
 })
 
 test('an email that is still the latest is tried again after an unclear answer', async () => {
