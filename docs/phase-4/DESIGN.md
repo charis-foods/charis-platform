@@ -33,7 +33,8 @@ Every colour and size below is a `docs/DESIGN.md` token unless it is listed in �
 
 ### 2.1 Shared page layout (desktop, ≥1025px)
 
-- Content width 1120px, centred, 24px side padding; sections 72px apart.
+- Content width 1120px, centred, 24px side padding.
+- **Generous space between blocks, as the other pages** (owner, 6 December 2026: "we do not have enough space on the page after a block the next block comes too close not like other pages.."). The product pages leave 200px above and below each content block, Home gives its About section nearly a full screen, and About Us steps its blocks well apart. These pages use **160px between sections on desktop and 96px on phones**, 140px between the page top and the first section, and 120px before the footer. On Where To Buy, 140px between the search card and the results.
 - Section title: Nunito 700 40px `--text-strong`, left-aligned, sliding in from the right as it scrolls into view (§1).
 - Body text 18px `--text-body`, lines at most 680px wide.
 - Cards: white, `--radius-lg` (28px), `--shadow-card`, 28px padding.
