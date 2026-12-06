@@ -97,6 +97,27 @@ Use `npm run db:start` and `npm run db:reset`, not the plain Supabase commands, 
 
 **`npm run db:reset` deletes everything in your local database.**
 
+### Test world
+
+To try the apps with data already in every state, run:
+
+```
+npm run db:fresh
+```
+
+It resets the local database (deleting everything in it, like `db:reset`), then loads the same test world every time, through the same database functions the apps use. It takes about 30 seconds and needs the stack running with its edge functions (`npm run db:start`), because invoices need their PDFs before they can be paid. `npm run db:world` loads the world on its own, straight after a `db:reset`; it refuses to run twice.
+
+The world has:
+- the 9 Where To Buy shops with no problems published (the other 2 stay drafts)
+- distributors in every state, with the password `TEST_DISTRIBUTOR_PASSWORD`: `ada@world.test` (approved), `bola@world.test` (approved), `chidi@world.test` (application waiting), `dayo@world.test` (declined) and `efe@world.test` (closed, cannot sign in)
+- Ada's orders at every step: waiting for payment, payment under review, wrong receipt, short payment, payment confirmed, delivery scheduled, delivered and cancelled; Bola has one waiting for payment and one under review
+- supermarket prices, and payout accounts for Ada and Bola
+- Wide Choice Supermarket (head office pays) with its Ada-George Road branch linked to Ada and its Rumuepirikom branch linked to Bola, and Kitchen World (the branch pays) with no distributor
+- supermarket orders: invoiced, delivery date set, delivered and part paid, paid with the share due, paid out, written off and cancelled
+- payouts: one by transfer, one corrected from transfer to cheque, and one in cash voided so its share is due again; one return leaves an adjustment owed and another is settled by hand
+
+At the end it checks every state above and stops with the difference if any came out wrong. The world uses only your local stack; the automated tests make their own data and don't need it.
+
 ## Test
 
 Run the suites one at a time, because they share one local database.
