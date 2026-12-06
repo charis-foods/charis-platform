@@ -181,9 +181,9 @@ The panel's colour says what the person should do, so it may differ from the bad
 
 ### Header on the public website (reference)
 - Left: `CharisLogo.svg`, 70px tall (50px at ≤1024px, 60px at ≤649px). Clicking it goes home.
-- Right: text links in Nunito 600 16px, `#2D2D2D`, transparent background: **Home, Our Products, About Us, Where To Buy** (owner, 6 December 2026: menu returned to what it was before). Then a CTA **Get In Touch** with `#4D4637` background, white text, radius 15px and 10px padding.
+- Right: text links in Nunito 600 16px, `#2D2D2D`, transparent background: **Home, Our Products, About Us, Where To Buy** (owner, 6 December 2026: menu returned to what it was before). Then a CTA **Get In Touch** with `#4D4637` background, white text, radius 15px and 10px padding. Phase 4 adds Distributors and Supermarkets to the menu and the footer's Company column, and the phone menu then shows below 1025px (`docs/phase-4/DESIGN.md` §2.4), built in its PR 1.
 - Padding: `20px 10% 10px`, laid out with flex and space-around.
-- At ≤649px the links are hidden and a hamburger icon (`react-icons` BiMenu, 40px) opens a white dropdown with `--shadow-menu`, items in Nunito 600 16px.
+- At ≤649px (below 1025px once Phase 4 adds its seven items, `docs/phase-4/DESIGN.md` §2.4) the links are hidden and a hamburger icon (`react-icons` BiMenu, 40px) opens a white dropdown with `--shadow-menu`, items in Nunito 600 16px.
 
 ### Portal header (ARCHITECTURE 4.1, `Header.dc.html`)
 - **Grey strip** (`--surface-alt`, 14px, `--text-body`) with the public site's links, on the right (on the left at 649px and below, as in `Header.dc.html`), at every width. It has no "foodsfromcharis.com" label on the left, although `Header.dc.html` shows one (owner, 5 December 2026: "it does not need to be there"):
@@ -212,10 +212,10 @@ The panel's colour says what the person should do, so it may differ from the bad
 - Background `#F8F8F8`, four columns:
   1. Logo (150px), "Charis Foods" (Nunito 700 32px), "Functional and wholesome foods." (400 16px)
   2. **Discover:** Premium Date Fruit Syrup, Multi Grain Cereal, Multi Grain Whole Meal, Oats Cereal Mix, Dates Seed Tea
-  3. **Company:** About Us, Blog, Where To Buy, Become a distributor, Contact Us (owner, 6 December 2026; the website already has these, and the portal footer is updated to match in a later batch)
+  3. **Company:** About Us, Blog, Where To Buy, Become a distributor, Contact Us (owner, 6 December 2026; the website already has these, and the portal footer is updated to match in a later batch). Phase 4 adds Distributors and Supermarkets after Where To Buy, and Distributor sign in at launch, on the website and portal footers (`docs/phase-4/DESIGN.md` §2.4, `docs/phase-4/ARCHITECTURE.md` §2).
   4. **Social:** Instagram, Facebook, Twitter as 40px yellow circles (in the portal, each inside a 44px link)
 - Bottom line: copyright, Nunito 400 16px.
-- On the site the footer is `100vh` tall. **In the portal, make it content height**, because a full-screen footer gets in the way on app pages. Links, and nothing else (four wait for Charis):
+- On the site the footer is `100vh` tall. **In the portal, make it content height**, because a full-screen footer gets in the way on app pages. Links, and nothing else (four wait for Charis; Phase 4 adds Distributors and Supermarkets after Where To Buy and Distributor sign in after Become a distributor, all switched on at launch step 9, `docs/phase-4/ARCHITECTURE.md` §2):
 
 | Link | Address |
 |---|---|
