@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ask Charis on desktop</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;900&amp;display=swap">
+<style>
+body{margin:0;font-family:Nunito,system-ui,sans-serif;color:#2D2D2D;background:#fff}
+a{color:#4D4637}a:hover{color:#2D2D2D}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid #4D4637;outline-offset:2px}
+</style>
+</helmet>
+<div style="width: 1280px; height: 820px; position: relative; overflow: hidden; font-family: Nunito, system-ui, sans-serif; color: #2D2D2D; background: #FFFFFF">
+  <div aria-hidden="true" style="position: absolute; inset: 0; padding: 24px 6%; opacity: 0.55">
+    <div style="display: flex; justify-content: space-between; align-items: center"><img src="/_blob/d5ac000bfef3cef76fca45686d698178" alt="" style="height: 56px"><span style="font-weight: 600; color: #696666">Home · Our Products · About Us · Where To Buy · Distributors · Supermarkets</span></div>
+    <div style="margin-top: 32px; background: rgba(255, 246, 214, 0.7); border-radius: 0; padding: 72px 24px; text-align: center"><div style="font-size: 56px; font-weight: 700; color: #091A24">Become a Charis distributor</div><div style="margin-top: 12px; font-size: 20px; color: #091A24">Buy in bulk and resell, or earn by bringing Charis to supermarkets. Do either, or both.</div></div>
+    <div style="display: flex; gap: 24px; margin-top: 48px"><div style="flex: 1; height: 180px; border-radius: 40px; background: #F8F8F8"></div><div style="flex: 1; height: 180px; border-radius: 40px; background: #F8F8F8"></div><div style="flex: 1; height: 180px; border-radius: 40px; background: #F8F8F8"></div></div>
+  </div>
+
+  <section aria-label="Ask Charis" style="position: absolute; right: 28px; bottom: 104px; width: 380px; height: 600px; background: #FFFFFF; border-radius: 40px; box-shadow: 0 10px 40px 6px rgba(150, 150, 150, 0.45); display: flex; flex-direction: column; overflow: hidden">
+    <div style="flex: none; height: 56px; background: #4D4637; display: flex; align-items: center; gap: 10px; padding: 0 8px 0 14px">
+      <span style="width: 34px; height: 34px; border-radius: 50%; background: #FFFFFF; display: inline-flex; align-items: center; justify-content: center"><img src="/_blob/d5ac000bfef3cef76fca45686d698178" alt="" style="height: 20px"></span>
+      <h2 style="margin: 0; flex: 1; font-size: 18px; font-weight: 700; color: #FFFFFF">Ask Charis</h2>
+      <button type="button" aria-label="Close Ask Charis" style="width: 44px; height: 44px; border: 0; background: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.4"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+    </div>
+
+    <div role="log" aria-live="polite" style="flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column-reverse; gap: 12px">
+      <sc-for list="{{ shown }}" as="m" hint-placeholder-count="2">
+        <div style="display: flex; flex-direction: column; gap: 8px; align-items: {{ m.align }}">
+          <sc-if value="{{ m.hasText }}" hint-placeholder-val="{{ true }}">
+            <p style="margin: 0; max-width: 290px; padding: 12px 14px; font-size: 16px; line-height: 1.5; white-space: pre-line; background: {{ m.bg }}; color: {{ m.fg }}; border-radius: {{ m.radius }}">{{ m.text }}</p>
+          </sc-if>
+          <sc-if value="{{ m.hasShops }}" hint-placeholder-val="{{ false }}">
+            <div style="width: 290px; background: #FFF6D6; border-radius: 18px; padding: 6px 14px">
+              <sc-for list="{{ m.shops }}" as="s" hint-placeholder-count="3">
+                <div style="padding: 8px 0; border-bottom: 1px solid #F1E3B0"><div style="font-weight: 700">{{ s.name }}</div><div style="font-size: 14px; color: #4D4637">{{ s.area }}</div></div>
+              </sc-for>
+            </div>
+          </sc-if>
+          <sc-if value="{{ m.hasPills }}" hint-placeholder-val="{{ false }}">
+            <div style="display: flex; flex-direction: column; gap: 8px; width: 100%">
+              <sc-for list="{{ m.pills }}" as="p" hint-placeholder-count="3">
+                <button type="button" onClick="{{ p.pick }}" style="min-height: 44px; padding: 8px 16px; border: 1px solid #DCDCDC; border-radius: 100px; background: #FFFFFF; color: #2D2D2D; display: flex; align-items: center; gap: 10px; font-family: Nunito, sans-serif; font-size: 15px; font-weight: 600; text-align: left; cursor: pointer"><span style="width: 10px; height: 10px; border-radius: 50%; background: #FFD336; flex: none"></span>{{ p.label }}</button>
+              </sc-for>
+            </div>
+          </sc-if>
+          <sc-if value="{{ m.hasButtons }}" hint-placeholder-val="{{ false }}">
+            <div style="display: flex; flex-wrap: wrap; gap: 8px; max-width: 320px">
+              <sc-for list="{{ m.buttons }}" as="b" hint-placeholder-count="2">
+                <a href="#" style="align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 16px 4px 4px; border-radius: 100px; background: #4D4637; color: #FFFFFF; font-size: 15px; font-weight: 700; text-decoration: none"><span style="width: 34px; height: 34px; border-radius: 50%; background: #FFD336; display: inline-flex; align-items: center; justify-content: center; flex: none"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2D2D2D" stroke-width="2.4"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></span>{{ b.label }}</a>
+              </sc-for>
+            </div>
+          </sc-if>
+        </div>
+      </sc-for>
+    </div>
+
+    <form onSubmit="{{ send }}" style="flex: none; border-top: 1px solid #DCDCDC; padding: 12px 14px 10px; display: flex; flex-direction: column; gap: 6px">
+      <div style="display: flex; gap: 10px; align-items: center">
+        <label for="ask" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Type your question</label>
+        <input id="ask" type="text" value="{{ q }}" onChange="{{ typed }}" placeholder="e.g. How do I become a distributor?" style="flex: 1; min-width: 0; box-sizing: border-box; min-height: 46px; padding: 0 14px; border: 1px solid #C6A42E; border-radius: 100px; font-family: Nunito, sans-serif; font-size: 16px; color: #2D2D2D">
+        <button type="submit" aria-label="Send" style="flex: none; width: 46px; height: 46px; border-radius: 50%; border: 0; background: #FFD336; display: inline-flex; align-items: center; justify-content: center; cursor: pointer"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2D2D2D" stroke-width="2.4"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>
+      </div>
+      <sc-if value="{{ emptyTried }}" hint-placeholder-val="{{ false }}"><span style="font-size: 14px; color: #C62828">Type a question first.</span></sc-if>
+      <span style="font-size: 13px; color: #696666">Answers come from Charis. Ask Charis is not a person. Questions we can't answer clearly are kept for about 90 days to improve our answers. Don't include personal details.</span>
+    </form>
+  </section>
+
+  <button type="button" aria-label="Close Ask Charis" style="position: absolute; right: 28px; bottom: 28px; display: inline-flex; align-items: center; gap: 10px; padding: 8px 22px 8px 8px; border: 0; border-radius: 100px; background: #4D4637; color: #FFFFFF; font-family: Nunito, sans-serif; font-weight: 700; font-size: 16px; box-shadow: 0 10px 30px 5px rgba(160, 160, 160, 0.45); cursor: pointer"><span style="width: 48px; height: 48px; border-radius: 50%; background: #FFD336; display: inline-flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2D2D2D" stroke-width="2.6"><path d="M6 6l12 12M18 6L6 18"></path></svg></span>Close</button>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":820}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { q: '', emptyTried: false, messages: [{ kind: 'greet' }] };
+  }
+  suggestions() {
+    return ['Tell me about being a distributor', 'Can I buy in quantity and resell?', 'If I introduce a supermarket, do I make money?', 'How long does delivery take?', 'I own a supermarket. How can I stock Charis?', 'Where can I buy Charis Foods?'];
+  }
+  reply(text) {
+    const t = text.toLowerCase();
+    const has = (words) => words.some((w) => t.indexOf(w) !== -1);
+    if (has(['price', 'cost', 'how much', 'naira'])) return { text: 'Prices are shown to approved distributors in their account. Register as a distributor to see them.', buttons: ['Become a distributor'] };
+    if (has(['port harcourt', 'rivers', ' ph'])) return { text: 'There are 9 shops that sell Charis Foods in Port Harcourt, Rivers.', shops: [{ name: 'Chanrais Supermarket', area: 'Port Harcourt-Aba Expressway, Port Harcourt' }, { name: 'Kitchen World', area: 'Aba Road, Port Harcourt' }, { name: 'Wide Choice Supermarket', area: 'Ada-George Road, Port Harcourt' }], buttons: ['See all shops'] };
+    if (has(['kano'])) return { text: "We don't have shops in Kano State yet.", buttons: ['Contact us', 'Become a distributor'] };
+    if (has(['bulk', 'quantity', 'resell', 'wholesale'])) return { text: "Yes, that's what distributors do. Once approved, you order at distributor prices and resell at your own price. Each product has a minimum order, which you'll see when you order. You pay by bank transfer using your invoice, upload your receipt, and we confirm the payment.", buttons: ['Become a distributor'] };
+    if (has(['introduce', 'middleman', 'middle man']) || (has(['supermarket']) && has(['money', 'earn', 'paid', 'commission']))) return { text: "Yes. Register and be approved as a distributor first. Then call Charis to tell us about the supermarket and agree a deal with us. Once the supermarket's first orders come in, we link that branch to you, and you earn on every new order Charis takes from it after that, while the branch stays linked to you and your account is open.", buttons: ['Contact us', 'For distributors page'] };
+    if (has(['deliver', 'how long', 'delivery'])) return { text: 'For distributor orders, delivery is at least 7 days after we confirm your payment, depending on where you are and how much you order, so we advise ordering early. Supermarkets agree delivery dates with Charis.', buttons: ['Become a distributor'] };
+    if (has(['minimum'])) return { text: "For distributor orders, yes. Each product has a minimum order, which you'll see in your distributor account when you order. Supermarkets agree quantities with Charis.", buttons: ['Become a distributor'] };
+    if (has(['stock', 'my store', 'my shop', 'own a supermarket'])) return { text: "Tell us about your store using the Supermarket form on our Contact page, and we'll call you to agree products and quantities.", buttons: ['Contact us about stocking Charis', 'For supermarkets page'] };
+    if (has(['product', 'what do you make', 'what do you sell'])) return { text: 'We make:', pills: ['Date Fruit Syrup', 'Oats Cereal Mix', 'Multigrain Cereal', 'Multigrain Wholemeal', 'Dates Seed Tea'], pillsAreLinks: true };
+    if (has(['where can i buy', 'where to buy', 'shops near'])) return { text: 'Find supermarkets and stores that sell Charis Foods, by town or state, on our Where To Buy page. Or tell me your town.', buttons: ['Where To Buy'] };
+    if (has(['distributor', 'become', 'join'])) return { text: "A Charis distributor buys Charis Foods products directly from us at distributor prices and sells them on in their area, or earns by bringing Charis to supermarkets. You can do either, or both. Anyone can become one: apply, and once Charis approves you, all you need to do is order and pay, or introduce us to a supermarket. Charis reviews every application, and once you're approved you can see prices and place orders in your distributor account.", buttons: ['Become a distributor', 'For distributors page'] };
+    if (has(['pay'])) return { didYouMean: ['How do I pay?', 'How do I get paid for a supermarket I introduce?'] };
+    return { text: "Sorry, I don't have an answer for that yet.", buttons: ['Contact us'], seeCommon: true };
+  }
+  ask(text) {
+    const clean = String(text).trim().slice(0, 200);
+    if (clean === '') { this.setState({ emptyTried: true }); return; }
+    this.setState({ q: '', emptyTried: false, messages: this.state.messages.concat([{ kind: 'visitor', text: clean }, Object.assign({ kind: 'charis' }, this.reply(clean))]) });
+  }
+  renderVals() {
+    const pill = (label) => ({ label, pick: () => this.ask(label) });
+    const linkPill = (label) => ({ label, pick: () => {} });
+    const charis = { align: 'flex-start', bg: '#FFF6D6', fg: '#2D2D2D', radius: '24px 24px 24px 8px' };
+    const visitor = { align: 'flex-end', bg: '#4D4637', fg: '#FFFFFF', radius: '24px 24px 8px 24px' };
+    const items = this.state.messages.map((m) => {
+      if (m.kind === 'greet') return Object.assign({}, charis, { hasText: true, text: "Hi, I'm Ask Charis. I can answer common questions about Charis Foods.\nPopular questions:", hasShops: false, shops: [], hasPills: true, pills: this.suggestions().map(pill), hasButtons: false, buttons: [] });
+      if (m.kind === 'visitor') return Object.assign({}, visitor, { hasText: true, text: m.text, hasShops: false, shops: [], hasPills: false, pills: [], hasButtons: false, buttons: [] });
+      if (m.didYouMean) return Object.assign({}, charis, { hasText: true, text: 'Did you mean:', hasShops: false, shops: [], hasPills: true, pills: m.didYouMean.map(pill), hasButtons: false, buttons: [] });
+      const pills = m.pills ? m.pills.map(m.pillsAreLinks ? linkPill : pill) : (m.seeCommon ? [{ label: 'See common questions', pick: () => this.setState({ messages: this.state.messages.concat([{ kind: 'greet' }]) }) }] : []);
+      return Object.assign({}, charis, { hasText: true, text: m.text, hasShops: Boolean(m.shops), shops: m.shops || [], hasPills: pills.length > 0, pills, hasButtons: Boolean(m.buttons), buttons: (m.buttons || []).map((label) => ({ label })) });
+    });
+    return {
+      shown: items.slice().reverse(),
+      q: this.state.q,
+      emptyTried: this.state.emptyTried,
+      typed: (e) => this.setState({ q: e.target.value }),
+      send: (e) => { e.preventDefault(); this.ask(this.state.q); },
+    };
+  }
+}
+</script>
+</body>
+</html>
