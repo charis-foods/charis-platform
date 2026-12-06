@@ -48,6 +48,22 @@ const addJob = (payload: Readonly<Record<string, string | number>> = goodPayload
     update public.notification_jobs set status = 'pending' where id = '${id}'`)
   return id
 }
+const distributorJob = (): Readonly<{ id: string; supersede: () => void }> => {
+  const id = randomUUID()
+  ids.push(id)
+  const distributor = z.uuid().parse(sql(`select d.id from public.distributors d where not exists (select 1 from public.notification_jobs j where j.distributor_id = d.id and j.about = 'phone_trusted') order by d.created_at limit 1`))
+  const insert = (job: string, status: string): string => `insert into public.notification_jobs (id, distributor_id, about, audience, recipient, template, payload, source_id, status, created_at)
+    values ('${job}', '${distributor}', 'phone_trusted', 'distributor', 'distributor@example.test', 'phone_trusted', '${JSON.stringify(goodPayload)}', 'test', '${status}', now())`
+  sql(`${insert(id, 'failed')}; update public.notification_jobs set status = 'pending' where id = '${id}'`)
+  return {
+    id,
+    supersede: () => {
+      const newer = randomUUID()
+      ids.push(newer)
+      sql(insert(newer, 'failed'))
+    },
+  }
+}
 const result = (id: string): string => sql(`select status || coalesce(': ' || last_error, '') || case when sent_at is not null then ' at' else '' end from public.notification_jobs where id = '${z.uuid().parse(id)}'`)
 
 type Env = Readonly<Record<string, string | undefined>>
@@ -114,6 +130,28 @@ test.each(unclear)('$name and then success is sent', async (answer) => {
   const id = addJob()
   await run(id)
   expect(result(id)).toBe('sent at')
+})
+
+test('an email that a newer email replaced after the first unclear try is not tried again', async () => {
+  const job = distributorJob()
+  const real = globalThis.fetch
+  vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
+    if (!z.string().parse(input).endsWith('recheck_notification_job')) return real(input, init)
+    job.supersede()
+    return real(input, { ...init, signal: AbortSignal.timeout(30_000) })
+  })
+  answers = [{ status: 500 }]
+  expect(await run(job.id)).toBe(204)
+  expect(sent.map(({ key }) => key)).toEqual([job.id])
+  expect(result(job.id)).toBe('unknown: The email provider answered 500, and it was not tried again because it is out of date (a newer email replaced it, or what it said is no longer true)')
+})
+
+test('an email that is still the latest is tried again after an unclear answer', async () => {
+  const job = distributorJob()
+  answers = [{ status: 500 }, accepted]
+  expect(await run(job.id)).toBe(204)
+  expect(sent.map(({ key }) => key)).toEqual([job.id, job.id])
+  expect(result(job.id)).toBe('sent at')
 })
 
 test('no answer and then a refusal stays unknown, because the first may have arrived', async () => {
@@ -260,6 +298,15 @@ const answerFor = (name: string, response: () => Response): void => {
 test('if somebody else already finished the email, the function says so', async () => {
   answerFor('finish_notification_job', () => new Response('false'))
   expect(await run(addJob())).toBe(500)
+})
+
+test('if the email cannot be checked again it is not tried again and stays sending', async () => {
+  answers = [{ status: 500 }]
+  answerFor('recheck_notification_job', () => new Response('null', { status: 503 }))
+  const id = addJob()
+  expect(await run(id)).toBe(500)
+  expect(sent).toHaveLength(1)
+  expect(result(id)).toBe('sending')
 })
 
 test('a failed claim is not mistaken for nothing to do', async () => {
