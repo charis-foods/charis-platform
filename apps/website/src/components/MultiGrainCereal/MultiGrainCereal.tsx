@@ -83,7 +83,7 @@ Multigrain cereal is rich in fibre and consists of protein, iron, magnesium, pot
             Guinea corn, Millet, Soybeans, Craysfish, Groundnut, Almond nuts and
             Green banana
           </p>
-          <ProductWhere product="Multi Grain Cereal" />
+          <ProductWhere />
         </div>
       </div>
     </div>

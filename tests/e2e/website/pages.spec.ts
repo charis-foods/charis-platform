@@ -161,17 +161,20 @@ test('a contact form that cannot be sent says so and keeps what was typed', asyn
   await expect(contactForm(page).getByLabel('Full name')).toHaveValue('Ada Test')
 })
 
-test('the contact page shows only Phone and Email at the top, and the switch links to becoming a distributor', async ({ page }) => {
+test('the contact page shows only Phone and Email at the top, and a link beside the switch leads to becoming a distributor', async ({ page }) => {
   await expectHeadless(page)
   await page.goto('/contact')
   await expect(page.getByText('Rumuodara', { exact: false })).toHaveCount(0)
   await expect(page.locator('.contactUs__itemName')).toHaveText(['Phone', 'Email'])
   await expect(page.locator('.contactUs__items').getByRole('link')).toHaveCount(2)
-  await expect(page.locator('.contactUs').getByText('Become a distributor')).toHaveCount(0)
+  await expect(page.locator('.contactUs__items').getByText('Become a distributor')).toHaveCount(0)
   await expect(page.getByText('Sell Charis products in your area')).toHaveCount(0)
   const switchGroup = page.getByRole('group', { name: 'What is your message about?' })
   await expect(switchGroup.getByRole('radio')).toHaveCount(2)
-  const link = switchGroup.getByRole('link', { name: 'Distributor', exact: true })
+  await expect(switchGroup.getByRole('link')).toHaveCount(0)
+  await expect(contactForm(page).getByText('Want to sell Charis in your area? Become a distributor', { exact: true })).toBeVisible()
+  await expect(contactForm(page).getByText('All fields are required unless marked optional.', { exact: true })).toBeVisible()
+  const link = contactForm(page).getByRole('link', { name: 'Become a distributor' })
   await expect(link).toHaveAttribute('href', 'https://distributors.foodsfromcharis.com/register')
   expect((await link.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44)
   const [phone, email] = await page.locator('.contactUs__item').evaluateAll((items) => items.map((e) => { const box = e.getBoundingClientRect(); return { left: box.left, right: box.right, top: box.top } }))
@@ -374,7 +377,7 @@ for (const [label, reply] of [['succeeds', '{"success":true}'], ['fails', '{"suc
     await fillStockist(page)
     await stockist(page).getByRole('button', { name: 'Send enquiry' }).click()
     await expect(stockist(page).getByRole('button', { name: 'Sending...' })).toBeDisabled()
-    const link = page.getByRole('link', { name: 'Distributor', exact: true })
+    const link = contactForm(page).getByRole('link', { name: 'Become a distributor' })
     await expect(link).toHaveAttribute('aria-disabled', 'true')
     await link.dispatchEvent('click')
     await expect(page).toHaveURL(/\/contact\?type=supermarket$/)
@@ -436,7 +439,7 @@ test('a send with no reply ends in the error after 15 seconds, keeping what was 
   await expect(stockist(page).getByRole('button', { name: 'Send enquiry' })).toBeEnabled()
   await expect(generalSwitch(page)).toBeEnabled()
   await expect(shopSwitch(page)).toBeEnabled()
-  await expect(page.getByRole('link', { name: 'Distributor', exact: true })).not.toHaveAttribute('aria-disabled', 'true')
+  await expect(contactForm(page).getByRole('link', { name: 'Become a distributor' })).not.toHaveAttribute('aria-disabled', 'true')
   expect(sent).toHaveLength(1)
   await page.unrouteAll({ behavior: 'ignoreErrors' })
 })
@@ -510,7 +513,7 @@ test('a success or error message clears on switching', async ({ page }) => {
 })
 
 for (const [label, reply] of [['succeeds', '{"success":true}'], ['fails', '{"success":false}']] as const) {
-  test(`the fields cannot be changed while a message is sending, so a send that ${label} loses no typing`, async ({ page }) => {
+  test(`the fields cannot be changed while a message is sending, so a send that ${label} loses no typing, and focus moves to the result`, async ({ page }) => {
     let release = (): void => undefined
     const held = new Promise<void>((resolve) => { release = resolve })
     await page.route('https://api.web3forms.com/submit', async (route) => {
@@ -525,10 +528,10 @@ for (const [label, reply] of [['succeeds', '{"success":true}'], ['fails', '{"suc
     await expect(contactForm(page).getByLabel('Message')).toHaveValue(general.Message)
     release()
     if (label === 'succeeds') {
-      await expect(page.getByText('Thanks for reaching out.', { exact: false })).toBeVisible()
+      await expect(page.getByText('Thanks for reaching out.', { exact: false })).toBeFocused()
       for (const field of Object.keys(general)) await expect(contactForm(page).getByLabel(field)).toHaveValue('')
     } else {
-      await expect(page.getByText('Something went wrong.', { exact: false })).toBeVisible()
+      await expect(page.getByText('Something went wrong.', { exact: false })).toBeFocused()
       for (const [field, value] of Object.entries(general)) await expect(contactForm(page).getByLabel(field)).toHaveValue(value)
     }
     for (const field of Object.keys(general)) await expect(contactForm(page).getByLabel(field)).toBeEnabled()
@@ -545,7 +548,7 @@ test('the keyboard can operate the switch, with a visible focus', async ({ page 
   await expect(stockist(page).getByLabel('Business name')).toBeVisible()
   expect(await page.locator('.contact__switchInput:focus-visible + .contact__switchText').evaluate((e) => getComputedStyle(e).outlineStyle)).toBe('solid')
   await page.keyboard.press('Tab')
-  const link = page.getByRole('link', { name: 'Distributor', exact: true })
+  const link = contactForm(page).getByRole('link', { name: 'Become a distributor' })
   await expect(link).toBeFocused()
   expect(await link.evaluate((e) => getComputedStyle(e).outlineStyle)).toBe('solid')
   await page.keyboard.press('Tab')
@@ -625,7 +628,7 @@ for (const product of products) {
     await page.goto(product.path)
     await expect(page.getByRole('img', { name: product.image }).filter({ visible: true })).toHaveCount(1)
     const where = page.getByRole('link', { name: 'Where to buy', exact: true })
-    await expect(page.getByText(`Find a supermarket, store or distributor near you that sells ${product.name}.`)).toBeVisible()
+    await expect(page.getByText('Find a shop near you that sells Charis Foods.', { exact: true })).toBeVisible()
     expect((await where.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44)
     await where.click()
     await expect(page).toHaveURL(/\/where$/)
@@ -659,11 +662,64 @@ test('an unknown address says the page was not found and offers a way on', async
   await page.goto('/no-such-page')
   await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible()
   await expect(page).toHaveTitle('Page not found | Charis Foods')
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex')
   await expect(page.locator('.header__logo')).toBeVisible()
   await expect(page.getByText('Functional and wholesome foods.')).toBeVisible()
   await expectNoSideScroll(page)
   await page.getByRole('main').getByRole('link', { name: 'Go to the home page' }).click()
   await expect(page).toHaveURL(/\/$/)
   await expect(page).toHaveTitle('Charis Foods | Functional and wholesome foods')
+  await expect(page.locator('meta[name="robots"]')).toHaveCount(0)
   expect(problems).toEqual([])
 })
+
+test('the home page always has its heading, and Tab never reaches a hidden picture', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Charis Foods: functional and wholesome foods')
+  await expect(page.locator('h1')).toHaveCount(1)
+  await fromTop(page)
+  for (let i = 0; i < 20; i += 1) {
+    await page.keyboard.press('Tab')
+    expect(await page.evaluate(() => document.activeElement?.closest('.slide:not(.active), [inert]') === null)).toBe(true)
+  }
+  expect(await page.locator('.slide:not(.active)').evaluateAll((slides) => slides.every((slide) => slide.hasAttribute('inert')))).toBe(true)
+})
+
+test('when an arrow has nowhere to go, focus moves to the other arrow', async ({ page }) => {
+  test.skip(isPhone(page), 'the picture arrows are not shown on a phone')
+  await page.clock.install({ time: new Date('2026-12-06T08:00:00Z') })
+  await page.clock.pauseAt(new Date('2026-12-06T08:00:01Z'))
+  await page.goto('/')
+  const previous = page.getByRole('button', { name: 'Previous picture', includeHidden: true })
+  const next = page.getByRole('button', { name: 'Next picture', includeHidden: true })
+  await expect(previous).toBeDisabled()
+  await next.focus()
+  await page.keyboard.press('Enter')
+  await expect(next).toBeFocused()
+  await expect(previous).toBeEnabled()
+  await page.keyboard.press('Enter')
+  await expect(next).toBeDisabled()
+  await expect(previous).toBeFocused()
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Enter')
+  await expect(previous).toBeDisabled()
+  await expect(next).toBeFocused()
+})
+
+for (const width of [800, 1024]) {
+  test(`at ${String(width)}px the header shows every link with no side scroll`, async ({ page }) => {
+    test.skip(isPhone(page), 'a tablet width, checked once from the desktop project')
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/about')
+    await page.waitForLoadState('networkidle')
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+    expect(await page.locator('header').evaluate((header) => Array.from(header.querySelectorAll('*'), (e) => e.getBoundingClientRect()).filter((box) => box.width > 0 && (box.left < 0 || box.right > window.innerWidth)).length)).toBe(0)
+    const links = page.getByRole('navigation', { name: 'Main' }).getByRole('link')
+    await expect(links).toHaveCount(6)
+    for (const link of await links.all()) {
+      await expect(link).toBeVisible()
+      const box = await link.boundingBox()
+      expect(box === null ? false : box.x >= 0 && box.x + box.width <= width).toBe(true)
+    }
+  })
+}

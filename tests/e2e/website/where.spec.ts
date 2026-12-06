@@ -410,6 +410,22 @@ test('the start of several places asks "Did you mean"', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 2, name: `1 shop in ${south}, Lagos` })).toBeVisible()
 })
 
+test('typing after an old no-shops link does not change its message or what is announced', async ({ page }) => {
+  const code = randomUUID().slice(0, 8)
+  await page.goto(`/where?area=nowhere-close-${code}`)
+  const message = `We don't have shops in Nowhere Close ${code.charAt(0).toUpperCase()}${code.slice(1)} yet.`
+  const live = page.locator('.whereTo__live')
+  await expect(page.locator('.whereTo__results').getByText(message, { exact: true })).toBeVisible()
+  await expect(live).toHaveText(message)
+  const box = page.getByRole('combobox', { name: 'Town, city or state' })
+  await box.fill('')
+  await box.pressSequentially('Abc')
+  await expect(box).toHaveValue('Abc')
+  await expect(page.locator('.whereTo__results').getByText(message, { exact: true })).toBeVisible()
+  await expect(page.locator('.whereTo__noticeTitle')).toHaveText(message)
+  await expect(live).toHaveText(message)
+})
+
 test('a screen reader hears "Did you mean" and "no shops" results, not only shop counts', async ({ page }) => {
   const start = `Ann${randomUUID().slice(0, 6)}`
   outletsDb.outlet(outletsDb.town('Rivers', `${start} North`), unique('North Shop'), 'published')

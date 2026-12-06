@@ -80,7 +80,7 @@ export default function OatsCerealMix(): ReactElement {
           <p className="oats__contentContentText" data-aos="fade-up">
             Oats, nuts , seeds and dried fruits.
           </p>
-          <ProductWhere product="Oats Cereal Mix" />
+          <ProductWhere />
         </div>
       </div>
     </div>

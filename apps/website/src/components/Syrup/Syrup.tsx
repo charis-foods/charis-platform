@@ -84,7 +84,7 @@ export default function Syrup(): ReactElement {
             Key Ingredients
           </h2>
           <p className="syrup__contentContentText">Dates</p>
-          <ProductWhere product="Premium Date Fruit Syrup" />
+          <ProductWhere />
         </div>
       </div>
     </div>

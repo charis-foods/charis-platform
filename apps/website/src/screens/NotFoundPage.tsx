@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react'
+import { useEffect, type ReactElement } from 'react'
 import { Link } from 'react-router-dom'
 import Footer from '../components/Footer/Footer'
 import { usePageTitle } from '../pageTitle'
@@ -6,6 +6,13 @@ import './NotFoundPage.css'
 
 export default function NotFoundPage(): ReactElement {
   usePageTitle('Page not found | Charis Foods')
+  useEffect(() => {
+    const robots = document.createElement('meta')
+    robots.name = 'robots'
+    robots.content = 'noindex'
+    document.head.append(robots)
+    return () => { robots.remove() }
+  }, [])
   return (
     <div style={{ width: '100%', overflow: 'hidden' }}>
       <main className="notFound">

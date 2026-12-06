@@ -277,7 +277,7 @@ export default function WhereTo(): ReactElement {
   const nothing: Nothing | null = result === null || failed
     ? null
     : result.kind === 'none'
-      ? { place: current.q === '' && current.name === '', text: word(result.place.text) !== '' ? word(result.place.text) : text !== '' ? text : titleCase(current.town !== '' ? current.town : current.area !== '' ? current.area : current.state) }
+      ? { place: current.q === '' && current.name === '', text: [word(result.place.text), current.q, current.name, current.town !== '' ? titleCase(current.town) : '', current.area !== '' ? titleCase(current.area) : '', current.state !== '' ? `${titleCase(current.state)} State` : ''].find((words) => words !== '') ?? '' }
       : (result.kind === 'town' || result.kind === 'state' || result.kind === 'name') && result.total === 0 && !result.fallback && !filtered
         ? { place: result.kind !== 'name', text: result.kind === 'town' ? word(result.place.town) : result.kind === 'name' ? word(result.place.name) : `${word(result.place.state)} State` }
         : null

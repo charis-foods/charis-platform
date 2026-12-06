@@ -3,7 +3,7 @@ import oats1Image from "../../assets/Oats1.png";
 import homeImage1Image from "../../assets/HomeImage1.png";
 import homeImage2Image from "../../assets/HomeImage2.png";
 import ladyWithABabyImage from "../../assets/LadyWithABaby.png";
-import { useState, type ReactElement } from "react";
+import { useRef, useState, type ReactElement } from "react";
 import "./Home.css";
 import Right from "../../assets/arrowRight.svg";
 import Left from "../../assets/arrowLeft.svg";
@@ -59,64 +59,71 @@ function Header2(): ReactElement {
 
 export default function Home(): ReactElement {
   const [active, setActive] = useState(1);
+  const previous = useRef<HTMLButtonElement>(null);
+  const next = useRef<HTMLButtonElement>(null);
+  const handoff = useRef<HTMLButtonElement | null>(null);
+
+  const show = (slide: number): void => {
+    const focused = document.activeElement;
+    if (slide === 1 && focused === previous.current) handoff.current = next.current;
+    if (slide === 3 && focused === next.current) handoff.current = previous.current;
+    setActive(slide);
+  };
+
+  useEffect(() => {
+    handoff.current?.focus();
+    handoff.current = null;
+  }, [active]);
 
   useEffect(() => {
     const intervalId = setInterval(() => {
-      if (active < 3) {
-        setActive(active + 1);
-        return;
-      }
-      if (active >= 3) {
-        setActive(1);
-        return;
-      }
+      show(active < 3 ? active + 1 : 1);
     }, 5000);
     return () => { clearInterval(intervalId) };
   }, [active]);
 
   return (
     <div className="home">
+      <h1 className="home__visuallyHidden">Charis Foods: functional and wholesome foods</h1>
       <div className="arrows">
         <div className="arrowsContainer">
-          {active > 1 ? (
-            <button
-              type="button"
-              className="left__arrow"
-              aria-label="Previous picture"
-              onClick={() => { setActive(active - 1) }}
-            >
-              <img src={Left} alt="" />
-            </button>
-          ) : (
-            <div></div>
-          )}
-          {active < 3 && (
-            <button
-              type="button"
-              className="right__arrow"
-              aria-label="Next picture"
-              onClick={() => { setActive(active + 1) }}
-            >
-              <img src={Right} alt="" />
-            </button>
-          )}
+          <button
+            ref={previous}
+            type="button"
+            className="left__arrow"
+            aria-label="Previous picture"
+            disabled={active === 1}
+            onClick={() => { show(active - 1) }}
+          >
+            <img src={Left} alt="" />
+          </button>
+          <button
+            ref={next}
+            type="button"
+            className="right__arrow"
+            aria-label="Next picture"
+            disabled={active === 3}
+            onClick={() => { show(active + 1) }}
+          >
+            <img src={Right} alt="" />
+          </button>
         </div>
       </div>
       <div className="home__imageContainer">
-        <div className={active === 1 ? "slide active" : "slide"} aria-hidden={active !== 1}>
+        <div className={active === 1 ? "slide active" : "slide"} inert={active !== 1} aria-hidden={active !== 1}>
           <Header1 />
         </div>
-        <div className={active === 2 ? "slide active" : "slide"} aria-hidden={active !== 2}>
+        <div className={active === 2 ? "slide active" : "slide"} inert={active !== 2} aria-hidden={active !== 2}>
           <Header2 />
         </div>
-        <div className={active === 3 ? "slide active" : "slide"} aria-hidden={active !== 3}>
+        <div className={active === 3 ? "slide active" : "slide"} inert={active !== 3} aria-hidden={active !== 3}>
           <div className="header3">
             <div className="header3__headerContent">
               <div className="header3__headerContentCircle"></div>
               <div className="header3__headerContentLeft">
-                <h1 className="header3__headerContentName">
+                <h2 className="header3__headerContentName">
                   Functional and wholesome foods
-                </h1>
+                </h2>
                 <p className="header3__headerContentText">
                   100% Natural and healthy foods with no added sugar
                 </p>

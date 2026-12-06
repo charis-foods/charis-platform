@@ -71,7 +71,7 @@ export default function Dates(): ReactElement {
           <p className="date__contentContentText" data-aos="fade-up">
             dates seed, turmeric, black seed, cinnamon
           </p>
-          <ProductWhere product="Dates Seed Tea" />
+          <ProductWhere />
         </div>
       </div>
     </div>

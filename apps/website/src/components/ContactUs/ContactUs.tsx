@@ -30,6 +30,7 @@ export default function ContactUs(): ReactElement {
   const [status, setStatus] = useState<Status | null>(null);
   const [held, setHeld] = useState(false);
   const form = useRef<HTMLFormElement>(null);
+  const statusMessage = useRef<HTMLParagraphElement>(null);
   const sending = status?.state === "sending";
   const shown = status !== null && status.mode === mode ? status.state : null;
 
@@ -48,6 +49,10 @@ export default function ContactUs(): ReactElement {
   useEffect(() => {
     if (held && !sending) setSearchParams(addressMode === "supermarket" ? { type: "supermarket" } : {}, { replace: true });
   }, [held, sending, addressMode, setSearchParams]);
+
+  useEffect(() => {
+    if (status?.state === "success" || status?.state === "error") statusMessage.current?.focus();
+  }, [status]);
 
   const switchTo = (next: Mode): void => {
     if (sending) return;
@@ -170,19 +175,21 @@ export default function ContactUs(): ReactElement {
                   </span>
                 </label>
               ))}
-              <a
-                className="contact__switchLink"
-                href={portalRegister}
-                aria-disabled={sending ? true : undefined}
-                onClick={(e) => { if (sending) e.preventDefault() }}
-              >
-                <span className="contact__switchText">
-                  Distributor
-                  <MdArrowForward aria-hidden="true" className="contact__switchArrow" />
-                </span>
-              </a>
             </div>
           </fieldset>
+          <p className="contact__distributor">
+            Want to sell Charis in your area?{" "}
+            <a
+              className="contact__distributorLink"
+              href={portalRegister}
+              aria-disabled={sending ? true : undefined}
+              onClick={(e) => { if (sending) e.preventDefault() }}
+            >
+              Become a distributor
+              <MdArrowForward aria-hidden="true" className="contact__switchArrow" />
+            </a>
+          </p>
+          <p className="contact__required">All fields are required unless marked optional.</p>
           <fieldset className="contact__entry" disabled={sending}>
             <legend className="contact__visuallyHidden">Your message</legend>
             {mode === "general" ? (
@@ -205,14 +212,14 @@ export default function ContactUs(): ReactElement {
           </button>
           <div aria-live="polite">
             {shown === "success" && (
-              <p className="contact__formStatus contact__formStatusSuccess">
+              <p className="contact__formStatus contact__formStatusSuccess" ref={statusMessage} tabIndex={-1}>
                 {mode === "supermarket"
                   ? "Thank you. We will contact you soon."
                   : "Thanks for reaching out. We will get back to you within 24 hours on working days."}
               </p>
             )}
             {shown === "error" && (
-              <p className="contact__formStatus contact__formStatusError">
+              <p className="contact__formStatus contact__formStatusError" ref={statusMessage} tabIndex={-1}>
                 Something went wrong. Please try again, or email us directly at
                 admin@foodsfromcharis.com.
               </p>

@@ -80,7 +80,7 @@ export default function MultiGrainWholeMeal(): ReactElement {
           <p className="wholeMeal__contentContentText" data-aos="fade-up">
             Millet, sorghum and unripe plantain
           </p>
-          <ProductWhere product="Multi-Grain Whole Meal" />
+          <ProductWhere />
         </div>
       </div>
     </div>
