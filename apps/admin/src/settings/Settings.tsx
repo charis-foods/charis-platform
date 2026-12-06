@@ -172,7 +172,7 @@ const ProductForm = ({ product, zones, done }: Readonly<{ product: Product | nul
       {upload.isError && <div className="panel panel-error" role="alert">The image was not uploaded. Use a JPG or PNG up to 10 MB.</div>}
       {product !== null && <Tick checked={v.active} change={(active) => { set({ active }) }}>Shown to distributors</Tick>}
       <button type="button" className="button button-start" disabled={action.busy || upload.isPending} onClick={save}>{product === null ? 'Add product' : 'Save product'}</button>
-      {product !== null && [...product.product_variants].sort((a, b) => a.label.localeCompare(b.label)).map((variant) => <VariantForm key={`${variant.id}-${String(variant.version)}-${String(variant.variant_prices?.version ?? 0)}`} productId={product.id} variant={variant} zones={zones} />)}
+      {product !== null && [...product.product_variants].sort((a, b) => a.label.localeCompare(b.label)).map((variant) => <VariantForm key={variant.id} productId={product.id} variant={variant} zones={zones} />)}
       {product !== null && <VariantForm key={`new-${String(product.product_variants.length)}`} productId={product.id} variant={null} zones={zones} />}
     </div>
   )
@@ -328,7 +328,9 @@ const History = (): ReactElement => {
   const lines = (changes: readonly HistoryChange[], side: 'before' | 'after'): ReactElement => <>{changes.map((c) => <div key={c.field}>{c.field}: {c[side]}</div>)}</>
   return (
     <Work title="Change history">
-      <Load query={history}>
+      {(products.isPending || zones.isPending || places.isPending) && <p className="muted" role="status">Loading the names of products, zones and places…</p>}
+      {(products.isError || zones.isError || places.isError) && <div className="panel panel-error" role="alert">Could not load the names of products, zones and places, so the history is not shown. <button type="button" className="button button-secondary" onClick={() => { void products.refetch(); void zones.refetch(); void places.refetch() }}>Try again</button></div>}
+      {products.isSuccess && zones.isSuccess && places.isSuccess && <Load query={history}>
         {(list) => list.length === 0 ? <p className="muted">Nothing here yet.</p> : (
           <div className="table-box" tabIndex={0} role="region" aria-label="Change history table">
             <table className="table">
@@ -336,13 +338,13 @@ const History = (): ReactElement => {
               <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">What</th><th scope="col">Before</th><th scope="col">After</th></tr></thead>
               <tbody>
                 {list.map((h) => ({ h, row: historyRow(h, names) })).map(({ h, row }) => row === null ? null : (
-                  <tr key={h.id}><td>{lagosTime(h.at)}</td><td>{/^[0-9a-f-]{36}$/.test(h.actor) ? name(h.actor) : 'Lead developer'}</td><td><strong>{row.what}</strong><div>{row.kind}</div></td><td>{row.kind === 'Added' ? 'None' : lines(row.changes, 'before')}</td><td>{row.kind === 'Removed' ? 'None' : lines(row.changes, 'after')}</td></tr>
+                  <tr key={h.id}><td>{lagosTime(h.at)}</td><td>{/^[0-9a-f-]{36}$/.test(h.actor) ? name(h.actor) : 'Lead developer'}</td><td><strong>{row.what}</strong><div>{row.kind}</div></td><td>{row.kind === 'Added' || row.kind === 'Refused' ? 'None' : lines(row.changes, 'before')}</td><td>{row.kind === 'Removed' ? 'None' : lines(row.changes, 'after')}</td></tr>
                 ))}
               </tbody>
             </table>
           </div>
         )}
-      </Load>
+      </Load>}
     </Work>
   )
 }

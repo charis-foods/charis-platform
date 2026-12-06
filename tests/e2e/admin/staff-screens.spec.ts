@@ -1,4 +1,7 @@
+import { randomUUID } from 'node:crypto'
 import { sql } from '../../auth/local'
+import { catalogue } from '../framework/catalogue'
+import { paidInFull } from '../framework/stages'
 import { db } from '../framework/db'
 import { expect, test } from '../framework/fixtures'
 import { people, renameDistributor } from '../framework/people'
@@ -23,7 +26,7 @@ test('approving keeps the approved business on screen, says the phone becomes th
   })
 
   await step('After approving, the approved business stays open with a clear result, and no approve button is left', async () => {
-    await expect(admin.page.getByRole('status').filter({ hasText: `${business} (` })).toContainText(`is approved and has been emailed. ${trusted}`)
+    await expect(admin.page.getByRole('status').filter({ hasText: `${business} (` })).toContainText(`is approved. The email is on its way. ${trusted}`)
     await expect(admin.page).toHaveURL(`${adminUrl}/applications?show=approved&id=${who.distributorId}`)
     await expect(admin.page.getByRole('heading', { name: business })).toBeVisible()
     await expect(admin.button('Approve distributor')).toHaveCount(0)
@@ -31,6 +34,14 @@ test('approving keeps the approved business on screen, says the phone becomes th
     expect(db.approval(who.distributorId)).toBe('approved')
     expect(db.approval(other.distributorId)).toBe('pending')
     await admin.fits()
+  })
+
+  await step('Going back shows that the applicant left the waiting list, with no buttons for them', async () => {
+    await admin.page.goBack()
+    await expect(admin.page).toHaveURL(`${adminUrl}/applications?show=pending&id=${who.distributorId}`)
+    await expect(admin.text('This application is not in the waiting list any more.')).toBeVisible()
+    await expect(admin.button('Approve distributor')).toHaveCount(0)
+    await expect(admin.button('Decline application')).toHaveCount(0)
   })
 
   await step('The distributor page shows the trusted number for payouts', async () => {
@@ -86,4 +97,72 @@ test('after confirming a payment the review page shows the next step, and its al
     await staff.notifications.open()
     await expect(staff.notifications.panel('Dashboard alerts')).not.toContainText(`Payment submitted: ${invoice}`)
   })
+})
+
+test('an approval refused because another admin decided first moves to the tab the applicant is in now', async ({ admin }) => {
+  const who = await people.applicant()
+  const business = `Stale Foods ${who.distributorId.slice(0, 6)}`
+  renameDistributor(who, { business })
+  await admin.as()
+  await admin.applications.open('pending', who.distributorId)
+  await expect(admin.button('Approve distributor')).toBeVisible()
+  sql(`update public.distributors set approval_status = 'approved', version = version + 1 where id = '${who.distributorId}'`)
+  await admin.confirm('Approve distributor', 'Yes, approve')
+  await expect(admin.page).toHaveURL(`${adminUrl}/applications?show=approved&id=${who.distributorId}`)
+  await expect(admin.text('This changed since you opened it. Nothing was changed. Check the details and try again.')).toBeVisible()
+  await expect(admin.page.getByRole('heading', { name: business })).toBeVisible()
+  await expect(admin.main.locator('.badge').filter({ hasText: 'Approved' }).first()).toBeVisible()
+  await expect(admin.button('Approve distributor')).toHaveCount(0)
+  await expect(admin.button('Decline application')).toHaveCount(0)
+})
+
+test('declining moves to the Declined tab with the same business, and the notice names it', async ({ admin }) => {
+  const who = await people.applicant()
+  const business = `Decline Shown ${who.distributorId.slice(0, 6)}`
+  renameDistributor(who, { business })
+  await admin.as()
+  await admin.applications.open('pending', who.distributorId)
+  await admin.applications.declineMessage.fill('We do not deliver there yet')
+  await admin.confirm('Decline application', 'Yes, decline')
+  await expect(admin.page).toHaveURL(`${adminUrl}/applications?show=declined&id=${who.distributorId}`)
+  await expect(admin.page.getByRole('status').filter({ hasText: `${business} (` })).toContainText('is declined. The email is on its way.')
+  await expect(admin.page.getByRole('heading', { name: business })).toBeVisible()
+  await expect(admin.button('Decline application')).toHaveCount(0)
+  expect(db.approval(who.distributorId)).toBe('declined')
+  await admin.fits()
+})
+
+test('more money on an order ready for delivery points to recording the delivery', async ({ portal, staff }) => {
+  const id = await paidInFull(portal, staff)
+  await staff.schedule(id).open()
+  await staff.schedule(id).set(7, 'Morning delivery')
+  const review = staff.review(id)
+  await review.open()
+  await review.credit.fillChecked({ amount: '1000', reference: `MORE-${id.slice(0, 6)}` })
+  await review.record.click()
+  await expect(review.text('Money recorded. The delivery is already scheduled.', true)).toBeVisible()
+  await expect(review.link('Record delivery or reschedule')).toHaveAttribute('href', `/orders/${id}/complete`)
+  await expect(review.record).toHaveCount(0)
+  await review.fits()
+})
+
+test('saving one part of a variant keeps what was typed in another part', async ({ admin }) => {
+  const name = `Kept typing ${randomUUID().slice(0, 8)}`
+  catalogue.retireAfter(name)
+  catalogue.addVariant(catalogue.addProduct(name, 'Tests'), '1 kg', 100000)
+  await admin.as()
+  await admin.settings.open('products')
+  const product = admin.settings.product(name)
+  await product.locator('summary').click()
+  const variant = admin.settings.variant(product, '1 kg')
+  await variant.getByLabel('Distributor price for 1 kg (₦)').fill('1,234')
+  await variant.getByLabel('Minimum').fill('4')
+  await variant.getByRole('button', { name: 'Save ordering rules for 1 kg' }).click()
+  await expect(admin.text('Saved.', true)).toBeVisible()
+  await expect.poll(() => sql(`select v.min_qty from public.product_variants v join public.products p on p.id = v.product_id where p.name = '${name}'`)).toBe('4')
+  await expect(variant.getByLabel('Distributor price for 1 kg (₦)')).toHaveValue('1,234')
+  await expect(variant.getByLabel('Minimum')).toHaveValue('4')
+  await variant.getByRole('button', { name: 'Save distributor price for 1 kg' }).click()
+  await expect(variant.getByText('Now ₦1,234.00')).toBeVisible()
+  await expect(variant.getByLabel('Minimum')).toHaveValue('4')
 })

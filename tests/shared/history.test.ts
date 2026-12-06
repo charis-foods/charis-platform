@@ -51,6 +51,7 @@ test('each kind of setting is named', () => {
   expect(what('locations', { id: 3, state: 'Lagos', city_lga: 'Ikeja' })).toBe('Place: Ikeja, Lagos')
   expect(what('outlet_towns', { id: 't', state: 'Rivers', name: 'Port Harcourt' })).toBe('Town: Port Harcourt, Rivers')
   expect(what('bank_account_refused', { bank_name: 'GTBank' })).toBe('Bank account refused')
+  expect(historyRow({ table_name: 'bank_account_refused', old_value: null, new_value: { bank_name: 'GTBank' } }, names)).toEqual({ what: 'Bank account refused', kind: 'Refused', changes: [{ field: 'Bank', before: 'None', after: 'GTBank' }] })
   expect(what('something_new', { odd_field: 'x' })).toBe('Setting')
   expect(historyRow({ table_name: 'something_new', old_value: null, new_value: { odd_field: 'x', price_kobo: 5 } }, names)?.changes).toEqual([{ field: 'Odd field', before: 'None', after: 'x' }, { field: 'Price', before: 'None', after: '₦0.05' }])
 })

@@ -14,7 +14,7 @@ export type HistoryNames = Readonly<{
 }>
 
 export type HistoryChange = Readonly<{ field: string; before: string; after: string }>
-export type HistoryRow = Readonly<{ what: string; kind: 'Added' | 'Changed' | 'Removed'; changes: readonly HistoryChange[] }>
+export type HistoryRow = Readonly<{ what: string; kind: 'Added' | 'Changed' | 'Removed' | 'Refused'; changes: readonly HistoryChange[] }>
 
 export const tableWords: Readonly<Record<string, string>> = {
   settings: 'Settings', admins: 'Admin', products: 'Product', product_variants: 'Variant', variant_prices: 'Distributor price', delivery_zones: 'Delivery zone', variant_restrictions: 'Delivery restriction',
@@ -79,7 +79,7 @@ export const historyRow = (entry: HistoryEntry, names: HistoryNames): HistoryRow
   const { table_name: table, old_value: before, new_value: after } = entry
   const row = after ?? before
   if (row === null) return null
-  const kind = before === null ? 'Added' : after === null ? 'Removed' : 'Changed'
+  const kind = table === 'bank_account_refused' ? 'Refused' : before === null ? 'Added' : after === null ? 'Removed' : 'Changed'
   const [b, a] = [before ?? {}, after ?? {}]
   const keys = [...new Set([...Object.keys(b), ...Object.keys(a)])].filter((key) => !hidden(table, key))
   const changed = keys.filter((key) => kind === 'Changed' ? JSON.stringify(b[key]) !== JSON.stringify(a[key]) : row[key] !== null)

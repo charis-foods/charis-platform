@@ -2,7 +2,7 @@ import { Badge } from '@charis/shared/components/Badge'
 import { Confirm } from '@charis/shared/components/Confirm'
 import { lagosDay, lagosTime } from '@charis/shared/lib/dates'
 import type { Badge as Words } from '@charis/shared/lib/status'
-import { useState, type ReactElement } from 'react'
+import { useEffect, useRef, useState, type ReactElement } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useNotice } from '../ui/notice'
 import { acts, useDistributors, useMatches, type AccountStatus, type Distributor } from '../data'
@@ -35,7 +35,10 @@ export const Matches = ({ id }: Readonly<{ id: string }>): ReactElement => {
   )
 }
 
-const Decision = ({ distributor: d, pin, decided }: Readonly<{ distributor: Distributor; pin: () => void; decided: (status: AccountStatus) => void }>): ReactElement => {
+const tabs: readonly (readonly [AccountStatus, string])[] = [['pending', 'Waiting'], ['approved', 'Approved'], ['declined', 'Declined'], ['closed', 'Closed']]
+const tabOf = (status: string | undefined): AccountStatus | undefined => tabs.find(([key]) => key === status)?.[0]
+
+const Decision = ({ distributor: d, pin, settled }: Readonly<{ distributor: Distributor; pin: () => void; settled: (status: AccountStatus | undefined) => void }>): ReactElement => {
   const [note, setNote] = useState('')
   const [message, setMessage] = useState('')
   const [asking, setAsking] = useState(false)
@@ -43,14 +46,18 @@ const Decision = ({ distributor: d, pin, decided }: Readonly<{ distributor: Dist
   const trusted = d.trusted_phone === null ? `Their phone on file, ${d.phone}, becomes the number Charis calls before paying them supermarket shares.` : `Charis already calls ${d.trusted_phone} before paying them supermarket shares.`
   const action = useAction((acted) => {
     if (acted.status === 'approved') {
-      show({ look: 'success', words: `${d.business_name} (${d.dealer_ref}) is approved and has been emailed. ${trusted}` })
-      decided('approved')
+      show({ look: 'success', words: `${d.business_name} (${d.dealer_ref}) is approved. The email is on its way. ${trusted}` })
     }
     if (acted.status === 'declined') {
-      show({ look: 'success', words: `${d.business_name} (${d.dealer_ref}) is declined and has been emailed.` })
-      decided('declined')
+      show({ look: 'success', words: `${d.business_name} (${d.dealer_ref}) is declined. The email is on its way.` })
     }
+    settled(tabOf(acted.status))
   })
+  const wasBusy = useRef(false)
+  useEffect(() => {
+    if (wasBusy.current && !action.busy && action.result?.result !== 'done') settled(action.result?.result === 'stale' ? tabOf(action.result.status) : undefined)
+    wasBusy.current = action.busy
+  }, [action.busy, action.result, settled])
   const locked = action.busy || asking
   return (
     <Work title="Decision">
@@ -78,8 +85,6 @@ const Decision = ({ distributor: d, pin, decided }: Readonly<{ distributor: Dist
     </Work>
   )
 }
-
-const tabs: readonly (readonly [AccountStatus, string])[] = [['pending', 'Waiting'], ['approved', 'Approved'], ['declined', 'Declined'], ['closed', 'Closed']]
 
 export const Applications = (): ReactElement => {
   const [search, setSearch] = useSearchParams()
@@ -110,7 +115,7 @@ export const Applications = (): ReactElement => {
                 ))}
               </nav>
               <Work title={d.business_name}><Badge {...accountBadge[d.approval_status]} /><DistributorFacts distributor={d} />{d.approval_status !== 'closed' && <Matches id={d.id} />}</Work>
-              <Decision key={d.id} distributor={d} pin={() => { setHeld(d); setSearch({ show: status, id: d.id }) }} decided={(next) => { setSearch({ show: next, id: d.id }) }} />
+              <Decision key={d.id} distributor={d} pin={() => { setHeld(d); setSearch({ show: status, id: d.id }) }} settled={(next) => { setHeld(null); if (next !== undefined) setSearch({ show: next, id: d.id }) }} />
             </div>
           )
         }}

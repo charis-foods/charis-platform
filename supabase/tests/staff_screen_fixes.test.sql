@@ -33,5 +33,19 @@ select pg_temp.act('cancel_order', 'alert_cancel', ', ''r'', ''m''');
 select pg_temp.submit('alert_cancel');
 select is((select string_agg(type || ':' || case when read_at is null then 'open' else 'cleared' end, ',') from public.admin_notifications where order_id = (pg_temp.ord('alert_cancel')).id), 'receipt_after_cancel:open', 'a receipt for a cancelled order is still left for staff to mark seen');
 
+
+select pg_temp.new_order('alert_cx');
+select pg_temp.submit('alert_cx');
+select is(pg_temp.alerts('alert_cx'), 'open', 'a payment under review has an open alert');
+select is(pg_temp.act('cancel_order', 'alert_cx', ', ''r'', ''m''') ->> 'result', 'stale', 'an order under review cannot be cancelled directly');
+select is(pg_temp.alerts('alert_cx'), 'open', 'so its alert stays open');
+select is(pg_temp.act('flag_payment', 'alert_cx', ', ''no_payment_found'', ''We cannot find it'', null') ->> 'result', 'done', 'staff flag it first');
+select is(pg_temp.act('cancel_order', 'alert_cx', ', ''No payment arrived'', ''We have cancelled this order''') ->> 'result', 'done', 'then cancel it');
+select is((pg_temp.ord('alert_cx')).status, 'cancelled', 'the order is cancelled');
+select is(pg_temp.alerts('alert_cx'), 'cleared', 'a cancelled order that was under review has no open "Payment submitted" alert');
+select is(pg_temp.act('reopen_order', 'alert_cx', ', ''Customer asked'', ''Your order is open again''') ->> 'result', 'done', 'staff reopen it');
+select is((pg_temp.ord('alert_cx')).status, 'payment_under_review', 'with its receipt it goes back to review');
+select is(pg_temp.alerts('alert_cx'), 'cleared', 'reopening raises no new "Payment submitted" alert: the alert is only for a new receipt');
+
 select * from finish();
 rollback;
