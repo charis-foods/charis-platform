@@ -627,7 +627,7 @@ Every function runs in one transaction, in this order: lock the rows it needs �
 | `mark_notification_read(id)`, `resend_notification(job_id, confirm_possible_duplicate)`, `send_test_notification()` | admin | §9 | NOT-03/04 |
 | Phase 2: `save_outlet`, `publish_outlet`, `hide_outlet`, `delete_draft_outlet`, `save_outlet_town`, `save_outlet_type`, `move_outlet_type`, `admin_outlets_linked_to`, `outlet_problems` | admin | `docs/phase-2/ARCHITECTURE.md` §4.1, §5 | FR-24–28 |
 | Phase 2: `search_outlets`, `outlet_places` | anyone (`anon` too) | published shops' public fields only; `Cache-Control: public, max-age=300` | FR-20–23 |
-| Phase 4: `website_answers()` (anyone, `anon` too), `record_unanswered(q)` (`anon` only) | signed-out visitors | `docs/phase-4/ARCHITECTURE.md` §4; answers cached 5 minutes | FR-43–46 (phase 4) |
+| Phase 4: `website_answers()` (anyone, `anon` too), `record_unanswered(q)` (`anon` only) | signed-out visitors | `docs/phase-4/ARCHITECTURE.md` §4; answers cached 5 minutes, so an edit shows within 10 | FR-43–46 (phase 4) |
 | Phase 4: `admin_unanswered_questions`, `save_website_answer`, `dismiss_unanswered`, `dismiss_unanswered_older`, `answer_unanswered` | admin | `docs/phase-4/ARCHITECTURE.md` §5 | FR-45–46 (phase 4) |
 | Phase 3: supermarket accounts, branches, orders, delivery, returns, payments, refunds, credit moves, write-offs, distributor links, forfeits and restores, payouts, the payout check and the trusted phone (`create_sm_order`, `record_sm_payment`, `record_payout` and the rest) | admin | `docs/phase-3/ARCHITECTURE.md` §6, §8 | FR-29–36 |
 | Phase 3: `set_payout_account` (read back through the `my_payout_account` view) | approved distributor, fresh sign-in | `docs/phase-3/ARCHITECTURE.md` §6.5, §8 | FR-37–38 |
