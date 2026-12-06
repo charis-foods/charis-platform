@@ -1,6 +1,6 @@
 # Phase 6 Architecture: the Charis Blog
 
-**Status:** Draft v1, 6 December 2026. Written from the Phase 6 investigation and the first five-reviewer review (B1, B2, S1 to S16, D1 to D7, notes), with the owner's answers of 6 December 2026 and the builder's choices in §12.
+**Status:** Draft v2, 6 December 2026 (v2: review round 1 of PR #66: CI and test wiring, the Worker typecheck split, release order before launch, the order of answers and same-person repeats, keyset paging, author slugs and accents, Delete draft on screen, the pre-share check, topic values, WhatsApp links refused). Written from the Phase 6 investigation and the first five-reviewer review (B1, B2, S1 to S16, D1 to D7, notes), with the owner's answers of 6 December 2026 and the builder's choices in §12.
 **Read with:** `docs/ARCHITECTURE.md` (the whole system; it wins on anything shared), `docs/phase-6/PRD.md` (what), `docs/phase-6/DESIGN.md` (screens), `docs/phase-4/ARCHITECTURE.md` (the text rules and public-function pattern this phase reuses), `docs/phase-2/ARCHITECTURE.md` (the draft, publish and delete-draft pattern).
 
 Everything about Phase 6 lives in `docs/phase-6/`. The lines it adds to `docs/ARCHITECTURE.md`, `docs/DESIGN.md` and `CLAUDE.md` point here (§13).
@@ -44,8 +44,11 @@ flowchart LR
 | `apps/website/worker/` | `index.ts` (the fetch handler), `decide.ts` (what to answer, with the fetch passed in), `meta.ts` (tags, sitemap and RSS text, and escaping), `tsconfig.json`, `worker-configuration.d.ts` (from `wrangler types`) | 4 |
 | `apps/website/wrangler.jsonc` | `main`, the `ASSETS` binding, `run_worker_first`, `keep_vars` (§7.4); this file is launch work in main ARCHITECTURE §11.4 step 1, and the Worker PR adds these lines to it (or creates it with them, if launch work has not yet) | 4 |
 | `scripts/website-dev-vars.ts` | writes the git-ignored `apps/website/.dev.vars` from `.env.local` for `wrangler dev` | 4 |
-| `tsconfig.json`, `eslint.config.ts` | the Worker's tsconfig joins `npm run typecheck`; the Worker folder is under the website's lint rule and also may not import `apps/website/src`, `packages/shared`, the portal or the admin | 4 |
-| `playwright.config.ts` | a `website-worker` project for the Worker release gate (§7.6) | 4 |
+| `tsconfig.json`, `package.json` `typecheck`, `eslint.config.ts` | the root tsconfig gains `"exclude": ["apps/website/worker"]`; `typecheck` becomes `tsc -p tsconfig.json && tsc -p apps/website/worker/tsconfig.json` (§7.5); the Worker folder is under the website's lint rule and also may not import `apps/website/src`, `packages/shared`, the portal or the admin | 4 |
+| `playwright.config.ts`, `.github/workflows/tests.yml`, `package.json` | **PR 2:** an `admin-safari` project, `{ name: 'admin-safari', testDir: 'tests/e2e/admin', testMatch: 'blog-upload.spec.ts', use: { ...desktop, browserName: 'webkit', baseURL: 'http://localhost:4174' } }`, a matrix entry `{ project: admin-safari, engine: webkit }` and `--project=admin-safari` in `test:e2e`. **PR 4:** a `website-worker` project with its own folder, `{ name: 'website-worker', testDir: 'tests/e2e/website-worker', use: { ...desktop, headless: true, baseURL: 'http://localhost:8787' } }` (its own folder, so `website-desktop` and `website-phone` never pick it up); a `test:website-worker` script (`npm run build -w apps/website && playwright test --project=website-worker --workers=1`); a CI job "Website Worker" that runs `npm ci` (which installs the pinned `wrangler` and its `workerd`), starts the local stack with `npm run db:reset`, builds the website first, installs Chromium and runs `test:website-worker` with `CI=1`; and in the unit job a step `npm run -s types:worker && git diff --exit-code apps/website/worker/worker-configuration.d.ts` | 2, 4 |
+| `package.json` dev dependencies | `wrangler`, pinned, if launch work has not already added it | 4 |
+| `vitest.config.ts` | coverage `include` gains `apps/admin/src/blog/marks.ts` (PR 2), `apps/website/src/components/Blog/marks.ts` (PR 3), `apps/website/worker/meta.ts` and `apps/website/worker/decide.ts` (PR 4), all at the existing 100% thresholds | 2, 3, 4 |
+| `tests/shared/no_long_dashes.test.ts` | also walks `apps/website/worker` | 4 |
 
 The Ask Charis button (`docs/phase-4/DESIGN.md` §3.1) is on every website page, so the blog's main buttons carry `data-bottom-cta` (DESIGN §1) in PR 3.
 
@@ -57,7 +60,8 @@ The Ask Charis button (`docs/phase-4/DESIGN.md` §3.1) is on every website page,
 |---|---|
 | `user_id` uuid, primary key | references `public.admins(user_id)`; one profile per admin; a removed admin keeps the row (owner, D5) |
 | `name` | 2 to 60 characters, required |
-| `slug` | unique; made by the database from `name` when the row is created (§4.3), never changed |
+| `slug` | unique; made by the database from `name` (§4.3), following the name until the author's first post goes live, then fixed |
+| `slug_fixed` | boolean, false until a post by this author is first published, never false again |
 | `role_title` | 0 to 60 characters (empty allowed) |
 | `bio` | 0 to 300 characters |
 | `photo_path` | null, or `authors/{user_id}/{uuid}.(jpg\|png)` in `blog-images` (§8) |
@@ -77,10 +81,11 @@ Separate from `admins`, so the sign-in tables are not touched.
 | `cover_path` | null or `posts/{uuid}.(jpg\|png)`; required to publish, and it and its card copy `posts/{uuid}-card.(jpg\|png)` must exist in the bucket (§8) |
 | `cover_alt` | null or 3 to 150 characters; required to publish |
 | `author_id` | references `blog_authors(user_id)`; required to publish; on change it must be a profile of an active admin (§5.2) |
-| `topic` | null or one of `recipes`, `products`, `healthy_living`, `distributors_supermarkets`, `news`; required to publish |
+| `topic` | null or one of `recipes`, `our-products`, `healthy-living`, `distributors-and-supermarkets`, `news`; required to publish. The same words are the `?topic=` values in website addresses, so nothing maps between them |
 | `status` | `draft`, `published` or `unpublished` (§3.3) |
 | `ever_published` | boolean, false until the first publish, never false again |
-| `published_at` | the first publish time (`private.clock_now()`), never changed after |
+| `published_at` | the first publish time (`private.clock_now()`), never changed after; readers' order and the date shown |
+| `last_published_at` | the latest publish time, for the admin's "Live again since" line only |
 | `unpublished_at`, `unpublished_by` | set by take down, cleared by publish again |
 | `version`, `created_at`, `updated_at`, `created_by`, `updated_by` | as other staff-managed tables |
 
@@ -129,7 +134,7 @@ Running the number check on the raw body refuses about one picture line in four,
 3. `private.no_contact_text(t)` refuses an email shape (`[^\s@]+@[^\s@]+\.[^\s@]+`) and an `@handle` (`(^|[^A-Za-z0-9_])@[A-Za-z0-9_.]{2,}`) (review S11).
 4. Addresses are checked separately, each with its own function:
    - `private.blog_picture_ok(a)`: `^posts/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png)$`, stored relative to the bucket. Anything else, including a full web address, `..`, upper-case hex, `.jpeg` or `.gif`, is `bad_picture`.
-   - `private.blog_link_ok(a)`: either `^https://[^\s()<>"'\\]+$` (lower-case `https://` only) or a site path `^/(?![/\\])[^\s()<>"'\\]*$`. Everything else is `bad_link`: `http://`, `javascript:` and `vbscript:` in any case, `data:`, `//host`, `/\host`, a leading space, `mailto:`, `tel:`. A look-alike such as `https://foodsfromcharis.com.evil.com` passes (it is an ordinary outside link, opened in a new tab, §6.1).
+   - `private.blog_link_ok(a)`: either `^https://[^\s()<>"'\\]+$` (lower-case `https://` only) or a site path `^/(?![/\\])[^\s()<>"'\\]*$`. Everything else is `bad_link`: `http://`, `javascript:` and `vbscript:` in any case, `data:`, `//host`, `/\host`, a leading space, `mailto:`, `tel:`. WhatsApp chat links (host `wa.me` or `api.whatsapp.com`, any case, with or without `www.`) are refused too, since they carry a phone number. Any other `https://` address is allowed and relies on staff trust (a link's address is not checked for contact details). A look-alike such as `https://foodsfromcharis.com.evil.com` passes (it is an ordinary outside link, opened in a new tab, §6.1).
 5. Detail keys: `no_prices`, `no_long_numbers`, `no_contact`, `bad_link`, `bad_picture`, `too_many_pictures`, `missing_picture` (publish rules only).
 
 Dates such as `06/12/2026` stay refused (the long-number rule, as Phase 4): staff write the month as a word. The known rewordings are in PRD §5.
@@ -138,12 +143,12 @@ Dates such as `06/12/2026` stay refused (the long-number rule, as Phase 4): staf
 
 `private.blog_slug(t text, id uuid, kind text)` makes both post and author slugs, in SQL:
 
-1. lower case; `&` becomes ` and `; apostrophes removed; every run of characters other than `a` to `z` and `0` to `9` becomes one `-`; leading and trailing `-` removed;
+1. accents removed first (`é` to `e`, `ç` to `c` and so on, with a `translate()` over a fixed list of Latin letters with marks, since the `unaccent` extension is not installed), so "Crème brûlée" becomes `creme-brulee`; lower case; `&` becomes ` and `; apostrophes removed; every run of characters other than `a` to `z` and `0` to `9` becomes one `-`; leading and trailing `-` removed;
 2. cut to 80 characters at the last `-` within 80 (or at 80 when there is none);
 3. if the result is shorter than 3 characters, or is a reserved word (`author`, `authors`, `rss`, `feed`, `sitemap`, `page`, `topic`, `new`, `profile`, `index`, `admin`, `blog`), it becomes `post-` (or `author-`) plus the first 8 characters of the id;
 4. if another row of the same kind already has it, `-2`, `-3` and so on is added (the base cut so the whole stays within 80), under a transaction advisory lock `'blog_slug:' || kind`, so two saves at once never take the same slug.
 
-So there is no `slug_taken` refusal and no slug field to type. A post's slug follows its title until the first publish and is fixed after; an author's is made once from the first name saved.
+So there is no `slug_taken` refusal and no slug field to type. A post's slug follows its title until the first publish and is fixed after. An author's slug follows their name until their first post goes live (`blog_authors.slug_fixed`, set by that publish) and is fixed after.
 
 ## 5. Access and functions
 
@@ -156,15 +161,17 @@ So there is no `slug_taken` refusal and no slug field to type. A post's slug fol
 
 ### 5.2 Staff functions
 
-Each is `security definer`, `set search_path = ''`, takes the locks first (`'blog_post:' || id`, then `'blog_slug:post'` when the slug may change), then checks `public.is_admin()` (aal2 and a live session, main ARCHITECTURE §5.2), then `expected_version`, writes the event in the same transaction and returns only what the caller may read.
+Each is `security definer`, `set search_path = ''`, takes the locks first (`'blog_post:' || id`, then `'blog_slug:post'` when the slug may change, and `'blog_slug:author'` when a first publish fixes the author's slug), then checks `public.is_admin()` (aal2 and a live session, main ARCHITECTURE §5.2), writes the event in the same transaction and returns only what the caller may read.
+
+**Order of answers** for an existing post: (1) no row with this `id` (a deleted draft) is `{result: 'gone'}`; (2) a **same-person repeat** is `done`: when the fields sent (for a save) equal the stored ones, or the post is already in the status asked for (for publish and take down), and the last change was made by the caller, the answer is `done` with the current version and no event, even if `expected_version` is older (a lost reply or a double tap); (3) `expected_version` not equal to the stored one is `stale`, with `by` and `at` (the admin words it differently when `by` is the caller, DESIGN §3.8); (4) only with a matching version, a move the status does not allow is `invalid_status`; (5) the field rules; (6) the change and its event.
 
 | Function | Does |
 |---|---|
 | `save_blog_post(id, fields jsonb, expected_version)` | Creates when no post has this `id` (`expected_version` null): status `draft`, `created` event. Otherwise updates (`expected_version` must match): draft rules for a draft, publish rules for the others (§4.1), `edited` event with before and after. A repeated create with the same fields is `done` with the saved version; with other fields it is `stale`. A save that changes nothing is `done` with the same version and no event. `author_id` may be set to the profile of any **active** admin; a post whose author was removed keeps that author while `author_id` is unchanged (owner, D5); a new author that is not an active admin's profile is `{"author_id": "not_allowed"}`. The slug is remade from the title while `ever_published` is false |
-| `publish_blog_post(id, expected_version)` | `draft` or `unpublished` to `published` under the publish rules; the first publish sets `ever_published`, `published_at`, fixes the slug; `published` event |
+| `publish_blog_post(id, expected_version)` | `draft` or `unpublished` to `published` under the publish rules; sets `last_published_at`; the first publish sets `ever_published`, `published_at`, fixes the post's slug and the author's slug; `published` event |
 | `unpublish_blog_post(id, expected_version)` | `published` to `unpublished`; `unpublished` event |
 | `delete_blog_draft(id, expected_version)` | Only a `draft` (never published): deletes the row; `deleted` event holding every last value (Phase 2 `delete_draft_outlet` precedent) |
-| `save_blog_author(fields jsonb, expected_version)` | The caller's own profile only: creates it (`expected_version` null) or updates it; `photo_path` must be under `authors/{caller}/`; text rules; `created` or `edited` event |
+| `save_blog_author(fields jsonb, expected_version)` | The caller's own profile only: creates it (`expected_version` null) or updates it; `photo_path` must be under `authors/{caller}/`; text rules; the slug is remade from the name while `slug_fixed` is false; `created` or `edited` event |
 | `my_blog_author()` | The caller's own profile, or null (for My blog profile and the Author default) |
 | `admin_blog_author_choices()` | Profiles of active admins with a name, for the Author list, plus nothing else |
 
@@ -174,16 +181,16 @@ Each is called with GET on `rpc/...`, `security definer`, `stable`, `set search_
 
 | Function | Returns |
 |---|---|
-| `blog_posts(topic text default null, page int default 1)` | `{posts, more}`. Page 1 has up to 13 posts (the first is the featured one, PRD FR-60), each later page up to 12, newest `published_at` first, then `id`. An unknown topic is treated as null. A page outside 1 to 500 returns `{posts: [], more: false}`. Each post: `slug`, `title`, `summary`, `topic`, `cover_path`, `cover_alt`, `published_at`, `read_minutes`, `author` `{slug, name, photo_path}` |
+| `blog_posts(topic text default null, before_at timestamptz default null, before_id uuid default null)` | `{posts, more}`, newest `published_at` first, then `id` descending. With no `before_*` it returns up to 13 (the first is the featured one, PRD FR-60); with the `published_at` and `id` of the last card shown it returns the next 12 strictly after that card (**keyset paging**, so a post published between two loads never repeats a card or skips one). An unknown topic is treated as null; only one of the two `before_*` given returns `{posts: [], more: false}`. Each post: `slug`, `title`, `summary`, `topic`, `cover_path`, `cover_alt`, `published_at`, `read_minutes`, `author` `{slug, name, photo_path}` |
 | `blog_post(slug text)` | **`null` (status 200) when no live post has this slug**, so callers can tell "not live" from a failure (review S3). Otherwise the post: the card fields plus `body`, `updated_at` and `author` `{slug, name, role_title, bio, photo_path}`, and `more`: up to 3 other live posts (same topic first, then the newest others) as cards |
-| `blog_author(slug text, page int default 1)` | `null` (200) when the author has no live post or the slug is unknown. Otherwise `slug`, `name`, `role_title`, `bio`, `photo_path`, `post_count` (live posts), `posts` (12 a page) and `more` |
+| `blog_author(slug text, before_at timestamptz default null, before_id uuid default null)` | `null` (200) when the author has no live post or the slug is unknown. Otherwise `slug`, `name`, `role_title`, `bio`, `photo_path`, `post_count` (live posts), `posts` (12, keyset paged as `blog_posts`) and `more` |
 | `blog_post_slugs()` | Every live post, newest first (at most 5,000): `slug`, `title`, `summary`, `published_at`, `updated_at`, `author_slug`, `author_name`. For the sitemap and RSS only |
 
 `read_minutes` is worked out in SQL: words in the visible text (runs of non-space characters) divided by 200, rounded up, at least 1. Exact key sets are checked by pgTAP (§11).
 
 ### 5.4 How they answer
 
-As Phase 2 and Phase 4: success `{result: 'done', id, version}` (and `slug` for posts); stale `{result: 'stale', id, version, by, at}`; wrong status `{result: 'invalid_status', status}`; field problems as error `invalid_fields` with details such as `{"title": "too_long"}`, `{"body": "no_long_numbers"}`, `{"body": "bad_link"}`, `{"cover_path": "missing_picture"}`, `{"author_id": "not_allowed"}`. The admin maps each to the words in DESIGN §3.8.
+As Phase 2 and Phase 4: success `{result: 'done', id, version}` (and `slug` for posts); stale `{result: 'stale', id, version, by, at}`; a deleted draft `{result: 'gone'}`; wrong status `{result: 'invalid_status', status}`; field problems as error `invalid_fields` with details such as `{"title": "too_long"}`, `{"body": "no_long_numbers"}`, `{"body": "bad_link"}`, `{"cover_path": "missing_picture"}`, `{"author_id": "not_allowed"}`. The admin maps each to the words in DESIGN §3.8.
 
 ## 6. The marks reader, the website and the admin
 
@@ -198,7 +205,7 @@ One small module, written twice (about 150 lines each), `apps/website/src/compon
 
 ### 6.2 The shared fixture (reviews B1 and S10)
 
-`tests/shared/fixtures/blog_marks.json` (added in PR 1 with the SQL functions) lists cases, each with the input, the expected blocks, and the expected SQL answers (`visible_text`, `link_ok`, `picture_ok`, `rules`). Vitest checks both apps' `marks.ts` copies against it; a `test:auth` test feeds the same cases to `private.blog_visible_text`, `private.blog_link_ok`, `private.blog_picture_ok` and the text rules on the local stack through `tests/auth/local.ts`'s `sql()` helper, so the website, the admin and the database cannot drift. The hostile cases include `javascript:`, `JavaScript:`, `java script:` split across a space, `vbscript:`, `data:text/html,...`, `HTTPS://` in capitals, `http://`, `//evil.com`, `/\evil.com`, a leading space, `https://foodsfromcharis.com.evil.com`, `mailto:`, unclosed `**`, `*` and `[`, 20,000 `*`, a link inside bold, `<script>` and `<img onerror>` typed as text, a picture with a full web address, `posts/../x.jpg`, upper-case hex, `.jpeg`, eleven pictures, a phone number next to a picture, and ten pictures with random uuids (which must pass the number check).
+`tests/shared/fixtures/blog_marks.json` (added in PR 1 with the SQL functions) lists cases, each with the input, the expected blocks, and the expected SQL answers (`visible_text`, `link_ok`, `picture_ok`, `rules`, `read_minutes`). Both marks copies and the SQL `read_minutes` are asserted against it, so the admin's read time and the website's agree. Vitest checks both apps' `marks.ts` copies against it; a `test:auth` test feeds the same cases to `private.blog_visible_text`, `private.blog_link_ok`, `private.blog_picture_ok` and the text rules on the local stack through `tests/auth/local.ts`'s `sql()` helper, so the website, the admin and the database cannot drift. The hostile cases include `javascript:`, `JavaScript:`, `java script:` split across a space, `vbscript:`, `data:text/html,...`, `HTTPS://` in capitals, `http://`, `//evil.com`, `/\evil.com`, a leading space, `https://foodsfromcharis.com.evil.com`, `mailto:`, `tel:`, `https://wa.me/234...`, `https://api.whatsapp.com/send?phone=...` and `https://WA.ME/...`, unclosed `**`, `*` and `[`, 20,000 `*`, a link inside bold, `<script>` and `<img onerror>` typed as text, a picture with a full web address, `posts/../x.jpg`, upper-case hex, `.jpeg`, eleven pictures, a phone number next to a picture, and ten pictures with random uuids (which must pass the number check).
 
 ### 6.3 Website details
 
@@ -216,7 +223,9 @@ One small module, written twice (about 150 lines each), `apps/website/src/compon
 - Routes in §2, the usual staff layout, phone cards under 650px and the sticky action bar on phones (as Outlets). `ui/Page`, `ui/Inputs`, `ui/useAction`, `ui/notice`, `ui/Load` and the confirm step are reused, with the standard words ("Nothing here yet.", "Loading…" as the other admin screens, "Saved.").
 - Preview and the share card and blog card previews copy the website's card and reading styles into `blog.css` (the apps never import each other).
 - The form keeps every typed field in React state through any refusal or failure; only a successful save replaces it with the saved row. A `beforeunload` prompt and the router's blocker ask before leaving with unsaved changes.
-- The Author list reads `admin_blog_author_choices()`; a post whose author was removed shows that author as the chosen value with "(no longer on staff)".
+- The Author list reads `admin_blog_author_choices()`; a post whose author was removed shows that author as the chosen value with "(no longer on staff)". When `my_blog_author()` is null and the post has no author yet, the field shows "Save your blog profile first." with a link to My blog profile; the rest of the form works and typed text is kept (a draft can still be saved; Publish lists Author as missing).
+- Live posts show **Open the post** (a new tab) and **Copy the address**, with the pre-share line (DESIGN §3.4); the old "Check the share card" name is not used.
+- Load more passes the `published_at` and `id` of the last card shown (§5.3).
 - `pictures.ts` (§8.2) shrinks and uploads, then the toolbar inserts `![description](posts/{uuid}.jpg)` at the cursor.
 
 ## 7. The Worker (owner, D2)
@@ -248,7 +257,7 @@ So a database problem never turns a live post into a 404. The Worker keeps no ca
 
 ### 7.3 Tags and escaping
 
-`meta.ts` is pure: given the post, author or blog home data and `SITE_URL`, it returns the `<title>`, the `description`, `canonical`, `og:title`, `og:description`, `og:image` (the cover's full public address; the author's photo, or `/logo512.png`), `og:url`, `og:type` (`article` for a post, `profile` for an author, `website` for the home), `og:site_name` "Charis Foods" and `twitter:card` `summary_large_image`, as one HTML string escaped by its own `escapeHtml` (`&`, `<`, `>`, `"`, `'`). The handler uses `HTMLRewriter` only to remove the built page's `<title>` and `meta[name=description]` and append that string to `<head>`. The sitemap and RSS text come from `meta.ts` too, escaped by `escapeXml`. Every text is cut to its limit by the database already; no text is ever put in a tag unescaped.
+`meta.ts` is pure: given the post, author or blog home data and `SITE_URL`, it returns the `<title>`, the `description`, `canonical`, `og:title`, `og:description`, `og:image` (the cover's full public address; the author's photo's full public address; otherwise always absolute, `SITE_URL + '/logo512.png'`), `og:url`, `og:type` (`article` for a post, `profile` for an author, `website` for the home), `og:site_name` "Charis Foods" and `twitter:card` `summary_large_image`, as one HTML string escaped by its own `escapeHtml` (`&`, `<`, `>`, `"`, `'`). The blog home's tags are fixed: title "The Charis Blog | Charis Foods", description and `og:description` "Breakfast ideas, how our foods are made, and news from our kitchen in Port Harcourt.", `og:title` "The Charis Blog", `og:url` `SITE_URL + '/blog'`, `og:image` `SITE_URL + '/logo512.png'`. The handler uses `HTMLRewriter` only to remove the built page's `<title>` and `meta[name=description]` and append that string to `<head>`. The sitemap and RSS text come from `meta.ts` too, escaped by `escapeXml`. Every text is cut to its limit by the database already; no text is ever put in a tag unescaped.
 
 ### 7.4 Configuration
 
@@ -260,6 +269,7 @@ So a database problem never turns a live post into a 404. The Worker keeps no ca
   "main": "./worker/index.ts",
   "compatibility_date": "2026-11-30",
   "keep_vars": true,
+  "observability": { "enabled": true },
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
@@ -269,7 +279,9 @@ So a database problem never turns a live post into a 404. The Worker keeps no ca
 }
 ```
 
-If `run_worker_first` with a list of paths does not behave as expected in the release gate (vendor behaviour not yet checked), the fallback is `"run_worker_first": true` with the script passing every other address straight to `ASSETS`; the gate decides, and this file records the outcome in the Worker PR.
+If `run_worker_first` with a list of paths does not behave as expected in the release gate (vendor behaviour not yet checked), the fallback is `"run_worker_first": true` with the script passing every other address straight to `ASSETS`; the gate decides, and this file records the outcome in the Worker PR. **If the fallback is used,** every request to the website (pages and files) runs the script first: the cost check in §10.4 counts all website requests against the free Workers plan's daily limit instead of blog requests only, and the way back in §10.2 is the same (a rollback removes the script), but a broken script then affects every page, not only `/blog`, so the release gate also checks `/`, `/about` and a built file.
+
+`observability` turns on Workers Logs, so the `console.error` lines in §7.2 can be read in the Cloudflare dashboard; how long the free plan keeps them is not yet checked.
 
 | Worker variable | Production | Local (`wrangler dev`) | Missing or bad |
 |---|---|---|---|
@@ -281,12 +293,14 @@ No secret is used; production values live only in Cloudflare (CLAUDE.md).
 
 ### 7.5 Tooling (review S4)
 
-- `apps/website/worker/tsconfig.json` (strict, `lib` without DOM, `types` from the generated `worker-configuration.d.ts`), included in `npm run typecheck`. `npm run types:worker` runs `wrangler types` (wrangler is the pinned dev dependency launch work adds) and the file is committed; CI fails if it is out of date.
-- `HTMLRewriter` is not in Node, so the Node tests cover `meta.ts` and `decide.ts` (which takes `fetch` and a timer as arguments), and the rewrite itself is proven by the release gate (§7.6).
+- **Two programs.** The root `tsconfig.json` excludes `apps/website/worker`; `apps/website/worker/tsconfig.json` (strict, `lib` ES2023 without DOM, `types` from the generated `worker-configuration.d.ts`) checks the folder; `npm run typecheck` runs both (`tsc -p tsconfig.json && tsc -p apps/website/worker/tsconfig.json`).
+- **Only `index.ts` touches Worker globals** (`Env`, `HTMLRewriter`, `ExecutionContext`). `meta.ts` and `decide.ts` use only standard web types (`fetch`, `Request`, `Response`, `URL`, `AbortSignal`) and take what they need as arguments, so the Vitest tests import them under the root program (whose DOM types cover them) and they check under both.
+- `npm run types:worker` runs `wrangler types` (wrangler pinned as a dev dependency) and the file is committed; the unit job regenerates it and fails on any difference (§2).
+- `HTMLRewriter` is not in Node, so the rewrite itself is proven by the release gate (§7.6).
 
 ### 7.6 Release gate (headless)
 
-`tests/e2e/website/blog-worker.spec.ts`, in the `website-worker` Playwright project, explicitly headless: it builds the website, writes `.dev.vars` for the local stack, starts `wrangler dev --config apps/website/wrangler.jsonc` on port 8787 against the built `dist`, seeds (and afterwards removes) a live post whose title has `&`, `<`, `"` and `'`, a taken down post and an author, and checks: the live post's tags and escaping; status 404 and "Page not found" for the taken down post and an unknown slug; the author page tags; `/blog` tags; `/sitemap.xml` and `/blog/rss.xml` parse as XML in the browser (`DOMParser`, no `parsererror`), list the live post and not the taken down one; `/` and `/about` unchanged; a deep link such as `/blog/{slug}` loads the app and its script and stylesheet with their own content types; with `SUPABASE_URL` pointed at a closed port, a post address answers 200 with the plain page. It runs in CI with the website browser job and before every release that changes the Worker.
+`tests/e2e/website-worker/blog-worker.spec.ts`, in the `website-worker` Playwright project (its own folder), explicitly headless (`headless: true` in the project): it builds the website, writes `.dev.vars` for the local stack, starts `wrangler dev --config apps/website/wrangler.jsonc` on port 8787 against the built `dist`, seeds (and afterwards removes) a live post whose title has `&`, `<`, `"` and `'`, a taken down post and an author, and checks: the live post's tags and escaping; status 404 and "Page not found" for the taken down post and an unknown slug; the author page tags; `/blog` tags; `/sitemap.xml` and `/blog/rss.xml` parse as XML in the browser (`DOMParser`, no `parsererror`), list the live post and not the taken down one; `/` and `/about` unchanged; a deep link such as `/blog/{slug}` loads the app and its script and stylesheet with their own content types; with `SUPABASE_URL` pointed at a closed port, a post address answers 200 with the plain page. It runs in CI in its own "Website Worker" job (§2) and before every release that changes the Worker. Before the domain moves it is also run by hand against the `workers.dev` address with the production variables (§10.1 step 3), reading only.
 
 ## 8. Pictures
 
@@ -306,7 +320,7 @@ No secret is used; production values live only in Cloudflare (CLAUDE.md).
 1. The picker accepts `image/jpeg,image/png,image/webp`. Another type (an iPhone HEIC photo, a GIF) gets the PRD FR-69 words; a file over 20 MB is refused before it is read.
 2. The picture is drawn onto a canvas at most 1600 pixels wide (never enlarged) and saved as JPEG at quality 0.85, or PNG when the original is PNG; a cover also gets a 640px card copy the same way; an author photo is saved at most 400 pixels wide.
 3. Over 5 MB after shrinking is refused with the PRD words; the bucket refuses it too.
-4. Upload to `posts/{new uuid}.jpg` (and `-card`) or `authors/{user id}/{new uuid}.jpg`, without upsert. A failed upload changes nothing else on the screen.
+4. Upload to `posts/{new uuid}.{ext}` (and `posts/{new uuid}-card.{ext}`) or `authors/{user id}/{new uuid}.{ext}`, where `{ext}` follows the saved type (`jpg` for JPEG, `png` for PNG), without upsert. A failed upload changes nothing else on the screen.
 5. Only then does the form set `cover_path` or insert the picture mark.
 
 Unused files (a picture removed from a post, a replaced cover) stay in the bucket (as receipts, main ARCHITECTURE §1.1); a file that must go is removed by hand (§9).
@@ -319,6 +333,7 @@ Unused files (a picture removed from a post, a replaced cover) stay in the bucke
   2. **A wrong or unconsented author photo:** the lead developer sets that profile's `photo_path` to null and clears the path from its `blog_author_events.changes`, with `set local charis.personal_data_removal = 'on'` as `postgres` (the bypass `keep_fixed` honours), then deletes the file through the Storage API.
   3. **A person named in a post who asks to be removed** (not an author): staff edit the post; the lead developer clears the old words from that post's `blog_post_events.changes` under the same setting.
   4. **Any other request about an author's own profile** is the owner's decision (D5 keeps it); if the owner agrees, the same steps replace the name, role and bio with "Former Charis staff".
+  5. **A post row itself is never removed by hand.** Taking down, editing and the steps above cover every case found; if the law ever requires a post row to go, that is a new decision for the owner and a migration, not a hand step.
 - A taken down post's pictures keep working at their addresses until deleted by step 1; this is accepted (they were public before).
 - **Backup:** Supabase's backups do not include stored files, so blog pictures are not backed up (as receipts and records, main ARCHITECTURE §8). Staff keep every original photo in Charis's shared photo folder.
 - **After a restore:** posts, profiles and history changed since the backup are lost; an admin re-checks the Blog list against the website and staff re-enter lost changes from the history they remember or the live site's last state; a post whose picture was uploaded after the backup may point at a file that still exists (fine) or a cover added and lost (re-upload). Live posts since the backup come back as drafts or missing, so the admin publishes again what should be live.
@@ -327,26 +342,30 @@ Unused files (a picture removed from a post, a replaced cover) stay in the bucke
 
 ### 10.1 Order
 
-1. Database PR merged; the migration goes to production with `db push` (main ARCHITECTURE §11.1 "Releases after launch"), additive only, so the live apps keep working.
-2. Admin PR, then website PR, then Worker PR, each released by the normal release (every release rebuilds all three apps). The website's blog pages are reachable by address but not linked; the footer switches stay off.
-3. Staff write the first posts (owner, D4 Q12) and publish them; they are live by address only.
-4. **Hand checks before the switch**, recorded on the release PR with the date by the lead developer: the share card of one post on WhatsApp and Facebook (title, summary, picture); a picture uploaded from a real iPhone (Safari) and a real Android phone; the screen-reader pass and the colours (PRD §9); the uptime checks in §10.3 added and seen to pass and fail once; `curl -i` on `rpc/blog_posts` showing the 5-minute header.
-5. One release turns on `showFooterBlog` in `apps/website` and in `apps/portal` (owner, D7). This happens only after main ARCHITECTURE §11.1 launch step 9 (the domain on Cloudflare), because before it `foodsfromcharis.com` is still the old site.
+The four PRs are expected to merge **before launch**, so the steps follow main ARCHITECTURE §11.1 (if Phase 6 merges after launch, step 1 is a normal "Releases after launch" `db push` and steps 2 and 3 are a normal release):
+
+1. **Migration:** rides launch step 3's `supabase db push` with every other migration; `check:auth`'s recorded values include the Phase 6 grants and bucket (main ARCHITECTURE §11.1).
+2. **Worker variables:** `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `SITE_URL` are set on the `charis-website` Worker when it is created (main ARCHITECTURE §11.4 step 2), before its first deploy, so the first release already has them.
+3. **On `workers.dev`, before the domain moves** (main ARCHITECTURE §11.4 step 3): the lead developer runs the release gate's read-only checks (§7.6) against the `workers.dev` address: `/blog` tags, `/sitemap.xml` and `/blog/rss.xml` valid XML, an unknown slug giving 404, `/` and `/about` unchanged. There may be no live post yet, so a post's tags are checked in step 6.
+4. **Domain:** launch step 9b attaches `foodsfromcharis.com`. The footer switches stay off.
+5. **First posts:** staff write and publish them (owner, D4 Q12); they are live by address only.
+6. **Hand checks after 9b and before the switch**, recorded on the release PR with the date by the lead developer: the share card of one post on WhatsApp and Facebook (title, summary, picture), pasting the `foodsfromcharis.com` address; the uptime keyword checks in §10.3 added and seen to pass and fail once; the timing check in §10.4; `curl -i` on `rpc/blog_posts` showing the 5-minute header; a picture uploaded from a real iPhone (Safari) and a real Android phone; the screen-reader pass and the colours (PRD §9).
+7. **Switch:** one release turns on `showFooterBlog` in `apps/website` and in `apps/portal` together (owner, D7).
 
 ### 10.2 Way back
 
-The migration only adds, so it is never rolled back. A bad admin or website release is rolled back by Worker (main ARCHITECTURE §11.1 step 8); a Worker script failure falls back to the plain page by itself (§7.2), and a rollback of the website Worker removes the script with the release. A wrong post is fixed or taken down in the admin. Abuse of the public functions is stopped as Phase 2's: a migration revokes `anon` execute on them, and the blog pages show their can't-load state.
+The migration only adds, so it is never rolled back. A bad admin or website release is rolled back by Worker (main ARCHITECTURE §11.1 step 8); a Worker script failure falls back to the plain page by itself (§7.2), and a rollback of the website Worker removes the script with the release. With the `run_worker_first: true` fallback (§7.4) a script that throws would break every page, so the way back is the same rollback, done at once. A wrong post is fixed or taken down in the admin. Abuse of the public functions is stopped as Phase 2's: a migration revokes `anon` execute on them, and the blog pages show their can't-load state.
 
 ### 10.3 Watching it
 
 - **Uptime keyword checks** (beside Phase 2's and Phase 4's): `https://foodsfromcharis.com/blog/{a live post}` contains `property="og:title"` with that post's title, and `https://foodsfromcharis.com/sitemap.xml` contains `<urlset`. The live post for the check is one Charis means to keep live; if it is ever taken down, the check is moved to another live post the same day.
-- **Failure table** (main ARCHITECTURE §11.1 "When something breaks") gains: "Blog share cards, sitemap or RSS failing (Phase 6): shared posts show the plain site card, or the sitemap or RSS answers 503: uptime keyword checks; staff's pre-share check: check the Worker variables and the last website release; roll the Worker back if the release broke it."
+- **Failure table** (main ARCHITECTURE §11.1 "When something breaks") gains: "Blog share cards, sitemap or RSS failing (Phase 6): shared posts show the plain site card, or the sitemap or RSS answers 503: uptime keyword checks; staff's pre-share check: read the Worker's `console.error` lines in Workers Logs (§7.4), check the Worker variables and the last website release; roll the Worker back if the release broke it."
 - **The weekly look** notes the number of live posts (PRD §1).
 
 ### 10.4 Timing and load
 
 - A change shows within about 10 minutes (owner, D3): the public functions' 5-minute `Cache-Control` may be honoured by a shared cache between Supabase and the reader, and the website fetches past the browser's own copy. Before the switch, the lead developer times one real edit on a live post; if it is over 10 minutes, check the response headers and shorten `max-age`.
-- Expected load: a few hundred blog page views a day; each post or author view is one Worker run and one small database read, well inside the free Workers plan and the existing Supabase plan. Phase 6 adds no fixed cost.
+- Expected load: a few hundred blog page views a day; each post or author view is one Worker run and one small database read, well inside the free Workers plan and the existing Supabase plan. Phase 6 adds no fixed cost. With the `run_worker_first: true` fallback (§7.4) every website request (pages, scripts, pictures in `dist`) counts as a Worker run; the Worker PR then checks the website's daily requests against the free plan's daily limit and records the result, and the owner is asked before any paid plan.
 
 ## 11. Tests
 
@@ -354,7 +373,7 @@ Every test runs on the local stack; browser tests are explicitly headless.
 
 | Where | Proves |
 |---|---|
-| `supabase/tests/blog.test.sql` | Every length one under, at and one over (title 2/3/90/91, summary 9/10/200/201, cover description 2/3/150/151, body 199/200 at publish and 20,000/20,001 always, name 1/2/60/61, role 60/61, bio 300/301, slug 2/3/80/81 through long and short titles); every field required to publish missing in turn; the status matrix (§3.3: 3 statuses by 4 actions, each refusal changing nothing and writing no event); the slug made, followed while a draft, fixed after publish, kept on re-publish, reserved words, the `-2` suffix; `published_at` never changing; text rules on visible text only (the fixture's rule cases, ten random-uuid pictures passing, a phone number beside a picture refused, an email and an @handle refused in every text field); `bad_link`, `bad_picture`, `too_many_pictures` (10 allowed, 11 refused), `missing_picture` at publish and not in a draft; events written once with before and after, never changed or deleted; nothing-changed save; repeated create; stale; author choice (an active admin's profile allowed, a removed admin's refused as a new choice and kept when unchanged); `read_minutes` for 199, 200 and 201 words; Lagos-midnight `published_at` values ordered right |
+| `supabase/tests/blog.test.sql` | The order of answers (§5.2): a deleted draft's id `gone` for every function; a stale version refused as `stale` before any status check (a stale publish of a live post is `stale`, not `invalid_status`); `invalid_status` only with the current version; same-person repeats of save, publish and take down `done` with no new event, and the same repeat by another admin `stale`; keyset paging (13, then 12, with a post published between the two calls not repeating or skipping a card, for `blog_posts` and `blog_author`); topic values; the author slug following the name until the first live post and fixed after; accents ("Crème brûlée" to `creme-brulee`) for posts and authors; `last_published_at` on re-publish with `published_at` unchanged. Every length one under, at and one over (title 2/3/90/91, summary 9/10/200/201, cover description 2/3/150/151, body 199/200 at publish and 20,000/20,001 always, name 1/2/60/61, role 60/61, bio 300/301, slug 2/3/80/81 through long and short titles); every field required to publish missing in turn; the status matrix (§3.3: 3 statuses by 4 actions, each refusal changing nothing and writing no event); the slug made, followed while a draft, fixed after publish, kept on re-publish, reserved words, the `-2` suffix; `published_at` never changing; text rules on visible text only (the fixture's rule cases, ten random-uuid pictures passing, a phone number beside a picture refused, an email and an @handle refused in every text field); `bad_link`, `bad_picture`, `too_many_pictures` (10 allowed, 11 refused), `missing_picture` at publish and not in a draft; events written once with before and after, never changed or deleted; nothing-changed save; repeated create; stale; author choice (an active admin's profile allowed, a removed admin's refused as a new choice and kept when unchanged); `read_minutes` for 199, 200 and 201 words; Lagos-midnight `published_at` values ordered right |
 | `supabase/tests/blog_access.test.sql` | The access matrix: signed out, a signed-in person with no profile, pending, approved and closed distributors, an admin without `aal2`, an admin with it, a removed admin and a revoked session, by every table, view, staff function and public function, by post status (draft, published, unpublished); public functions returning only published rows and exactly their keys; an author with posts in each status (only live counted); an author with no live post giving `null`; a removed admin's live posts still shown; the grants list and `proconfig` of every function; the four functions in the signed-out list |
 | `tests/auth/blog_rules.test.ts` | The shared fixture (§6.2) through the SQL functions |
 | `tests/auth/blog_cache.test.ts` | Real GET on the four public functions: the 5-minute header on success, none on an error (as `answers_cache.test.ts`) |
@@ -363,12 +382,13 @@ Every test runs on the local stack; browser tests are explicitly headless.
 | `tests/shared/blog_marks.test.ts` | Both `marks.ts` copies against the fixture, at 100% coverage, including the 20,000 `*` time limit |
 | `tests/shared/blog_worker.test.ts` | `meta.ts` tags and escaping of `&<>"'`, sitemap and RSS text; `decide.ts` with a stubbed fetch and fake timers: 200 with a post, 200 `null` (404), 401, 500, a 3-second time-out, a bad reply, missing and non-https variables (plain page, 503 for XML) |
 | `tests/shared/footer_switch.test.ts` | Both `showFooterBlog` switches off; each footer with Blog off and on, with the exact link list and addresses |
-| `tests/e2e/admin/blog.spec.ts` (admin-desktop, admin-phone at 375px, admin-safari for uploads) | Write, upload a JPEG, a PNG and a WebP (shrunk, saved as JPEG or PNG, card copy made), HEIC and over-20 MB refused with their words, preview equal to the fixture, the Distributors and supermarkets reminder, each refusal beside its field, Publish and its words, edit live and its words, take down, publish again, delete a draft, a stale save and an offline save keeping every typed field, history before and after, My blog profile and its words, a removed admin not in the Author list, no side scroll and the sticky bar at 375px |
-| `tests/e2e/website/blog.spec.ts` (website-desktop, website-phone) | Home: featured not repeated, 13 posts with no Load more and 14 with one; each topic and an unknown topic; loading, empty, empty topic, can't load and Load more failing (routes stubbed); a post with every mark, HTML shown as text, in-app and outside links, a bad link as text; read time; More from Charis with 0, 1 and 3 others; author page count, an author with no live post and a taken down post giving "Page not found"; share link addresses and Copy link; Lagos dates; lazy card pictures; Ask Charis never covering a `data-bottom-cta` at 375px (the Phase 4 sweep); exactly DESIGN §1's animated items, none with reduced motion; no side scroll at 375, 768 and 1440px; no prices or long dashes in our words |
+| `tests/e2e/admin/blog-upload.spec.ts` (admin-desktop, admin-phone, and `admin-safari` on WebKit) | Upload a JPEG, a PNG and a WebP: shrunk, saved as JPEG or PNG with the matching extension, card copy made; HEIC and over-20 MB refused with their words |
+| `tests/e2e/admin/blog.spec.ts` (admin-desktop, admin-phone at 375px) | Write, preview equal to the fixture, the Distributors and supermarkets reminder, each refusal beside its field, Publish and its words, edit live and its words, take down, publish again, Delete draft from the Draft panel, "This post is already deleted.", a stale save (by someone else and by the same person, each with its words) and an offline save keeping every typed field, a writer with no profile seeing "Save your blog profile first", Open the post and Copy the address, history before and after, My blog profile and its words, a removed admin not in the Author list, no side scroll and the sticky bar at 375px |
+| `tests/e2e/website/blog.spec.ts` (website-desktop, website-phone) | Home: featured not repeated, one live post showing no "Latest from Charis" section, 13 posts with no Load more and 14 with one, a post published between two loads not repeated; each topic and an unknown topic; loading, empty, empty topic, can't load and Load more failing (routes stubbed); a post with every mark, HTML shown as text, in-app and outside links, a bad link as text; read time; More from Charis with 0, 1 and 3 others; author page count, an author with no live post and a taken down post giving "Page not found"; share link addresses and Copy link; Lagos dates; lazy card pictures; Ask Charis never covering a `data-bottom-cta` at 375px (the Phase 4 sweep); exactly DESIGN §1's animated items, none with reduced motion; no side scroll at 375, 768 and 1440px; no prices or long dashes in our words |
 | `tests/e2e/website/pages.spec.ts`, `tests/e2e/portal/layout.spec.ts` | Footer lists with the switch off (no Blog) |
-| `tests/e2e/website/blog-worker.spec.ts` | The Worker release gate (§7.6) |
+| `tests/e2e/website-worker/blog-worker.spec.ts` (`website-worker`) | The Worker release gate (§7.6) |
 
-**Test data:** PR 1 adds `tests/e2e/framework/blog.ts`, which deletes a test's own posts, events, author rows and files by its unique token, with the removal setting as `postgres` (as `answers.ts`), so an interrupted run can be cleaned. Tests find rows by their own token, never by position or count. `tests/README.md` gains the AC rows as each PR lands.
+**Test data:** PR 1 adds `tests/e2e/framework/blog.ts`, which deletes a test's own posts and their events (found by the unique token in the post's title) and its files, with the removal setting as `postgres` (as `answers.ts`), so an interrupted run can be cleaned. `blog_authors` rows are keyed by `user_id`, not a token: PR 1 also extends `tests/auth/local.ts`'s `removeEverythingSql` so that, for a test person, it deletes their `blog_posts` and `blog_post_events`, their `blog_author_events` and their `blog_authors` row (with the removal setting) **before** their `admins` row, which the foreign key needs. Tests find rows by their own token or user, never by position or count. `tests/README.md` gains the AC rows as each PR lands.
 
 ## 12. Decisions and builder's choices
 
@@ -388,9 +408,9 @@ Every test runs on the local stack; browser tests are explicitly headless.
 1. **Visible text only** for the price, number and contact checks; link and picture addresses checked separately; pictures stored relative to the bucket (§4.2; B2).
 2. **Characters** are the one length unit; minimums and needed fields apply at Publish and to saves of published or taken down posts; a draft needs only a title (§4.1; S1). The body needs at least 200 characters to publish (the investigation's 50 was too short for a post).
 3. **Status `unpublished`** for Taken down; it stays Taken down, can be edited and published again; `published_at` is kept and shown (§3.3; S1, S2).
-4. **A never-published draft can be deleted** (Phase 2 `delete_draft_outlet` precedent), so junk drafts do not pile up; its history stays. Simpler for one staff member than a list that only grows (S2).
+4. **A never-published draft can be deleted** (Phase 2 `delete_draft_outlet` precedent), so junk drafts do not pile up; its history stays, readable only by the lead developer. Simpler for one staff member than a list that only grows (S2). **No other post is ever deleted** (also the builder's choice, not part of D4); a post row is never removed by hand (§9).
 5. **Author** can be any active admin's profile, so one staff member can post what a colleague wrote on paper; the choice is in the history. A removed admin stays on their posts (D5) but cannot be newly chosen (S1).
-6. **Slugs** `^[a-z0-9]+(-[a-z0-9]+)*$`, 3 to 80 characters, made in SQL with reserved words and a number suffix, so there is no slug field and no slug refusal (§4.3; S1).
+6. **Slugs** `^[a-z0-9]+(-[a-z0-9]+)*$`, 3 to 80 characters, made in SQL with accents removed, reserved words and a number suffix, so there is no slug field and no slug refusal; a post's follows its title and an author's follows their name until the first live post, then both are fixed (§4.3; S1; round 1 of PR #66).
 7. **Edit history keeps before and after** for title, summary, body, cover, cover description, topic, author and slug, with no restore button (§3.4; S7).
 8. **`blog_post` and `blog_author` return 200 `null` when not live;** the Worker answers 404 only then, and otherwise the plain page with `no-store`; `blog_post_slugs()` feeds the sitemap and RSS (§5.3, §7.2; S3).
 9. **Worker tooling:** its own tsconfig, `wrangler types`, pure `meta.ts` and `decide.ts` tested in Node, and a headless `wrangler dev` release gate; variables in the Cloudflare dashboard with `keep_vars`; release order, uptime keyword checks and a failure-table row (§7, §10; S4).
@@ -403,6 +423,13 @@ Every test runs on the local stack; browser tests are explicitly headless.
 16. **Outcome line:** live posts counted at the weekly look (PRD §1; S14).
 17. **Numbering:** FR-60 to FR-69 and AC-60.x to AC-69.x (Phase 4 used the 40s, Phase 5 the 50s).
 18. **In-post pictures, topic buttons and share links do not animate** (the reading column stays calm); only DESIGN §1's list does.
+19. **Order of answers and repeats** (round 1 of PR #66): `gone`, then same-person repeat as `done`, then `stale`, then `invalid_status`, then field rules (§5.2).
+20. **Keyset paging** for the blog and author lists (§5.3).
+21. **Topic values** are the address words, stored as they appear in `?topic=` (§3.2).
+22. **WhatsApp chat links refused** in posts; other `https://` addresses rely on staff trust (§4.2).
+23. **"Live again since"** in the admin for a re-published post, from `last_published_at`; readers keep seeing and ordering by the first publish date (§3.2).
+24. **Picture extension follows the saved type** (§8.2).
+25. **Worker logs on** (`observability`), and the `run_worker_first: true` fallback's cost and way back stated (§7.4, §10).
 
 ## 13. Additions to the main docs
 

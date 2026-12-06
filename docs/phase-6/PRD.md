@@ -1,6 +1,6 @@
 # Charis Blog: foodsfromcharis.com/blog (Phase 6)
 
-**Product Requirements Document** | Draft v1 | 6 December 2026 (v1: written from the Phase 6 investigation and its five-reviewer review (round 1: B1, B2, S1 to S16, D1 to D7 and the notes), with the owner's answers of 6 December 2026 built in.)
+**Product Requirements Document** | Draft v2 | 6 December 2026 (v2: review round 1 of PR #66: topic values, the rewording table, the pre-share check, Delete draft on screen, repeats and gone posts, author addresses, "Live again since", no-profile writers. v1: written from the Phase 6 investigation and its five-reviewer review (round 1: B1, B2, S1 to S16, D1 to D7 and the notes), with the owner's answers of 6 December 2026 built in.)
 **Read with:** `docs/PRD.md` (Phase 1), `docs/phase-4/PRD.md` (the website pages and Ask Charis, whose text rules this phase reuses), `docs/DESIGN.md` (styles), `docs/phase-6/DESIGN.md` (screens), `docs/phase-6/ARCHITECTURE.md` (how it is built), `docs/phase-6/mockups/`.
 
 Every business choice in this PRD is a **Decision** by the owner (6 December 2026), except those §11 marks as the builder's choices, which the owner can change. The limits (characters, picture sizes, counts) are the team's design. There are no open questions.
@@ -74,7 +74,9 @@ As in earlier phases, there is one staff role, **admin**, and admins need their 
 |---|---|---|
 | "Bake at 180 for 25 minutes" | a number of 100 or more before "for" looks like a price | "Bake at 180 degrees for 25 minutes" |
 | "Serves 100 per tray" | a number of 100 or more before "per" | "Serves about a hundred" or "Serves 100 people on a tray" |
-| "06/12/2026" or "2026/27" | the digits join into 8 or more | "6 December 2026", "the 2026 to 2027 season" |
+| "06/12/2026" | the digits join into 8 or more | "6 December 2026" |
+| "the 2026/27 season" | a number of 100 or more followed by "/" looks like a price | "the 2026 to 2027 season" |
+| "In 2026 for the first time" | a number of 100 or more before "for" looks like a price | "For the first time this year" or "In 2026, for the first time" |
 | "Call 0803 123 4567" | a phone number | link to the Contact page |
 | "Follow @charisfoodng" | an @handle | "Follow us on Instagram" (the footer has the links) |
 | "500 naira", "N500", "#500" | prices | leave prices out; the portal shows them after approval |
@@ -86,14 +88,14 @@ Prices written fully in words ("five hundred naira") are not caught (a known lim
 ### FR-60: Blog home (`/blog`)
 
 - The page top as About Us (the Phase 4 page tops): the small label "Stories, recipes and news", the title "The Charis Blog", one line of text and the See our products button (to `/#products`).
-- **Topic filters** under the top: All posts, Recipes, Our products, Healthy living, Distributors and supermarkets, News, as buttons. A topic opens `/blog?topic=recipes` (and so on), which can be shared. An unknown topic in the address shows All posts.
+- **Topic filters** under the top: All posts, Recipes, Our products, Healthy living, Distributors and supermarkets, News, as buttons. A topic opens `/blog?topic={value}`, which can be shared; the values are `recipes`, `our-products`, `healthy-living`, `distributors-and-supermarkets`, `news` (the same words the database stores). An unknown topic in the address shows All posts.
 - **The newest live post** is featured in the cream About band (cover, topic, title, summary, author photo and name, date, read time, Read the post), and is not repeated in the cards below it. With a topic chosen, the newest post of that topic is featured.
 - **Cards** for the next posts, newest first: cover, topic, title, summary, author photo and name, date and read time. 12 cards, then **Load more posts** adds the next 12, until there are no more (then the button goes).
 - **States:** Loading (grey shapes where the cards will be), no posts at all ("No posts yet. Come back soon."), no posts in a topic ("No posts in Recipes yet." with All posts), can't load ("We can't load the blog right now." with Try again) and Load more failing ("We can't load more posts right now." with Try again, keeping the cards already shown) (DESIGN §2.5).
 
 **Acceptance criteria**
 - **AC-60.1:** Only live posts show, newest first by first publish date; the featured post is not repeated in the cards.
-- **AC-60.2:** With 13 live posts (1 featured and 12 cards) Load more posts never shows; with 14 it shows, adds one card and then goes.
+- **AC-60.2:** With 13 live posts (1 featured and 12 cards) Load more posts never shows; with 14 it shows, adds one card and then goes. A post published between two loads never makes a card show twice. With one live post, only the featured post shows (no "Latest from Charis" section).
 - **AC-60.3:** Each topic button shows only that topic's live posts, and the address carries the topic; an unknown topic shows All posts.
 - **AC-60.4:** Every state in DESIGN §2.5 has its words and its Try again where named.
 - **AC-60.5:** No side scroll at 375px, and the layout matches DESIGN §2 at desktop and 375px.
@@ -141,7 +143,7 @@ Prices written fully in words ("five hundred naira") are not caught (a known lim
 - **Share cards** (owner, D2): when a post, the blog home or an author page is shared, WhatsApp, Facebook and X show its own title, summary and picture. The website's Cloudflare Worker fills these in for `/blog` addresses (ARCHITECTURE §7).
 - **Sitemap** at `/sitemap.xml`: the website's real pages and every live post and author page. `robots.txt` names it.
 - **RSS** at `/blog/rss.xml` (owner, D4 Q10): the newest 20 live posts.
-- **Pre-share check** (staff): after publishing, staff open the post's address in the admin's "Check the share card" link (which opens the post) and paste the address into WhatsApp to themselves once; if the card shows "Charis Foods Limited" with no picture, they tell the lead developer (ARCHITECTURE §10 failure table).
+- **Pre-share check** (staff): a live post's side panel has **Open the post** and **Copy the address**. Once the post shows on the blog (not "Page not found"; this can take up to about 10 minutes after publishing), staff paste the address into WhatsApp to themselves once; the card should show the post's title and picture. If it shows "Charis Foods Limited" with no picture, they tell the lead developer (ARCHITECTURE §10 failure table).
 
 **Acceptance criteria**
 - **AC-64.1:** A post's address returns its own `<title>`, description, canonical address, `og:title`, `og:description`, `og:image`, `og:url`, `og:type` `article` and `twitter:card` `summary_large_image`, with `&`, `<`, `"` and `'` escaped; a draft or taken down post's address returns status 404 with the "Page not found" page.
@@ -153,7 +155,7 @@ Prices written fully in words ("five hundred naira") are not caught (a known lim
 ### FR-65: Blog posts list (`/blog` in the admin)
 
 - **Blog** in the admin bar after Website answers (DESIGN §3.1).
-- Every post with its cover, title, status (Draft, Live, Taken down) with a line under the title ("Not published yet", "Live since 3 December 2026", "Taken down 2 December 2026 by Ada O."), topic, author and last change.
+- Every post with its cover, title, status (Draft, Live, Taken down) with a line under the title ("Not published yet", "Live since 3 December 2026", "Live again since 5 December 2026" for a post published again after a take down, "Taken down 2 December 2026 by Ada O."), topic, author and last change.
 - A Show filter (All, Drafts, Live, Taken down), a Topic filter, search on titles and summaries, New post and My blog profile.
 - Phones: the table becomes cards (as Website answers).
 - Empty: "Nothing here yet." with New post. Loading and can't-load as the other admin lists.
@@ -172,7 +174,7 @@ One screen, the writing template:
 | **Cover picture** | Needed to publish (FR-69). |
 | **Describe the cover picture** | 3 to 150 characters; needed to publish. |
 | **Short summary** | 10 to 200 characters; needed to publish. |
-| **Author** | A current admin's blog profile; starts as the writer's own. Needed to publish. |
+| **Author** | A current admin's blog profile; starts as the writer's own. Needed to publish. A writer with no blog profile sees "Save your blog profile first" with a link to My blog profile in place of the list; everything typed stays. |
 | **Topic** | One of Recipes, Our products, Healthy living, Distributors and supermarkets, News (owner, D4 Q6). Needed to publish. |
 | **Post** | Up to 20,000 characters; at least 200 characters to publish; up to 10 pictures. |
 
@@ -181,7 +183,7 @@ One screen, the writing template:
 - **The post box** (owner, D4 Q8): plain text with marks, a toolbar and a Write / Preview switch. The marks: `## ` heading, `### ` small heading, `**bold**`, `*italic*`, `- ` list, `1. ` numbered list, `> ` quote, `[words](address)` link, `![description](picture)` picture. The toolbar buttons (Heading, Small heading, Bold, Italic, List, Numbered list, Quote, Link, Picture) put the marks around the chosen words. Link asks for the address; Picture opens the picture picker and asks for its description. No colours, fonts or sizes.
 - **Links** must start with `https://` or be a page on the website (starting with a single `/`). Anything else is refused with "Links must start with https:// or be a page on our website, such as /where."
 - **Preview** shows the post exactly as the website will (the same rules, ARCHITECTURE §6).
-- **Side panel:** status, characters and words, read time, the post's address (made from the title; fixed from the first publish), a preview of the share card and of the blog card, and the buttons Save draft, Preview and Publish (or, once live, Save changes, View on the blog, Check the share card and Take down). Under Publish a line says what is still missing.
+- **Side panel:** status, characters and words, read time, the post's address (made from the title; fixed from the first publish), a preview of the share card and of the blog card, and the buttons Save draft, Preview, Publish and Delete draft (or, once live, Save changes, Open the post, Copy the address and Take down; once taken down, Save changes and Publish again). Under Publish a line says what is still missing.
 - **Distributors and supermarkets** topic reminder (§5, D6).
 - **Typed text is never lost:** a refused or failed save (rules, a stale screen, a lost connection) keeps everything typed on the screen, with the problem beside its field and "Not saved." at the top. Leaving with unsaved changes asks "Leave without saving? Your changes will be lost." (Stay, Leave).
 
@@ -206,9 +208,12 @@ One screen, the writing template:
 - **Save changes on a live post** asks once (owner, D4 Q5): "Update the live post? Readers will see your changes within about 10 minutes." (Not yet, Update).
 - **Take down** asks once: "Take down this post? It will be gone from the blog within about 10 minutes, and its address will show Page not found. It stays here as Taken down, and you can edit it and publish it again." (Keep it live, Take down).
 - **Delete draft** asks once: "Delete this draft? It has never been published. This can't be undone." (Keep it, Delete).
-- **No other delete** (owner, D4): a published post is taken down, never deleted.
+- **No other delete** (builder's choice, §11): a published post is taken down, never deleted.
+- A deleted draft's history stays in the database; no screen shows it (only the lead developer can read it).
 - **History** (`History` link): every create, edit, publish, take down and delete with who and when, and for each edit the words before and after for the title, summary, post, cover, cover description, topic and author, so a wrong edit can be checked and typed back. There is no restore button.
-- **Stale screens:** if someone else saved the post since the screen loaded, Save says "Ada O. changed this post at 10:42. Your changes are still here: copy anything you need, then reload." and nothing is saved.
+- **Stale screens:** if someone else saved the post since the screen loaded, Save says "Ada O. changed this post at 10:42. Your changes are still here: copy anything you need, then reload." and nothing is saved. If the same person saved it from another screen, it says "You saved this post at 10:42 from another screen. Reload to see it."
+- **Repeats:** pressing Save, Publish or Take down again after the first press already worked (a lost reply, a double tap) is not an error: if nothing differs from what was saved and the same person made the last change, the screen shows the saved result.
+- **Gone:** acting on a draft deleted from another screen says "This post is already deleted." and goes back to the list.
 
 **Acceptance criteria**
 - **AC-67.1:** Only the moves in the table succeed; every other move is refused and changes nothing (no history line).
@@ -222,7 +227,7 @@ One screen, the writing template:
 - **Name readers see** (2 to 60 characters, needed), **Role** (up to 60), **Photo** (optional; FR-69), **Short bio** (up to 300). The §5 rules apply to all three texts.
 - A staff member can be chosen as an author only once their profile has a name.
 - The screen says: "Your name, role, photo and bio show on your posts and your author page, and stay on your posts if you leave Charis." (owner, D5).
-- The author's address is made from the name when the profile is first saved and never changes.
+- The author's address is made from the name and follows it until the author's first post goes live; after that it is fixed, so links never break.
 - **Former staff** (owner, D5): a removed admin's profile stays, with their name and photo, on their posts and author page. They can no longer be chosen as the author of a post they are not already on. A picture that is wrong or was used without consent is removed by the lead developer (ARCHITECTURE §9).
 
 **Acceptance criteria**
@@ -270,7 +275,7 @@ A staff member signs in to the admin on a phone, writes a recipe post with a cov
 | D6: no second check on Distributors and supermarkets posts; the template shows a reminder to link the agreed pages instead of restating earnings, delivery or terms | **Decided 6 Dec 2026** |
 | D7: the portal footer gets Blog to `https://foodsfromcharis.com/blog`, in the same release as the website footer, behind its own switch | **Decided 6 Dec 2026** |
 | No prices and no shop contact details (Phase 1 and Phase 2 rules) | **Decided** |
-| **Builder's choices** (changeable by the owner; listed in full in ARCHITECTURE §12): one length unit (characters) with minimums at Publish only; Taken down is its own status; a never-published draft can be deleted; any current admin's profile can be chosen as author, recorded in history; addresses made by the database; edit history keeps before and after; email and @handle check; pictures saved as JPEG or PNG; 200 characters to publish | **Builder, 6 Dec 2026** |
+| **Builder's choices** (changeable by the owner; listed in full in ARCHITECTURE §12): one length unit (characters) with minimums at Publish only; Taken down is its own status; a never-published draft can be deleted and no other post is ever deleted; any current admin's profile can be chosen as author, recorded in history; addresses made by the database; edit history keeps before and after; email and @handle check; pictures saved as JPEG or PNG; 200 characters to publish | **Builder, 6 Dec 2026** |
 
 ## 12. Questions for the owner
 

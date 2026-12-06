@@ -1,6 +1,6 @@
 # Phase 6 Design: the Charis Blog
 
-**Status:** Draft v1, 6 December 2026, from the Phase 6 investigation canvas after the first five-reviewer review (S12, S15, S16 and the canvas notes fixed).
+**Status:** Draft v2, 6 December 2026 (v2: review round 1 of PR #66: Delete draft, Open the post and Copy the address, one-live-post state, new refusal words), from the Phase 6 investigation canvas after the first five-reviewer review (S12, S15, S16 and the canvas notes fixed).
 **Read with:** `docs/DESIGN.md` (colours, sizes, components; it wins on colour, size and state), `docs/phase-4/DESIGN.md` (the website page patterns and animation rule this phase reuses), `docs/phase-6/PRD.md`, `docs/phase-6/ARCHITECTURE.md`, `docs/phase-6/mockups/` (layout).
 
 ---
@@ -34,7 +34,7 @@
 - **Top** (About Us page top): label "Stories, recipes and news" (18px 700 `#696666`), title "The Charis Blog" (64px Nunito 900, 40px on phones), one line of lead text (18px `--text-body`), and the See our products pill (to `/#products`). Photo on the right: a Charis kitchen photo in the yellow-ringed circle (the existing About Us photo until Charis supplies one).
 - **Topic buttons** under the top, 40px below it: All posts, Recipes, Our products, Healthy living, Distributors and supermarkets, News. 44px high, 15px radius, 1px `#696666` border, `--text-strong` 600 16px; the chosen one brown with white text and `aria-current="true"`. On phones they wrap onto as many lines as needed (no sideways scrolling).
 - **Featured post** in the cream About band: cover (16:10, 30px radius) on the left, then the tag, title (44px 700, 28px on phones), summary, author line and the Read the post pill. The whole title is the link; the pill is a second link to the same post with the label "Read the post: {title}" for screen readers.
-- **Section title** "Latest from Charis" (40px 700, 30px on phones) with the label "All posts" (or the topic's name).
+- **Section title** "Latest from Charis" (40px 700, 30px on phones) with the label "All posts" (or the topic's name). Left out, with its label, when there are no cards (only the featured post is live).
 - **Cards:** `Card` look, 360px wide on desktop in a wrapping row, full width (up to 400px, centred) on phones. Inside: the cover (16:9, top corners follow the card), the tag, the title (24px 600), the summary (16px `#696666`, at most 3 lines), and the author line (36px photo or letter circle, name 15px 700, date and read time 14px `#696666`). The whole card is one link.
 - **Load more posts** pill, centred, 80px under the cards; gone when there are no more.
 
@@ -67,6 +67,7 @@
 | Loading | post page | the "All posts" link and a grey block for the title and cover |
 | No posts at all | home | "No posts yet. Come back soon." with the See our products pill |
 | No posts in a topic | home | "No posts in {topic} yet." with an All posts button |
+| One live post | home | the featured post only; no "Latest from Charis" section and no Load more |
 | Can't load | home, post, author | "We can't load the blog right now." with a Try again pill (`data-bottom-cta`) |
 | Load more failing | home, author page | the cards stay; under them "We can't load more posts right now." with Try again |
 | Not live or unknown | post, author | the website's "Page not found" page |
@@ -81,20 +82,22 @@ Status badges use main DESIGN status styles, text plus colour: **Live** (success
 
 ### 3.2 Blog posts (`/blog`), `AdminPosts.dc.html`
 
-Title "Blog posts", the line "Posts on foodsfromcharis.com/blog. Changes show on the website within about 10 minutes.", My blog profile (link) and New post (button). Filters panel: Show (All, Drafts, Live, Taken down), Topic, search "Search titles and summaries". Table: cover (72 by 48, 10px radius), title (link) with the status line under it, status badge, topic, author, last change. "{n} posts." under the table. Empty: "Nothing here yet." with New post. Under 650px each row is a card.
+Title "Blog posts", the line "Posts on foodsfromcharis.com/blog. Changes show on the website within about 10 minutes.", My blog profile (link) and New post (button). Filters panel: Show (All, Drafts, Live, Taken down), Topic, search "Search titles and summaries". Table: cover (72 by 48, 10px radius), title (link) with the status line under it ("Live again since {date}" for a post published again after a take down), status badge, topic, author, last change. "{n} posts." under the table. Empty: "Nothing here yet." with New post. Under 650px each row is a card.
 
 ### 3.3 Writing template (`/blog/new`, `/blog/{id}`), `AdminPostEdit.dc.html`
 
 - Main panel, in order: Title (22px 700 field, "32 / 90" count), Cover picture (picker, preview, Change picture), Describe the cover picture, Short summary ("83 / 200"), Author and Topic side by side (one column on phones), then Post.
 - **Topic reminder** (shown only with Distributors and supermarkets): a neutral panel under the Topic field with the PRD §5 words and links to `/distributors`, `/supermarkets` and the terms page.
 - **Post:** Write / Preview tabs (44px, 15px radius), the toolbar (44px square buttons with visible names for screen readers: Heading, Small heading, Bold, Italic, List, Numbered list, Quote, Link, Picture), then the text box (monospace 15px, line height 1.8, at least 520px tall, "1,240 / 20,000"). Help under it: "Use the buttons, or type the marks yourself. Preview shows the post as readers will see it. Links start with https:// or are a page on our website, such as /where. Up to 10 pictures. Prices, phone numbers, emails and @handles can't be saved."
-- **Side panel** (under the form on phones): Status (badge, characters, words, read time, address with its fixed or "follows the title until published" note), the buttons (Draft: Save draft, Preview, Publish; Live: Save changes, View on the blog, Check the share card, Take down; Taken down: Save changes, Publish again, View history), the "still missing" line under Publish ("To publish, add: cover picture, summary."), then "What readers will see": the share card preview and the blog card preview, then History.
+- **Side panel** (under the form on phones): Status (badge, characters, words, read time, address with its fixed or "follows the title until published" note), the buttons (Draft: Save draft, Preview, Publish, then Delete draft in the destructive style; Live: Save changes, Open the post, Copy the address, Take down; Taken down: Save changes, Publish again, View history), the "still missing" line under Publish ("To publish, add: cover picture, summary."), then "What readers will see": the share card preview and the blog card preview, then History.
 - **Phones:** the buttons stick to the bottom of the screen in a white bar with a top border (as Outlets).
 - **Errors:** each beside its field in 14px 700 `--error` with the field's 2px `--error` border, and "Not saved. Check the fields marked below." at the top. Typed text stays.
 
 ### 3.4 Confirms, live and taken down, `AdminPublish.dc.html`
 
 The two-step confirmation (main DESIGN §9 row 17), with the PRD FR-67 words: Publish, Update the live post, Take down (destructive style), Delete draft (destructive style). After each: "Published. It will be on the blog within about 10 minutes.", "Saved. Readers will see it within about 10 minutes.", "Taken down. It will be gone from the blog within about 10 minutes.", "Draft deleted." A stale save shows the PRD words in the error panel at the top, keeping the form.
+
+**Checking the share card** (live posts): under Open the post and Copy the address, the line "Once the post shows on the blog (up to about 10 minutes), paste the address into WhatsApp to yourself. The card should show the title and picture." Copy the address says "Address copied."
 
 ### 3.5 History (`/blog/{id}/history`)
 
@@ -124,6 +127,10 @@ At 375px: the list as cards (cover, title, status badge, topic, author, last cha
 | `not_allowed` (author) | "Choose a current staff member." |
 | `invalid_status` | "This post has changed status. Reload to see it." |
 | network failure | "Not saved. Check the connection and try again. Your text is still here." |
+| `gone` | "This post is already deleted." (then back to the list) |
+| stale, by someone else | "{name} changed this post at {time}. Your changes are still here: copy anything you need, then reload." |
+| stale, by the same person | "You saved this post at {time} from another screen. Reload to see it." |
+| no blog profile (Author field) | "Save your blog profile first." with a link to My blog profile; typed text stays |
 
 ## 4. Accessibility checklist for this phase
 
