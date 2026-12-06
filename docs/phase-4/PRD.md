@@ -116,6 +116,18 @@ Sections:
 - **AC-41.2:** No prices, no other shops' contact details.
 - **AC-41.3:** 375px, 44px buttons, one `h1`, as AC-40.4. Page title "Stock Charis Foods in your store | Charis Foods".
 
+### FR-47: Page tops in the About Us style (both new pages and Where To Buy)
+
+The owner, 6 December 2026: "i dont like this headers with the images on where to buy and distributor etc.. it should look like about us.. with the scrolling effects and all.."
+
+- **Decision:** For distributors, For supermarkets and Where To Buy open like the About Us page: a large title, text and buttons on the left and a photo on the right, with no cream band and no product pictures in the corners. Titles and text slide in from the right and photos fade up as they scroll into view, with the AOS scroll effects the website already uses. Details in DESIGN §1 and §2.5.
+- Where To Buy keeps its search, results and cards exactly as built in Phase 2; only its top changes. `docs/phase-2/DESIGN.md` §2.1 is updated to point here when this is built.
+
+**Acceptance criteria**
+- **AC-47.1:** None of the three pages shows the cream band or corner product pictures.
+- **AC-47.2:** The scroll effects use the existing `useAos()` settings and are off when the visitor prefers reduced motion.
+- **AC-47.3:** On Where To Buy the search field is still the first field on the page and visible without scrolling at 375px and on desktop.
+
 ### FR-42: Getting to the pages
 
 - **Proposed:** the menu gains **Distributors** and **Supermarkets**, after Where To Buy, on desktop and in the phone menu. See Q1 for other options.

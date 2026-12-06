@@ -13,6 +13,10 @@
 body{margin:0;font-family:Nunito,system-ui,sans-serif;color:#2D2D2D;background:#fff}
 a{color:#4D4637}a:hover{color:#2D2D2D}
 a:focus-visible,button:focus-visible{outline:2px solid #4D4637;outline-offset:2px}
+@keyframes aosRight{from{opacity:0;transform:translateX(60px)}to{opacity:1;transform:none}}
+@keyframes aosUp{from{opacity:0;transform:translateY(60px)}to{opacity:1;transform:none}}
+.aos-right{animation:aosRight .8s ease both}.aos-up{animation:aosUp .8s ease both}
+@media (prefers-reduced-motion: reduce){.aos-right,.aos-up{animation:none}}
 </style>
 </helmet>
 <div style="font-family: Nunito, system-ui, sans-serif; color: #2D2D2D; background: #FFFFFF">
@@ -29,18 +33,18 @@ a:focus-visible,button:focus-visible{outline:2px solid #4D4637;outline-offset:2p
     </nav>
   </header>
 
-  <section style="position: relative; background: rgba(255, 246, 214, 0.55); padding: 72px 24px 96px; text-align: center; overflow: hidden">
-    <img src="/_blob/3bd59b2aedcdcba667dfb0f67e83f9fb" alt="" style="position: absolute; left: 3%; bottom: 0; width: 170px">
-    <img src="/_blob/57a73c900ceb0fd0764db8518b065794" alt="" style="position: absolute; right: 3%; bottom: 0; width: 170px">
-    <h1 style="margin: 0; font-size: 64px; font-weight: 700; color: #091A24; line-height: 1.05">Stock Charis Foods in your store</h1>
-    <p style="margin: 16px auto 0; max-width: 640px; font-size: 20px; color: #091A24; opacity: 0.8; line-height: 1.5">Wholesome breakfast and family foods your customers already ask for.</p>
-    <a href="#" style="display: inline-flex; align-items: center; min-height: 52px; margin-top: 32px; padding: 0 28px; border-radius: 100px; background: #4D4637; color: #FFFFFF; font-weight: 700; font-size: 17px; text-decoration: none">Contact us about stocking Charis</a>
+  <section style="display: flex; flex-wrap: wrap; align-items: center; gap: 40px; padding: 10vh 6% 24px 10%">
+    <div class="aos-right" style="flex: 1 1 460px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+      <h1 style="margin: 0; font-size: 64px; font-weight: 900; color: #2D2D2D; line-height: 1.05">Stock Charis Foods in your store</h1>
+      <p style="margin: 0; max-width: 540px; font-size: 18px; color: #696666; line-height: 1.6">Wholesome breakfast and family foods your customers already ask for.</p>
+      <a href="#" style="align-self: flex-start; display: inline-flex; align-items: center; min-height: 52px; margin-top: 8px; padding: 0 28px; border-radius: 100px; background: #4D4637; color: #FFFFFF; font-weight: 700; font-size: 17px; text-decoration: none">Contact us about stocking Charis</a>
+    </div>
+    <div class="aos-up" style="flex: 1 1 420px; min-width: 0; display: flex; justify-content: center"><span style="display: block; width: 420px; height: 420px; border-radius: 50%; border: 22px solid #FFD336; box-shadow: 0 0 0 14px #FFFFFF, 0 0 0 15px #FFE48A; overflow: hidden"><img src="/_blob/f29aafde7c20b36740070c64b22bc349" alt="" style="width: 100%; height: 100%; object-fit: cover; object-position: 60% 50%"></span></div>
   </section>
 
   <main style="max-width: 1120px; margin: 0 auto; padding: 72px 24px 24px; display: flex; flex-direction: column; gap: 80px">
     <section aria-labelledby="products">
-      <h2 id="products" style="margin: 0; font-size: 36px; font-weight: 700">Our products</h2>
-      <div style="width: 48px; height: 4px; background: #FFD336; border-radius: 2px; margin: 12px 0 28px"></div>
+      <h2 id="products" class="aos-right" style="margin: 0 0 24px; font-size: 40px; font-weight: 700">Our products</h2>
       <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 20px">
         <a href="#" style="display: flex; flex-direction: column; align-items: center; gap: 12px; text-decoration: none; color: #2D2D2D"><span style="width: 150px; height: 150px; border-radius: 50%; background: #FFF6D6; display: flex; align-items: center; justify-content: center"><img src="/_blob/b6c2c7fef313721aa5e9041ce892e4b8" alt="" style="height: 120px"></span><strong style="font-size: 17px; text-align: center">Date Fruit Syrup</strong></a>
         <a href="#" style="display: flex; flex-direction: column; align-items: center; gap: 12px; text-decoration: none; color: #2D2D2D"><span style="width: 150px; height: 150px; border-radius: 50%; background: #FFF6D6; display: flex; align-items: center; justify-content: center"><img src="/_blob/3f28ee83f93d84dbb78c764cb4cd3601" alt="" style="height: 120px"></span><strong style="font-size: 17px; text-align: center">Oats Cereal Mix</strong></a>
@@ -51,8 +55,7 @@ a:focus-visible,button:focus-visible{outline:2px solid #4D4637;outline-offset:2p
     </section>
 
     <section aria-labelledby="how">
-      <h2 id="how" style="margin: 0; font-size: 36px; font-weight: 700">How supplying works</h2>
-      <div style="width: 48px; height: 4px; background: #FFD336; border-radius: 2px; margin: 12px 0 28px"></div>
+      <h2 id="how" class="aos-right" style="margin: 0 0 24px; font-size: 40px; font-weight: 700">How supplying works</h2>
       <ol style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px">
         <li style="display: flex; flex-direction: column; gap: 10px"><span style="width: 40px; height: 40px; border-radius: 50%; background: #FFD336; display: inline-flex; align-items: center; justify-content: center; font-weight: 900">1</span><h3 style="margin: 0; font-size: 20px">Tell us about your store</h3><p style="margin: 0; color: #696666; line-height: 1.6">Use the Supermarket form on our Contact page.</p></li>
         <li style="display: flex; flex-direction: column; gap: 10px"><span style="width: 40px; height: 40px; border-radius: 50%; background: #FFD336; display: inline-flex; align-items: center; justify-content: center; font-weight: 900">2</span><h3 style="margin: 0; font-size: 20px">We call you</h3><p style="margin: 0; color: #696666; line-height: 1.6">We agree products, quantities and payment terms with you.</p></li>

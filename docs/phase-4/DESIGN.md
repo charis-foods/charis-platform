@@ -10,7 +10,9 @@ Every colour and size below is a `docs/DESIGN.md` token unless it is listed in �
 ## 1. What to keep from the website
 
 - Header, menu, footer and fonts exactly as on the other website pages (`apps/website/src/components/Header`, `Footer`). Nunito everywhere.
-- The Where To Buy hero: cream band (`--charis-cream-soft`), a large Nunito 700 title in `--text-navy`, one lead line, product pictures at the bottom corners on desktop.
+- **The About Us page's look for every page top** (owner, 6 December 2026: "i dont like this headers with the images on where to buy and distributor etc.. it should look like about us.. with the scrolling effects and all.."). No cream band and no product pictures in the corners. Instead, as `apps/website/src/components/AboutUs`: a large Nunito 900 64px title in `--text-strong` at the top left (left margin 10%, about 10vh below the header), the lead text in 18px `--text-body` under it, the page's buttons under that, and a large photo on the right (about 40% wide). On phones (≤649px) the photo comes first, centred, then the title (40px) and text.
+- **The About Us scroll effects**, with the AOS library the website already uses (`apps/website/src/aos.ts`, `useAos()`): titles and text blocks use `data-aos="fade-right"`, photos `data-aos="fade-up"`, with the site's settings (800ms, ease, offset 120). Reduced motion turns them off.
+- Section titles as on About Us: Nunito 700 40px `--text-strong`, no bar under them (30px on phones).
 - Brown primary buttons (`--charis-brown`, white text, `--radius-pill`) and outlined secondary buttons (1px `--charis-brown`, brown text), at least 44px tall.
 - The yellow icon circles (`--charis-yellow` circle, `--text-strong` icon), never white text on yellow.
 - Product pictures already in `apps/website/src/assets` (Syrup, Oats, Multigrain, Wholemeal, Dates) until Charis supplies new photos (PRD Q7).
@@ -20,7 +22,7 @@ Every colour and size below is a `docs/DESIGN.md` token unless it is listed in �
 ### 2.1 Shared page layout (desktop, ≥1025px)
 
 - Content width 1120px, centred, 24px side padding; sections 72px apart.
-- Section title: Nunito 700 36px `--text-strong`, with a 48×4px `--charis-yellow` bar under it, left-aligned.
+- Section title: Nunito 700 40px `--text-strong`, left-aligned, sliding in from the right as it scrolls into view (§1).
 - Body text 18px `--text-body`, lines at most 680px wide.
 - Cards: white, `--radius-lg` (28px), `--shadow-card`, 28px padding.
 - Numbered steps: a 40px `--charis-yellow` circle with the number in Nunito 900 `--text-strong`, then a 20px Nunito 700 step title and 16px body. Steps in a row of three on desktop (wrapping to a second row), stacked on phones.
@@ -32,7 +34,7 @@ Order and wording from PRD FR-40.
 
 | Section | Desktop | Phone (≤649px) |
 |---|---|---|
-| Hero | Cream band, title "Become a Charis distributor" 64px, lead line 20px with "or" in bold (PRD FR-40), two buttons side by side: **Become a distributor** (brown) and **Distributor sign in** (outlined). Syrup and oats pictures bottom left and right | Title 40px, buttons full width and stacked, pictures hidden |
+| Page top (About Us style, §1) | Title "Become a Charis distributor" 64px Nunito 900 on the left, lead text 18px with "or" in bold (PRD FR-40), two buttons side by side: **Become a distributor** (brown) and **Distributor sign in** (outlined). On the right the father-and-son photo (`apps/website/src/assets/About.png`) cropped into the same yellow-ringed circle as For supermarkets (22px `--charis-yellow` ring, white gap, thin outer ring), fading up | Photo circle first (260px), then title 40px, text, buttons full width and stacked |
 | Two ways to earn | Two equal cards side by side (yellow icon circle: `BsBoxSeam`, `FaHandshake`; a 14px uppercase "Way 1" / "Way 2" label; a 24px title; body; a link to its section below), with a 56px brown circle reading "or" in `--charis-yellow` Nunito 900 between them. Under them a cream pill, 20px Nunito 700, "Do one, or do both. It's up to you." | Cards stacked with the "or" circle (48px) centred between them; the pill below |
 | How it works | Six numbered steps, three per row | Stacked list |
 | Earn by introducing supermarkets | Two columns: steps on the left; on the right a cream card "How you earn" showing the formula as words: "Supermarket price − distributor price − your share of delivery = what you earn on each order" (no numbers), and the note about returns. Button **Call or message Charis** (outlined) | One column; the card after the steps |
@@ -48,11 +50,18 @@ Order and wording from PRD FR-41.
 
 | Section | Desktop | Phone |
 |---|---|---|
-| Hero | Cream band, title "Stock Charis Foods in your store", lead line, one brown button **Contact us about stocking Charis** | Title 40px, button full width |
+| Page top (About Us style, §1) | Title "Stock Charis Foods in your store" on the left, lead text, one brown button **Contact us about stocking Charis**. On the right the family breakfast photo (`HomeImage2.png`) cropped into a circle with a 22px `--charis-yellow` ring and a thin outer ring, as About Us's photo | Photo circle first (260px), then title 40px, text, button full width |
 | Our products | Five product tiles in a row (picture on a cream circle, name below, links to the product page), the site's existing product card look | Two per row, the last centred |
 | How supplying works | Four numbered steps in a row | Stacked |
 | Already sold near you | One line and an outlined **Find shops on Where To Buy** button | Button full width |
 | Closing band | "Interested? Tell us about your store." with the brown Contact button | Full width |
+
+### 2.5 Where To Buy page top (PRD FR-47)
+
+- Replaces the cream band and the two corner product pictures of `docs/phase-2/DESIGN.md` §2.1. Title "Where To Buy" 64px Nunito 900 on the left, the lead line "Find a supermarket, store or distributor near you that sells Charis Foods." in 18px `--text-body`, and the search card (unchanged: field, Search button, town list) directly under them in the left column, no longer overlapping a band.
+- On the right the existing yellow-ringed photo (`LadyWithABaby.png`), fading up; the title, text and search card slide in from the right.
+- Phone: the photo is left out (the search must stay at the top), title 40px, then the search card.
+- Everything below the search (results heading, chips, cards, states) is unchanged. The results heading gets the same 40px section-title style and slide-in.
 
 ### 2.4 Menu and footer
 
@@ -156,7 +165,7 @@ Errors beside the field, as everywhere: "Write the main question", "Don't put pr
 
 | # | Style | Where |
 |---|---|---|
-| P4-1 | Section title with a yellow 48×4px bar | §2.1 |
+| P4-1 | About Us page-top layout and scroll effects used on For distributors, For supermarkets and Where To Buy (an existing website look, reused; listed so the owner sees it) | §1, §2.5 |
 | P4-2 | Numbered step circles (yellow, number in Nunito 900) | §2.1 |
 | P4-3 | Cream "How you earn" formula card | §2.2 |
 | P4-4 | Slim card with a 4px yellow left border | §2.2 |
