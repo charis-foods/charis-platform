@@ -23,8 +23,9 @@ test('one price screen: distributor and supermarket prices side by side, the mar
   const row = settings.price(name, '1 kg')
   const dist = row.getByLabel(`Distributor price for ${name}, 1 kg (₦)`)
   const sm = row.getByLabel(`Supermarket price for ${name}, 1 kg (₦)`)
-  const margin = row.getByRole('cell').last()
+  const margin = row.locator('.price-margin > span').first()
   const warning = row.getByText('Distributors earn nothing on this product.')
+  const after = row.getByText(/^After you save:/)
 
   await step('Each size shows both prices, its unit and no margin yet', async () => {
     await expect(admin.page.getByRole('navigation', { name: 'Settings sections' }).getByRole('link', { name: 'Prices' })).toHaveAttribute('aria-current', 'page')
@@ -38,42 +39,59 @@ test('one price screen: distributor and supermarket prices side by side, the mar
     await expect(warning).toHaveCount(0)
   })
 
-  await step('A supermarket price below the distributor price shows the warning, and still saves', async () => {
+  await step('A typed supermarket price below the distributor price changes nothing until saved, then shows ₦0.00 with the warning', async () => {
     await sm.fill('900')
-    await expect(warning).toBeVisible()
+    await expect(margin).toContainText('None')
+    await expect(warning).toHaveCount(0)
+    await expect(after).toHaveText('After you save: ₦0.00')
     await row.getByRole('button', { name: `Save supermarket price for ${name}, 1 kg` }).click()
     await expect(admin.text('Supermarket price saved.', true)).toBeVisible()
     await expect.poll(smPrice).toBe('90000')
     await expect(row.getByText('Now ₦900.00.')).toBeVisible()
-    await expect(warning).toBeVisible()
-  })
-
-  await step('A supermarket price equal to the distributor price earns nothing', async () => {
-    await sm.fill('1,000')
+    await expect(sm).toHaveValue('900')
     await expect(margin).toContainText('₦0.00')
+    await expect(margin).not.toContainText('-')
     await expect(warning).toBeVisible()
+    await expect(after).toHaveCount(0)
   })
 
-  await step('A supermarket price above it shows the margin and no warning', async () => {
+  await step('A typed price above it leaves the saved margin and warning, and shows the margin after saving', async () => {
     await sm.fill('1,500')
+    await expect(warning).toBeVisible()
+    await expect(after).toHaveText('After you save: ₦500.00')
     await row.getByRole('button', { name: `Save supermarket price for ${name}, 1 kg` }).click()
     await expect.poll(smPrice).toBe('150000')
     await expect(margin).toHaveText('₦500.00')
     await expect(warning).toHaveCount(0)
+    await expect(after).toHaveCount(0)
   })
 
-  await step('Saving the distributor price keeps what was typed for the supermarket price, and the margin follows', async () => {
+  await step('A typed value that is not a price shows no "After you save" line', async () => {
+    await dist.fill('abc')
+    await expect(after).toHaveCount(0)
+    await expect(margin).toHaveText('₦500.00')
+    await dist.fill('1,000')
+    await expect(after).toHaveCount(0)
+  })
+
+  await step('Saving the distributor price keeps what was typed for the supermarket price; the margin uses saved prices only', async () => {
     await sm.fill('1,800')
     await dist.fill('1,200')
+    await expect(after).toHaveText('After you save: ₦600.00')
     await row.getByRole('button', { name: `Save distributor price for ${name}, 1 kg` }).click()
     await expect.poll(distPrice).toBe('120000')
     await expect(row.getByText('Now ₦1,200.00.')).toBeVisible()
+    await expect(dist).toHaveValue('1200')
     await expect(sm).toHaveValue('1,800')
-    await expect(margin).toHaveText('₦600.00')
+    await expect(margin).toHaveText('₦300.00')
+    await expect(after).toHaveText('After you save: ₦600.00')
     expect(smPrice()).toBe('150000')
-    await sm.fill('1,500')
     await dist.fill('1,600')
-    await expect(warning).toBeVisible()
+    await expect(after).toHaveText('After you save: ₦200.00')
+    await sm.fill('1,500')
+    await expect(after).toHaveText('After you save: ₦0.00')
+    await expect(warning).toHaveCount(0)
+    await expect(margin).toHaveText('₦300.00')
     await settings.fits()
   })
 
@@ -125,11 +143,40 @@ test('a price changed by another admin after the screen opened is refused, then 
     await expect(row.getByText(/Nothing was changed\./)).toBeVisible()
     expect(smPrice()).toBe('260000')
     await expect(row.getByText('Now ₦2,600.00.')).toBeVisible()
+    await expect(sm).toHaveValue('2600')
   })
 
-  await step('Supermarket price: saved again against the price now shown', async () => {
+  await step('Supermarket price: the box shows the other admin\'s price, and a price typed again saves', async () => {
+    await expect(sm).toHaveValue('2600')
+    await sm.fill('2,700')
     await row.getByRole('button', { name: `Save supermarket price for ${name}, 1 kg` }).click()
     await expect.poll(smPrice).toBe('270000')
     await expect(row.getByText('Now ₦2,700.00.')).toBeVisible()
+  })
+})
+
+test('a price changed in the database while the screen is open shows in the box and the margin after a refetch', async ({ admin }) => {
+  const { name, variantId } = newVariant('Refetched price')
+  sql(`insert into public.variant_sm_prices (variant_id, price_kobo) values ('${variantId}', 150000)`)
+  await admin.as()
+  await admin.settings.open('prices')
+  const row = admin.settings.price(name, '1 kg')
+  const dist = row.getByLabel(`Distributor price for ${name}, 1 kg (₦)`)
+  const margin = row.locator('.price-margin > span').first()
+  await expect(dist).toHaveValue('1000')
+  await expect(margin).toHaveText('₦500.00')
+  sql(`update public.variant_prices set price_kobo = 120000, version = version + 1 where variant_id = '${variantId}'`)
+  await step('Another save on the screen refetches every price, and the untouched distributor box follows', async () => {
+    await row.getByRole('button', { name: `Save supermarket price for ${name}, 1 kg` }).click()
+    await expect(admin.text('Supermarket price saved.', true)).toBeVisible()
+    await expect(dist).toHaveValue('1200')
+    await expect(row.getByText('Now ₦1,200.00.')).toBeVisible()
+    await expect(margin).toHaveText('₦300.00')
+  })
+  await step('A distributor price saved from the refreshed box passes the version check', async () => {
+    await dist.fill('1,100')
+    await row.getByRole('button', { name: `Save distributor price for ${name}, 1 kg` }).click()
+    await expect.poll(() => sql(`select price_kobo from public.variant_prices where variant_id = '${variantId}'`)).toBe('110000')
+    await expect(margin).toHaveText('₦400.00')
   })
 })

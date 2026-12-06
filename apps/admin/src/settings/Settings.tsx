@@ -16,12 +16,12 @@ import { Load } from '../ui/Load'
 import { Page, Work } from '../ui/Page'
 import { useNotice } from '../ui/notice'
 import { useAction } from '../ui/useAction'
+import { naira, reloaded } from './form'
 import { historyRow, type HistoryChange, type HistoryNames } from './history'
 import { Prices } from './Prices'
 
 const sections = [['general', 'General'], ['bank', 'Bank account'], ['products', 'Products'], ['prices', 'Prices'], ['zones', 'Delivery zones'], ['places', 'Places'], ['admins', 'Admins'], ['history', 'Change history']] as const
 
-const naira = (kobo: number | null): string => (kobo === null ? '' : `${String(Math.floor(kobo / 100))}${kobo % 100 === 0 ? '' : `.${String(kobo % 100).padStart(2, '0')}`}`)
 const whole = (text: string): number | null => (/^\d{1,6}$/.test(text.trim()) && Number(text) > 0 ? Number(text) : null)
 
 const General = ({ saved }: Readonly<{ saved: Saved }>): ReactElement => {
@@ -85,7 +85,6 @@ const units = [['', 'Choose'], ['unit', 'Unit'], ['pack', 'Pack'], ['carton', 'C
 
 const rulesOf = (variant: Variant | null): Readonly<{ label: string; unit: string; units: string; min: string; step: string; available: boolean }> =>
   ({ label: variant?.label ?? '', unit: variant?.ordering_unit ?? '', units: variant?.units_per_ordering_unit?.toString() ?? '', min: variant?.min_qty?.toString() ?? '', step: variant?.qty_increment?.toString() ?? '', available: variant?.available ?? false })
-const reloaded = 'Another admin changed this while you had it open. Their values are shown now. Nothing was saved. Make your change again if you still need it.'
 
 const VariantForm = ({ productId, variant, zones, done }: Readonly<{ productId: string; variant: Variant | null; zones: readonly Zone[]; done?: () => void }>): ReactElement => {
   const [v, setV] = useState(rulesOf(variant))

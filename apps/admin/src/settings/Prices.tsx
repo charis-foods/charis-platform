@@ -13,10 +13,9 @@ import { useNotice } from '../ui/notice'
 import { Work } from '../ui/Page'
 import { useAction } from '../ui/useAction'
 
-type Variant = Product['product_variants'][number]
+import { naira, reloaded } from './form'
 
-const reloaded = 'Another admin changed this while you had it open. Their values are shown now. Nothing was saved. Make your change again if you still need it.'
-const naira = (kobo: number | null): string => (kobo === null ? '' : `${String(Math.floor(kobo / 100))}${kobo % 100 === 0 ? '' : `.${String(kobo % 100).padStart(2, '0')}`}`)
+type Variant = Product['product_variants'][number]
 
 type FieldProps = Readonly<{ label: string; value: string; change: (value: string) => void; error: string | undefined; help: string; save: () => void; saveWords: string; busy: boolean; ready: boolean; notice: ReactElement | null }>
 
@@ -33,52 +32,84 @@ const PriceField = ({ label, value, change, error, help, save, saveWords, busy, 
   )
 }
 
+const typedChange = (typed: string | null): number | 'bad' | null => {
+  if (typed === null) return null
+  return kobo(typed) ?? 'bad'
+}
+
 const PriceRow = ({ product, hidden, variant, sm }: Readonly<{ product: string; hidden: boolean; variant: Variant; sm: SmPrice | undefined }>): ReactElement => {
   const name = `${product}, ${variant.label}`
-  const [dist, setDist] = useState(naira(variant.variant_prices?.price_kobo ?? null))
-  const [distVersion, setDistVersion] = useState(variant.variant_prices?.version ?? null)
-  const distAction = useAction((acted) => { if (typeof acted.version === 'number') setDistVersion(acted.version) })
+  const savedDist = variant.variant_prices?.price_kobo ?? null
+  const [distTyped, setDistTyped] = useState<string | null>(null)
+  const [distVersion, setDistVersion] = useState<number | null>(null)
+  const distShown = distTyped ?? naira(savedDist)
+  const changeDist = (value: string): void => {
+    if (distTyped === null) setDistVersion(variant.variant_prices?.version ?? null)
+    setDistTyped(value)
+  }
+  const distAction = useAction(() => { setDistTyped(null) })
   const { show } = useNotice()
-  const handled = useRef<unknown>(null)
+  const handledDist = useRef<unknown>(null)
   useEffect(() => {
-    if (distAction.result?.result === 'stale' && handled.current !== distAction.result) {
-      handled.current = distAction.result
-      setDist(naira(variant.variant_prices?.price_kobo ?? null))
-      setDistVersion(variant.variant_prices?.version ?? null)
+    if (distAction.result?.result === 'stale' && handledDist.current !== distAction.result) {
+      handledDist.current = distAction.result
+      setDistTyped(null)
       show({ look: 'waiting', words: reloaded })
     }
-  }, [distAction.result, variant, show])
+  }, [distAction.result, show])
   const saveDist = (): void => {
-    const value = parseNaira(dist)
+    const value = parseNaira(distShown)
     if (value === null || value === 0) { distAction.setErrors({ price_kobo: 'invalid' }); return }
-    distAction.run((client) => call(client, actedSchema, 'update_price', { variant_id: variant.id, price_kobo: value, expected_version: distVersion }))
+    const expected = distTyped === null ? variant.variant_prices?.version ?? null : distVersion
+    distAction.run((client) => call(client, actedSchema, 'update_price', { variant_id: variant.id, price_kobo: value, expected_version: expected }))
   }
   const savedSm = sm?.sm_kobo ?? null
-  const [smTyped, setSm] = useState<string | null>(null)
+  const [smTyped, setSmTyped] = useState<string | null>(null)
+  const [smVersion, setSmVersion] = useState<number | null>(null)
   const smShown = smTyped ?? (savedSm === null ? '' : String(savedSm / 100))
+  const changeSm = (value: string): void => {
+    if (smTyped === null) setSmVersion(sm?.sm_version ?? null)
+    setSmTyped(value)
+  }
   const run = useRun('Supermarket price saved.')
+  const handledSm = useRef<unknown>(null)
+  useEffect(() => {
+    if (run.reply?.result === 'stale' && handledSm.current !== run.reply) {
+      handledSm.current = run.reply
+      setSmTyped(null)
+    }
+  }, [run.reply])
   const smKobo = kobo(smShown)
-  const saveSm = (): void => { if (smKobo !== null) run.go(() => send('set_sm_price', { variant_id: variant.id, price_kobo: smKobo, expected_version: sm?.sm_version ?? null }), () => { setSm(null) }) }
-  const distFor = kobo(dist) ?? variant.variant_prices?.price_kobo ?? null
-  const smFor = smKobo ?? savedSm
-  const margin = smFor === null || distFor === null ? null : smFor - distFor
-  const warn = smFor !== null && (margin === null || margin <= 0)
+  const saveSm = (): void => {
+    if (smKobo === null) return
+    const expected = smTyped === null ? sm?.sm_version ?? null : smVersion
+    run.go(() => send('set_sm_price', { variant_id: variant.id, price_kobo: smKobo, expected_version: expected }), () => { setSmTyped(null) })
+  }
+  const margin = savedSm === null || savedDist === null ? null : savedSm - savedDist
+  const warn = savedSm !== null && (margin === null || margin <= 0)
+  const distNext = typedChange(distTyped)
+  const smNext = typedChange(smTyped)
+  const changed = (distNext !== null && distNext !== 'bad' && distNext !== savedDist) || (smNext !== null && smNext !== 'bad' && smNext !== savedSm)
+  const nextDist = distNext === null ? savedDist : distNext
+  const nextSm = smNext === null ? savedSm : smNext
+  const after = !changed || nextDist === 'bad' || nextSm === 'bad' || nextDist === null || nextSm === null ? null : Math.max(0, nextSm - nextDist)
   return (
     <tr>
       <th scope="row">{name}{hidden ? <span className="muted"> (hidden)</span> : null}</th>
       <td data-label="Sold per">{variant.ordering_unit === null || variant.units_per_ordering_unit === null ? 'Not set' : unitWords(variant.ordering_unit, variant.units_per_ordering_unit)}</td>
       <td data-label="Distributor price (₦)">
-        <PriceField label={`Distributor price for ${name} (₦)`} value={dist} change={setDist} error={say(distAction.errors, 'price_kobo', 'Enter the price in naira')}
+        <PriceField label={`Distributor price for ${name} (₦)`} value={distShown} change={changeDist} error={say(distAction.errors, 'price_kobo', 'Enter the price in naira')}
           help={variant.variant_prices === null ? 'Not set yet.' : `Now ${money(variant.variant_prices.price_kobo)}.`} save={saveDist} saveWords={`distributor price for ${name}`} busy={distAction.busy} ready notice={distAction.notice} />
       </td>
       <td data-label="Supermarket price (₦)">
-        <PriceField label={`Supermarket price for ${name} (₦)`} value={smShown} change={setSm} error={fieldError(run.errors, 'price_kobo')}
+        <PriceField label={`Supermarket price for ${name} (₦)`} value={smShown} change={changeSm} error={fieldError(run.errors, 'price_kobo')}
           help={savedSm === null ? 'Not set yet. It cannot go on a supermarket order.' : `Now ${money(savedSm)}.`} save={saveSm} saveWords={`supermarket price for ${name}`} busy={run.busy} ready={smKobo !== null} notice={run.panel} />
       </td>
       <td data-label="Margin">
         <div className="stack price-margin">
-          <span>{margin === null ? 'None' : money(margin)}</span>
-          {warn && <span className="field-error price-warning"><FiAlertTriangle aria-hidden="true" /><span>Distributors earn nothing on this product{distFor === null ? ' (it has no distributor price)' : ''}.</span></span>}
+          <span>{margin === null ? 'None' : money(Math.max(0, margin))}</span>
+          {warn && <span className="field-error price-warning"><FiAlertTriangle aria-hidden="true" /><span>Distributors earn nothing on this product{savedDist === null ? ' (it has no distributor price)' : ''}.</span></span>}
+          {after !== null && <span className="field-help">After you save: {money(after)}</span>}
         </div>
       </td>
     </tr>

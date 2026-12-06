@@ -202,7 +202,7 @@ Payout page (`/supermarkets/payouts/:distributorId`):
 
 The Phase 1 price table gains a **Supermarket price** column beside **Distributor price**, and a **Margin** column (supermarket − distributor) for reading. A row where the margin is zero or less shows a warning icon and "Distributors earn nothing on this product."
 
-**Built (owner, 6 December 2026: "price screen for distributor and supermarket should be together").** Settings › Prices (`/settings/prices`) is the one price screen: one row per product size, with Sold per, Distributor price, Supermarket price and a read-only Margin. Each price keeps its own Save, version check and change history. Settings › Products keeps the sizes, units, minimums, steps, availability and delivery restrictions, and links to Prices. The old `/supermarkets/prices` address opens Settings › Prices.
+**Built (owner, 6 December 2026: "price screen for distributor and supermarket should be together").** Settings › Prices (`/settings/prices`) is the one price screen: one row per product size, with Sold per, Distributor price, Supermarket price and a read-only Margin. Each price keeps its own Save, version check and change history: the mockup's single "Save prices" button with an old and new preview was replaced by one Save per price, matching the existing screens. The Margin and its warning use saved prices only, floored at ₦0.00 as in the mockup; while a typed price differs from the saved one, a line under it shows "After you save: ₦X". Settings › Products keeps the sizes, units, minimums, steps, availability and delivery restrictions, and links to Prices. The old `/supermarkets/prices` address opens Settings › Prices.
 
 ### 2.8 Distributor admin page
 
