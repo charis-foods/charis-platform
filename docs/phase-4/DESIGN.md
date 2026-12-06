@@ -32,8 +32,8 @@ Order and wording from PRD FR-40.
 
 | Section | Desktop | Phone (≤649px) |
 |---|---|---|
-| Hero | Cream band, title "Become a Charis distributor" 64px, lead line 20px, two buttons side by side: **Become a distributor** (brown) and **Distributor sign in** (outlined). Syrup and oats pictures bottom left and right | Title 40px, buttons full width and stacked, pictures hidden |
-| What a distributor does | Three cards in a row, each with a yellow icon circle (box, tag, handshake: react-icons `BsBoxSeam`, `BsTag`, `FaHandshake`), a 22px title and two lines of body | Cards stacked |
+| Hero | Cream band, title "Become a Charis distributor" 64px, lead line 20px with "or" in bold (PRD FR-40), two buttons side by side: **Become a distributor** (brown) and **Distributor sign in** (outlined). Syrup and oats pictures bottom left and right | Title 40px, buttons full width and stacked, pictures hidden |
+| Two ways to earn | Two equal cards side by side (yellow icon circle: `BsBoxSeam`, `FaHandshake`; a 14px uppercase "Way 1" / "Way 2" label; a 24px title; body; a link to its section below), with a 56px brown circle reading "or" in `--charis-yellow` Nunito 900 between them. Under them a cream pill, 20px Nunito 700, "Do one, or do both. It's up to you." | Cards stacked with the "or" circle (48px) centred between them; the pill below |
 | How it works | Six numbered steps, three per row | Stacked list |
 | Earn by introducing supermarkets | Two columns: steps on the left; on the right a cream card "How you earn" showing the formula as words: "Supermarket price − distributor price − your share of delivery = what you earn on each order" (no numbers), and the note about returns. Button **Call or message Charis** (outlined) | One column; the card after the steps |
 | Who can apply | "Anyone can become a Charis distributor. All you need to do is order and pay, or introduce us to a supermarket." in a slim white card with a yellow left border (4px) | Same |
@@ -161,6 +161,7 @@ Errors beside the field, as everywhere: "Write the main question", "Don't put pr
 | P4-3 | Cream "How you earn" formula card | §2.2 |
 | P4-4 | Slim card with a 4px yellow left border | §2.2 |
 | P4-5 | FAQ accordion | §2.2 |
+| P4-5a | "Two ways to earn" cards with the round "or" between them | §2.2 |
 | P4-6 | Footer column "Work with Charis" | §2.4 |
 | P4-7 | Ask Charis round button and its first-load label pill | §3.1 |
 | P4-8 | Ask Charis panel, message bubbles and pills | §3.2 |
