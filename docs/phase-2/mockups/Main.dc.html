@@ -17,6 +17,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
 [data-aos="fade-up"]{transform:translateY(100px)}
 [data-aos="fade-right"]{transform:translateX(-100px)}
 [data-aos="fade-left"]{transform:translateX(100px)}
+[data-aos="zoom-in"]{transform:scale(.6)}
 [data-aos].aos-in{opacity:1;transform:none}
 [data-aos][data-aos-delay="100"].aos-in{transition-delay:.1s}
 [data-aos][data-aos-delay="200"].aos-in{transition-delay:.2s}
@@ -104,8 +105,8 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
   <section style="max-width: 1200px; margin: 0 auto; padding: 0 24px">
     <ul class="cards">
       <sc-for list="{{ shops }}" as="o" hint-placeholder-count="6">
-        <li data-aos="{{ o.aos }}" class="card">
-          <span class="card__icon" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24" fill="#2D2D2D"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"></path></svg></span>
+        <li class="card">
+          <span class="card__icon" data-aos="zoom-in" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24" fill="#2D2D2D"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"></path></svg></span>
           <h3 class="card__name">{{ o.name }}</h3>
           <span class="badge">{{ o.type }}</span>
           <sc-if value="{{ o.branch }}" hint-placeholder-val="{{ false }}"><span class="card__branch">{{ o.branch }} branch</span></sc-if>
