@@ -141,6 +141,7 @@ update public.notification_jobs set status = 'sent', sent_at = now() where id = 
 select is(pg_temp.ret_later('o3'), 'due 400000', 'a carton of o3 comes back; the net falls to ₦12,000');
 select is(pg_temp.others(), 4, 'A: after a sent ₦16,000, a fall to ₦12,000 sends a follow-up (owner, 6 December 2026)');
 select is(((pg_temp.other_last()).payload ->> 'due_kobo')::bigint, 1200000::bigint, 'for ₦12,000');
+select is((pg_temp.other_last()).payload ->> 'text' like E'Dear Ada other,\n\nCharis now has ₦12,000.00 due to you from supermarket orders.%', true, 'PM-6: a fall uses the generic first sentence, even though o3 is still due');
 select is(pg_temp.ret_later('o1'), 'adjusted -400000', 'a carton of the paid-out o1 comes back: ₦4,000 owed back');
 select is(pg_temp.others(), 5, 'A: a change through an adjusted order queues');
 select is(((pg_temp.other_last()).payload ->> 'due_kobo')::bigint, 800000::bigint, 'for the net, ₦8,000');
@@ -153,6 +154,28 @@ select is(pg_temp.ret_later('o3'), 'nothing 0', 'the second carton of o3 comes b
 select is(private.sm_due_total((pg_temp.dist('other')).id), 0::bigint, 'the net falls to ₦0');
 select is(pg_temp.others(), 6, 'A: a fall to ₦0 sends nothing new');
 select is(private.job_still_true(pg_temp.other_last()), false, 'and the unsent ₦4,000 email is not sent');
+
+select is(pg_temp.full('o4', 1), 'done done due', 'round 3: o4 paid; the net rises to ₦4,000');
+select is(pg_temp.others(), 6, 'no new email: the unsent ₦4,000 email already states the net');
+select is(private.job_still_true(pg_temp.other_last()), true, 'and it is true again, so it is the one sent');
+select is(pg_temp.pay_other('r4', pg_temp.line('o4', 400000)) ->> 'result', 'done', 'o4 paid out; the net is ₦0');
+select is(pg_temp.others(), 6, 'nothing at ₦0');
+select is(pg_temp.full('o5', 1), 'done done due', 'o5 paid; ₦4,000 due');
+select is(pg_temp.others(), 7, 'one email for ₦4,000');
+select is((pg_temp.other_last()).payload ->> 'text' like E'Dear Ada other,\n\nA supermarket has paid its invoice ' || (pg_temp.o('o5')).invoice_number || ' in full. Charis now has ₦4,000.00 due to you%', true, 'PM-6: a rise because o5 became due names its invoice');
+select is(pg_temp.j(format('select public.void_payout_outcome(%L, %s, %L, ''received'')', (pg_temp.p('r4')).id, (pg_temp.p('r4')).version, 'recorded twice')) ->> 'result', 'done', 'the o4 payout is voided: they kept the money');
+select is(private.sm_due_total((pg_temp.dist('other')).id), 400000::bigint, 'the net is unchanged at ₦4,000');
+select is(pg_temp.others(), 7, 'ENGINEER-5: a kept-money void with an unchanged net sends no second email');
+select is(pg_temp.full('o6', 1), 'done done due', 'o6 paid');
+select is(pg_temp.full('o7', 1), 'done done due', 'o7 paid; the net is ₦12,000');
+select is(pg_temp.others(), 9, 'two rises, two emails');
+select is(pg_temp.pay_other('r6', pg_temp.line('o6', 400000)) ->> 'result', 'done', 'a partial payout covers o6 only');
+select is(pg_temp.others(), 10, 'QA-8: a partial payout leaving ₦8,000 due sends one follow-up');
+select is(((pg_temp.other_last()).payload ->> 'due_kobo')::bigint, 800000::bigint, 'for ₦8,000');
+select is((pg_temp.other_last()).payload ->> 'text' like E'Dear Ada other,\n\nCharis now has ₦8,000.00 due%', true, 'with the generic sentence');
+select is(pg_temp.j(format('select public.settle_sm_order(%L, %s, %L)', (pg_temp.o('o7')).id, pg_temp.v('o7'), 'Paid in cash')) ->> 'result', 'done', 'staff settle o7 outside the site while o5 stays due');
+select is(pg_temp.others(), 11, 'QA-8: a direct settlement leaving ₦4,000 due sends one follow-up');
+select is(((pg_temp.other_last()).payload ->> 'due_kobo')::bigint, 400000::bigint, 'for ₦4,000');
 
 set constraints all deferred;
 create temp table before_x as select pg_temp.mails() as n;

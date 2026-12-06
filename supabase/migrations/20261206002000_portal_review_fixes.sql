@@ -51,7 +51,7 @@ language sql stable security definer set search_path = ''
 as $$
   select greatest(
     (select max(p.recorded_at) from public.distributor_payouts p where p.distributor_id = distributor and p.voided_at is null),
-    (select max(s.at) from public.sm_adjustment_settlements s join public.sm_orders o on o.id = s.order_id where o.distributor_id = distributor and s.undone_at is null))
+    (select max(s.at) from public.sm_adjustment_settlements s join public.sm_orders o on o.id = s.order_id where o.distributor_id = distributor and s.payout_id is null and s.undone_at is null))
 $$;
 
 create function private.sm_tell_due(distributor uuid, target uuid) returns void
@@ -62,6 +62,7 @@ declare
   d public.distributors;
   total bigint;
   since timestamptz;
+  baseline bigint;
   now_at timestamptz;
 begin
   if distributor is null then return; end if;
@@ -70,16 +71,17 @@ begin
   total := private.sm_due_total(d.id);
   if total <= 0 then return; end if;
   since := private.sm_due_since(d.id);
-  if (select (j.payload ->> 'due_kobo')::bigint from public.notification_jobs j
+  baseline := (select (j.payload ->> 'due_kobo')::bigint from public.notification_jobs j
       where j.template = 'share_due' and j.distributor_id = d.id and j.status <> 'skipped' and (since is null or j.created_at > since)
-      order by j.seq desc limit 1) is not distinct from total then return; end if;
+      order by j.seq desc limit 1);
+  if baseline is not distinct from total then return; end if;
   select * into o from public.sm_orders x where x.id = target and x.distributor_id = d.id;
   now_at := private.clock_now();
   insert into public.notification_jobs (distributor_id, about, audience, recipient, template, payload, source_id, created_at)
   values (d.id, 'share_due', 'distributor', d.email, 'share_due', jsonb_build_object('app', 'portal', 'path', '/supermarkets', 'subject', 'Money is due to you from a supermarket',
     'due_kobo', total,
     'text', 'Dear ' || d.contact_name || E',\n\n'
-      || case when o.id is not null and private.sm_share_status(o) = 'due' then 'A supermarket has paid its invoice ' || o.invoice_number || ' in full. ' else '' end
+      || case when o.id is not null and private.sm_share_status(o) = 'due' and (baseline is null or total > baseline) then 'A supermarket has paid its invoice ' || o.invoice_number || ' in full. ' else '' end
       || 'Charis now has ' || private.naira(total) || ' due to you from supermarket orders.'
       || E'\n\nCharis pays it into your payout account and will phone you to confirm this account before paying.'
       || case when exists (select 1 from public.payout_accounts a where a.distributor_id = d.id) then '' else ' Add your payout account under Profile in the portal so Charis can pay you.' end
