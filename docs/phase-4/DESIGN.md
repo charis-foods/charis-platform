@@ -62,10 +62,10 @@ Where To Buy is **not** a pattern for these pages. In the mockups the desktop an
 
 Order and wording from PRD FR-40.
 
-| Section | Desktop | Phone (≤649px) |
+| Section | Desktop (1025px and wider) | Phone and tablet (below 1025px) |
 |---|---|---|
 | Page top (About Us style, §1) | Title "Become a Charis distributor" 64px Nunito 900 on the left, lead text 18px with "or" in bold (PRD FR-40), two buttons side by side: **Become a distributor** (brown) and **Distributor sign in** (outlined). On the right the father-and-son photo (`apps/website/src/assets/About.png`) cropped into the same yellow-ringed circle as For supermarkets (22px `--charis-yellow` ring, white gap, thin outer ring), fading up | Photo circle first (260px), then title 40px, text, buttons full width and stacked |
-| Two ways to earn | Below 1025px the two cards stack, with the "or" circle between them, as on phones. From 1025px: two equal cards side by side (yellow icon circle: `BsBoxSeam`, `FaHandshake`; a 14px uppercase "Way 1" / "Way 2" label; a 24px title; body; a link to its section below), with a 56px brown circle reading "or" in `--charis-yellow` Nunito 900 between them. Under them a cream pill, 20px Nunito 700, "Do one, or do both. It's up to you." | Cards stacked with the "or" circle (48px) centred between them; the pill below |
+| Two ways to earn | Below 1025px the two cards stack, with the "or" circle between them, as on phones. From 1025px: two equal cards side by side (yellow icon circle: `BsBoxSeam`, `FaHandshake`; a 14px uppercase "Way 1" / "Way 2" label; a 24px title; body; a "Read more" link to its section below), with a 56px brown circle reading "or" in `--charis-yellow` Nunito 900 between them. Under them a cream pill, 20px Nunito 700, "Do one, or do both. It's up to you." | Cards stacked with the "or" circle (48px) centred between them; the pill below |
 | How it works | Six numbered steps, three per row | Stacked list |
 | Earn by introducing supermarkets | Two columns: steps on the left; on the right a cream card "How you earn" showing the formula as words: "(Supermarket price − distributor price) × quantity, for each product, − your share of delivery = what you earn on each order" with "(a product sold at or below the distributor price earns nothing)" under it (no numbers), and the note about returns. Button **Call or message Charis** (outlined) | One column; the card after the steps |
 | Who can apply | "Anyone can become a Charis distributor. Apply, and once Charis approves you, all you need to do is order and pay, or introduce us to a supermarket." in a slim white card with a yellow left border (4px) | Same |
@@ -122,7 +122,7 @@ Order and wording from PRD FR-41.
 
 | State | What shows |
 |---|---|
-| First open | Greeting, then "Popular questions" and up to 6 suggested questions |
+| First open | Greeting, then "Popular questions" and up to 6 suggested questions (the heading is left out when none is suggested) |
 | Loading answers | Three grey bars in place of the suggestions for up to 8 seconds, then the suggestions or, if the answers haven't arrived or failed, the can't-load state. A question sent meanwhile shows under it with "Loading answers…" and is answered when they arrive. A failed later refresh keeps the answers already loaded |
 | Answer | The question (right), the answer (left), its buttons |
 | Did you mean | "Did you mean:", up to 3 question pills, and **Contact us** |
@@ -131,7 +131,7 @@ Order and wording from PRD FR-41.
 | Live shops, one | "There is 1 shop that sells Charis Foods in …", one row, **See all shops** |
 | Live shops, state instead | "We don't have shops in Ikeja yet. There are 4 in Lagos State.", up to 3 rows, **See all shops** |
 | Looking for shops | "Looking for shops…" under the question while the shop search runs (at most 8 seconds) |
-| Live shops, none | "We don't have shops in Kano yet." with **Contact us** and **Become a distributor** |
+| Live shops, none | "We don't have shops in Kano State yet." with **Contact us** and **Become a distributor** |
 | Live shops, more than one place | "Surulere matches more than one place. See them on Where To Buy." with **See all shops** |
 | Answer no longer there | A pressed pill whose answer was switched off: "That answer isn't available any more." with **See common questions** |
 | Live products | The "What products do you make?" answer's own text, then the product names as pills linking to each product page (`show_products`) |
