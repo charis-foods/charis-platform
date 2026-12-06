@@ -1,0 +1,217 @@
+# Charis Business Records: Phase 5
+
+**Product Requirements Document** | Draft v2 | 6 December 2026 (v2: the owner's answers to §11, 6 December 2026: every admin, cash basis, machinery counted when paid, no lending, no automatic delivery charge, past records, locked months that can be reopened, no bank balances, bills recorded when paid, "Other" for anything missing)
+**Read with:** `docs/PRD.md` (Phase 1), `docs/phase-3/PRD.md` (supermarket orders and payouts), `docs/ARCHITECTURE.md`, `docs/DESIGN.md`
+
+Rules labelled **Proposed** are recommendations for discussion, not settled business decisions. **Decision** marks something the owner has already agreed. The owner's answers are collected in §11.
+
+---
+
+## 1. Product objective
+
+Give Charis one place to record every naira that goes out of the business, and every naira that comes in other than sales, so the owner can see each month's spending, income and profit from the admin.
+
+**Decisions (owner, 6 December 2026):**
+- This is Phase 5.
+- Only an admin can record these entries and see these reports.
+- It covers everything Charis spends money on: expenses, salaries, loans, machinery, delivery fees, logistics, "all you will need for recording".
+- It is for **records and reports**: monthly spending, expenses, and profit. Money still moves outside the site, as in Phase 3. The site never pays anyone.
+
+**Proposed outcome:** at the end of each month the owner opens one report and sees money in, money out by category, profit, and what Charis still owes on loans, with no spreadsheet kept on the side.
+
+## 2. Words used in this document
+
+| Word | Meaning |
+|---|---|
+| **Entry** | One record of money that went out or came in, on a date, with an amount, a category and a note. |
+| **Expense** | Money spent running the business: ingredients, packaging, salaries, fuel, delivery, rent, power, repairs and so on. |
+| **Category** | The kind of expense or income, chosen from a list the admin keeps (§5.2). |
+| **Payee** | Who was paid: a supplier, a driver, a staff member, a landlord. Kept as a list so the same name is not typed many ways. |
+| **Sales income** | Money received for goods: distributor order payments (Phase 1) and supermarket payments (Phase 3), less refunds. Already in the system, never typed again. |
+| **Other income** | Money in that is not sales and not a loan: for example selling an old machine, or a grant. |
+| **Loan** | Money Charis borrowed, recorded once with the lender and the amount received. |
+| **Loan repayment** | Money paid back on a loan, split into the part that reduces the loan (**principal**) and the cost of borrowing (**interest**). |
+| **Owner money** | Money the owner puts into the business, or takes out, that is not a loan or a salary. |
+| **Machinery** | Equipment Charis buys (machines, generators, vehicles, freezers). Recorded as an expense in the month it is paid for (§5.5). |
+| **Profit** | Sales income + other income, less expenses (machinery included), less distributor payouts, less loan interest (§6). |
+
+## 3. Scope
+
+| Area | In Phase 5 | Later |
+|---|---|---|
+| Expenses | Record, edit and void entries with category, payee, method, note and an optional receipt photo or PDF | Approval by a second person |
+| Salaries | A staff list with each person's usual monthly pay; record each payment, pre-filled from that pay | Payroll maths, PAYE, pension, payslips |
+| Delivery and logistics | Recorded as expense categories (fuel, drivers, vehicle repairs, transport hire) | Linking a delivery cost to a single order |
+| Loans | Record a loan, its repayments (principal and interest), and see what is still owed | Repayment schedules and reminders |
+| Machinery | Recorded as an expense when it is paid for, in its own category group | Spreading the cost over the machine's life |
+| Other income and owner money | Record them | Investors and shares |
+| Sales income | Read from the Phase 1 and Phase 3 records; never typed | Sales by product or by customer |
+| Reports | Monthly report, year view month by month, spending by category, loans owed, machinery list; download as CSV | Budgets, forecasts, charts by product |
+| Distributor payouts | Counted automatically from Phase 3 payouts (§6.3) | |
+| Bank accounts | The method only (transfer, cash, cheque, POS) | Balances per bank account, matching bank statements |
+
+Out of scope: tax filing, VAT, audited accounts, supplier bills not yet paid (**Decision**, owner, 6 December 2026: recorded when paid), money Charis lends out (**Decision**, owner, 6 December 2026: Charis does not lend money), bank and cash balances (**Decision**, owner, 6 December 2026: not now), and anything a distributor, supermarket or the public can see.
+
+## 4. Roles and permissions
+
+**Decision (owner, 6 December 2026):** "for now our admin is still our staff. we can change later". Every admin (the one staff role, ARCHITECTURE §5.2) can record and see business records and reports. No extra permission is added in this phase. If a separate staff role is added later, business records stay with admins.
+
+| Capability | Distributor | Public | Admin |
+|---|---|---|---|
+| See or record expenses, income, loans, salaries | No | No | Yes |
+| See the reports | No | No | Yes |
+
+Permissions are enforced by the database on every request (`is_admin()`); hiding the menu is not security.
+
+## 5. Core rules
+
+### 5.1 Entries
+
+- Each entry has: date paid (or received), amount in naira (above zero), direction (out or in), category, payee (optional for small cash spends), method (transfer, cash, cheque, POS), reference (optional), note, and up to 3 receipt files (photo or PDF).
+- **Decision (owner, 6 December 2026, carried from Phase 3):** records must be editable when a mistake is made. **Proposed:** an admin can edit any field of an entry with a reason, or void it with a reason. Every version is kept with who, when and why. Nothing is deleted.
+- **Decision (owner, 6 December 2026):** records from before launch can be entered. **Proposed:** an entry can be dated in the past, but not in the future.
+- **Decision (owner, 6 December 2026):** a month is **locked** once it is checked, and "you can still go back". **Proposed:** an admin locks a month; a locked month refuses new entries, edits and voids dated in it. To change it, an admin **reopens** it with a reason, makes the change and locks it again. Every lock and reopen is recorded, and the report shows when a month was last reopened and why.
+
+### 5.2 Categories
+
+**Proposed starting list** (the admin can add, rename and switch off categories, never delete one that has entries):
+
+| Group | Categories |
+|---|---|
+| Making the goods | Ingredients and raw materials; Packaging and labels; Factory supplies |
+| People | Salaries and wages; Casual labour; Staff welfare |
+| Delivery and logistics | Fuel; Drivers and transport hire; Vehicle repairs and servicing; Delivery fees paid to others |
+| Premises | Rent; Power and diesel; Water; Repairs and maintenance |
+| Machinery and equipment | Machines; Generators; Vehicles; Freezers and cold storage; Tools and other equipment |
+| Running the business | Phone and internet; Software and hosting; Bank charges; Marketing; Professional fees; Licences, levies and taxes paid; Travel |
+| Loans | Loan interest (set automatically from repayments, §5.4) |
+| Other income | Sale of old equipment; Grants; Other |
+
+Each category belongs to one group, so the report can show both totals. **Decision (owner, 6 December 2026):** anything that fits no category goes under **Other**, which needs a note. Every group has its own Other.
+
+### 5.3 Salaries
+
+- The admin keeps a **staff pay list**: name, role, usual monthly pay, start date, active or not. This is not a sign-in account.
+- **Proposed:** "Record this month's salaries" shows every active person with their usual pay pre-filled. The admin changes any amount (a bonus, a deduction, a part month), ticks who was paid, and saves. Each ticked person becomes one entry in Salaries and wages.
+- No automatic monthly entries: nothing is recorded until the admin saves it, because the site only records money that has moved.
+
+### 5.4 Loans
+
+- A **loan** has: lender, date received, amount received, interest note (rate and terms as text), and optional files (the agreement).
+- **Proposed:** the amount received is recorded as money in, but it is **not income** and does not count as profit.
+- A **repayment** has a date, the total paid, and how much of it was interest. The admin types the interest part (from the lender's statement); the rest reduces the loan. Only the interest counts as an expense in the profit report.
+- The loan shows: received, principal repaid, still owed, interest paid to date. When still owed reaches ₦0 the loan shows as **paid off**.
+- **Proposed:** a repayment cannot take still owed below ₦0. Charis does not lend money (owner, 6 December 2026), so there are no loans given out.
+
+### 5.5 Machinery and equipment
+
+- **Decision (owner, 6 December 2026):** "we will update what we spent when we spent it". Machinery is an ordinary entry in the Machinery and equipment group, counted in full in the month it is paid for, in both the profit view and the cash view. There is no spreading over years.
+- A machine bought on a loan is recorded as it happened: the loan money coming in, and the purchase going out.
+- **Proposed:** selling an old machine is recorded as other income (Sale of old equipment).
+
+### 5.6 Owner money
+
+- **Proposed:** money the owner puts in, or takes out for themselves, is recorded under **Owner money in** and **Owner money out**. It shows in the cash view but is never income or expense, so it does not change profit.
+
+## 6. Reports
+
+### 6.1 Monthly report
+
+For a chosen month (Nigerian time, `Africa/Lagos`):
+
+**Profit view**
+- Sales income: distributor orders, supermarket orders, each shown.
+- Other income.
+- Expenses by group and category, machinery included.
+- Distributor payouts (§6.3).
+- Loan interest.
+- **Profit** = income − expenses − payouts − interest. A loss is shown as a loss, in words and colour.
+
+**Cash view**
+- Money in: sales, other income, loans received, owner money in.
+- Money out: expenses (machinery included), payouts, loan repayments (whole amount), owner money out.
+- **Net cash for the month.**
+
+Each figure opens the list of entries behind it.
+
+### 6.2 Other reports
+
+- **Year at a glance:** the twelve months side by side, with profit, total income and total expenses, and a running total for the year.
+- **Spending by category:** any date range, highest first, with the share of total spending.
+- **Loans:** every loan with what is still owed, and the total owed.
+- **Machinery:** every machinery entry, by date, with the total for the year.
+- **Download:** each report and the entry list download as a CSV file for an accountant.
+
+### 6.3 Money already in the system
+
+- **Sales income** is read from what the system already records, never typed again. **Decision (owner, 6 December 2026):** it counts **when the money arrives** (cash basis): Phase 1 payment credits and Phase 3 supermarket payments, less refunds, by their received date; voided ones are left out.
+- **Distributor payouts** (Phase 3) count as money out on their payout date, as a line of their own. Voided payouts are left out. Shares "settled outside the site" are not counted, because no payout was recorded; if money went out for them, the admin records it as an expense.
+- **The Phase 3 delivery charge** on a supermarket order is Charis's estimate of the delivery cost, not a payment. **Decision (owner, 6 December 2026):** it is **not** counted. The real fuel and driver costs are recorded as entries, so nothing is counted twice.
+
+## 7. Admin requirements
+
+### FR-50: Business records section
+- **AC-50.1:** an admin sees **Business records** in the admin menu: Entries, Salaries, Loans, Reports, Months, Categories and payees. Anyone who is not an admin is refused by the database.
+- **AC-50.2:** works on a 375-pixel phone, so an entry can be recorded with a receipt photo straight from the phone camera.
+
+### FR-51: Record an expense or other income
+- **AC-51.1:** the form asks for the fields in §5.1; amount and date are checked before saving; the payee can be picked or added.
+- **AC-51.2:** receipts are stored in a private bucket and opened only through a function that checks `is_admin()` on every request, as for Phase 1 receipts.
+- **AC-51.4:** an entry dated in a locked month is refused, naming the month and pointing to Reopen.
+- **AC-51.3:** a double click or a lost reply never records the entry twice (an idempotency key, ARCHITECTURE §7.2).
+
+### FR-52: Edit or void an entry
+- **AC-52.1:** edit and void need a reason; the old version stays visible in the entry's history.
+- **AC-52.2:** an edit from an out-of-date screen is refused ("changed since you opened it").
+- **AC-52.3:** editing or voiding an entry in a locked month is refused until the month is reopened.
+
+### FR-53: Salaries
+- **AC-53.1:** staff pay list (§5.3).
+- **AC-53.2:** "Record this month's salaries" as in §5.3; recording the same person twice for the same month asks for confirmation.
+
+### FR-54: Loans
+- **AC-54.1:** record a loan and its repayments (§5.4), with the still owed figure worked out by the database.
+
+### FR-55: Lock and reopen a month
+- **AC-55.1:** Months lists each month with its status (open or locked), who locked it and when, and every reopen with its reason (§5.1).
+- **AC-55.2:** lock and reopen use the Phase 1 two-step confirmation; reopen needs a reason.
+
+### FR-56: Reports
+- **AC-56.1:** the reports in §6, worked out by the database, never from figures sent by the browser.
+- **AC-56.2:** every report figure matches the sum of the entries it opens.
+- **AC-56.3:** CSV downloads contain exactly what the screen shows.
+
+## 8. Notifications
+
+**Proposed:** none. Phase 5 sends no emails.
+
+## 9. Release quality requirements
+
+- No Phase 5 data is readable by a distributor or by the public. RLS on every table, and every view follows ARCHITECTURE §5.3.
+- Every entry change is recorded with who, when and why, and cannot be deleted.
+- Report totals are worked out in the database and proved by pgTAP tests on fixed data (including a loan, a machine, a voided entry, a refund, a voided payout and a locked month).
+- Money is NGN in kobo, formatted with `Intl.NumberFormat('en-NG', …)`.
+- The test world (`npm run db:fresh`) gains a set of Phase 5 records in every state.
+
+## 10. Definition of done
+
+An admin records a month of business: ingredient and packaging purchases with receipt photos, fuel and a driver, rent and diesel, and the month's salaries from the pay list with one bonus. They record a ₦5,000,000 loan and a ₦3,600,000 machine bought with it, then the first loan repayment with its interest part. They fix one entry with a reason and void another. The monthly report shows sales from distributor and supermarket orders already in the system (by the date the money arrived), the Phase 3 payouts, the expenses by category with the machine in full, the loan interest, and the profit. The cash view also shows the loan coming in and the whole repayment going out. The loans report shows what is still owed. They lock the month; a new entry dated in it is refused; they reopen it with a reason, add the entry and lock it again. A distributor sees none of it. The CSV matches the screen.
+
+## 11. Owner's answers (6 December 2026)
+
+| # | Question | Decision |
+|---|---|---|
+| Q1 | Who can see and record business records? | Every admin: "for now our admin is still our staff. we can change later" (§4) |
+| Q2 | When does a sale count? | When the money arrives (§6.3) |
+| Q3 | Machinery: whole cost when bought, or spread over its life? | Whole cost when paid: "we will update what we spent when we spent it" (§5.5) |
+| Q4 | Does Charis lend money out? | No: "we do not lend money" (§3) |
+| Q5 | Count the Phase 3 delivery charge automatically? | No; record the real fuel and driver costs (§6.3) |
+| Q6 | Load records from before launch? | Yes (§5.1) |
+| Q7 | Lock a month once checked? | Yes, and "you can still go back": reopen with a reason (§5.1, FR-55) |
+| Q8 | Track bank and cash balances? | Not now (§3) |
+| Q9 | Record supplier bills not yet paid? | No; record them when paid (§3) |
+| Q10 | Anything missing from the categories? | Anything that fits no category goes under Other, with a note (§5.2) |
+
+## 12. Architecture and design
+
+Next: `docs/phase-5/ARCHITECTURE.md` (tables, functions, access rules, tests) and `docs/phase-5/DESIGN.md` with mockups in `docs/phase-5/mockups/`. The finance permission and the new tables will need lines in `docs/ARCHITECTURE.md` §5.2, §5.3, §6.1 and §14, which need the owner's yes.
