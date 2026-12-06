@@ -1,0 +1,48 @@
+.notFound {
+  padding: 180px 20px 80px;
+  max-width: 640px;
+  margin: 0 auto;
+  font-family: "Nunito", sans-serif;
+  color: #2d2d2d;
+  text-align: center;
+}
+
+.notFound__title {
+  font-weight: 900;
+  font-size: 40px;
+}
+
+.notFound__text {
+  margin-top: 20px;
+  font-size: 18px;
+}
+
+.notFound__links {
+  margin-top: 30px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 15px;
+}
+
+.notFound__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 24px;
+  border-radius: 100px;
+  background-color: #4d4637;
+  color: #ffffff;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.notFound__link--light {
+  background-color: #ffd336;
+  color: #4d4637;
+}
+
+.notFound__link:focus-visible {
+  outline: 2px solid #4d4637;
+  outline-offset: 3px;
+}

@@ -1,0 +1,54 @@
+.productWhere {
+  margin-top: 30px;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.productWhere__text {
+  font-family: "Nunito";
+  font-size: 16px;
+  color: #2d2d2d;
+}
+
+.productWhere__link {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  min-height: 44px;
+  padding: 8px 20px 8px 8px;
+  background-color: #ffd336;
+  border-radius: 100px;
+  text-decoration: none;
+}
+
+.productWhere__link:focus-visible {
+  outline: 2px solid #4d4637;
+  outline-offset: 3px;
+}
+
+.productWhere__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-right: 10px;
+  border-radius: 100px;
+  background-color: #ffffff;
+  color: #4d4637;
+  font-size: 24px;
+}
+
+.productWhere__label {
+  font-family: "Nunito";
+  font-weight: 700;
+  font-size: 16px;
+  color: #4d4637;
+}
+
+@media screen and (max-width: 649px) {
+  .productWhere {
+    margin-bottom: 60px;
+  }
+}

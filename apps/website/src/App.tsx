@@ -7,6 +7,7 @@ import ContactUsPage from './screens/ContactUsPage'
 import DatesPage from './screens/DatesPage'
 import HomePage from './screens/HomePage'
 import MultiGrainPage from './screens/MultiGrainPage'
+import NotFoundPage from './screens/NotFoundPage'
 import OatsPage from './screens/OatsPage'
 import SyrupPage from './screens/SyrupPage'
 import WhereToBuy from './screens/WhereToBuy'
@@ -29,6 +30,7 @@ export function App(): ReactElement {
           <Route path="/product/syrup" element={<SyrupPage />} />
           <Route path="/product/meal" element={<WholeMealPage />} />
           <Route path="/product/date" element={<DatesPage />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </div>
     </BrowserRouter>

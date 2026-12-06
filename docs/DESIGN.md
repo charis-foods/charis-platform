@@ -181,7 +181,7 @@ The panel's colour says what the person should do, so it may differ from the bad
 
 ### Header on the public website (reference)
 - Left: `CharisLogo.svg`, 70px tall (50px at ≤1024px, 60px at ≤649px). Clicking it goes home.
-- Right: text links in Nunito 600 16px, `#2D2D2D`, transparent background: **Home, Our Products, About Us, Where To Buy**. Then a CTA **Get In Touch** with `#4D4637` background, white text, radius 15px and 10px padding.
+- Right: text links in Nunito 600 16px, `#2D2D2D`, transparent background: **Home, Our Products, About Us, Where To Buy, Become a distributor** (the last opens the portal's register page; owner, 6 December 2026). Then a CTA **Get In Touch** with `#4D4637` background, white text, radius 15px and 10px padding.
 - Padding: `20px 10% 10px`, laid out with flex and space-around.
 - At ≤649px the links are hidden and a hamburger icon (`react-icons` BiMenu, 40px) opens a white dropdown with `--shadow-menu`, items in Nunito 600 16px.
 
@@ -212,7 +212,7 @@ The panel's colour says what the person should do, so it may differ from the bad
 - Background `#F8F8F8`, four columns:
   1. Logo (150px), "Charis Foods" (Nunito 700 32px), "Functional and wholesome foods." (400 16px)
   2. **Discover:** Premium Date Fruit Syrup, Multi Grain Cereal, Multi Grain Whole Meal, Oats Cereal Mix, Dates Seed Tea
-  3. **Company:** About Us, Blog, Distributors, Contact Us
+  3. **Company:** About Us, Blog, Where To Buy, Become a distributor, Contact Us (owner, 6 December 2026; the website already has these, and the portal footer is updated to match in a later batch)
   4. **Social:** Instagram, Facebook, Twitter as 40px yellow circles (in the portal, each inside a 44px link)
 - Bottom line: copyright, Nunito 400 16px.
 - On the site the footer is `100vh` tall. **In the portal, make it content height**, because a full-screen footer gets in the way on app pages. Links, and nothing else (four wait for Charis):
@@ -225,7 +225,8 @@ The panel's colour says what the person should do, so it may differ from the bad
 | Oats Cereal Mix | `https://foodsfromcharis.com/product/oats` |
 | Dates Seed Tea | `https://foodsfromcharis.com/product/date` |
 | About Us | `https://foodsfromcharis.com/about` |
-| Distributors | `https://foodsfromcharis.com/where` |
+| Where To Buy | `https://foodsfromcharis.com/where` |
+| Become a distributor | `https://distributors.foodsfromcharis.com/register` |
 | Contact Us | `https://foodsfromcharis.com/contact` |
 | Blog | `http://blog.charisfood.com` **Left out until confirmed** |
 | Instagram | `https://www.instagram.com/charisfoodng/` **Left out until confirmed** |

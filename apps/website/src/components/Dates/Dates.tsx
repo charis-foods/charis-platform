@@ -1,5 +1,6 @@
 import type { ReactElement } from "react";
 import { useAos } from "../../aos";
+import ProductWhere from "../ProductWhere/ProductWhere";
 import datesSeedImage from "../../assets/DatesSeed.png";
 import "./Dates.css";
 
@@ -11,7 +12,7 @@ export default function Dates(): ReactElement {
         <div className="headerMobileImageContainer">
           <img
             src={datesSeedImage}
-            alt=""
+            alt="Box of Charis Dates Seed Tea"
             className="date__headerImage date__headerImageMobile"
             data-aos="fade-left"
           />
@@ -36,7 +37,7 @@ export default function Dates(): ReactElement {
         </div>
         <img
           src={datesSeedImage}
-          alt=""
+          alt="Box of Charis Dates Seed Tea"
           className="date__headerImage"
           data-aos="fade-left"
         />
@@ -70,6 +71,7 @@ export default function Dates(): ReactElement {
           <p className="date__contentContentText" data-aos="fade-up">
             dates seed, turmeric, black seed, cinnamon
           </p>
+          <ProductWhere />
         </div>
       </div>
     </div>

@@ -1,112 +1,68 @@
 import "./Header.css";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import Logo from "../../assets/CharisLogo.svg";
 import { BiMenu } from "react-icons/bi";
 import { useState, type ReactElement } from "react";
+import { portalRegister } from "../../distributorSignUp";
+
+const links = [
+  { label: "Home", to: "/" },
+  { label: "Our Products", to: "/#products" },
+  { label: "About Us", to: "/about" },
+  { label: "Where To Buy", to: "/where" },
+] as const;
 
 export default function Header(): ReactElement {
-  const navigate = useNavigate();
   const [visible, setVisible] = useState(false);
+  const close = (): void => { setVisible(false) };
 
   return (
-    <div className="header">
+    <header className="header">
       <div className="header__left">
-        <img
-          src={Logo}
-          alt=""
-          className="header__logo"
-          onClick={() => { void navigate("/") }}
-        />
-        <div
-        >
-          
-        </div>
+        <Link to="/" className="header__logoLink">
+          <img src={Logo} alt="Charis Foods home" className="header__logo" />
+        </Link>
       </div>
-      <div className="header__right">
-        <div
-          className="header__button header__nav"
-          onClick={() => { void navigate("/") }}
-        >
-          Home
-        </div>
-        <a
-          href="#products"
-          style={{ textDecoration: "none" }}
-          onClick={() => { void navigate("/") }}
-        >
-          <div className="header__button header__nav">Our Products</div>
+      <nav className="header__right" aria-label="Main">
+        {links.map((link) => (
+          <Link key={link.to} className="header__button header__nav" to={link.to}>
+            {link.label}
+          </Link>
+        ))}
+        <a className="header__button header__nav" href={portalRegister}>
+          Become a distributor
         </a>
-        <div
-          className="header__button header__nav"
-          onClick={() => { void navigate("/about") }}
-        >
-          About Us
-        </div>
-        <div
-          className="header__button header__nav"
-          onClick={() => { void navigate("/where") }}
-        >
-          Where To Buy
-        </div>
-        <div className="header__button" onClick={() => { void navigate("/contact") }}>
+        <Link className="header__button" to="/contact">
           Get In Touch
-        </div>
-      </div>
+        </Link>
+      </nav>
       <div className="header__menuIcon">
-        <BiMenu onClick={() => { setVisible(!visible) }} />
+        <button
+          type="button"
+          className="header__menuButton"
+          aria-label="Menu"
+          aria-expanded={visible}
+          aria-controls="header-menu"
+          onClick={() => { setVisible(!visible) }}
+        >
+          <BiMenu aria-hidden="true" />
+        </button>
         {visible && (
-          <div className="header__menuItems">
-            <span
-              className="header__menuItem"
-              onClick={() => {
-                setVisible(false);
-                void navigate("/");
-              }}
-            >
-              Home
-            </span>
-            <a
-              href="#products"
-              className="header__menuItem"
-              style={{ textDecoration: "none", color: "black" }}
-              onClick={() => {
-                setVisible(false);
-                void navigate("/");
-              }}
-            >
-              Our Products
+          <nav className="header__menuItems" id="header-menu" aria-label="Menu">
+            {links.map((link) => (
+              <Link key={link.to} className="header__menuItem" to={link.to} onClick={close}>
+                {link.label}
+              </Link>
+            ))}
+            <a className="header__menuItem" href={portalRegister} onClick={close}>
+              Become a distributor
             </a>
-            <span
-              className="header__menuItem"
-              onClick={() => {
-                setVisible(false);
-                void navigate("/about");
-              }}
-            >
-              About Us
-            </span>
-            <span
-              className="header__menuItem"
-              onClick={() => {
-                setVisible(false);
-                void navigate("/where");
-              }}
-            >
-              Where To Buy
-            </span>
-            <span
-              className="header__menuItem"
-              onClick={() => {
-                setVisible(false);
-                void navigate("/contact");
-              }}
-            >
+            <Link className="header__menuItem" to="/contact" onClick={close}>
               Get in Touch
-            </span>
-          </div>
+            </Link>
+          </nav>
         )}
       </div>
-    </div>
+    </header>
   );
 }
-

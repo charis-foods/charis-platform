@@ -1,4 +1,5 @@
 import type { ReactElement } from "react";
+import { Link } from "react-router-dom";
 import { useAos } from "../../aos";
 import "./Card.css";
 
@@ -12,14 +13,14 @@ type CardProps = Readonly<{
   description?: string
   width?: number | string
   height?: number | string
-  onClick?: () => void
+  to: string
 }>
 
-export default function Card({ marginTop, marginBottom, marginLeft, marginRight, image, name, description, width, height, onClick }: CardProps): ReactElement {
+export default function Card({ marginTop, marginBottom, marginLeft, marginRight, image, name, description, width, height, to }: CardProps): ReactElement {
   useAos();
 
   return (
-    <div className="card" onClick={onClick} data-aos="fade-up">
+    <Link className="card" to={to} data-aos="fade-up">
       <img
         src={image}
         alt=""
@@ -37,7 +38,7 @@ export default function Card({ marginTop, marginBottom, marginLeft, marginRight,
         <span className="card__name">{name}</span>
         <span className="card__description">{description}</span>
       </div>
-    </div>
+    </Link>
   );
 }
 
