@@ -62,7 +62,7 @@ export const outletsDb = {
   events: (name: string): string => sql(`select string_agg(e.type, ',' order by e.id) from public.outlet_events e join public.outlets o on o.id = e.outlet_id where o.name = ${quoted(name)}`),
 }
 
-const searchSchema = z.object({ kind: z.string(), total: z.number(), outlets: z.array(z.object({ name: z.string(), address: z.string().optional(), products: z.array(z.string()).optional(), phone: z.string().optional() })) })
+const searchSchema = z.object({ kind: z.string(), total: z.number(), outlets: z.array(z.object({ name: z.string(), address: z.string().optional(), products: z.array(z.string()).optional(), phone: z.string().optional(), whatsapp: z.string().optional(), email: z.string().optional(), web_url: z.string().optional() })) })
 
 export const publicSearch = async (q: string): Promise<z.infer<typeof searchSchema>> => {
   const reply = await fetch(`${local.apiUrl}/rest/v1/rpc/search_outlets?q=${encodeURIComponent(q)}`, { headers: { apikey: local.publishableKey, 'cache-control': 'no-cache' } })

@@ -235,8 +235,10 @@ select is(pg_temp.search('area => ''nowhere''') ->> 'kind', 'none', 'an unknown 
 select is(pg_temp.anon('select public.outlet_places(''agi'')::text') -> 'areas', '[{"area": "Agidingbi", "count": 1, "area_slug": "agidingbi"}]', 'neighbourhoods are suggested');
 select is(pg_temp.as_staff('select state_slug || ''/'' || town_slug from public.admin_outlet_list where id = ''00000000-0000-4000-8000-00000000d001'''), 'lagos/ikeja', 'the list has what View on website needs');
 select is((select jsonb_agg(o ->> 'name') from jsonb_array_elements(pg_temp.search('q => ''ikeja''') -> 'outlets') o), '["Zulu & Sons", "Mama Put Store", "Alpha Shop"]', 'sorted by area, then name, with no area last');
-select is(pg_temp.search('q => ''ikeja''') -> 'outlets' -> 1, '{"area": "Allen", "name": "Mama Put Store", "type": "Supermarket", "email": "shop@example.test", "phone": "+2348031234567", "state": "Lagos", "town": "Ikeja", "address": "5 Allen Avenue", "web_url": "https://mamaput.example.test/menu", "products": ["Syrup"], "whatsapp": "+2348031234567", "town_slug": "ikeja", "type_slug": "supermarket", "state_slug": "lagos", "description": "Groceries"}',
-  'a card has public fields only, and switched-off products are left out');
+select is(pg_temp.search('q => ''ikeja''') -> 'outlets' -> 1, '{"area": "Allen", "name": "Mama Put Store", "type": "Supermarket", "state": "Lagos", "town": "Ikeja", "address": "5 Allen Avenue", "products": ["Syrup"], "town_slug": "ikeja", "type_slug": "supermarket", "state_slug": "lagos", "description": "Groceries"}',
+  'a card has public fields only, with no phone, WhatsApp, email or website, and switched-off products are left out');
+select is((select count(*)::int from jsonb_array_elements(pg_temp.search('') -> 'outlets') o where o ?| array['phone', 'whatsapp', 'email', 'web_url']), 0,
+  'no shop in a public search carries a phone, WhatsApp, email or website (owner, 6 December 2026)');
 select is(pg_temp.search('q => ''ikeja''') ->> 'total', '3', 'drafts and hidden outlets are not shown');
 select is(pg_temp.search('state => ''lagos'', town => ''ikeja'', type => ''supermarket''') -> 'outlets' -> 0 ->> 'name', 'Zulu & Sons', 'the type filter');
 select is(pg_temp.search('state => ''lagos'', town => ''ikeja'', type => ''supermarket''') ->> 'total', '2', 'narrows the count');
