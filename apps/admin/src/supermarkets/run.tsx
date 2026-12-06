@@ -24,8 +24,11 @@ const stopWords: Readonly<Record<string, string>> = {
   payment_refused: 'The corrected payment was refused. Check the reference and try again.',
   sign_in_again: 'Sign in again to save this.',
   branch_changed: 'The branch\'s distributor changed while you were saving. Check the branch and save again.',
-  settled_by_hand: 'This order has an adjustment settled by hand, so this cannot be done. Handle it outside the app.',
+  settled_by_hand: 'This order has a settlement outside the site, so this cannot be done. Undo the settlement on the order page first.',
   nothing_held: 'No adjustment is held on this order any more. Reload to see it.',
+  nothing_to_settle: 'Nothing is due or held on this order any more, so there is nothing to settle. Reload to see it.',
+  undo_later_first: 'Undoing this would show more than the share as due. Undo the later settlement on this order first.',
+  forfeited: 'This share is forfeited, so undoing the settlement would make it owed again. It stays settled.',
 }
 
 const fieldWords: Readonly<Record<string, string>> = {

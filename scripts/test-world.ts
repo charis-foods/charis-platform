@@ -309,6 +309,23 @@ const supermarkets = async (staff: string, ada: Distributor, bola: Distributor):
   await smOrder(staff, kitchen, kitchenShop, [oats(5)], 300000, 0)
   const cancelled = await smOrder(staff, kitchen, kitchenShop, [oats(3)], 0, 0)
   await rpc('cancel_sm_order', { ...smArgs(cancelled), reason: 'The branch changed its mind', refund_on: null, refund_note: null, money_sent_back: null }, staff)
+  step('Ada-George: a share settled outside the site')
+  const settled = await smOrder(staff, wide, adaGeorge, [oats(4)], 0, 0)
+  await deliver(staff, settled, 1)
+  await smPay(staff, settled, smTotal(settled))
+  await rpc('settle_sm_order', { ...smArgs(settled), note: 'Paid to Ada in cash at the depot' }, staff, 'done')
+  step('Ada-George: a settlement undone, so the share is due again')
+  const undone = await smOrder(staff, wide, adaGeorge, [oats(2)], 0, 0)
+  await deliver(staff, undone, 1)
+  await smPay(staff, undone, smTotal(undone))
+  await rpc('settle_sm_order', { ...smArgs(undone), note: 'Settled on the wrong order' }, staff, 'done')
+  await rpc('undo_sm_settlement', { settlement_id: id(`select id from public.sm_adjustment_settlements where order_id = '${undone}'`), expected_version: version('sm_orders', undone), reason: 'It was the other order' }, staff, 'done')
+  step('Ada-George: a payout voided as "got this money", beside the cash payout voided as "did not get"')
+  const kept = await smOrder(staff, wide, adaGeorge, [syrup(2)], 0, 0)
+  await deliver(staff, kept, 1)
+  await smPay(staff, kept, smTotal(kept))
+  const twice = await payout(staff, ada, [kept], 'transfer')
+  await rpc('void_payout_outcome', { id: twice, expected_version: version('distributor_payouts', twice), reason: 'Recorded twice, the bank sent it once', outcome: 'received' }, staff, 'done')
 }
 
 const expected = {
@@ -319,15 +336,16 @@ const expected = {
   ].join(','),
   supermarkets: [
     'delivered overpaid adjusted', 'delivered paid due', 'delivered part_paid pending', 'scheduled unpaid pending', 'delivered overpaid paid_out', 'delivered paid due',
-    'delivered paid due', 'delivered written_off forfeited', 'invoiced unpaid none', 'cancelled cancelled none',
+    'delivered paid due', 'delivered written_off forfeited', 'invoiced unpaid none', 'cancelled cancelled none', 'delivered paid paid_out', 'delivered paid due',
+    'delivered paid paid_out',
   ].join(','),
   money: [
     '12600000 3300000 -400000', '12000000 3249750 3249750', '11200000 3000000 0', '8400000 2400000 0', '4200000 1200000 0', '4200000 1200000 1200000',
-    '14000000 3700000 3700000', '2800000 800000 0', '5000000 0 0', '0 0 0',
+    '14000000 3700000 3700000', '2800000 800000 0', '5000000 0 0', '0 0 0', '4000000 999800 0', '2000000 499900 499900', '2800000 800000 0',
   ].join(','),
-  payouts: 'transfer live,transfer voided,cheque live,cash voided',
-  payoutMoney: '3700000,1600000,1600000,1200000',
-  settled: '1',
+  payouts: 'transfer live,transfer voided,cheque live,cash voided,transfer voided',
+  payoutMoney: '3700000,1600000,1600000,1200000,800000',
+  settled: '4',
   shops: '9 published, 2 drafts',
   accounts: 'Kitchen World branch,Wide Choice Supermarket head_office',
   branches: 'Kitchen World Kitchen World none,Wide Choice Supermarket Ada-George Road Ada Foods,Wide Choice Supermarket Rumuepirikom Bola Stores',
