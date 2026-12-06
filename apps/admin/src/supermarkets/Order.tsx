@@ -2,7 +2,7 @@ import { Badge } from '@charis/shared/components/Badge'
 import { Confirm } from '@charis/shared/components/Confirm'
 import { lagosDay, lagosTime, shortDate, today } from '@charis/shared/lib/dates'
 import { money } from '@charis/shared/lib/money'
-import { useId, useState, type ReactElement, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactElement, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { openFile, saveBlob } from '../files'
 import { kobo } from '../ui/check'
@@ -15,9 +15,9 @@ import { LineEditor, linesFor, linesOk, type Line } from './Orders'
 import { fieldError, useRun } from './run'
 import { SmNav } from './SmNav'
 
-const Panel = ({ title, open = false, children }: Readonly<{ title: string; open?: boolean; children: ReactNode }>): ReactElement => (open
+const Panel = ({ title, open = false, onToggle, children }: Readonly<{ title: string; open?: boolean; onToggle?: (open: boolean) => void; children: ReactNode }>): ReactElement => (open
   ? <section className="action next-step"><h3>Next step: {title}</h3><div className="form">{children}</div></section>
-  : <details className="action"><summary>{title}</summary><div className="form">{children}</div></details>)
+  : <details className="action" onToggle={(event) => { onToggle?.(event.currentTarget.open) }}><summary>{title}</summary><div className="form">{children}</div></details>)
 
 const Reason = ({ value, change, errors, field = 'reason', label = 'Reason (staff only)' }: Readonly<{ value: string; change: (v: string) => void; errors: Readonly<Record<string, string>>; field?: string; label?: string }>): ReactElement =>
   <TextInput label={label} value={value} change={change} error={fieldError(errors, field)} />
@@ -40,35 +40,52 @@ const DateAction = ({ o }: Readonly<{ o: SmOrder }>): ReactElement => {
   )
 }
 
+const linesSeen = (lines: SmOrderDetail['lines']): string => lines.map((l) => `${String(l.line_no)}:${l.variant_id}:${String(l.qty_ordered)}`).join(',')
+
 const Deliver = ({ o, d }: Readonly<{ o: SmOrder; d: SmOrderDetail }>): ReactElement => {
   const live = d.lines.filter((l) => !l.removed)
+  const current = linesSeen(live)
+  const [expanded, setExpanded] = useState(false)
+  const shown = o.status === 'scheduled' || expanded
+  const [seen, setSeen] = useState<string | null>(null)
+  const [opened, setOpened] = useState('')
+  const [refusals, setRefusals] = useState(0)
+  const notice = useRef<HTMLDivElement>(null)
+  useEffect(() => { if (shown && seen === null) setSeen(current) }, [shown, seen, current])
+  useEffect(() => { if (refusals > 0) notice.current?.scrollIntoView({ block: 'nearest' }) }, [refusals])
+  const changed = seen !== null && seen !== current
   const [on, setOn] = useState(today())
   const [who, setWho] = useState('')
-  const [qty, setQty] = useState<Readonly<Record<number, string>>>(Object.fromEntries(live.map((l) => [l.line_no, String(l.qty_ordered)])))
+  const [qty, setQty] = useState<Readonly<Record<number, string>>>({})
   const [reason, setReason] = useState('')
-  const [shown, setShown] = useState('')
+  const [shownReason, setShownReason] = useState('')
   const run = useRun('Marked delivered.')
-  const newTotal = live.reduce((sum, l) => sum + (Number(qty[l.line_no] ?? l.qty_ordered) || 0) * l.sm_unit_price_kobo, 0)
-  const newMargin = live.reduce((sum, l) => sum + (Number(qty[l.line_no] ?? l.qty_ordered) || 0) * Math.max(0, l.sm_unit_price_kobo - (l.dist_unit_price_kobo ?? l.sm_unit_price_kobo)), 0)
-  const short = live.some((l) => Number(qty[l.line_no]) < l.qty_ordered)
+  const typed = (l: SmOrderDetail['lines'][number]): string => qty[l.line_no] ?? String(l.qty_ordered)
+  const newTotal = live.reduce((sum, l) => sum + (Number(typed(l)) || 0) * l.sm_unit_price_kobo, 0)
+  const newMargin = live.reduce((sum, l) => sum + (Number(typed(l)) || 0) * Math.max(0, l.sm_unit_price_kobo - (l.dist_unit_price_kobo ?? l.sm_unit_price_kobo)), 0)
+  const short = live.some((l) => Number(typed(l)) < l.qty_ordered)
   return (
-    <Panel title="Mark delivered" open={o.status === 'scheduled'}>
+    <Panel title="Mark delivered" open={o.status === 'scheduled'} onToggle={setExpanded}>
       <DateInput label="Delivered on" max={today()} value={on} change={setOn} error={fieldError(run.errors, 'delivered_on')} />
       <TextInput label="Received by" value={who} change={setWho} error={fieldError(run.errors, 'received_by')} />
+      {changed && <div className="panel panel-waiting" role="status">The order changed. Check the lines below. A new line shows the quantity ordered. Nothing was saved yet.</div>}
       <table className="table sm-table">
         <caption className="visually-hidden">Quantities delivered</caption>
         <thead><tr><th scope="col">Product</th><th scope="col">Ordered</th><th scope="col">Delivered</th></tr></thead>
         <tbody>{live.map((l) => <tr key={l.line_no}><td data-label="Product">{l.product_name}, {l.variant_label}</td><td data-label="Ordered">{l.qty_ordered}</td>
-          <td data-label="Delivered"><TextInput label={`Delivered: ${l.product_name}`} mode="numeric" value={qty[l.line_no] ?? ''} change={(v) => { setQty({ ...qty, [l.line_no]: v }) }} error={Number(qty[l.line_no]) > l.qty_ordered ? `No more than the ${String(l.qty_ordered)} ordered.` : fieldError(run.errors, String(l.line_no)) === undefined ? undefined : `A whole number from 0 to ${String(l.qty_ordered)}.`} /></td></tr>)}</tbody>
+          <td data-label="Delivered"><TextInput label={`Delivered: ${l.product_name}`} mode="numeric" value={typed(l)} change={(v) => { setQty({ ...qty, [l.line_no]: v }) }} error={Number(typed(l)) > l.qty_ordered ? `No more than the ${String(l.qty_ordered)} ordered.` : fieldError(run.errors, String(l.line_no)) === undefined ? undefined : `A whole number from 0 to ${String(l.qty_ordered)}.`} /></td></tr>)}</tbody>
       </table>
       {short && <>
         <div className="panel panel-waiting" role="status">The invoice will change from {money(o.invoice_total_kobo)} to {money(newTotal)}.{o.distributor_id === null ? '' : ` The distributor's share will change from ${money(o.share_kobo)} to ${money(Math.max(0, newMargin - o.distributor_part_kobo))}.`}</div>
         <Reason value={reason} change={setReason} errors={run.errors} />
-        {o.distributor_id !== null && <Reason label="Reason the distributor sees" field="distributor_reason" value={shown} change={setShown} errors={run.errors} />}
+        {o.distributor_id !== null && <Reason label="Reason the distributor sees" field="distributor_reason" value={shownReason} change={setShownReason} errors={run.errors} />}
       </>}
       {run.panel}
-      <Confirm action="Mark delivered" confirm="Yes, delivered" busy={run.busy} check={() => live.every((l) => Number(qty[l.line_no]) <= l.qty_ordered)}
-        run={() => { run.go(() => send('mark_sm_delivered', { id: o.id, expected_version: o.version, delivered_on: on, received_by: who, quantities: Object.fromEntries(live.map((l) => [String(l.line_no), /^\d+$/.test(qty[l.line_no] ?? '') ? Number(qty[l.line_no]) : -1])), reason: short ? reason : null, distributor_reason: short && o.distributor_id !== null ? shown : null })) }}>
+      <Confirm action="Mark delivered" confirm="Yes, delivered" busy={run.busy} check={() => live.every((l) => Number(typed(l)) <= l.qty_ordered)}
+        onOpen={(open) => { if (open) { setOpened(current); run.reset() } }}
+        refuse={() => { if (opened === current) return false; setOpened(current); setRefusals(refusals + 1); return true }}
+        run={() => { setSeen(current); setRefusals(0); run.go(() => send('mark_sm_delivered', { id: o.id, expected_version: d.version, delivered_on: on, received_by: who, quantities: Object.fromEntries(live.map((l) => [String(l.line_no), /^\d+$/.test(typed(l)) ? Number(typed(l)) : -1])), reason: short ? reason : null, distributor_reason: short && o.distributor_id !== null ? shownReason : null })) }}>
+        {(changed || refusals > 0) && <div ref={notice} className="panel panel-waiting" role="alert">The order changed. Check the lines and confirm again.</div>}
         <p>{who === '' ? `Delivered on ${shortDate(on)}. Enter who received it.` : `Delivered on ${shortDate(on)} to ${who}.`}</p>
       </Confirm>
     </Panel>

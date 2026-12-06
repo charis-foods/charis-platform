@@ -1,6 +1,10 @@
 # Tests
 
-Every test runs against the local Supabase stack and refuses any other address. Run `npm run db:reset`, then one suite at a time: `test:db`, `test:shared`, `test:auth`, `test:functions`, `test:e2e`. Browser tests are always headless. GitHub Actions (`.github/workflows/tests.yml`) runs every suite on a fresh local stack for each pull request and each push to `main`; `test:shared` fails below 100% coverage of the shared logic.
+Every test runs against the local Supabase stack and refuses any other address. Run `npm run db:reset`, then one suite at a time: `test:db`, `test:shared`, `test:auth`, `test:functions`, `test:e2e`. `test:shared` also needs the stack running, because `tests/shared/local_tools.test.ts` runs the gateway statement on it (and `rules.test.ts` reads it). Browser tests are always headless. GitHub Actions (`.github/workflows/tests.yml`) runs every suite on a fresh local stack for each pull request and each push to `main`; `test:shared` fails below 100% coverage of the shared logic.
+
+## A second local stack
+
+To test on a stack beside your usual one, copy `supabase/` into a folder of its own, give its `config.toml` another `project_id` and other ports, and start it with `npx supabase start --workdir <folder>`. Before every command, set both `CHARIS_DB_CONTAINER=supabase_db_<project_id>` and `CHARIS_SUPABASE_WORKDIR=<folder>`; the tests and scripts stop if the two name different stacks, and with neither set they use the usual `charis` stack. The seed calls the functions through `supabase_kong_charis`, so after each start or `db reset` of that stack run `npm run db:secrets` with both set: besides the passwords and the webhook secret, it points `send_notifications_url` and `invoice_pdf_url` at that stack's own gateway (`supabase_kong_<project_id>`). `npm run db:fresh` does this too, and every auth, functions and browser suite does it again when it starts, so a stack reset with a plain `db reset` still calls its own functions. On the usual `charis` stack this changes nothing.
 
 | Folder | Proves |
 |---|---|

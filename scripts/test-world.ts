@@ -1,8 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { z } from 'zod'
+import { stackProject } from './gateway.ts'
 import { totp } from './totp.ts'
 
 const localUrl = z.url({ protocol: /^http$/, hostname: /^(127\.0\.0\.1|localhost)$/, error: 'local Supabase only' })
@@ -17,10 +16,7 @@ const env = z.object({
 }).parse(process.env)
 
 const workdir = env.CHARIS_SUPABASE_WORKDIR ?? '.'
-const project = z.string().regex(/^[a-z0-9]+$/).parse(/^project_id = "([^"]*)"/m.exec(readFileSync(join(workdir, 'supabase', 'config.toml'), 'utf8'))?.[1])
-if (env.CHARIS_DB_CONTAINER !== `supabase_db_${project}`) {
-  throw new Error(`CHARIS_DB_CONTAINER is ${env.CHARIS_DB_CONTAINER} but the Supabase project in ${workdir} is ${project}. Set both to the same stack, or neither.`)
-}
+stackProject(env)
 const supabase = (args: readonly string[], output: 'pipe' | 'inherit'): string =>
   execFileSync('node', ['node_modules/supabase/dist/supabase.js', ...args, '--workdir', workdir], { encoding: 'utf8', stdio: ['ignore', output, output === 'pipe' ? 'ignore' : 'inherit'] })
 
@@ -32,7 +28,6 @@ const id = (statement: string): string => z.uuid().parse(sql(statement))
 process.stdout.write(`Deleting everything in ${env.CHARIS_DB_CONTAINER} and rebuilding it from the migrations and seed\n`)
 supabase(['db', 'reset'], 'inherit')
 execFileSync('node', ['--experimental-strip-types', '--no-warnings', 'scripts/local-secrets.ts'], { stdio: 'inherit' })
-if (project !== 'charis') sql(`select vault.update_secret(id, replace(decrypted_secret, 'supabase_kong_charis:', 'supabase_kong_${project}:')) from vault.decrypted_secrets where decrypted_secret like '%supabase_kong_charis:%'`)
 
 const status = z.object({ API_URL: localUrl, PUBLISHABLE_KEY: z.string().startsWith('sb_publishable_'), SECRET_KEY: z.string().startsWith('sb_secret_') }).parse(JSON.parse(supabase(['status', '-o', 'json'], 'pipe')))
 
