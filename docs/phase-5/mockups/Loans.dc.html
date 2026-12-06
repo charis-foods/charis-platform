@@ -42,6 +42,7 @@ td{padding:12px 10px;border-top:1px solid #F0F0F0;vertical-align:top}
 .pick{position:relative;border:2px dashed #696666;background:rgba(255,246,214,0.3);border-radius:20px;padding:18px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;font-weight:700;color:#4D4637}
 .pick:focus-within{outline:2px solid #4D4637;outline-offset:3px}
 .pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.pick.off{border-color:#DCDCDC;color:#696666;background:#F8F8F8}
 .frow{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;border:1px solid #DCDCDC;border-radius:15px;padding:8px 12px}
 .btn[disabled],.btn2[disabled],.btnred[disabled]{background:#F8F8F8;color:#696666;border-color:#DCDCDC;cursor:not-allowed}
 </style>
@@ -107,7 +108,7 @@ td{padding:12px 10px;border-top:1px solid #F0F0F0;vertical-align:top}
       <section class="panel" aria-labelledby="all" style="padding: 18px 20px">
         <div style="display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; padding: 0 10px 10px">
           <h2 id="all" style="margin: 0; font-size: 22px">All loans</h2>
-          <span style="font-size: 18px">Still owed in total: <strong class="num">{{totalOwed}}</strong></span>
+          <span style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center"><span style="font-size: 18px">Still owed in total: <strong class="num">{{totalOwed}}</strong></span><a class="btn2" href="#">Download CSV</a></span>
         </div>
         <div style="overflow-x: auto">
         <table>
@@ -140,7 +141,7 @@ td{padding:12px 10px;border-top:1px solid #F0F0F0;vertical-align:top}
         <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between">
           <div>
             <h2 id="one" style="margin: 0; font-size: 22px">Kudi Microfinance</h2>
-            <p style="margin: 4px 0 0; color: #696666">Received 3 Nov 2026 by transfer. Terms: 18% a year, 24 monthly repayments. <a href="#">Agreement.pdf</a></p>
+            <p style="margin: 4px 0 0; color: #696666">Received 3 Nov 2026 by transfer. Terms: 18% a year, 24 monthly repayments.</p>
           </div>
           <div style="display: flex; gap: 10px; flex-wrap: wrap">
             <button type="button" class="btn2" disabled="{{novLocked}}" onClick="{{openEdit}}">Edit loan</button>
@@ -159,6 +160,12 @@ td{padding:12px 10px;border-top:1px solid #F0F0F0;vertical-align:top}
             <span style="flex: 1 1 100%; color: #696666">Repayments dated in an open month can still be recorded.</span>
           </div>
         </sc-if>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <span style="font-size: 14px; color: #696666; font-weight: 700">Agreement and files</span>
+          <div class="frow"><a href="#" style="font-weight: 700; flex: 1 1 200px">Agreement.pdf</a><span style="color: #696666; font-size: 14px">420 KB</span><button type="button" class="btnred" disabled="{{novLocked}}">Remove</button></div>
+          <div class="frow"><span style="font-weight: 700; flex: 1 1 200px">repayment-schedule.jpg</span><span style="color: #C62828; font-weight: 700">File missing</span><button type="button" class="btnred" disabled="{{novLocked}}">Remove</button></div>
+          <label class="{{pickCls}}">Choose files or take a photo<span style="font-weight: 400; font-size: 14px; color: #696666">{{pickHint}}</span><input type="file" multiple accept="image/jpeg,image/png,application/pdf" disabled="{{novLocked}}"></label>
+        </div>
         <sc-if value="{{kudiRefused}}" hint-placeholder-val="{{ false }}">
           <div style="background: #FDECEC; border: 1px solid #C62828; border-radius: 15px; padding: 12px 16px; color: #C62828; font-weight: 700">This loan has repayments, so it can't be voided. Void its repayments first, then the loan.</div>
         </sc-if>
@@ -240,6 +247,8 @@ class Component extends DCLogic {
       typeEditReason: (e) => this.setState({ editReason: e.target.value }),
       saveEdit: () => { if (blank(st.editReason)) { this.setState({ editTried: true }); return; } this.setState({ panel: null }); },
       novLocked: st.novLocked,
+      pickCls: st.novLocked ? 'pick off' : 'pick',
+      pickHint: st.novLocked ? 'November is locked: reopen it to change this loan\'s files' : 'JPG, PNG or PDF, up to 10 MB, 3 at most',
       novOpenNow: !st.novLocked,
       openCls: st.novLocked ? 'btn2' : 'btn',
       lockCls: st.novLocked ? 'btn' : 'btn2',

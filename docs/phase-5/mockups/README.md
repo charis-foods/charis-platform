@@ -22,7 +22,7 @@ This folder is a snapshot of that canvas (updated 6 December 2026 after the revi
 | `PhoneRecord.dc.html` | Record an expense on a phone with a receipt from the camera, photos or files |
 | `Categories.dc.html` | Categories and payees: add, rename, switch off; Other always on (interactive) |
 | `PhoneLists.dc.html` | On a phone: monthly report, entries, loans and year as cards (interactive) |
-| `PhoneMore.dc.html` | On a phone: salaries, one entry, one loan, months, categories and payees, spending by category (interactive) |
+| `PhoneMore.dc.html` | On a phone (375px): salaries, one entry, one loan, months, categories and payees, spending by category, machinery, pay list (interactive) |
 | `canvas.json` | Canvas layout |
 
 ## Files and images

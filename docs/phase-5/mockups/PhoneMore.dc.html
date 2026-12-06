@@ -32,7 +32,7 @@ a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{ou
 .fill{background:#4D4637;border-radius:100px;height:12px}
 </style>
 </helmet>
-<div style="width: 390px; min-height: 1300px; box-sizing: border-box; font-family: Nunito, system-ui, sans-serif; color: #2D2D2D; background: #F8F8F8">
+<div style="width: 375px; min-height: 1300px; box-sizing: border-box; font-family: Nunito, system-ui, sans-serif; color: #2D2D2D; background: #F8F8F8">
   <div style="background: #FFD336; padding: 8px 20px; font-size: 13px; font-weight: 700">CHARIS STAFF AREA: distributors can't see this</div>
   <header style="background: #4D4637; display: flex; align-items: center; gap: 12px; padding: 12px 20px">
     <span style="display: inline-flex; background: #FFFFFF; border-radius: 15px; padding: 3px 8px"><img src="/_blob/da42854f7edb444171cf3ef7cef78f0d" alt="Charis" style="height: 36px; width: auto"></span>
@@ -48,6 +48,8 @@ a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{ou
         <option value="months">Months</option>
         <option value="categories">Categories and payees</option>
         <option value="bars">Reports: spending by category</option>
+        <option value="machinery">Reports: machinery bought</option>
+        <option value="paylist">Salaries: pay list</option>
       </select>
     </label>
   </div>
@@ -63,6 +65,10 @@ a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{ou
             <label class="tick"><input type="checkbox" checked="{{p.paid}}" onChange="{{p.toggle}}" style="width: 20px; height: 20px; accent-color: #4D4637">Paid {{p.name}}</label>
             <span class="sub">{{p.role}} · usual {{p.usual}}</span>
             <sc-if value="{{p.already}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; font-weight: 700; color: #4D4637">Already paid ₦200,000.00 on 2 Dec</span></sc-if>
+            <sc-if value="{{p.askAgain}}" hint-placeholder-val="{{ false }}">
+              <div style="background: #FFF6D6; border: 1px solid #C99F0A; border-radius: 15px; padding: 12px; display: flex; flex-direction: column; gap: 8px"><strong>{{p.name}} already has a salary for December (₦200,000.00 on 2 Dec). Record another?</strong>
+                <button type="button" class="btn" onClick="{{p.confirm}}">Yes, record another</button><button type="button" class="btn2" onClick="{{p.toggle}}">No, untick</button></div>
+            </sc-if>
             <label class="lab" style="font-size: 14px">Amount paid (₦)<input class="fld" type="text" inputmode="decimal" value="{{p.usual}}"></label>
             <label class="lab" style="font-size: 14px">Note<input class="fld" type="text" value=""></label>
           </div>
@@ -136,14 +142,32 @@ a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{ou
         </sc-for>
       </div>
     </sc-if>
+    <sc-if value="{{isMachinery}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 12px">
+        <h1 style="margin: 0; font-size: 28px; font-weight: 900">Machinery bought in 2026</h1>
+        <a class="card" href="EntryDetail.dc.html" style="text-decoration: none; color: inherit"><div class="row"><span class="sub">14 Nov 2026</span><span class="num">₦3,600,000.00</span></div><strong>Sachet filling machine</strong><span class="sub">Machines · Eko Food Machines</span></a>
+        <a class="card" href="EntryDetail.dc.html" style="text-decoration: none; color: inherit"><div class="row"><span class="sub">2 Aug 2026</span><span class="num">₦480,000.00</span></div><strong>Chest freezer, 500 litres</strong><span class="sub">Freezers and cold storage · Appliance dealer, Aba Road</span></a>
+        <div class="card"><div class="row"><strong>Total</strong><span class="num">₦4,080,000.00</span></div></div>
+        <a class="btn2" href="#">Download CSV</a>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{isPaylist}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 12px">
+        <h1 style="margin: 0; font-size: 28px; font-weight: 900">Pay list</h1>
+        <button type="button" class="btn2">+ Add a person</button>
+        <div class="card"><div class="row"><strong>Ngozi A.</strong><span class="badge b-ok">On the pay list</span></div><span class="sub">Production lead · started Mar 2024</span><div class="row"><span>Usual pay</span><span class="num">₦300,000.00</span></div><button type="button" class="btn2">Edit</button></div>
+        <div class="card"><div class="row"><strong>Samuel I.</strong><span class="badge b-await">Left, Aug 2026</span></div><span class="sub">Driver · started Feb 2024</span><div class="row"><span>Usual pay</span><span class="num">₦140,000.00</span></div><button type="button" class="btn2">Edit</button></div>
+      </div>
+    </sc-if>
   </main>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1300}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":375,"height":1300}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { screen: 'salaries', ticks: [false, false, false] };
+    this.state = { screen: 'salaries', ticks: [false, false, false], again: false };
   }
   renderVals() {
     const st = this.state;
@@ -155,9 +179,11 @@ class Component extends DCLogic {
     ];
     const people = base.map((p, i) => Object.assign({}, p, {
       paid: st.ticks[i],
-      toggle: () => this.setState({ ticks: st.ticks.map((t, j) => (j === i ? !t : t)) })
+      askAgain: p.already && st.ticks[i] && !st.again,
+      confirm: () => this.setState({ again: true }),
+      toggle: () => this.setState({ ticks: st.ticks.map((t, j) => (j === i ? !t : t)), again: false })
     }));
-    const count = st.ticks.filter((t) => t).length;
+    const count = st.ticks.filter((t, i) => t && (!base[i].already || st.again)).length;
     return {
       pick: (e) => this.setState({ screen: e.target.value }),
       isSalaries: s === 'salaries',
@@ -166,6 +192,8 @@ class Component extends DCLogic {
       isMonths: s === 'months',
       isCategories: s === 'categories',
       isBars: s === 'bars',
+      isMachinery: s === 'machinery',
+      isPaylist: s === 'paylist',
       people: people,
       count: count,
       noneTicked: count === 0,

@@ -1,9 +1,9 @@
 # Charis Business Records: Phase 5
 
-**Product Requirements Document** | Draft v4 | 6 December 2026 (v4: review round 2 of PR #52 and the owner's answer of 6 December 2026 that a salary needs both its months open (D6); "got this money" payouts counted by their real amount; repayments refused on a voided loan; the pay list includes the start and leaving months; salary ticks start empty; loans not dated after today; builder choices marked as such; the share of expenses; the CSV sign, §5, §6, §7, §11; v3: the five-reviewer review of PR #52 and the owner's answers of 6 December 2026: every Proposed rule accepted, payouts voided as "got this money" counted, locked months covering every record, system categories, the edit screen, every reopen shown, §5, §6, §7, §11; v2: the owner's answers to §11, 6 December 2026: every admin, cash basis, machinery counted when paid, no lending, no automatic delivery charge, past records, locked months that can be reopened, no bank balances, bills recorded when paid, "Other" for anything missing)
+**Product Requirements Document** | Draft v5 | 6 December 2026 (v5: review round 3 of PR #52: salaries counted in the month paid, a salary's person and month fixed, voided loans owe nothing, the Loans CSV, the outcome wording, §1, §5, §6; v4: review round 2 of PR #52 and the owner's answer of 6 December 2026 that a salary needs both its months open (D6); "got this money" payouts counted by their real amount; repayments refused on a voided loan; the pay list includes the start and leaving months; salary ticks start empty; loans not dated after today; builder choices marked as such; the share of expenses; the CSV sign, §5, §6, §7, §11; v3: the five-reviewer review of PR #52 and the owner's answers of 6 December 2026: every Proposed rule accepted, payouts voided as "got this money" counted, locked months covering every record, system categories, the edit screen, every reopen shown, §5, §6, §7, §11; v2: the owner's answers to §11, 6 December 2026: every admin, cash basis, machinery counted when paid, no lending, no automatic delivery charge, past records, locked months that can be reopened, no bank balances, bills recorded when paid, "Other" for anything missing)
 **Read with:** `docs/PRD.md` (Phase 1), `docs/phase-3/PRD.md` (supermarket orders and payouts), `docs/ARCHITECTURE.md`, `docs/DESIGN.md`
 
-**Decision** marks something the owner has agreed. On 6 December 2026 the owner accepted every rule this document first wrote as Proposed (review of PR #52, D1), so every rule here is decided. The owner's answers are collected in §11.
+**Decision** marks something the owner has agreed. On 6 December 2026 the owner accepted every rule this document first wrote as Proposed (review of PR #52, D1), and later said "just build and merge". Every rule here is decided by the owner except those marked **Builder choice**, which the owner can change. The owner's answers are collected in §11.
 
 ---
 
@@ -17,7 +17,7 @@ Give Charis one place to record every naira that goes out of the business, and e
 - It covers everything Charis spends money on: expenses, salaries, loans, machinery, delivery fees, logistics, "all you will need for recording".
 - It is for **records and reports**: monthly spending, expenses, and profit. Money still moves outside the site, as in Phase 3. The site never pays anyone.
 
-**Outcome:** at the end of each month the owner opens one report and sees money in, money out by category, profit, and what Charis still owes on loans, with no spreadsheet kept on the side.
+**Outcome:** at the end of each month the owner opens the monthly report and sees money in, money out by category and profit, and the Loans page shows what Charis still owes, with no spreadsheet kept on the side.
 
 ## 2. Words used in this document
 
@@ -68,7 +68,7 @@ Permissions are enforced by the database on every request (`is_admin()`); hiding
 ### 5.1 Entries
 
 - Each entry has: date paid (or received), amount in naira and kobo (above zero), direction (out or in), category, payee (optional for small cash spends), method (transfer, cash, cheque, POS), reference (optional), note, and up to 3 receipt files (photo or PDF).
-- **Decision (owner, 6 December 2026):** records must be editable when a mistake is made. An admin can edit any field of an entry except what kind it is, with a reason, or void it with a reason. To change the kind, or the loan a repayment belongs to, void it and record it again. A loan's "loan received" entry is changed only through the loan. Every version is kept with who, when, what changed and why. Nothing is deleted. A void cannot be undone; the entry is recorded again (owner, 6 December 2026).
+- **Decision (owner, 6 December 2026):** records must be editable when a mistake is made. An admin can edit any field of an entry except what kind it is, with a reason, or void it with a reason. To change the kind, the loan a repayment belongs to, or the person and month of a salary (builder choice), void it and record it again. A loan's "loan received" entry is changed only through the loan. Every version is kept with who, when, what changed and why. Nothing is deleted. A void cannot be undone; the entry is recorded again (owner, 6 December 2026).
 - **Decision (owner, 6 December 2026):** records from before launch can be entered. An entry can be dated in the past, but not after today (Lagos date).
 - **Decision (owner, 6 December 2026):** a month is **locked** once it is checked, and "you can still go back". A locked month refuses every change dated in it: new entries, edits, voids, salaries, loans, repayments, and adding or removing receipts. **Decision (owner, 6 December 2026, D6):** a salary needs both the month it is for and the month it was paid open. To change it, an admin **reopens** it with a reason, makes the change and locks it again. Every lock and every reopen is recorded and shown (AC-55.1).
 - **Decision (owner, 6 December 2026):** sales and distributor payouts belong to the order and payout screens, so a later correction there still changes a locked month's figures. The report then says so, with the amount (§6.3).
@@ -106,7 +106,7 @@ Permissions are enforced by the database on every request (`is_admin()`); hiding
 - A **repayment** has a date, the total paid, and how much of it was interest. The admin types the interest part (from the lender's statement); the rest reduces the loan. Only the interest counts against profit.
 - The loan shows: received, principal repaid, still owed, interest paid to date. When still owed reaches ₦0 the loan shows as **paid off**.
 - **Decision (owner, 6 December 2026):** a repayment cannot take still owed below ₦0, and a loan's amount cannot be edited below the principal already repaid. A repayment on a voided loan is refused. A loan cannot be dated after today. Charis does not lend money (owner, 6 December 2026), so there are no loans given out.
-- A loan is edited with a reason and voided only when it has no repayments.
+- A loan is edited with a reason and voided only when it has no repayments. A voided loan owes nothing and is left out of the total owed.
 
 ### 5.5 Machinery and equipment
 
@@ -127,7 +127,7 @@ For a chosen month (Nigerian time, `Africa/Lagos`). It opens on the last full mo
 **Profit view**
 - Sales income: distributor orders, supermarket orders, each shown.
 - Other income.
-- Expenses by group and category, machinery included.
+- Expenses by group and category, machinery included. A salary counts in the month it was paid, like every other figure (builder choice, following Q2).
 - Distributor payouts (§6.3).
 - Loan interest.
 - **Profit** = income − expenses − payouts − interest. A loss is shown as a loss, in words and colour.
@@ -143,7 +143,7 @@ Each figure opens the list of records behind it: entries, payments received, ref
 
 - **Year at a glance:** the twelve months side by side, with profit, total income and total spending, and a running total for the year.
 - **Spending by category:** any date range, highest first, with each category's share of total expenses (machinery included; payouts and loan interest are not categories).
-- **Loans:** every loan with what is still owed, and the total owed.
+- **Loans:** every loan with what is still owed, and the total owed (on the Loans page, with its own CSV download).
 - **Machinery:** every machinery entry in a year, with the total.
 - **Download:** each report and each list downloads as a CSV file for an accountant, with the same figures as the screen: amounts in naira with two decimals, a loss as a negative number with the word "Loss" beside it, and the monthly report with both its profit and cash views.
 
