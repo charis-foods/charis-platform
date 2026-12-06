@@ -13,12 +13,18 @@ const linkMark = /\[([^\]\n]+)\]\(([^)\s]+)\)/g
 const pictureShape = /^posts\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png)$/
 const outsideShape = /^https:\/\/[^\s()<>"'\\]+$/
 const sitePath = /^\/(?![/\\])[^\s()<>"'\\]*$/
-const whatsApp = /^https:\/\/(www\.)?(wa\.me|api\.whatsapp\.com)([/?#:]|$)/i
+const contactHost = /(^|\.)(wa\.me|wa\.link|whatsapp\.com)$/
 const ownHosts = new Set(['foodsfromcharis.com', 'www.foodsfromcharis.com'])
 
 export const pictureOk = (address: string): boolean => pictureShape.test(address)
 
-export const linkOk = (address: string): boolean => (outsideShape.test(address) && !whatsApp.test(address)) || sitePath.test(address)
+export const contactLink = (address: string): boolean => {
+  if (!/^https:\/\//i.test(address)) return false
+  const host = address.slice('https://'.length).split(/[/?#]/, 1).join('')
+  return host.includes('@') || contactHost.test(host.toLowerCase().replace(/:[0-9]*$/, '').replace(/\.+$/, ''))
+}
+
+export const linkOk = (address: string): boolean => (outsideShape.test(address) && !contactLink(address)) || sitePath.test(address)
 
 const hostOf = (address: string): string => address.slice('https://'.length).split(/[/?#]/, 1).join('')
 

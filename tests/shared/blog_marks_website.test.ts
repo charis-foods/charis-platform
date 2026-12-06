@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
 import { z } from 'zod'
-import { inAppPath, isInternal, linkOk, pictureOk, readMarks, readMinutes, visibleText } from '../../apps/website/src/components/Blog/marks.ts'
+import { contactLink, inAppPath, isInternal, linkOk, pictureOk, readMarks, readMinutes, visibleText } from '../../apps/website/src/components/Blog/marks.ts'
 
 const answers = z.array(z.tuple([z.string(), z.boolean()]))
 
@@ -78,4 +78,9 @@ test('bold and italic hold no star and no line break', () => {
   expect(readMarks('**a*b**')).toEqual([{ type: 'paragraph', runs: [{ type: 'text', text: '*' }, { type: 'italic', runs: [{ type: 'text', text: 'a' }] }, { type: 'text', text: 'b**' }] }])
   expect(readMarks('*c\nd*')).toEqual([{ type: 'paragraph', runs: [{ type: 'text', text: '*c\nd*' }] }])
   expect(readMarks('**e\nf**')).toEqual([{ type: 'paragraph', runs: [{ type: 'text', text: '**e\nf**' }] }])
+})
+
+test('contact links are https addresses with a name before the host or a WhatsApp host, in any case, port or trailing dot', () => {
+  expect(['/where', 'http://wa.me/1', 'mailto:a@b.c', 'https://example.com/a@b', 'https://notwa.me/x'].map(contactLink)).toEqual([false, false, false, false, false])
+  expect(['HTTPS://x@example.com', 'https://WA.ME:443/1', 'https://web.whatsapp.com./x', 'https://wa.link'].map(contactLink)).toEqual([true, true, true, true])
 })
