@@ -156,14 +156,14 @@ Staff can change the products and quantities before delivery, giving a reason. E
 - **Marking delivered** asks for the quantity delivered of each line. The quantities ordered are filled in, and staff correct any that differ. If any is lower, a new invoice version is issued for what was delivered.
 - **Recording a return** after delivery (damaged, expired, refused) needs the product, quantity and reason. It issues a new invoice version.
 - Each version keeps its lines, prices, total, reason, date and who issued it. The old version is kept and marked replaced. Only the current version is owed, and only it can be downloaded to send; replaced versions can be read in the admin but not downloaded. A cancelled order's current version is a ₦0 "Cancelled. Nothing is owed. Do not pay the earlier invoice." PDF that staff can send.
-- Staff can **issue an updated copy** of the current invoice with the same lines, with a reason. They use it after payments, so the PDF shows what has been received, and when Charis's bank account changes (§6.4a).
+- Staff can **issue an updated copy** of the current invoice with the same lines, with a reason. They use it after payments, so the PDF shows what has been received, and when Charis's bank account changes (§6.4a). A copy is out of date once the money received has changed since it was issued: it is listed in "Invoices needing a new version" and cannot be downloaded until an updated copy is issued (owner, 6 December 2026).
 - An invoice can never go below zero. A return cannot exceed what was delivered.
 
 **Proposed:** the invoice PDF uses the Phase 1 invoice look and the same locked Charis bank account (ARCHITECTURE §5.5). It shows what had been received when the version was issued.
 
 ### 6.4a Charis's bank account changes
 
-As in Phase 1, an invoice may show Charis's account only while that account is the one in force. When it changes, every supermarket invoice with something still owed appears in "Invoices needing a new version", and its old PDF can no longer be downloaded. Staff issue an updated copy of each and send it. The transfer narration is the account's reference and the invoice number, for example `CHR-S-00012 CHR-INV-00456`. **Decision:** supermarket invoices continue the same invoice number series as distributor invoices, so no number is used twice.
+As in Phase 1, an invoice may show Charis's account only while that account is the one in force. When it changes, every supermarket invoice with something still owed appears in "Invoices needing a new version", and its old PDF can no longer be downloaded. Staff issue an updated copy of each and send it. The same list also holds copies whose money received has changed since they were issued (§6.4) (owner, 6 December 2026). The transfer narration is the account's reference and the invoice number, for example `CHR-S-00012 CHR-INV-00456`. **Decision:** supermarket invoices continue the same invoice number series as distributor invoices, so no number is used twice.
 
 ### 6.5 Payments
 
@@ -174,7 +174,7 @@ As in Phase 1, an invoice may show Charis's account only while that account is t
 - A wrong payment is corrected or removed with a reason. The original is kept. A payment cannot be removed while credit from it has been moved to another order or refunded; undo those first.
 - **Overpaid (Decision, 4 Dec 2026):** when a return or a payment leaves more received than the invoice, the order is complete and the extra becomes the account's **credit**, shown as "Charis owes ₦X" on the account and the order. Staff either record a **refund** of it (money sent back) or **apply** it to another order of the same account, with a reason. Applying credit counts as money received on that order. Both are recorded and can be undone with a reason.
 - A refund or an applied credit recorded by mistake can be removed with a reason. The original is kept.
-- **Write-off (Decision, 5 Dec 2026):** when a supermarket will never pay a delivered order, staff write the debt off with a reason. The order is complete and leaves Who owes us; the linked distributor's share is not paid, because the supermarket never paid. A write-off can be undone with a reason if the money later arrives. **Decision (5 Dec 2026):** staff never add goods to an order after money has been recorded on it, so a write-off only ever concerns an order whose share was never due. While an order is written off nothing else about its money or goods can be recorded; staff undo the write-off first.
+- **Write-off (Decision, 5 Dec 2026):** when a supermarket will never pay a delivered order, staff write the debt off with a reason. The order is complete and leaves Who owes us; the linked distributor's share is not paid, because the supermarket never paid. A write-off can be undone with a reason if the money later arrives. **Decision (5 Dec 2026):** staff never add goods to an order after money has been recorded on it, so a write-off only ever concerns an order whose share was never due. While an order is written off nothing else about its money or goods can be recorded; staff undo the write-off first. No copy of its invoice can be downloaded or made again while it is written off; undoing the write-off makes the current copy downloadable again if its money and bank account are still current (owner, 6 December 2026).
 
 ### 6.6 Distributor share
 
@@ -262,9 +262,9 @@ A new **Supermarkets** section in the side nav, with **Accounts**, **Orders**, *
 ### FR-34: Invoices
 
 - **AC-34.1:** The current invoice version has a PDF that staff can download and send to the supermarket. Staff can issue an updated copy with the same lines (§6.4).
-- **AC-34.2:** The PDF shows the account, the branch delivered to, the version number and issue date, the lines, the total, what had been received when it was issued, the amount due, "This invoice may have been replaced. Ask Charis before paying.", and Charis's bank account when something is due (§6.4). "Paid" when nothing is due. No delivery charge appears on it.
+- **AC-34.2:** The PDF shows the account, the branch delivered to, the version number and issue date, the lines, the total, what had been received when it was issued, the amount due, the copy's paid line ("Paid in full. Nothing is owed on this invoice." when nothing is due; otherwise "This copy shows payments received up to {date}. If you have paid since then, ask Charis for an updated copy before paying."), and Charis's bank account when something is due (§6.4). The branch is "Deliver to" or "Delivered to" as at the copy's issue date. A later version also shows the first issue date, the version it replaces and what changed (owner, 6 December 2026). "Paid" when nothing is due. No delivery charge appears on it.
 - **AC-34.3:** Replaced versions stay in the admin, marked replaced, and cannot be downloaded.
-- **AC-34.4:** When Charis's bank account changes, supermarket invoices with money owed are listed for an updated copy and their old PDFs cannot be downloaded (§6.4a).
+- **AC-34.4:** When Charis's bank account changes, supermarket invoices with money owed are listed for an updated copy and their old PDFs cannot be downloaded (§6.4a). The same holds for a copy whose money received has changed since it was issued (§6.4). While an order is written off, no copy of its invoice can be downloaded (owner, 6 December 2026).
 
 ### FR-35: Payments and who owes us
 
