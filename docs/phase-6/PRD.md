@@ -1,6 +1,6 @@
 # Charis Blog: foodsfromcharis.com/blog (Phase 6)
 
-**Product Requirements Document** | Draft v2 | 6 December 2026 (v2: review round 1 of PR #66: topic values, the rewording table, the pre-share check, Delete draft on screen, repeats and gone posts, author addresses, "Live again since", no-profile writers. v1: written from the Phase 6 investigation and its five-reviewer review (round 1: B1, B2, S1 to S16, D1 to D7 and the notes), with the owner's answers of 6 December 2026 built in.)
+**Product Requirements Document** | Draft v3 | 6 December 2026 (v3: review round 2 of PR #66: same-person stale words, repeats and gone in the criteria, the no-profile Author list, a date before "at" reworded. v2: review round 1 of PR #66: topic values, the rewording table, the pre-share check, Delete draft on screen, repeats and gone posts, author addresses, "Live again since", no-profile writers. v1: written from the Phase 6 investigation and its five-reviewer review (round 1: B1, B2, S1 to S16, D1 to D7 and the notes), with the owner's answers of 6 December 2026 built in.)
 **Read with:** `docs/PRD.md` (Phase 1), `docs/phase-4/PRD.md` (the website pages and Ask Charis, whose text rules this phase reuses), `docs/DESIGN.md` (styles), `docs/phase-6/DESIGN.md` (screens), `docs/phase-6/ARCHITECTURE.md` (how it is built), `docs/phase-6/mockups/`.
 
 Every business choice in this PRD is a **Decision** by the owner (6 December 2026), except those §11 marks as the builder's choices, which the owner can change. The limits (characters, picture sizes, counts) are the team's design. There are no open questions.
@@ -77,6 +77,9 @@ As in earlier phases, there is one staff role, **admin**, and admins need their 
 | "06/12/2026" | the digits join into 8 or more | "6 December 2026" |
 | "the 2026/27 season" | a number of 100 or more followed by "/" looks like a price | "the 2026 to 2027 season" |
 | "In 2026 for the first time" | a number of 100 or more before "for" looks like a price | "For the first time this year" or "In 2026, for the first time" |
+| "On 6 December 2026 at the market" | a year before "at" looks like a price | "At the market on 6 December 2026" |
+
+In general a year (any number of 100 or more) straight before "for", "per", "at", "from", "each" or "/" looks like a price: move the year to the end of the sentence or add a comma after it.
 | "Call 0803 123 4567" | a phone number | link to the Contact page |
 | "Follow @charisfoodng" | an @handle | "Follow us on Instagram" (the footer has the links) |
 | "500 naira", "N500", "#500" | prices | leave prices out; the portal shows them after approval |
@@ -174,7 +177,7 @@ One screen, the writing template:
 | **Cover picture** | Needed to publish (FR-69). |
 | **Describe the cover picture** | 3 to 150 characters; needed to publish. |
 | **Short summary** | 10 to 200 characters; needed to publish. |
-| **Author** | A current admin's blog profile; starts as the writer's own. Needed to publish. A writer with no blog profile sees "Save your blog profile first" with a link to My blog profile in place of the list; everything typed stays. |
+| **Author** | A current admin's blog profile; starts as the writer's own. Needed to publish. A writer with no blog profile still sees the list of colleagues with profiles, with "Save your blog profile first" and a link to My blog profile beside it; they can choose a colleague and publish, and everything typed stays. |
 | **Topic** | One of Recipes, Our products, Healthy living, Distributors and supermarkets, News (owner, D4 Q6). Needed to publish. |
 | **Post** | Up to 20,000 characters; at least 200 characters to publish; up to 10 pictures. |
 
@@ -209,9 +212,9 @@ One screen, the writing template:
 - **Take down** asks once: "Take down this post? It will be gone from the blog within about 10 minutes, and its address will show Page not found. It stays here as Taken down, and you can edit it and publish it again." (Keep it live, Take down).
 - **Delete draft** asks once: "Delete this draft? It has never been published. This can't be undone." (Keep it, Delete).
 - **No other delete** (builder's choice, §11): a published post is taken down, never deleted.
-- A deleted draft's history stays in the database; no screen shows it (only the lead developer can read it).
+- A deleted draft's history stays in the database; no screen shows it.
 - **History** (`History` link): every create, edit, publish, take down and delete with who and when, and for each edit the words before and after for the title, summary, post, cover, cover description, topic and author, so a wrong edit can be checked and typed back. There is no restore button.
-- **Stale screens:** if someone else saved the post since the screen loaded, Save says "Ada O. changed this post at 10:42. Your changes are still here: copy anything you need, then reload." and nothing is saved. If the same person saved it from another screen, it says "You saved this post at 10:42 from another screen. Reload to see it."
+- **Stale screens:** if someone else saved the post since the screen loaded, Save says "Ada O. changed this post at 10:42. Your changes are still here: copy anything you need, then reload." and nothing is saved. If the same person saved it from another screen, it says "You saved this post at 10:42 from another screen. Your changes are still here: copy anything you need, then reload."
 - **Repeats:** pressing Save, Publish or Take down again after the first press already worked (a lost reply, a double tap) is not an error: if nothing differs from what was saved and the same person made the last change, the screen shows the saved result.
 - **Gone:** acting on a draft deleted from another screen says "This post is already deleted." and goes back to the list.
 
@@ -219,7 +222,9 @@ One screen, the writing template:
 - **AC-67.1:** Only the moves in the table succeed; every other move is refused and changes nothing (no history line).
 - **AC-67.2:** The address is fixed from the first publish; the first publish date never changes.
 - **AC-67.3:** Each action writes exactly one history line; a refused action writes none; edit lines hold before and after.
-- **AC-67.4:** Two saves of the same version end as one saved and one stale; two publishes at once end as one Live and one stale.
+- **AC-67.4:** By two different admins, or with different fields: two saves of the same version end as one saved and one stale; two publishes at once end as one Live and one stale.
+- **AC-67.6:** A repeat by the same person with nothing different (Save, Publish or Take down pressed again after it worked) ends as done, with no second history line.
+- **AC-67.7:** Any action on a deleted draft, including saving a new post with its id, answers "This post is already deleted." and changes nothing.
 - **AC-67.5:** Every confirm says "within about 10 minutes" where shown above.
 
 ### FR-68: My blog profile (`/blog/profile`)

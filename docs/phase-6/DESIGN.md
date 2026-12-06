@@ -1,6 +1,6 @@
 # Phase 6 Design: the Charis Blog
 
-**Status:** Draft v2, 6 December 2026 (v2: review round 1 of PR #66: Delete draft, Open the post and Copy the address, one-live-post state, new refusal words), from the Phase 6 investigation canvas after the first five-reviewer review (S12, S15, S16 and the canvas notes fixed).
+**Status:** Draft v3, 6 December 2026 (v3: review round 2 of PR #66: same-person stale words, the no-profile Author list, the copy fallback. v2: review round 1 of PR #66: Delete draft, Open the post and Copy the address, one-live-post state, new refusal words), from the Phase 6 investigation canvas after the first five-reviewer review (S12, S15, S16 and the canvas notes fixed).
 **Read with:** `docs/DESIGN.md` (colours, sizes, components; it wins on colour, size and state), `docs/phase-4/DESIGN.md` (the website page patterns and animation rule this phase reuses), `docs/phase-6/PRD.md`, `docs/phase-6/ARCHITECTURE.md`, `docs/phase-6/mockups/` (layout).
 
 ---
@@ -97,7 +97,7 @@ Title "Blog posts", the line "Posts on foodsfromcharis.com/blog. Changes show on
 
 The two-step confirmation (main DESIGN §9 row 17), with the PRD FR-67 words: Publish, Update the live post, Take down (destructive style), Delete draft (destructive style). After each: "Published. It will be on the blog within about 10 minutes.", "Saved. Readers will see it within about 10 minutes.", "Taken down. It will be gone from the blog within about 10 minutes.", "Draft deleted." A stale save shows the PRD words in the error panel at the top, keeping the form.
 
-**Checking the share card** (live posts): under Open the post and Copy the address, the line "Once the post shows on the blog (up to about 10 minutes), paste the address into WhatsApp to yourself. The card should show the title and picture." Copy the address says "Address copied."
+**Checking the share card** (live posts): under Open the post and Copy the address, the line "Once the post shows on the blog (up to about 10 minutes), paste the address into WhatsApp to yourself. The card should show the title and picture." Copy the address says "Address copied.", or, when the browser refuses, "Copy this address: {address}" with the address selected
 
 ### 3.5 History (`/blog/{id}/history`)
 
@@ -129,8 +129,8 @@ At 375px: the list as cards (cover, title, status badge, topic, author, last cha
 | network failure | "Not saved. Check the connection and try again. Your text is still here." |
 | `gone` | "This post is already deleted." (then back to the list) |
 | stale, by someone else | "{name} changed this post at {time}. Your changes are still here: copy anything you need, then reload." |
-| stale, by the same person | "You saved this post at {time} from another screen. Reload to see it." |
-| no blog profile (Author field) | "Save your blog profile first." with a link to My blog profile; typed text stays |
+| stale, by the same person | "You saved this post at {time} from another screen. Your changes are still here: copy anything you need, then reload." |
+| no blog profile (Author field) | the list of colleagues as usual, and beside it "Save your blog profile first." with a link to My blog profile; a colleague can be chosen and the post published; typed text stays |
 
 ## 4. Accessibility checklist for this phase
 
