@@ -11,13 +11,7 @@ Every colour and size below is a `docs/DESIGN.md` token unless it is listed in �
 
 - Header, menu, footer and fonts exactly as on the other website pages (`apps/website/src/components/Header`, `Footer`). Nunito everywhere.
 - **The About Us page's look for every page top** (owner, 6 December 2026: "i dont like this headers with the images on where to buy and distributor etc.. it should look like about us.. with the scrolling effects and all.."). No cream band and no product pictures in the corners. Instead, as `apps/website/src/components/AboutUs`: a large Nunito 900 64px title in `--text-strong` at the top left (left margin 10%, about 10vh below the header), the lead text in 18px `--text-body` under it, the page's buttons under that, and a large photo on the right (about 40% wide). On phones (≤649px) the photo comes first, centred, then the title (40px) and text.
-- **Gentle scroll effects on every component, in and out** (owner, 6 December 2026: "all components scroll into view and out as you toggle up and down the page in view.. look at about us..", "buttons scroll maybe down to up", then "i think you have over done it.. heading and words are just flying all over thats too much..." and "somethings do not get animated"). Calm, one kind of movement, close to About Us:
-  - **Every** title, paragraph, card, numbered step, question row, button, product tile and band fades in with a short rise (`fade-up`, 24px, 600ms, ease). Nothing in the page body is left without it; nothing zooms or flies in from the sides.
-  - **Only the page-top photo** moves sideways, and only a little (`fade-left`, 30px).
-  - Small delays only: on the page top the lead text follows the title by 50ms and the buttons by 100ms; list items (steps, questions, product tiles) follow each other by 50ms, at most 150ms.
-  - **Leaving:** when a component scrolls off the top it fades out with a slight lift (16px up); scrolled back to, it fades in again. Below the screen it waits, so scrolling down always plays the entrance.
-  - An element counts as in view once 10% of it is on screen, so the last items on a page (the closing band, the last questions) always appear.
-  - Built with the AOS library the site already uses (`apps/website/src/aos.ts`, `useAos()`, `once: false`), set to 24px and 600ms for these pages, plus a small helper beside it that adds the gentle exit class when an element leaves through the top (AOS alone only reverses the entrance). No new library. The header, menu, footer and the Ask Charis button never move. Reduced motion turns every effect off.
+- **Animation: pictures only, and only a soft fade** (owner, 6 December 2026, after earlier versions: "i think you have over done it.. heading and words are just flying all over thats too much...", "too much animation..." and "we should not do animations on the words its too much.. calm them down"). **Words never move:** headings, text, steps, questions and buttons are simply there. Only pictures and picture boxes fade in (opacity only, no sliding, 700ms) as they come into view and fade out when they leave: the page-top photo on For distributors and For supermarkets, the product tiles on For supermarkets, and the shop cards on Where To Buy. An item counts as in view once 10% of it is showing. Built with the AOS library the site already uses (`useAos()`), using its plain `fade` effect on those elements only; no new library. Reduced motion turns it off.
 - Section titles as on About Us: Nunito 700 40px `--text-strong`, no bar under them (30px on phones).
 - Brown primary buttons (`--charis-brown`, white text, `--radius-pill`) and outlined secondary buttons (1px `--charis-brown`, brown text), at least 44px tall.
 - The yellow icon circles (`--charis-yellow` circle, `--text-strong` icon), never white text on yellow.
@@ -64,10 +58,9 @@ Order and wording from PRD FR-41.
 
 ### 2.5 Where To Buy page top (PRD FR-47)
 
-- Replaces the cream band and the two corner product pictures of `docs/phase-2/DESIGN.md` §2.1. Title "Where To Buy" 64px Nunito 900 on the left, the lead line "Find a supermarket, store or distributor near you that sells Charis Foods." in 18px `--text-body`, and the search card (unchanged: field, Search button, town list) directly under them in the left column, no longer overlapping a band.
-- On the right the existing yellow-ringed photo (`LadyWithABaby.png`), fading up; the title, text and search card slide in from the right.
-- Phone: the photo is left out (the search must stay at the top), title 40px, then the search card.
-- Everything below the search (results heading, chips, cards, states) is unchanged. The results heading gets the same 40px section-title style and slide-in.
+- Replaces the cream band and the two corner product pictures of `docs/phase-2/DESIGN.md` §2.1, with **no picture at all** (owner, 6 December 2026: "remove that funny header image and maybe no image on it"). Title "Where To Buy" 64px Nunito 900 on the left, the lead line "Find a supermarket, store or distributor near you that sells Charis Foods." in 18px `--text-body`, and the search card (unchanged: field, Search button, town list) directly under them, up to 820px wide.
+- Phone: title 40px, then the search card.
+- Everything below the search is unchanged, except that the results heading uses the 40px section-title style and each shop card softly fades in as it comes into view (§1). Words don't move.
 
 ### 2.4 Menu and footer
 

@@ -5,7 +5,7 @@ https://claude.ai/artifact/JichTJGgWRvQyBVXJjahvu
 
 This folder is a snapshot of that canvas, so the screens stay in the repo even if the canvas changes. The live canvas is the easiest way to view them: open it and press **Play** on the Ask Charis desktop screen to try it (press the suggestions, or type "bulk", "Port Harcourt", "Kano", "price" or "delivery"). Requirements are in `../PRD.md` and screen rules in `../DESIGN.md`; where a mockup differs from them, **those documents win** on wording and behaviour, and the mockup wins on layout. The new styles still need the owner's approval (`../DESIGN.md` §6).
 
-Page tops follow the About Us page (PRD FR-47): title on the left, a photo in a yellow-ringed circle on the right, and the About Us scroll effects on every component: each slides in as it scrolls into view and out as you scroll back up (open a page screen full window on the canvas and scroll). The photos are the website's own (`assets/`: `About.png` for distributors, `HomeImage2.png` for supermarkets, `LadyWithABaby.png` for Where To Buy, plus product pictures) until Charis supplies new ones (PRD Q7). Shop names and counts are examples from Where To Buy. Items marked Proposed in the PRD (the menu items, the Questions with no answer screen) are drawn as proposed, waiting for the owner's answers in PRD §12.
+Page tops follow the About Us page (PRD FR-47): title on the left; a photo in a yellow-ringed circle on the right on For distributors and For supermarkets, and no picture on Where To Buy. Words never move; only pictures (the photo, product tiles, shop cards) softly fade in as they come into view. The photos are the website's own (`assets/`: `About.png` for distributors, `HomeImage2.png` for supermarkets, `LadyWithABaby.png` for Where To Buy, plus product pictures) until Charis supplies new ones (PRD Q7). Shop names and counts are examples from Where To Buy. Items marked Proposed in the PRD (the menu items, the Questions with no answer screen) are drawn as proposed, waiting for the owner's answers in PRD §12.
 
 ## Screens
 
@@ -15,7 +15,7 @@ Page tops follow the About Us page (PRD FR-47): title on the left, a photo in a 
 | `DistributorsPhone.dc.html` | Website: new pages | For distributors, phone (390px) |
 | `Supermarkets.dc.html` | Website: new pages | For supermarkets, desktop (`/supermarkets`) |
 | `SupermarketsPhone.dc.html` | Website: new pages | For supermarkets, phone (390px) |
-| `WhereToBuy.dc.html` | Website: new pages | Where To Buy's new top in the About Us style (PRD FR-47); results below unchanged |
+| `WhereToBuy.dc.html` | Website: new pages | Where To Buy's new top with no picture (PRD FR-47); shop cards fade in |
 | `AskCharis.dc.html` | Website: Ask Charis | The box on desktop (interactive) |
 | `AskCharisStates.dc.html` | Website: Ask Charis | Did you mean, shops in a place, no shops there, price question, no answer yet, can't load |
 | `AskCharisPhone.dc.html` | Website: Ask Charis | The box on a phone, full screen |

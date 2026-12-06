@@ -120,12 +120,12 @@ Sections:
 
 The owner, 6 December 2026: "i dont like this headers with the images on where to buy and distributor etc.. it should look like about us.. with the scrolling effects and all.."
 
-- **Decision:** For distributors, For supermarkets and Where To Buy open like the About Us page: a large title, text and buttons on the left and a photo on the right, with no cream band and no product pictures in the corners. Every component (titles, text, cards, steps, questions, buttons, product tiles) gently fades in with a short rise as it scrolls into view, and fades out with a slight lift when it scrolls off the top, every time; only the page-top photo moves sideways, a little. Calm, not flying around (owner, 6 December 2026: "all components scroll into view and out as you toggle up and down the page in view.. look at about us..", then "i think you have over done it.. heading and words are just flying all over thats too much..." and "somethings do not get animated"). Details in DESIGN §1. Details in DESIGN §1 and §2.5.
+- **Decision:** For distributors, For supermarkets and Where To Buy open like the About Us page: a large title, text and buttons on the left, with no cream band and no product pictures in the corners. For distributors and For supermarkets have a photo in a yellow-ringed circle on the right; Where To Buy has no picture. Words never move. Only pictures fade in softly as they come into view (the page-top photo, the product tiles, the Where To Buy shop cards), and Where To Buy has no picture at its top (owner, 6 December 2026: "too much animation... and you need to do the where to buy with animatino also and remove that funny header image and maybe no image on it" and "we should not do animations on the words its too much.. calm them down"). Details in DESIGN §1 and §2.5. Details in DESIGN §1 and §2.5.
 - Where To Buy keeps its search, results and cards exactly as built in Phase 2; only its top changes. `docs/phase-2/DESIGN.md` §2.1 is updated to point here when this is built.
 
 **Acceptance criteria**
 - **AC-47.1:** None of the three pages shows the cream band or corner product pictures.
-- **AC-47.2:** The scroll effects use the existing `useAos()` settings and are off when the visitor prefers reduced motion.
+- **AC-47.2:** No heading, text or button is animated; only the listed pictures fade, with the existing AOS library, and nothing moves when the visitor prefers reduced motion.
 - **AC-47.3:** On Where To Buy the search field is still the first field on the page and visible without scrolling at 375px and on desktop.
 
 ### FR-42: Getting to the pages
