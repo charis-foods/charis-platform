@@ -1,7 +1,7 @@
 import { Badge } from '@charis/shared/components/Badge'
 import { lagosTime } from '@charis/shared/lib/dates'
-import { useEffect, useState, type ReactElement, type SubmitEvent } from 'react'
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { useEffect, useRef, useState, type ReactElement } from 'react'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { z } from 'zod'
 import { SelectInput, TextInput } from '../ui/Inputs'
 import { Load } from '../ui/Load'
@@ -33,20 +33,22 @@ const saidSchema = z.object({ said: z.string() })
 
 export const Answers = (): ReactElement => {
   const [search, setSearch] = useSearchParams()
-  const [text, setText] = useState(search.get('q') ?? '')
+  const [text, setText] = useState('')
   const topic = search.get('topic') ?? ''
   const show = search.get('show') ?? ''
   const all = useAnswers()
   const waiting = useUnanswered(true)
   const notice = useNotice()
   const location = useLocation()
-  const navigate = useNavigate()
   const said = saidSchema.safeParse(location.state).data?.said
+  const told = useRef(false)
+  const { show: tell } = notice
   useEffect(() => {
-    if (said === undefined) return
-    notice.show({ look: 'success', words: said })
-    void navigate(location.pathname + location.search, { replace: true, state: null })
-  }, [said, notice, navigate, location.pathname, location.search])
+    if (said === undefined || told.current) return
+    told.current = true
+    tell({ look: 'success', words: said })
+    window.history.replaceState(null, '')
+  }, [said, tell])
   const set = (key: string, value: string): void => {
     setSearch((was) => {
       const next = new URLSearchParams(was)
@@ -58,7 +60,7 @@ export const Answers = (): ReactElement => {
   const pick = (list: readonly Answer[]): readonly Answer[] => list
     .filter((a) => topic === '' || a.topic === topic)
     .filter((a) => show === '' || (show === 'on' && a.active) || (show === 'off' && !a.active) || (show === 'suggested' && a.active && a.suggested_order !== null))
-    .filter((a) => matches(a, search.get('q') ?? ''))
+    .filter((a) => matches(a, text))
     .toSorted((x, y) => show === 'suggested' ? (x.suggested_order ?? 0) - (y.suggested_order ?? 0) : x.question.localeCompare(y.question))
   return (
     <Page title="Website answers">
@@ -72,10 +74,9 @@ export const Answers = (): ReactElement => {
           <SelectInput label="Topic" value={topic} change={(v) => { set('topic', v) }} options={[['', 'All topics'], ...topics]} />
           <SelectInput label="Show" value={show} change={(v) => { set('show', v) }} options={shows} />
         </div>
-        <form className="search" role="search" onSubmit={(event: SubmitEvent) => { event.preventDefault(); set('q', text.trim()) }}>
-          <TextInput label="Search questions and answers" type="search" value={text} change={(v) => { setText(v); set('q', v.trim()) }} />
-          <button type="submit" className="button button-secondary">Search</button>
-        </form>
+        <div className="search" role="search">
+          <TextInput label="Search questions and answers" type="search" value={text} change={setText} />
+        </div>
         <Load query={all}>
           {(list) => {
             const found = pick(list)
