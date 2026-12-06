@@ -128,3 +128,11 @@
   .sm-table td.wide { display: block; text-align: left; }
   .sm-table td.wide::before { content: none; }
 }
+@media (max-width: 649px) {
+  .records .sm-table td { flex-wrap: wrap; min-width: 0; }
+  .records .sm-table td > * { min-width: 0; max-width: 100%; }
+  .records .sm-table td .field, .records .sm-table td .actions { flex: 1 1 100%; }
+}
+.records .field input, .records .field select, .records .field textarea { max-width: 100%; box-sizing: border-box; }
+.records .field textarea { width: 100%; }
+.records .receipt, .records .receipt-image { max-width: 100%; }

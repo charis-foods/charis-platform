@@ -117,9 +117,10 @@ const Detail = ({ e }: Readonly<{ e: EntryDetail }>): ReactElement => {
   const [reasonErr, setReasonErr] = useState<string | undefined>(undefined)
   const fresh = (): void => { setKey(crypto.randomUUID()) }
   const names = useNames()
-  const byVersion = new Map(e.versions.map((v) => [v.version, v.row]))
+  const ordered = [...e.versions].sort((a, b) => a.version - b.version)
+  const before = new Map(ordered.map((v, n) => [v.version, n === 0 ? null : ordered[n - 1]?.row ?? null]))
   const history: readonly HistoryRow[] = [
-    ...e.versions.map((v) => ({ key: `v${String(v.version)}`, action: v.action, by: v.by, at: v.at, reason: v.reason, detail: v.action === 'edited' ? changes(byVersion.get(v.version - 1) ?? null, v.row, names) : undefined })),
+    ...e.versions.map((v) => ({ key: `v${String(v.version)}`, action: v.action, by: v.by, at: v.at, reason: v.reason, detail: v.action === 'edited' ? changes(before.get(v.version) ?? null, v.row, names) : undefined })),
     ...e.file_history.map((h, n) => ({ key: `f${String(n)}`, action: h.action, by: h.by, at: h.at, reason: h.reason })),
   ].sort((a, b) => b.at.localeCompare(a.at))
   const addFiles = (): void => { void sender.send('br_add_files', key, { entry_id: e.id, loan_id: null, expected_version: e.version, paths: receipts.paths }).then((r) => { if (r?.result === 'done') receipts.reset(); fresh() }) }
