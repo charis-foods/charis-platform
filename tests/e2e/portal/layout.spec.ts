@@ -4,7 +4,7 @@ import { checkMenu, expectHeadless, expectNoSideScroll, expectNunito, isPhone, l
 const pages = [
   { path: '/sign-in', title: 'Sign in', heading: 'Welcome back', background: 'rgba(255, 246, 214, 0.3)' },
   { path: '/register', title: 'Become a distributor', heading: 'Become a Charis distributor', background: 'rgba(255, 246, 214, 0.3)' },
-  { path: '/terms', title: 'Terms and privacy', heading: 'Distributor terms and privacy notice', background: 'rgba(255, 246, 214, 0.3)' },
+  { path: '/terms', title: 'Terms and privacy', heading: 'Distributor terms and privacy notice', background: 'rgba(0, 0, 0, 0)' },
   { path: '/reset-password', title: 'Reset your password', heading: 'Reset your password', background: 'rgba(255, 246, 214, 0.3)' },
   { path: '/nowhere', title: 'Page not found', heading: 'Page not found', background: 'rgba(0, 0, 0, 0)' },
 ] as const
@@ -31,6 +31,19 @@ for (const { path, title, heading, background } of pages) {
     expect(problems).toEqual([])
   })
 }
+
+test('the Terms page uses the Phase 4 page top, type and spacing', async ({ page }) => {
+  await page.goto('/terms')
+  const phone = isPhone(page)
+  expect(await style(page, 'main h1', 'font-size')).toBe(phone ? '40px' : '64px')
+  expect(await style(page, 'main h1', 'font-weight')).toBe('900')
+  expect(await style(page, 'main .terms-lead', 'font-size')).toBe('18px')
+  expect(await style(page, 'main h2', 'font-size')).toBe(phone ? '30px' : '40px')
+  expect(await page.locator('main .terms-section').evaluateAll((all) => all.map((s) => getComputedStyle(s).marginTop))).toEqual(phone ? ['140px', '140px'] : ['200px', '220px'])
+  expect(await style(page, 'main', 'padding-bottom')).toBe('180px')
+  expect(await page.locator('main .card').count()).toBe(0)
+  await expectNoSideScroll(page)
+})
 
 test('every link goes where DESIGN.md says, and there are no others', async ({ page }) => {
   await page.goto('/nowhere')
