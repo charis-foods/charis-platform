@@ -344,7 +344,7 @@ export default function WhereTo(): ReactElement {
                   ))}
                 </select>
               </div>
-              <button type="submit" className="whereTo__pill whereTo__submit"><span className="whereTo__pillDot" aria-hidden><FiSearch /></span>Search</button>
+              <button type="submit" className="whereTo__pill whereTo__submit" data-bottom-cta=""><span className="whereTo__pillDot" aria-hidden><FiSearch /></span>Search</button>
             </div>
             {field !== '' && <p id="where-field-error" className="whereTo__fieldError">{field}</p>}
             {browseFailed && <p className="whereTo__townsError">We couldn't load the towns right now. <button type="button" className="whereTo__textButton" onClick={() => { setRetry((r) => r + 1) }}>Try again</button> <Link className="whereTo__textButton" to="/contact">Contact us</Link></p>}

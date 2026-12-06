@@ -1,6 +1,7 @@
 import './App.css'
 import type { ReactElement } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { AskCharis } from './components/AskCharis/AskCharis'
 import Header from './components/Header/Header'
 import AboutUsPage from './screens/AboutUsPage'
 import ContactUsPage from './screens/ContactUsPage'
@@ -36,6 +37,7 @@ export function App(): ReactElement {
           <Route path="/product/date" element={<DatesPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
+        <AskCharis />
       </div>
     </BrowserRouter>
   )

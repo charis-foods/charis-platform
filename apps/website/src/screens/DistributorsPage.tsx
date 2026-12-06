@@ -5,6 +5,7 @@ import { FiPhone } from "react-icons/fi";
 import { useAos } from "../aos";
 import photo from "../assets/DistributorsTop.jpg";
 import Footer from "../components/Footer/Footer";
+import { Questions } from "../components/AskCharis/Questions";
 import { Closing, PageButton, PageTop } from "../components/ForPages/ForPages";
 import { portalRegister, portalSignIn } from "../distributorSignUp";
 import { usePageTitle } from "../pageTitle";
@@ -105,6 +106,8 @@ export default function DistributorsPage(): ReactElement {
           <h2 id="who" className="forPage__heading">Who can apply</h2>
           <p className="forPage__who">Anyone can become a Charis distributor. Apply, and once Charis approves you, all you need to do is order and pay, or introduce us to a supermarket.</p>
         </section>
+
+        <Questions />
 
         <Closing id="ready" text="Ready to start?" to={portalRegister} external>Become a distributor</Closing>
       </main>
