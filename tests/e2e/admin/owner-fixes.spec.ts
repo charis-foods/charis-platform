@@ -40,14 +40,16 @@ test('a correction that leaves no share points staff to Void; staff void the pay
     expect(sql(`select voided_at is null from public.distributor_payouts where id = '${payout}'`)).toBe('t')
   })
 
-  await step('Void needs the tick "Ada Foods did not receive this money" and a reason', async () => {
+  await step('Void needs a choice of what happened to the money, and a reason (owner, 6 December 2026)', async () => {
     const drop = await openPanel(admin.page, 'Void')
-    await expect(drop.getByText('Tick this only if Ada Foods did not get this money: it never went out, or it went to someone else. If it went to someone else, recover it outside the app. If they did receive it, do not void: use Correct to change the amounts.')).toBeVisible()
+    await expect(drop.getByRole('group', { name: 'What happened to this money?' })).toBeVisible()
     await drop.getByLabel('Reason (the distributor sees this)').fill('Never sent from the bank')
-    await admin.confirm('Void payout', 'Yes, void it')
-    await expect(drop.getByText('Tick this only if Ada Foods did not receive this money.')).toBeVisible()
+    await drop.getByRole('button', { name: 'Void payout' }).click()
+    await expect(drop.getByText('Choose what happened to this money.', { exact: true })).toBeVisible()
+    await expect(drop.getByRole('button', { name: 'Yes, void it' })).toHaveCount(0)
     expect(sql(`select voided_at is null from public.distributor_payouts where id = '${payout}'`)).toBe('t')
-    await drop.getByLabel('Ada Foods did not receive this money').check()
+    await drop.getByLabel('Ada Foods did not get this money').check()
+    await expect(drop.getByText('Choose what happened to this money.', { exact: true })).toHaveCount(0)
     await admin.confirm('Void payout', 'Yes, void it')
     await expect(admin.text('Payout voided.')).toBeVisible()
     expect(sql(`select void_reason from public.distributor_payouts where id = '${payout}'`)).toBe('Never sent from the bank')
@@ -72,7 +74,7 @@ test('a correction that leaves no share points staff to Void; staff void the pay
   })
 })
 
-test('staff settle a held return adjustment by hand with a note; it leaves the payouts list and the distributor sees it settled', async ({ admin, otherPortal }) => {
+test('staff settle a held return adjustment outside the site with a note; it leaves the payouts list and the distributor sees it settled', async ({ admin, otherPortal }) => {
   const who = await people.distributor()
   smDb.trust(who.distributorId)
   const town = outletsDb.town('Rivers', unique('Settletown'))
@@ -93,25 +95,25 @@ test('staff settle a held return adjustment by hand with a note; it leaves the p
     expect(smDb.figures(order)).toContain('adjusted,-400000')
   })
 
-  await step('Settled by hand needs a note, then clears the adjustment', async () => {
-    const settle = await openPanel(admin.page, 'Settled by hand')
-    await expect(settle.getByText('This cannot be undone.')).toBeVisible()
-    await expect(settle.getByText('The whole payout it is in is then locked, not just this order.', { exact: false })).toBeVisible()
-    await admin.confirm('Mark settled by hand', 'Yes, it is settled')
+  await step('Settle outside the site needs a note, warns what happens, then clears the adjustment', async () => {
+    const settle = await openPanel(admin.page, 'Settle outside the site')
+    await expect(settle.getByText('The ₦4,000.00 adjustment is marked settled outside the site. It no longer comes off a payout', { exact: false }).first()).toBeVisible()
+    await expect(settle.getByText('no payout it is in can be voided or corrected. You can undo the settlement on this page.', { exact: false })).toBeVisible()
+    await admin.confirm('Mark settled outside the site', 'Yes, it is settled')
     await expect(settle.getByText('Write a note saying how it was settled.')).toBeVisible()
     await settle.getByLabel('Note (staff only)').fill('Ada paid it back in cash')
-    await admin.confirm('Mark settled by hand', 'Yes, it is settled')
-    await expect(admin.text('Adjustment settled by hand.')).toBeVisible()
-    await expect(admin.text('settled by hand on', false)).toContainText('Ada paid it back in cash')
+    await admin.confirm('Mark settled outside the site', 'Yes, it is settled')
+    await expect(admin.text('Settled outside the site.')).toBeVisible()
+    await expect(admin.text('Adjustment of ₦4,000.00 settled outside the site on', false)).toContainText('Ada paid it back in cash')
     expect(smDb.figures(order)).toContain('paid_out,0')
     expect(sql(`select count(*) from public.sm_events where order_id = '${order}' and type = 'adjustment_settled'`)).toBe('1')
-    await expect(admin.text('This order has an adjustment settled by hand, so this return cannot be voided. Handle it outside the app.')).toBeVisible()
+    await expect(admin.text('This order has a settlement outside the site, so this return cannot be voided. Undo the settlement first (under Distributor share).')).toBeVisible()
     await expect(admin.page.locator('main details summary', { hasText: /^Void return$/ })).toHaveCount(0)
   })
 
   await step('Its payout can no longer be corrected or voided', async () => {
     await admin.goto(`/supermarkets/payouts/${who.distributorId}`)
-    await expect(admin.text('An order in this payout has an adjustment settled by hand, so this payout cannot be corrected or voided. Handle it outside the app.')).toBeVisible()
+    await expect(admin.text('An order in this payout has a settlement outside the site, so this payout cannot be corrected or voided. To change it, first undo the settlement on the order page:', false)).toBeVisible()
     await expect(admin.page.locator('main details summary', { hasText: /^(Correct|Void)$/ })).toHaveCount(0)
   })
 
@@ -123,7 +125,7 @@ test('staff settle a held return adjustment by hand with a note; it leaves the p
   await step('The distributor sees it as settled, and the payout paid by bank transfer', async () => {
     await otherPortal.signIn.as(who)
     await otherPortal.goto('/supermarkets')
-    await expect(otherPortal.page.getByText('Adjustment of ₦4,000.00 settled by hand', { exact: false })).toBeVisible()
+    await expect(otherPortal.page.getByText('Adjustment of ₦4,000.00 settled outside the site', { exact: false })).toBeVisible()
     await otherPortal.goto('/supermarkets/payouts')
     await expect(otherPortal.page.getByText('Bank transfer to GTBank ••••6789', { exact: false })).toBeVisible()
   })
