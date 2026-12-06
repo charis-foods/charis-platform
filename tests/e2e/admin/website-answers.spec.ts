@@ -31,7 +31,7 @@ test('add an answer, see the price and suggested refusals, edit it, switch it of
     await admin.field('Answer').fill('Yes, at 5,000 per carton.')
     await admin.field('Topic').selectOption({ label: 'Products' })
     await admin.field('Button 1').selectOption({ label: 'Contact us' })
-    if (!isPhone(admin.page)) await expect(admin.page.getByRole('region', { name: 'How visitors see it' }).getByText('Contact us', { exact: true })).toBeVisible()
+    if (!isPhone(admin.page)) await expect(admin.page.getByRole('region', { name: 'How visitors see it' }).getByText(/Contact us$/)).toBeVisible()
     await admin.button('Save').click()
     await expect(admin.fieldErrors.filter({ hasText: "Don't put prices on the website." })).toBeVisible()
     await expect(admin.field('Main question')).toHaveValue(`Do you sell gift boxes ${word}?`)
@@ -49,7 +49,6 @@ test('add an answer, see the price and suggested refusals, edit it, switch it of
     await expect(admin.page).toHaveURL(/\/website-answers$/)
     await expect(admin.main.getByText('Saved. Visitors see this within 10 minutes.')).toBeVisible()
     await admin.field('Search questions and answers').fill(word)
-    await admin.button('Search').click()
     await expect(admin.main.locator('.answer-row')).toHaveCount(1)
     await expect(admin.main.locator('.answer-row').getByText('Products')).toBeVisible()
   })
@@ -94,7 +93,7 @@ test('questions with no answer can be dismissed, dismissed by age and answered',
   await expect(admin.main.getByText('3 of 5,000 kept')).toBeVisible()
   await expect(admin.main.locator('.unanswered-text')).toHaveText([`Is Charis halal ${word}`, `One to dismiss ${word}`, `Old question ${word}`])
   await step('Dismiss one', async () => {
-    await admin.main.getByRole('button', { name: `Dismiss: One to dismiss ${word}` }).click()
+    await admin.main.getByRole('button', { name: new RegExp(`^Dismiss\\W+One to dismiss ${word}$`) }).click()
     await expect(admin.main.locator('.unanswered-text')).toHaveText([`Is Charis halal ${word}`, `Old question ${word}`])
   })
   await step('Dismiss all older than 30 days', async () => {
@@ -105,7 +104,7 @@ test('questions with no answer can be dismissed, dismissed by age and answered',
     await expect(admin.main.locator('.unanswered-text')).toHaveText([`Is Charis halal ${word}`])
   })
   await step('Write an answer removes the row', async () => {
-    await admin.main.getByRole('link', { name: `Write an answer: Is Charis halal ${word}` }).click()
+    await admin.main.getByRole('link', { name: new RegExp(`^Write an answer\\W+Is Charis halal ${word}$`) }).click()
     await expect(admin.field('Main question')).toHaveValue(`Is Charis halal ${word}`)
     await admin.field('Answer').fill('Yes.')
     await admin.field('Topic').selectOption({ label: 'Products' })

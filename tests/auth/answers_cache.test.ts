@@ -20,7 +20,7 @@ test('a signed-out GET of record_unanswered is refused and writes nothing', asyn
 })
 
 test('a signed-out POST of record_unanswered answers done', async () => {
-  const text = `test question ${String(Date.now())}`
+  const text = `test question ${String(Date.now()).replace(/[0-9]/g, (d) => 'abcdefghij'.charAt(Number(d)))}`
   const reply = await rpc('record_unanswered', { method: 'POST', body: JSON.stringify({ q: text }) })
   expect(reply.status).toBe(200)
   expect(await reply.json()).toEqual({ result: 'done' })

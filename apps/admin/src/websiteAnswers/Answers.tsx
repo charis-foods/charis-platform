@@ -73,7 +73,7 @@ export const Answers = (): ReactElement => {
           <SelectInput label="Show" value={show} change={(v) => { set('show', v) }} options={shows} />
         </div>
         <form className="search" role="search" onSubmit={(event: SubmitEvent) => { event.preventDefault(); set('q', text.trim()) }}>
-          <TextInput label="Search questions and answers" type="search" value={text} change={setText} />
+          <TextInput label="Search questions and answers" type="search" value={text} change={(v) => { setText(v); set('q', v.trim()) }} />
           <button type="submit" className="button button-secondary">Search</button>
         </form>
         <Load query={all}>
