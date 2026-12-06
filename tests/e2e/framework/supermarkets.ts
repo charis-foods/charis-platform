@@ -28,14 +28,36 @@ const forget = (account: string): void => {
 
 export const smDb = {
   forget,
-  setPrices: (): void => {
-    const was = sql(`select coalesce((select price_kobo::text from public.variant_sm_prices where variant_id = '${variants.syrup}'), '')`)
+  setPrices: (): string => {
+    const product = randomUUID()
+    const variant = randomUUID()
     const dist = sql(`select price_kobo from public.variant_prices where variant_id = '${variants.syrup}'`)
     afterTest(() => {
-      if (was === '') sql(`delete from public.variant_sm_prices where variant_id = '${variants.syrup}'`)
-      else sql(`update public.variant_sm_prices set price_kobo = ${was} where variant_id = '${variants.syrup}'`)
+      sql(`begin;
+        delete from public.variant_sm_prices where variant_id = '${variant}';
+        delete from public.variant_prices where variant_id = '${variant}';
+        delete from public.product_variants where id = '${variant}' and not exists (select 1 from public.sm_order_lines l where l.variant_id = '${variant}');
+        delete from public.products where id = '${product}' and not exists (select 1 from public.product_variants v where v.product_id = '${product}');
+        commit;`)
     })
-    sql(`insert into public.variant_sm_prices (variant_id, price_kobo) values ('${variants.syrup}', ${dist} + 400000) on conflict (variant_id) do update set price_kobo = excluded.price_kobo`)
+    sql(`begin;
+      insert into public.products (id, name, category, description, active) values ('${product}', 'Premium Date Fruit Syrup (test ${product.slice(0, 8)})', 'TEST supermarket', 'TEST', false);
+      insert into public.product_variants (id, product_id, label, ordering_unit, units_per_ordering_unit, available, min_qty, qty_increment) values ('${variant}', '${product}', 'TEST 500 ml', 'carton', 12, true, 1, 1);
+      insert into public.variant_prices (variant_id, price_kobo) values ('${variant}', ${dist});
+      insert into public.variant_sm_prices (variant_id, price_kobo) values ('${variant}', ${dist} + 400000);
+      commit;`)
+    return variant
+  },
+  noUnit: (): string => {
+    const product = randomUUID()
+    const variant = randomUUID()
+    afterTest(() => { sql(`begin; delete from public.variant_sm_prices where variant_id = '${variant}'; delete from public.product_variants where id = '${variant}'; delete from public.products where id = '${product}'; commit;`) })
+    sql(`begin;
+      insert into public.products (id, name, category, description, active) values ('${product}', 'Test No Unit ${product.slice(0, 8)}', 'TEST supermarket', 'TEST', false);
+      insert into public.product_variants (id, product_id, label, ordering_unit, units_per_ordering_unit, available, min_qty, qty_increment) values ('${variant}', '${product}', 'TEST 2 kg', null, null, false, null, null);
+      insert into public.variant_sm_prices (variant_id, price_kobo) values ('${variant}', 100000);
+      commit;`)
+    return variant
   },
   shop: (town: string, name: string): string => {
     const id = randomUUID()
