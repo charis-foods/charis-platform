@@ -69,8 +69,7 @@
 
 .footer__logoLink:focus-visible,
 .footerColumnRow:focus-visible,
-.footer__social:focus-visible,
-.footer__bottom a:focus-visible {
+.footer__social:focus-visible {
   outline: 2px solid #4d4637;
   outline-offset: 3px;
 }
