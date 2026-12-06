@@ -47,7 +47,7 @@ const shown = (r: Reply): string => {
     case 'answer': return `answer: ${r.answer.question}`
     case 'did_you_mean': return `did you mean: ${r.answers.map((a) => a.question).join(' | ')}`
     case 'shops': case 'no_shops': case 'choose': return `${r.kind}: ${r.text}`
-    default: return r.kind
+    case 'price': case 'shops_failed': case 'none': return r.kind
   }
 }
 

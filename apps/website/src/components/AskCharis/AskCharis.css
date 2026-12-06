@@ -380,6 +380,10 @@
   color: var(--text-body);
 }
 
+.forPage__questionAnswer[hidden] {
+  display: none;
+}
+
 .forPage__questionAnswer p {
   margin: 0;
   white-space: pre-line;

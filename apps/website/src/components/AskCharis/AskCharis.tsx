@@ -48,7 +48,10 @@ const readItems = (): readonly Item[] => {
 }
 
 const writeItems = (items: readonly Item[]): void => {
-  try { sessionStorage.setItem(storeKey, JSON.stringify(items)) } catch { return }
+  try {
+    if (items.length === 0) sessionStorage.removeItem(storeKey)
+    else sessionStorage.setItem(storeKey, JSON.stringify(items))
+  } catch { return }
 }
 
 const phoneQuery = '(max-width: 649px)'
