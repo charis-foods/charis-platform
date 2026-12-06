@@ -228,6 +228,9 @@ The panel's colour says what the person should do, so it may differ from the bad
 | Where To Buy | `https://foodsfromcharis.com/where` |
 | Become a distributor | `https://distributors.foodsfromcharis.com/register` |
 | Contact Us | `https://foodsfromcharis.com/contact` |
+| Distributors (Phase 4, behind the launch switch) | `https://foodsfromcharis.com/distributors` |
+| Supermarkets (Phase 4, behind the launch switch) | `https://foodsfromcharis.com/supermarkets` |
+| Distributor sign in (Phase 4, behind the launch switch) | `/sign-in` |
 | Blog | `http://blog.charisfood.com` **Left out until confirmed** |
 | Instagram | `https://www.instagram.com/charisfoodng/` **Left out until confirmed** |
 | Facebook | `https://www.facebook.com/charisfoodng/` **Left out until confirmed** |
