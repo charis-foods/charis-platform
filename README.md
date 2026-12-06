@@ -107,7 +107,7 @@ npm run db:fresh
 
 **It deletes everything in your local database first**, like `db:reset`, then loads the same test world every time, through the same database functions the apps use. It takes about 40 seconds and needs the stack running with its edge functions (`npm run db:start`), because invoices need their PDFs before they can be paid. It resets and loads the same stack: if `CHARIS_DB_CONTAINER` and `CHARIS_SUPABASE_WORKDIR` point at different stacks, it stops before deleting anything.
 
-`npm run db:world` loads the world without resetting, and only into a freshly reset database: if the database already has orders, supermarket orders, payouts, other distributors or published shops, it stops and changes nothing, so it can never touch data you are testing with.
+`npm run db:world` loads the world without resetting, and only into a freshly reset database: if the database already has orders, supermarket orders, payouts, payout accounts, other distributors, or shops that staff added, edited or published, it stops and changes nothing, so it can never touch data you are testing with.
 
 The world has:
 - the 9 Where To Buy shops with no problems published (the other 2 stay drafts)
