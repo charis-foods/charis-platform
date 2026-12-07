@@ -1,4 +1,19 @@
-# Distributor portal — mockups and flow
+# Charis mockups
+
+Every agreed screen for every app, in one folder (owner, 7 December 2026: one source of truth). Each area's folder is a snapshot of its design canvas, with its own `canvas.json`, pictures and README; open the `.dc.html` files in the canvas, not as plain web pages. Where a mockup differs from `docs/PRD.md` or `docs/DESIGN.md`, those win; the mockups win on layout.
+
+| Area | Folder | Website screens | Distributor portal screens | Staff admin screens |
+|---|---|---|---|---|
+| Core: distributor ordering and the staff admin | `distributor/`, `admin/`, `overview/` | None | Main (flow overview), Header, Footer (`overview/`, the shared header and footer); AccountStates, Cart, CompleteProfile, Dashboard, GoogleComplete, Invoice, MobileCheckout, MobileInvoice, MobileStatus, MobileUpload, OrderDetail, Orders, PendingApproval, PhoneAccountStates, PhoneCart, PhoneCompleteProfile, PhoneDashboard, PhoneInvoice, PhoneOrderDetail, PhoneProducts, PhoneProfile, PhoneRegister, PhoneSignIn, Products, Profile, Register, SignIn, SubmitPayment, Terms | AdminApprovals, AdminComplete, AdminDistributors, AdminNotifications, AdminOrder, AdminOrders, AdminQueues, AdminReconcile, AdminReview, AdminSchedule, AdminSettings, AdminSignIn, PhoneAdminOrders, PhoneAdminQueues, PhoneAdminReview, PhoneAdminSignIn |
+| Part W: Where To Buy | `where-to-buy/` | Main (Where To Buy, desktop), PhoneResults, States | None | AdminForm, AdminHistory, AdminOutlets, AdminPhone, AdminTowns |
+| Part S: Supermarkets and distributor earnings | `supermarkets/` | None | PortalPayouts, PortalPhone, PortalSupermarkets | Main (New order), AdminAccount, AdminAccountForm, AdminAccounts, AdminDistributor, AdminOrder, AdminOrders, AdminOwed, AdminPayout, AdminPayouts, AdminPhoneOrder, AdminPrices |
+| Part F: For distributors, For supermarkets and Ask Charis | `for-pages/` | Main (For distributors, desktop), AskCharis, AskCharisPhone, AskCharisStates, AskPanel, DistributorsPhone, Supermarkets, SupermarketsPhone, WhereToBuy | None | AdminAnswerEdit, AdminAnswers, AdminUnanswered |
+| Part R: Business records | `business-records/` | None | None | Main (Monthly report), Categories, Entries, EntryDetail, Loans, Months, PhoneLists, PhoneMore, PhoneRecord, RecordEntry, Reports, Salaries |
+| Part B: Blog | `blog/` | Author, BlogHome, BlogHomePhone, Footer, Post, PostPhone, States | None | AdminPhone, AdminPostEdit, AdminPosts, AdminProfile, AdminPublish |
+
+The rest of this page describes the core screens (`distributor/` and `admin/`); each area folder's README describes its own.
+
+## Core: distributor portal and staff admin, mockups and flow
 
 Saved on 30 November 2026 from the Claude Design canvas **"Charis Distributor Portal — Mockups & Flow"**:
 https://claude.ai/artifact/2RWTeDx8f9CvaWMFSFeXhh
@@ -7,7 +22,7 @@ This folder is a snapshot of that canvas, so the agreed screens stay in the repo
 
 All names, prices, quantities, dates and bank details in the mockups are **examples**, and `[square brackets]` mark facts Charis still has to supply. There is no tax or discount in this release. Decisions are in `ARCHITECTURE.md` §14.
 
-## Decisions shown in the mockups
+### Decisions shown in the mockups
 
 These came up while designing. `CLAUDE.md` and `ARCHITECTURE.md` record them where they affect the build:
 
@@ -17,11 +32,11 @@ These came up while designing. `CLAUDE.md` and `ARCHITECTURE.md` record them whe
 - **A profile page**, covering business details, the delivery address (changes apply to new orders only), password, Google sign-in and sign out.
 - **Every page is responsive.** Under 650px the header becomes a menu button, forms go to one column, the order steps stack, and wide tables scroll inside their box. Up to 1024px, the grids use 2–3 columns.
 
-## Redrawn on 30 November 2026
+### Redrawn on 30 November 2026
 
 Every screen was redrawn to match `ARCHITECTURE.md` v16 and its decisions. Screens with several conditions have a **state** tweak. Only DESIGN.md colours and corner sizes are used. Values in square brackets are facts Charis still has to supply.
 
-## Admin vs distributor
+### Admin vs distributor
 
 The two areas are deliberately distinct, both in how they look and in how they're built.
 
@@ -35,11 +50,11 @@ The two areas are deliberately distinct, both in how they look and in how they'r
 
 On the canvas, the screens are split into three pages: **Overview & shared**, **Distributor** and **Admin (Charis staff)**.
 
-## TypeScript
+### TypeScript
 
 The portal itself is built in **TypeScript** (React + Vite, `.tsx` files), as set in `CLAUDE.md`. The small bits of logic inside these `.dc.html` mockups are plain JavaScript only because the Claude Design canvas runs that format. They're design references, not app code, and none of them will be copied into `src/`.
 
-## Screens
+### Screens
 
 | File | Screen |
 |---|---|
@@ -80,7 +95,7 @@ The portal itself is built in **TypeScript** (React + Vite, `.tsx` files), as se
 | `Phone*.dc.html` | Desktop pages shown at 390px phone width (`PhoneAdmin*` are admin) |
 | `canvas.json` | Where each screen sits on the canvas, plus the notes |
 
-## Files and images
+### Files and images
 
 - The `.dc.html` files are Claude Design components. They render inside the Design canvas, not as plain web pages. Use them as the design reference when building the real React screens, together with `docs/DESIGN.md`.
 - Images in the files point to the canvas's uploads (`/_blob/...`). The same images are in `assets/`:
