@@ -56,7 +56,7 @@ test('the website footer shows Blog after About Us, to /blog in the same tab, on
 
 test('the header About menu shows Blog to /blog only when the blog switch is on', () => {
   expect(groupsFor(false).map((group) => [group.label, group.items.map((item) => [item.label, item.to])])).toEqual([
-    ['Products', [['Our Products', '/#products'], ['Where To Buy', '/where']]],
+    ['Products', [['Our Products', '/#products'], ['Premium Date Fruit Syrup', '/product/syrup'], ['Multi Grain Cereal', '/product/grain'], ['Multi Grain Whole Meal', '/product/meal'], ['Oats Cereal Mix', '/product/oats'], ['Dates Seed Tea', '/product/date'], ['Where To Buy', '/where']]],
     ['Work with us', [['Distributors', '/distributors'], ['Supermarkets', '/supermarkets']]],
     ['About', [['About Us', '/about']]],
   ])

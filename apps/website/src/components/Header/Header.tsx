@@ -9,7 +9,18 @@ type Item = Readonly<{ label: string; to: string }>;
 type Group = Readonly<{ label: string; items: readonly Item[] }>;
 
 export const groupsFor = (blog: boolean): readonly Group[] => [
-  { label: "Products", items: [{ label: "Our Products", to: "/#products" }, { label: "Where To Buy", to: "/where" }] },
+  {
+    label: "Products",
+    items: [
+      { label: "Our Products", to: "/#products" },
+      { label: "Premium Date Fruit Syrup", to: "/product/syrup" },
+      { label: "Multi Grain Cereal", to: "/product/grain" },
+      { label: "Multi Grain Whole Meal", to: "/product/meal" },
+      { label: "Oats Cereal Mix", to: "/product/oats" },
+      { label: "Dates Seed Tea", to: "/product/date" },
+      { label: "Where To Buy", to: "/where" },
+    ],
+  },
   { label: "Work with us", items: [{ label: "Distributors", to: "/distributors" }, { label: "Supermarkets", to: "/supermarkets" }] },
   { label: "About", items: [{ label: "About Us", to: "/about" }, ...(blog ? [{ label: "Blog", to: "/blog" }] : [])] },
 ];
