@@ -247,6 +247,8 @@ Only `GET` and `HEAD` reach the script's logic; any other method goes straight t
 
 The built page is fetched from the `ASSETS` binding as `/` (not `/index.html`, which the assets settings may redirect; review note), and checked in the release gate (§7.6).
 
+Every response the script serves itself (the pages above, the XML, the 503, and the other methods it hands to `ASSETS`) carries `x-charis-worker: 1`; a response served straight from the built files never does, so the release gate (§7.6) and the `workers.dev` checks (§10.1 step 3) can see which addresses ran the script first.
+
 ### 7.2 Failure contract (review S3)
 
 | The database call | Page answer | Sitemap or RSS answer |
@@ -269,7 +271,7 @@ So a database problem never turns a live post into a 404. The Worker keeps no ca
 {
   "name": "charis-website",
   "main": "./worker/index.ts",
-  "compatibility_date": "2026-11-30",
+  "compatibility_date": "2026-11-26",
   "keep_vars": true,
   "observability": { "enabled": true },
   "assets": {
@@ -446,6 +448,44 @@ Every test runs on the local stack; browser tests are explicitly headless.
 37. **A picture mark inside a line** is `bad_picture`, checked before the links; the toolbar always inserts a picture on its own line (§4.2, §6.4).
 38. **Every staff function checks the admin first** (`private.require_admin()` before any lock), so a non-admin is refused as not staff before any `gone` or `not_found` answer (review of PR #68).
 39. **Cards carry `id`**, which callers send back as `before_id` with the card's `published_at` (review of PR #68, §5.3).
+40. **Share and copy addresses use the page's own origin** (`window.location.origin` + `/blog/{slug}`), so they are `https://foodsfromcharis.com/blog/{slug}` once the domain moves and the local address in tests (PR 3).
+41. **Blog pages reuse the Phase 4 page parts** (`forPage__top`, `forPage__band`, `forPage__side`, `PageButton`, which gains an optional `aria-label` for "Read the post: {title}"); the top photo does not animate, since DESIGN §1 does not list it; the closing band's photo is the Oats Cereal Mix pack (`Oats1.png`) and the blog home's top photo is the About Us photo, until Charis supplies others (PR 3).
+42. **The post and loading pages start 200px down (140px on phones)** as DESIGN §1's page-top spacing, so the "All posts" link clears the website header, which sits over the page (PR 3).
+43. **The website's marks test is its own file**, `tests/shared/blog_marks_website.test.ts`, so PR 2 (the admin copy) and PR 3 do not edit one file in parallel; both read `tests/shared/fixtures/blog_marks.json` (PR 3).
+44. **`Marks.tsx` and `marks.ts` are imported with their extensions** (`./Marks.tsx`, `./marks.ts`), since on a case-insensitive disk `./Marks` and `./marks` name the same file (PR 3).
+45. **Short dates read "Sep"**, not the newer "Sept" that `en-GB` gives, to match "3 Dec 2026" (PR 3).
+46. **An unknown `?topic=` is not sent** to `blog_posts` at all (All posts is chosen on the page), and Load more failing replaces the Load more button with the failure line and Try again under the cards already shown (PR 3).
+47. **`--success` (`#2E7D32`) joins the website's colour tokens** in `index.css`, for "Link copied." (PR 3).
+48. **Picture captions:** a post picture shows its description under it only when it is 1 to 119 characters; it is always the picture's `alt` (PR 3).
+49. **Website browser tests seed rows as `postgres`** with a fresh staff member per test as the author (removed afterwards with their posts and profile), and check first that no other live post is in the stack, since the blog home lists every live post (PR 3).
+50. **The blog switch also covers the header's About menu** (PR 3, after #67): #67 put Blog in the About dropdown and the phone menu, pointing at the old `http://blog.charisfood.com`. FR-63 removes that address and shows Blog only once the first posts and the Worker are live, so the menu's Blog item now goes to `/blog` in the same tab and shows only when `showFooterBlog` is on; with the switch off, About holds About Us alone. In #67's five-column footer, Blog sits in Company between About Us and Contact Us behind the same switch (PR 3).
+51. **Card hover moves only the picture** (review of PR #69; owner rule, text never moves): the card keeps its border and shadow change, and its cover picture grows slightly inside its frame; the words do not move, and with reduced motion nothing moves (PR 3).
+52. **A late Load more is dropped** when the topic, the author or Try again has started a new load since it was asked; while it waits the pill reads "Loading more posts" (review of PR #69) (PR 3).
+53. **Links to the Worker's addresses** (any site path ending `.xml`, such as `/sitemap.xml` and `/blog/rss.xml`, also as a full `foodsfromcharis.com` address) open as an ordinary page load in the same tab, since the single-page app has no route for them (review of PR #69) (PR 3).
+54. **The admin uses a data router** (`createBrowserRouter` with one `*` route around the existing `<Routes>`), because React Router's `useBlocker` needs one; nothing else in the admin changes (PR 2).
+55. **Blog screens call the functions directly** and map `done`, `stale`, `gone` and `invalid_status` themselves, instead of `useAction`, since its shared reply schema and stale words do not cover `gone`, `invalid_status` or `by_me` (PR 2).
+56. **Publish saves first:** pressing Publish (or Publish again) with unsaved changes, or on a new post, saves under the draft rules, then asks with the real address; the publish confirm uses the PRD words with Not yet and Publish (PR 2).
+57. **Confirm cancel words:** the shared `Confirm` gains an optional `cancel` label (default "Go back"), so the blog confirms say Not yet, Keep it live and Keep it (PR 2).
+58. **Phone bar:** at 375px the main buttons (Save draft, Publish, Save changes, Publish again) sit in the sticky bar at the bottom; Preview, Delete draft, Open the post, Copy the address and Take down stay in the side panel under the form (PR 2).
+59. **Preview links open in a new tab** in the admin, both in-app and outside ones, so a click never leaves the writing screen; the website (PR 3) opens in-app links in the same tab (PR 2).
+60. **Link and Picture toolbar buttons** ask in a small panel under the toolbar (address, or the picture's description of 3 or more characters) rather than a browser prompt; a link address failing `blog_link_ok` is refused there with the `bad_link` words (PR 2).
+61. **Field words not in DESIGN §3.8:** an unknown topic or author choice is "Choose one from the list."; a missing name uses the length words; the post's `too_long` is "Use up to 20,000 characters." (PR 2).
+62. **`Preview.tsx` and `Toolbar.tsx` and `leave.tsx`** join the §2 file list in `apps/admin/src/blog/`: the reading, share card, blog card and author box previews, the marks toolbar, and the leave prompt (PR 2).
+63. **Publish confirm and edits** (review of PR #70): any field change closes the publish confirm, the fields are locked while it is open or a call is running, and Publish publishes exactly what the confirm names (unsaved changes are saved first and the confirm asked again). Reload after a stale answer goes through the leave prompt, so unsaved text is never dropped without a yes (PR 2).
+64. **Toolbar inserts read the selection when they insert**; a picture goes on its own line after the selection and never replaces chosen words; a link address has its scheme lower-cased before the check (PR 2).
+65. **"To publish, add:"** names the form's own labels and uses the publish limits (Short summary under 10, Describe the cover picture under 3, the post under 200 characters) (PR 2).
+66. **Wrangler 4.166.0** is the pinned dev dependency (released 20 November 2026, the newest at least two weeks old when PR 4 was built) (PR 4).
+67. **Compatibility date `2026-11-26`** in `apps/website/wrangler.jsonc` (first drafted as `2026-11-30`): the pinned Wrangler's runtime supports dates up to 2026-11-26 and `wrangler dev` refuses a later one, so the gate could not run a file with the later date. The §7.4 snippet and main ARCHITECTURE §11.4 step 1 now say `2026-11-26` too, a main doc edit covered by the owner's Phase 6 build mandate of 6 December 2026 (ARCHITECTURE, DESIGN and CLAUDE.md edits approved for Phase 6); the portal and admin snippet in main §11.1 keeps `2026-11-30` until their launch Wrangler is pinned, which checks it the same way.
+68. **`types:worker` ignores `.dev.vars`** (`--env-file /dev/null`), so a local `.dev.vars` never changes the committed `worker-configuration.d.ts`; `Env` holds only `ASSETS`, and `decide.ts` reads the three variables from the whole `env` through Zod (PR 4).
+69. **The generated `worker-configuration.d.ts`** is left out of lint and of the long-dash walk: it is Cloudflare's text (it holds long dashes in its comments), not ours; the walk covers every other worker file and `wrangler.jsonc` (PR 4).
+70. **Gate servers:** `test:website-worker` sets `CHARIS_WORKER_GATE=1`, under which `playwright.config.ts` starts only two `wrangler dev` servers (8787 with `.dev.vars`; 8788 with `.dev.vars.closed`, whose database address is the closed `http://127.0.0.1:9`, given by absolute path to `--env-file`) and offers only the `website-worker` project; without it the config is unchanged, so the portal and admin previews are not needed for the gate and a plain `playwright test` never runs the gate without its servers. `scripts/website-dev-vars.ts` writes both files and refuses a non-local database (PR 4).
+71. **Addresses:** a post or author address may end in one `/`; a slug must match the pattern and be 3 to 80 characters; any other `/blog/...` address is a 404 with no database call (PR 4).
+72. **Headers:** the blog home, like a post or author, is `no-cache`; the 404 and the plain page are `no-store`; the built page's `etag`, `content-length` and `last-modified` are dropped when the script serves it; the 503 body is a short plain-text line (PR 4).
+73. **Tags:** an author with no bio is described as "Posts by {name} on the Charis Blog."; a post's `og:image` is the full cover, not the 640px card copy; the database is asked with GET and only the `apikey` header (PR 4).
+74. **Sitemap and RSS:** `lastmod` only on posts (from `updated_at`); RSS items carry `guid`, `dc:creator` and `pubDate` (from `published_at`), and the channel an `atom:link` to itself (PR 4).
+75. **`run_worker_first` path list kept:** under local `wrangler dev` 4.166.0 the gate saw `x-charis-worker: 1` on `/blog`, `/blog/`, post, author and other `/blog/...` addresses, `/blog/rss.xml` and `/sitemap.xml`, and no such header on `/`, `/about`, `/where`, `robots.txt`, `logo512.png` and the built script, so only the listed addresses ran the script and the §7.4 fallback is not used; Cloudflare's own behaviour is checked the same way at §10.1 step 3 (PR 4).
+76. **The Worker folder's lint rule** also forbids importing the portal, the admin, `packages/shared` and `apps/website/src` (PR 4).
+77. **`x-charis-worker: 1`** on every response the script serves itself (§7.1), including the other methods it passes to `ASSETS`, so a path-list `run_worker_first` can be told from `true` by headers alone; it carries no data (PR 4).
 
 ## 13. Additions to the main docs
 

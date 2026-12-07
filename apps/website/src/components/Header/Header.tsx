@@ -3,11 +3,12 @@ import { Link } from "react-router-dom";
 import Logo from "../../assets/CharisLogo.svg";
 import { BiChevronDown, BiMenu } from "react-icons/bi";
 import { useEffect, useRef, useState, type ReactElement } from "react";
+import { showFooterBlog } from "../Blog/launch";
 
-type Item = Readonly<{ label: string; to: string; external?: boolean }>;
+type Item = Readonly<{ label: string; to: string }>;
 type Group = Readonly<{ label: string; items: readonly Item[] }>;
 
-const groups: readonly Group[] = [
+export const groupsFor = (blog: boolean): readonly Group[] => [
   {
     label: "Products",
     items: [
@@ -21,15 +22,14 @@ const groups: readonly Group[] = [
     ],
   },
   { label: "Work with us", items: [{ label: "Distributors", to: "/distributors" }, { label: "Supermarkets", to: "/supermarkets" }] },
-  { label: "About", items: [{ label: "About Us", to: "/about" }, { label: "Blog", to: "http://blog.charisfood.com", external: true }] },
+  { label: "About", items: [{ label: "About Us", to: "/about" }, ...(blog ? [{ label: "Blog", to: "/blog" }] : [])] },
 ];
 
 const ItemLink = ({ item, className, onClick }: Readonly<{ item: Item; className: string; onClick: () => void }>): ReactElement =>
-  item.external === true
-    ? <a className={className} href={item.to} target="_blank" rel="noreferrer" onClick={onClick}>{item.label}</a>
-    : <Link className={className} to={item.to} onClick={onClick}>{item.label}</Link>;
+  <Link className={className} to={item.to} onClick={onClick}>{item.label}</Link>;
 
-export default function Header(): ReactElement {
+export default function Header({ blog = showFooterBlog }: Readonly<{ blog?: boolean }>): ReactElement {
+  const groups = groupsFor(blog);
   const [visible, setVisible] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const nav = useRef<HTMLElement>(null);

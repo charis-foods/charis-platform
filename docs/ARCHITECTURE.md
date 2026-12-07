@@ -951,7 +951,7 @@ There must be one SPF record on any name. If Resend asks for one on a name that 
    ```jsonc
    {
      "name": "charis-website",
-     "compatibility_date": "2026-11-30",
+     "compatibility_date": "2026-11-26",
      "assets": {
        "directory": "./dist",
        "not_found_handling": "single-page-application"

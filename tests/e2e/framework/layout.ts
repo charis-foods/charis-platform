@@ -35,7 +35,7 @@ export const expectNunito = async (page: Page): Promise<void> => {
     for (const weight of ['400', '600', '700', '900']) for (const letter of ['A', '₦']) for (const face of await document.fonts.load(`${weight} 16px Nunito`, letter)) shown.add(`${letter} ${face.weight} ${face.status}`)
     return [...shown].sort()
   })).toEqual(['A 400 loaded', 'A 600 loaded', 'A 700 loaded', 'A 900 loaded', '₦ 400 loaded', '₦ 600 loaded', '₦ 700 loaded', '₦ 900 loaded'])
-  expect(await page.evaluate(() => [...new Set(Array.from(document.querySelectorAll('body, body *:not(script)'), (e) => getComputedStyle(e).fontFamily.split(',')[0]))])).toEqual(['Nunito'])
+  expect(await page.evaluate(() => [...new Set(Array.from(document.querySelectorAll('body, body *:not(script):not(.blog-body)'), (e) => getComputedStyle(e).fontFamily.split(',')[0]))])).toEqual(['Nunito'])
 }
 
 export const style = (page: Page, selector: string, property: string): Promise<string> =>
