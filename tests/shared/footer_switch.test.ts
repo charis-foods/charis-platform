@@ -5,13 +5,16 @@ import { expect, test } from 'vitest'
 import { Footer as PortalFooter, showFooterBlog as portalBlogSwitch, showFooterSignIn as portalSwitch } from '../../apps/portal/src/layout/Footer'
 import { showFooterBlog as websiteBlogSwitch } from '../../apps/website/src/components/Blog/launch'
 import WebsiteFooter from '../../apps/website/src/components/Footer/Footer'
+import { groupsFor } from '../../apps/website/src/components/Header/Header'
 import { portalRegister, portalSignIn, showFooterSignIn as websiteSwitch } from '../../apps/website/src/distributorSignUp'
 
-const company = (footer: ReactElement): readonly (readonly [string, string])[] => {
+const column = (footer: ReactElement, name: string): readonly (readonly [string, string])[] => {
   const html = renderToStaticMarkup(createElement(MemoryRouter, null, footer))
-  const nav = /<nav[^>]*aria-label="Company"[^>]*>([\s\S]*?)<\/nav>/.exec(html)?.[1] ?? ''
+  const nav = new RegExp(`<nav[^>]*aria-label="${name}"[^>]*>([\\s\\S]*?)<\\/nav>`).exec(html)?.[1] ?? ''
   return Array.from(nav.matchAll(/<a[^>]*href="([^"]*)"[^>]*>([^<]*)<\/a>/g), (match) => [match[2]?.trim() ?? '', match[1] ?? ''] as const)
 }
+
+const company = (footer: ReactElement): readonly (readonly [string, string])[] => column(footer, 'Company')
 
 test('both footer switches are off until launch', () => {
   expect([websiteSwitch, portalSwitch]).toEqual([false, false])
@@ -22,15 +25,14 @@ test('both blog switches are off until the first posts and the Worker are live',
 })
 
 test('the website footer adds Distributor sign in after Become a distributor only when switched on', () => {
-  expect(company(createElement(WebsiteFooter)).map(([label]) => label)).toEqual(['About Us', 'Where To Buy', 'Distributors', 'Supermarkets', 'Become a distributor', 'Contact Us'])
-  expect(company(createElement(WebsiteFooter, { signIn: true }))).toEqual([
-    ['About Us', '/about'],
+  expect(company(createElement(WebsiteFooter))).toEqual([['About Us', '/about'], ['Contact Us', '/contact']])
+  expect(column(createElement(WebsiteFooter), 'Work with us').map(([label]) => label)).toEqual(['Where To Buy', 'Distributors', 'Supermarkets', 'Become a distributor'])
+  expect(column(createElement(WebsiteFooter, { signIn: true }), 'Work with us')).toEqual([
     ['Where To Buy', '/where'],
     ['Distributors', '/distributors'],
     ['Supermarkets', '/supermarkets'],
     ['Become a distributor', portalRegister],
     ['Distributor sign in', portalSignIn],
-    ['Contact Us', '/contact'],
   ])
 })
 
@@ -44,27 +46,21 @@ test('the portal footer adds Distributors, Supermarkets and Distributor sign in 
 })
 
 test('the website footer shows Blog after About Us, to /blog in the same tab, only when the blog switch is on', () => {
-  expect(company(createElement(WebsiteFooter, { blog: false }))).toEqual([
-    ['About Us', '/about'],
-    ['Where To Buy', '/where'],
-    ['Distributors', '/distributors'],
-    ['Supermarkets', '/supermarkets'],
-    ['Become a distributor', portalRegister],
-    ['Contact Us', '/contact'],
-  ])
-  expect(company(createElement(WebsiteFooter, { blog: true }))).toEqual([
-    ['About Us', '/about'],
-    ['Blog', '/blog'],
-    ['Where To Buy', '/where'],
-    ['Distributors', '/distributors'],
-    ['Supermarkets', '/supermarkets'],
-    ['Become a distributor', portalRegister],
-    ['Contact Us', '/contact'],
-  ])
-  expect(company(createElement(WebsiteFooter, { blog: true, signIn: true })).map(([label]) => label)).toEqual(['About Us', 'Blog', 'Where To Buy', 'Distributors', 'Supermarkets', 'Become a distributor', 'Distributor sign in', 'Contact Us'])
+  expect(company(createElement(WebsiteFooter, { blog: false }))).toEqual([['About Us', '/about'], ['Contact Us', '/contact']])
+  expect(company(createElement(WebsiteFooter, { blog: true }))).toEqual([['About Us', '/about'], ['Blog', '/blog'], ['Contact Us', '/contact']])
+  expect(column(createElement(WebsiteFooter, { blog: true }), 'Work with us')).toEqual(column(createElement(WebsiteFooter, { blog: false }), 'Work with us'))
   const html = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(WebsiteFooter, { blog: true })))
   expect(html).not.toContain('charisfood.com')
   expect(/<a[^>]*href="\/blog"[^>]*>/.exec(html)?.[0]).not.toMatch(/target=/)
+})
+
+test('the header About menu shows Blog to /blog only when the blog switch is on', () => {
+  expect(groupsFor(false).map((group) => [group.label, group.items.map((item) => [item.label, item.to])])).toEqual([
+    ['Products', [['Our Products', '/#products'], ['Where To Buy', '/where']]],
+    ['Work with us', [['Distributors', '/distributors'], ['Supermarkets', '/supermarkets']]],
+    ['About', [['About Us', '/about']]],
+  ])
+  expect(groupsFor(true).find((group) => group.label === 'About')?.items).toEqual([{ label: 'About Us', to: '/about' }, { label: 'Blog', to: '/blog' }])
 })
 
 test('the portal footer shows Blog after About Us, to the website blog, only when its blog switch is on', () => {

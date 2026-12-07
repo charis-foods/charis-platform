@@ -57,8 +57,8 @@ export default function BlogAuthor(): ReactElement {
   return (
     <div className="forPage blogPage">
       <main className="forPage__inner blogMain">
-        {state.kind === 'loading' && <LoadingCards featured={false} />}
-        {state.kind === 'failed' && <CantLoad retry={() => { setAttempt((n) => n + 1) }} />}
+        {state.kind === 'loading' && <div className="blogArticle"><LoadingCards featured={false} /></div>}
+        {state.kind === 'failed' && <div className="blogArticle"><CantLoad retry={() => { setAttempt((n) => n + 1) }} /></div>}
         {author !== null && shown !== null && (
           <>
             <section className="forPage__top forPage__side blogTop blogAuthorTop">

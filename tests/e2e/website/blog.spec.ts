@@ -86,6 +86,12 @@ const animated = (page: Page): Promise<string[]> =>
     return element.matches('.about__button, .contact__button') ? `${name}: ${element.textContent.trim()}` : name
   }))
 
+const settle = async (page: Page): Promise<void> => {
+  await page.evaluate(() => { window.scrollTo(0, document.documentElement.scrollHeight) })
+  await expect.poll(() => page.locator('main [data-aos]:not(.aos-animate)').count()).toBe(0)
+  await page.waitForTimeout(900)
+}
+
 const sweep = async (page: Page): Promise<void> => {
   await page.waitForLoadState('networkidle')
   const height = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)
@@ -407,6 +413,7 @@ test.describe('with the blog answers stubbed', () => {
       expect(text).not.toMatch(/₦|naira/i)
       expect(text).not.toMatch(/[–—]/)
       await page.waitForLoadState('networkidle')
+      await settle(page)
       await expectNoSideScroll(page)
       const small = await page.locator('main a, main button').evaluateAll((all) => all.filter((element) => {
         const box = element.getBoundingClientRect()
@@ -415,6 +422,7 @@ test.describe('with the blog answers stubbed', () => {
       expect(small).toEqual([])
       for (const width of isPhone(page) ? [] : [768, 1440]) {
         await page.setViewportSize({ width, height: 900 })
+        await settle(page)
         await expectNoSideScroll(page)
       }
     })
