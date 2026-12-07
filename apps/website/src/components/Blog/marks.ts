@@ -193,6 +193,6 @@ export const readMarks = (body: string): Block[] => {
 }
 
 export const visibleText = (body: string): string =>
-  body.split('\n').map((line) => line.replace(pictureLine, '$1')).join('\n').replace(linkMark, '$1')
+  body.split('\n').map((line) => line.replace(pictureLine, '$1').replace(/^(### |## |- |> |\d+\. )/, '')).join('\n').replace(linkMark, '$1').replaceAll('*', '')
 
 export const readMinutes = (body: string): number => Math.max(1, Math.ceil((visibleText(body).match(/\S+/g) ?? []).length / 200))
