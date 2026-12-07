@@ -182,6 +182,12 @@ select is(pg_temp.save(gen_random_uuid(), pg_temp.f('Ten pictures', body => (sel
 select is(pg_temp.err(pg_temp.save(gen_random_uuid(), pg_temp.f('Eleven pictures', body => (select string_agg('![Picture ' || n || '](posts/' || gen_random_uuid() || '.jpg)', E'\n') from generate_series(1, 11) n)))), '{"body": "too_many_pictures"}',
   'eleven pictures are refused');
 select is(pg_temp.err(pg_temp.save(gen_random_uuid(), pg_temp.f('Phone test', body => E'Call 0803 123 4567\n![Our shop](posts/' || gen_random_uuid() || '.jpg)'))), '{"body": "no_long_numbers"}', 'a phone number beside a picture is refused');
+select is(pg_temp.save(gen_random_uuid(), pg_temp.f('Marks test', body => b)) ->> 'result', 'done', 'marks do not trip the text rules: ' || replace(b, E'\n', ' / '))
+from unnest(array['## 1. Overnight oats', '### 2. Soak them', '1. Blend it', E'1. Blend it\n2. Pour it', '- 3 cups of water', '> 4. Eat slowly', '**5.** Serve', '## **1.** Start']) b;
+select is(pg_temp.err(pg_temp.save(gen_random_uuid(), pg_temp.f('Marks test', body => b))), '{"body": "no_prices"}', 'a price is still refused under a mark: ' || b)
+from unnest(array['## Price #500', '- 500 naira a carton', '> N500', '# 500 people came.']) b;
+select is(private.blog_visible_text(E'## 1. Overnight oats\n### **Two**\n- a\n> b\n10. c\n#### d\n![A bowl](posts/0b6c1a2e-4f3d-4c7a-9e21-5d8f7b6a3c10.jpg)\n[our oats](/product/oats)'),
+  E'1. Overnight oats\nTwo\na\nb\nc\n#### d\nA bowl\nour oats', 'readers'' text drops line marks, emphasis, picture and link marks');
 select is(pg_temp.save(gen_random_uuid(), pg_temp.f('Missing test', body => '![A bowl](posts/' || gen_random_uuid() || '.jpg)', cover => 'posts/' || gen_random_uuid() || '.jpg')) ->> 'result', 'done', 'a draft may name pictures not yet uploaded');
 
 select is(pg_temp.save(pg_temp.u(20), pg_temp.f('Publish rules', 'A short summary of the post.', repeat('b', 199), pg_temp.pic(), 'A bowl of oats', pg_temp.person('staff'), 'recipes')) ->> 'result', 'done', 'a draft of 199 characters is saved');
