@@ -24,7 +24,7 @@
     "dev:admin": "vite apps/admin",
     "dev:website": "vite apps/website",
     "build": "vite build apps/portal && vite build apps/admin && vite build apps/website && node --experimental-strip-types scripts/check-dist.ts",
-    "test:e2e": "npm run build && playwright test --project=portal-desktop --project=portal-phone --project=portal-safari --project=admin-desktop --project=admin-phone && playwright test --project=scenarios-desktop --project=scenarios-phone --project=scenarios-safari --workers=1",
+    "test:e2e": "npm run build && playwright test --project=portal-desktop --project=portal-phone --project=portal-safari --project=admin-desktop --project=admin-phone --project=admin-safari && playwright test --project=scenarios-desktop --project=scenarios-phone --project=scenarios-safari --workers=1",
     "test:website": "npm run build && playwright test --project=website-desktop --project=website-phone --workers=1",
     "test:shared": "TZ=Africa/Lagos vitest run tests/shared --coverage && TZ=Pacific/Kiritimati vitest run tests/shared/helpers.test.ts && TZ=America/Los_Angeles vitest run tests/shared/helpers.test.ts",
     "db:reset": "node --env-file=.env.local node_modules/supabase/dist/supabase.js db reset && npm run -s db:secrets",

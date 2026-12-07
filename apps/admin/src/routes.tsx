@@ -22,6 +22,10 @@ const outletTypes: Load = () => import('./outlets/Places').then((m) => <m.Outlet
 const answers: Load = () => import('./websiteAnswers/Answers').then((m) => <m.Answers />)
 const answer: Load = () => import('./websiteAnswers/AnswerEdit').then((m) => <m.AnswerEdit />)
 const unanswered: Load = () => import('./websiteAnswers/Unanswered').then((m) => <m.Unanswered />)
+const blogPosts: Load = () => import('./blog/Posts').then((m) => <m.Posts />)
+const blogPost: Load = () => import('./blog/PostEdit').then((m) => <m.PostEdit />)
+const blogHistory: Load = () => import('./blog/History').then((m) => <m.History />)
+const blogProfile: Load = () => import('./blog/Profile').then((m) => <m.Profile />)
 const smOrders: Load = () => import('./supermarkets/Orders').then((m) => <m.Orders />)
 const smNewOrder: Load = () => import('./supermarkets/Orders').then((m) => <m.NewOrder />)
 const smOrder: Load = () => import('./supermarkets/Order').then((m) => <m.SmOrderPage />)
@@ -51,7 +55,7 @@ const settings: Load = () => import('./settings/Settings').then((m) => <m.Settin
 const screens: readonly (readonly [string, Load])[] = [
   ['/', queues], ['/applications', applications], ['/distributors', distributors], ['/distributors/:id', distributor], ['/orders', orders], ['/orders/:id', order],
   ['/orders/:id/review', review], ['/orders/:id/reconcile', reconcile], ['/orders/:id/schedule', schedule], ['/orders/:id/complete', complete],
-  ['/outlets', outlets], ['/outlets/new', outlet], ['/outlets/towns', towns], ['/outlets/types', outletTypes], ['/outlets/:id', outlet], ['/website-answers', answers], ['/website-answers/new', answer], ['/website-answers/unanswered', unanswered], ['/website-answers/:id', answer], ['/supermarkets', smOrders], ['/supermarkets/orders', smOrders], ['/supermarkets/orders/new', smNewOrder], ['/supermarkets/orders/:id', smOrder],
+  ['/outlets', outlets], ['/outlets/new', outlet], ['/outlets/towns', towns], ['/outlets/types', outletTypes], ['/outlets/:id', outlet], ['/website-answers', answers], ['/website-answers/new', answer], ['/website-answers/unanswered', unanswered], ['/website-answers/:id', answer], ['/blog', blogPosts], ['/blog/new', blogPost], ['/blog/profile', blogProfile], ['/blog/:id', blogPost], ['/blog/:id/history', blogHistory], ['/supermarkets', smOrders], ['/supermarkets/orders', smOrders], ['/supermarkets/orders/new', smNewOrder], ['/supermarkets/orders/:id', smOrder],
   ['/supermarkets/accounts', smAccounts], ['/supermarkets/accounts/new', smAccountNew], ['/supermarkets/accounts/:id', smAccount], ['/supermarkets/owed', smOwed],
   ['/supermarkets/payouts', smPayouts], ['/supermarkets/payouts/:distributorId', smPayout], ['/records', brReport], ['/records/sales', brSales], ['/records/payouts', brPayouts], ['/records/entries', brEntries], ['/records/entries/new', brNewEntry], ['/records/entries/:id', brEntry],
   ['/records/entries/:id/edit', brEditEntry], ['/records/salaries', brSalaries], ['/records/loans', brLoans], ['/records/loans/new', brNewLoan], ['/records/loans/:id', brLoan],

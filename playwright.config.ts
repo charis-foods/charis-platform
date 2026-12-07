@@ -28,6 +28,7 @@ export default defineConfig({
     { name: 'scenarios-safari', testDir: 'tests/e2e/scenarios', use: { ...desktop, browserName: 'webkit' } },
     { name: 'admin-desktop', testDir: 'tests/e2e/admin', use: { ...desktop, baseURL: 'http://localhost:4174' } },
     { name: 'admin-phone', testDir: 'tests/e2e/admin', use: { ...phone, baseURL: 'http://localhost:4174' } },
+    { name: 'admin-safari', testDir: 'tests/e2e/admin', testMatch: 'blog-upload.spec.ts', use: { ...desktop, browserName: 'webkit', baseURL: 'http://localhost:4174' } },
     { name: 'website-desktop', testDir: 'tests/e2e/website', use: { ...desktop, baseURL: 'http://localhost:4175' } },
     { name: 'website-phone', testDir: 'tests/e2e/website', use: { ...phone, baseURL: 'http://localhost:4175' } },
   ],
