@@ -456,6 +456,7 @@ Every test runs on the local stack; browser tests are explicitly headless.
 47. **`--success` (`#2E7D32`) joins the website's colour tokens** in `index.css`, for "Link copied." (PR 3).
 48. **Picture captions:** a post picture shows its description under it only when it is 1 to 119 characters; it is always the picture's `alt` (PR 3).
 49. **Website browser tests seed rows as `postgres`** with a fresh staff member per test as the author (removed afterwards with their posts and profile), and check first that no other live post is in the stack, since the blog home lists every live post (PR 3).
+50. **The blog switch also covers the header's About menu** (PR 3, after #67): #67 put Blog in the About dropdown and the phone menu, pointing at the old `http://blog.charisfood.com`. FR-63 removes that address and shows Blog only once the first posts and the Worker are live, so the menu's Blog item now goes to `/blog` in the same tab and shows only when `showFooterBlog` is on; with the switch off, About holds About Us alone. In #67's five-column footer, Blog sits in Company between About Us and Contact Us behind the same switch (PR 3).
 
 ## 13. Additions to the main docs
 
