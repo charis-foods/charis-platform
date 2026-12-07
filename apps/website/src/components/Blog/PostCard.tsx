@@ -103,11 +103,10 @@ export function LoadMore({ more, failed, busy, onMore }: MoreProps): ReactElemen
   )
 }
 
-export function LoadingCards({ featured }: Readonly<{ featured: boolean }>): ReactElement {
+export function LoadingCards(): ReactElement {
   return (
     <div className="blogLoading forPage__side" role="status">
       <span className="blogHidden">Loading posts</span>
-      {featured && <span className="blogShape blogShape--featured" aria-hidden="true"></span>}
       <span className="blogLoading__cards" aria-hidden="true">
         <span className="blogShape blogShape--card"></span>
         <span className="blogShape blogShape--card"></span>

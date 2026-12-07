@@ -10,10 +10,6 @@ export const topics = [
   { value: 'news', name: 'News' },
 ] as const
 
-export type Topic = (typeof topics)[number]['value']
-
-export const topicOf = (value: string | null): Topic | null => topics.find((t) => t.value === value)?.value ?? null
-
 export const topicName = (value: string): string => topics.find((t) => t.value === value)?.name ?? value
 
 const text = z.string()
@@ -87,8 +83,8 @@ export const cursorOf = (posts: readonly Card[]): Cursor | null => {
   return last === undefined ? null : { at: last.published_at, id: last.id }
 }
 
-export const loadPosts = (topic: Topic | null, after: Cursor | null): Promise<Page> =>
-  call('blog_posts', { topic, ...cursorParams(after) }, pageSchema)
+export const loadPosts = (after: Cursor | null): Promise<Page> =>
+  call('blog_posts', cursorParams(after), pageSchema)
 
 export const loadPost = (slug: string): Promise<Post | null> => call('blog_post', { slug }, postSchema.nullable())
 
