@@ -5,6 +5,7 @@ import logo from "../../assets/CharisLogo.svg";
 import { BsInstagram, BsFacebook } from "react-icons/bs";
 import { FiTwitter } from "react-icons/fi";
 import { portalRegister, portalSignIn, showFooterSignIn } from "../../distributorSignUp";
+import { showFooterBlog } from "../Blog/launch";
 
 const products = [
   { label: "Premium Date Fruit Syrup", to: "/product/syrup" },
@@ -16,9 +17,9 @@ const products = [
 
 const year = new Intl.DateTimeFormat("en-NG", { year: "numeric", timeZone: "Africa/Lagos" }).format(new Date());
 
-type FooterProps = Readonly<{ signIn?: boolean }>
+type FooterProps = Readonly<{ signIn?: boolean; blog?: boolean }>
 
-export default function Footer({ signIn = showFooterSignIn }: FooterProps): ReactElement {
+export default function Footer({ signIn = showFooterSignIn, blog = showFooterBlog }: FooterProps): ReactElement {
   return (
     <footer className="footer">
       <div className="footer__top">
@@ -42,9 +43,11 @@ export default function Footer({ signIn = showFooterSignIn }: FooterProps): Reac
           <Link className="footerColumnRow" to="/about">
             About Us
           </Link>
-          <a href="http://blog.charisfood.com" target="_blank" rel="noreferrer" className="footerColumnRow">
-            Blog
-          </a>
+          {blog && (
+            <Link className="footerColumnRow" to="/blog">
+              Blog
+            </Link>
+          )}
           <Link className="footerColumnRow" to="/contact">
             Contact Us
           </Link>
