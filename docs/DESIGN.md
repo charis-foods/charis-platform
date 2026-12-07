@@ -223,7 +223,7 @@ The panel's colour says what the person should do, so it may differ from the bad
   3. **Company:** About Us, Blog, Contact Us
   4. **Work with us:** Where To Buy, Distributors, Supermarkets, Become a distributor, and Distributor sign in at launch (`docs/phase-4/ARCHITECTURE.md` §2)
   5. **Social:** Instagram, Facebook, Twitter as 40px yellow circles (12px apart on phones)
-- The portal footer keeps its own **Discover** and **Company** columns (Company: About Us, Blog, Where To Buy, Become a distributor, Contact Us, with Phase 4's Distributors, Supermarkets and Distributor sign in); it is not changed by the website's five columns. Phase 6: Blog shows only when the blog switch is on, going to `/blog` on the website and to `https://foodsfromcharis.com/blog` after About Us on the portal (`docs/phase-6/DESIGN.md` §2.4). In the portal, each social circle sits inside a 44px link.
+- The portal footer keeps its own **Discover** and **Company** columns (Company: About Us, Blog, Where To Buy, Become a distributor, Contact Us, with Phase 4's Distributors, Supermarkets and Distributor sign in); it is not changed by the website's five columns. Phase 6: Blog shows only when the blog switch is on (the website's is on since 7 December 2026, the portal's stays off until launch step 9), going to `/blog` on the website and to `https://foodsfromcharis.com/blog` after About Us on the portal (`docs/phase-6/DESIGN.md` §2.4). In the portal, each social circle sits inside a 44px link.
 - Bottom line: copyright, Nunito 400 16px.
 - The footer is content height on the site (owner, 6 December 2026: the full-screen footer and the "Designed by" credit were removed) and in the portal, because a full-screen footer gets in the way. Links, and nothing else (four wait for Charis; Phase 4 adds Distributors and Supermarkets after Where To Buy and Distributor sign in after Become a distributor, all switched on at launch step 9, `docs/phase-4/ARCHITECTURE.md` §2):
 
@@ -241,7 +241,7 @@ The panel's colour says what the person should do, so it may differ from the bad
 | Distributors (Phase 4, behind the launch switch) | `https://foodsfromcharis.com/distributors` |
 | Supermarkets (Phase 4, behind the launch switch) | `https://foodsfromcharis.com/supermarkets` |
 | Distributor sign in (Phase 4, behind the launch switch) | `/sign-in` |
-| Blog (Phase 6, behind the blog switch, website and portal) | website: `/blog` (an in-app link); portal: `https://foodsfromcharis.com/blog`. The old `http://blog.charisfood.com` link is removed (owner, 6 December 2026, `docs/phase-6/PRD.md` FR-63) |
+| Blog (Phase 6, behind the blog switch: website on since 7 December 2026, portal off until launch step 9) | website: `/blog` (an in-app link); portal: `https://foodsfromcharis.com/blog`. The old `http://blog.charisfood.com` link is removed (owner, 6 December 2026, `docs/phase-6/PRD.md` FR-63) |
 | Instagram | `https://www.instagram.com/charisfoodng/` **Left out until confirmed** |
 | Facebook | `https://www.facebook.com/charisfoodng/` **Left out until confirmed** |
 | Twitter | `https://www.twitter.com/charisfoodng/` **Left out until confirmed** |

@@ -1,1 +1,1 @@
-export const showFooterBlog = false
+export const showFooterBlog = true
