@@ -16,7 +16,7 @@ const apart = (files: string, others: readonly string[]): Config => ({
 const onlyTypeScript = 'Everything is TypeScript: use .ts or .tsx.'
 
 export default defineConfig(
-  globalIgnores(['**/dist/**', 'packages/shared/lib/database.types.ts']),
+  globalIgnores(['**/dist/**', '**/.wrangler/**', 'packages/shared/lib/database.types.ts', 'apps/website/worker/worker-configuration.d.ts']),
   js.configs.recommended,
   {
     files: ['**/*.{ts,tsx}'],
@@ -38,4 +38,5 @@ export default defineConfig(
   apart('apps/admin/**/*.{ts,tsx}', ['portal', 'website']),
   apart('apps/website/**/*.{ts,tsx}', ['portal', 'admin']),
   apart('apps/website/src/**/*.{ts,tsx}', ['portal', 'admin', 'shared']),
+  apart('apps/website/worker/**/*.ts', ['portal', 'admin', 'shared', 'src']),
 )
