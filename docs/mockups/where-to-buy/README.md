@@ -3,7 +3,7 @@
 Saved on 4 December 2026 from the Claude Design canvas **"Charis Where To Buy — Phase 2 mockups"**:
 https://claude.ai/artifact/5pELrfVUwzjDgxJoGQzDHd
 
-This folder is a snapshot of that canvas, so the screens stay in the repo even if the canvas changes. Their new styles still need the owner's approval (`../DESIGN.md` §6). The live canvas is the easiest way to view them: open it and press **Play** on a screen marked interactive to click through it. Requirements are in `../PRD.md`, screen rules in `../DESIGN.md`, and how it is built in `../ARCHITECTURE.md`.
+This folder is a snapshot of that canvas, so the screens stay in the repo even if the canvas changes. Their new styles still need the owner's approval (`docs/DESIGN.md` §W6). The live canvas is the easiest way to view them: open it and press **Play** on a screen marked interactive to click through it. Requirements are in `docs/PRD.md` Part W, screen rules in `docs/DESIGN.md` Part W, and how it is built in `docs/ARCHITECTURE.md` Part W.
 
 The shop names, addresses and phone numbers are the 11 on today's Where To Buy page, cleaned up. Two only have map codes for addresses, so they stay drafts and the page shows 9. **The products each shop stocks are examples** until admins tick the real ones.
 
@@ -23,21 +23,21 @@ The shop names, addresses and phone numbers are the 11 on today's Where To Buy p
 
 ## Where the mockups are out of date
 
-The admin and States mockups were drawn before the review of 4 December 2026; `Main` and `PhoneResults` were redrawn on 6 December 2026, are static pictures of town results, and show the "Usually stocks" line only as an example. The type-ahead, browse and empty states follow DESIGN §2.2 to §2.6. Where they differ from `../DESIGN.md` or `../PRD.md`, **those documents win**. Known differences:
+The admin and States mockups were drawn before the review of 4 December 2026; `Main` and `PhoneResults` were redrawn on 6 December 2026, are static pictures of town results, and show the "Usually stocks" line only as an example. The type-ahead, browse and empty states follow DESIGN §W2.2 to §2.6. Where they differ from `docs/DESIGN.md` Part W or `docs/PRD.md` Part W, **those documents win**. Known differences:
 
 | Mockup | Shows | Build instead |
 |---|---|---|
-| `Main` | Cards spread across each row (`space-around`), so a short last row sits in the middle | Cards start at the left under the heading, and a single card or a short last row sits at the left (owner, 6 December 2026: "this should not be in the middle if it has just one supermarket"; DESIGN §2.5) |
+| `Main` | Cards spread across each row (`space-around`), so a short last row sits in the middle | Cards start at the left under the heading, and a single card or a short last row sits at the left (owner, 6 December 2026: "this should not be in the middle if it has just one supermarket"; DESIGN §W2.5) |
 | `Main`, `PhoneResults` | Card address and stocks text in `#9A9A9A` | `--text-body` (`#696666`) for contrast, as `docs/DESIGN.md` §4 Cards says |
-| `Main`, `PhoneResults` | Search field and Search on one row, "or choose a town" as an inline label below | The search card's fields as built in Phase 2 (DESIGN §2.1): the field on its own row, then the labelled town list and Search |
-| `Main`, `PhoneResults` | Chips read "All (9)" and "Supermarket (6)" | "All" and "Supermarket 6", with a tick on the chosen chip (DESIGN §2.4) |
-| `States` | "We couldn't find 'Ikejja'. Check the spelling…" | "We don't have shops for '…' yet." with chips, Contact us and Become a distributor (DESIGN §2.6) |
-| `AdminForm`, `AdminHistory` | No Delete draft, no Publish on website for a hidden outlet, no Remove link | All three, as in DESIGN §3.2 |
-| — | Phase 1 Close dialog has no shop choice | DESIGN §3.4a |
-| `AdminForm` | Map-code check only at the start of the address, only on publish; distributor link "fills in empty fields from their profile" | Any map code anywhere is refused, on publish and on saving a published outlet; linking fills the business name only (ARCHITECTURE §3, §4.1) |
-| `AdminHistory` | Hide reason "Other (explain in the note)" with no text field | "Other" shows a required text field (DESIGN §3.2, AC-26.2) |
-| `AdminOutlets`, `AdminPhone` | "Missing: … phone" on drafts; "Last changed" without the person | Missing lists only publish blockers; last change shows date and person (DESIGN §3.1, AC-24.2) |
-| — | No phone versions of the form, history, hide dialog, towns, suggestions or empty states | Build from the phone rules in DESIGN §2.7 and §3 |
+| `Main`, `PhoneResults` | Search field and Search on one row, "or choose a town" as an inline label below | The search card's fields as built in Phase 2 (DESIGN §W2.1): the field on its own row, then the labelled town list and Search |
+| `Main`, `PhoneResults` | Chips read "All (9)" and "Supermarket (6)" | "All" and "Supermarket 6", with a tick on the chosen chip (DESIGN §W2.4) |
+| `States` | "We couldn't find 'Ikejja'. Check the spelling…" | "We don't have shops for '…' yet." with chips, Contact us and Become a distributor (DESIGN §W2.6) |
+| `AdminForm`, `AdminHistory` | No Delete draft, no Publish on website for a hidden outlet, no Remove link | All three, as in DESIGN §W3.2 |
+| — | Phase 1 Close dialog has no shop choice | DESIGN §W3.4a |
+| `AdminForm` | Map-code check only at the start of the address, only on publish; distributor link "fills in empty fields from their profile" | Any map code anywhere is refused, on publish and on saving a published outlet; linking fills the business name only (ARCHITECTURE §W3, §4.1) |
+| `AdminHistory` | Hide reason "Other (explain in the note)" with no text field | "Other" shows a required text field (DESIGN §W3.2, AC-26.2) |
+| `AdminOutlets`, `AdminPhone` | "Missing: … phone" on drafts; "Last changed" without the person | Missing lists only publish blockers; last change shows date and person (DESIGN §W3.1, AC-24.2) |
+| — | No phone versions of the form, history, hide dialog, towns, suggestions or empty states | Build from the phone rules in DESIGN §W2.7 and §3 |
 
 ## Files and images
 
