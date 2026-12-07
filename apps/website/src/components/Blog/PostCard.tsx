@@ -98,7 +98,7 @@ export function LoadMore({ more, failed, busy, onMore }: MoreProps): ReactElemen
   if (!more) return null
   return (
     <div className="blogMore">
-      <PillButton onClick={onMore} icon={<BsArrowDown />} aos="fade-up" busy={busy}>Load more posts</PillButton>
+      <PillButton onClick={onMore} icon={<BsArrowDown />} aos="fade-up" busy={busy}>{busy ? 'Loading more posts' : 'Load more posts'}</PillButton>
     </div>
   )
 }

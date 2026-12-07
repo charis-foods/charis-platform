@@ -5,7 +5,7 @@ import { BiChevronDown, BiMenu } from "react-icons/bi";
 import { useEffect, useRef, useState, type ReactElement } from "react";
 import { showFooterBlog } from "../Blog/launch";
 
-type Item = Readonly<{ label: string; to: string; external?: boolean }>;
+type Item = Readonly<{ label: string; to: string }>;
 type Group = Readonly<{ label: string; items: readonly Item[] }>;
 
 export const groupsFor = (blog: boolean): readonly Group[] => [
@@ -15,9 +15,7 @@ export const groupsFor = (blog: boolean): readonly Group[] => [
 ];
 
 const ItemLink = ({ item, className, onClick }: Readonly<{ item: Item; className: string; onClick: () => void }>): ReactElement =>
-  item.external === true
-    ? <a className={className} href={item.to} target="_blank" rel="noreferrer" onClick={onClick}>{item.label}</a>
-    : <Link className={className} to={item.to} onClick={onClick}>{item.label}</Link>;
+  <Link className={className} to={item.to} onClick={onClick}>{item.label}</Link>;
 
 export default function Header({ blog = showFooterBlog }: Readonly<{ blog?: boolean }>): ReactElement {
   const groups = groupsFor(blog);

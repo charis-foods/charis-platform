@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
 import { z } from 'zod'
-import { contactLink, inAppPath, isInternal, linkOk, pictureOk, readMarks, readMinutes, visibleText } from '../../apps/website/src/components/Blog/marks.ts'
+import { contactLink, inAppPath, isInternal, linkOk, servedByWorker, pictureOk, readMarks, readMinutes, visibleText } from '../../apps/website/src/components/Blog/marks.ts'
 
 const answers = z.array(z.tuple([z.string(), z.boolean()]))
 
@@ -83,4 +83,9 @@ test('bold and italic hold no star and no line break', () => {
 test('contact links are https addresses with a name before the host or a WhatsApp host, in any case, port or trailing dot', () => {
   expect(['/where', 'http://wa.me/1', 'mailto:a@b.c', 'https://example.com/a@b', 'https://notwa.me/x'].map(contactLink)).toEqual([false, false, false, false, false])
   expect(['HTTPS://x@example.com', 'https://WA.ME:443/1', 'https://web.whatsapp.com./x', 'https://wa.link'].map(contactLink)).toEqual([true, true, true, true])
+})
+
+test('the Worker addresses are full page loads, and other site paths stay in the app', () => {
+  expect(['/sitemap.xml', '/blog/rss.xml', '/feed.XML?x=1', 'https://foodsfromcharis.com/sitemap.xml', 'https://www.foodsfromcharis.com/blog/rss.xml#top'].map(servedByWorker)).toEqual([true, true, true, true, true])
+  expect(['/blog', '/blog/xml', '/where?file=a.xml', 'https://foodsfromcharis.com/', '/x.xml.html'].map(servedByWorker)).toEqual([false, false, false, false, false])
 })

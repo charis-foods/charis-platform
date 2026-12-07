@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactElement } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react'
 import { BsArrowRight } from 'react-icons/bs'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useAos } from '../../aos'
@@ -68,13 +68,16 @@ export default function BlogHome(): ReactElement {
   const [attempt, setAttempt] = useState(0)
   const [moreFailed, setMoreFailed] = useState(false)
   const [busy, setBusy] = useState(false)
+  const generation = useRef(0)
 
   useEffect(() => { window.scrollTo(0, 0) }, [])
 
   useEffect(() => {
     let live = true
+    generation.current += 1
     setState({ kind: 'loading' })
     setMoreFailed(false)
+    setBusy(false)
     loadPosts(topic, null).then((page) => {
       if (!live) return
       const [featured = null, ...cards] = page.posts
@@ -91,11 +94,13 @@ export default function BlogHome(): ReactElement {
     if (shown === null || busy) return
     const after = cursorOf(shown.featured === null ? shown.cards : [shown.featured, ...shown.cards])
     if (after === null) return
+    const asked = generation.current
     setBusy(true)
     loadPosts(topic, after).then((page) => {
+      if (asked !== generation.current) return
       setMoreFailed(false)
       setState({ kind: 'ready', shown: { ...shown, cards: [...shown.cards, ...page.posts], more: page.more, focusFrom: page.posts.length > 0 ? shown.cards.length : null } })
-    }, () => { setMoreFailed(true) }).finally(() => { setBusy(false) })
+    }, () => { if (asked === generation.current) setMoreFailed(true) }).finally(() => { if (asked === generation.current) setBusy(false) })
   }, [shown, busy, topic])
 
   return (

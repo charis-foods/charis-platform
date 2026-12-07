@@ -457,6 +457,9 @@ Every test runs on the local stack; browser tests are explicitly headless.
 48. **Picture captions:** a post picture shows its description under it only when it is 1 to 119 characters; it is always the picture's `alt` (PR 3).
 49. **Website browser tests seed rows as `postgres`** with a fresh staff member per test as the author (removed afterwards with their posts and profile), and check first that no other live post is in the stack, since the blog home lists every live post (PR 3).
 50. **The blog switch also covers the header's About menu** (PR 3, after #67): #67 put Blog in the About dropdown and the phone menu, pointing at the old `http://blog.charisfood.com`. FR-63 removes that address and shows Blog only once the first posts and the Worker are live, so the menu's Blog item now goes to `/blog` in the same tab and shows only when `showFooterBlog` is on; with the switch off, About holds About Us alone. In #67's five-column footer, Blog sits in Company between About Us and Contact Us behind the same switch (PR 3).
+51. **Card hover moves only the picture** (review of PR #69; owner rule, text never moves): the card keeps its border and shadow change, and its cover picture grows slightly inside its frame; the words do not move, and with reduced motion nothing moves (PR 3).
+52. **A late Load more is dropped** when the topic, the author or Try again has started a new load since it was asked; while it waits the pill reads "Loading more posts" (review of PR #69) (PR 3).
+53. **Links to the Worker's addresses** (any site path ending `.xml`, such as `/sitemap.xml` and `/blog/rss.xml`, also as a full `foodsfromcharis.com` address) open as an ordinary page load in the same tab, since the single-page app has no route for them (review of PR #69) (PR 3).
 
 ## 13. Additions to the main docs
 

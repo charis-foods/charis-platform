@@ -1,7 +1,7 @@
 import type { ReactElement, ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { pictureUrl } from './api'
-import { inAppPath, readMarks, type Block, type Run } from './marks.ts'
+import { inAppPath, readMarks, servedByWorker, type Block, type Run } from './marks.ts'
 
 const lines = (text: string, key: string): ReactNode[] =>
   text.split('\n').flatMap((part, index) => index === 0 ? [part] : [<br key={`${key}-${String(index)}`} />, part])
@@ -11,9 +11,9 @@ const run = (item: Run, key: string): ReactNode => {
     case 'text': return <span key={key}>{lines(item.text, key)}</span>
     case 'bold': return <strong key={key}>{item.runs.map((inner, i) => run(inner, `${key}.${String(i)}`))}</strong>
     case 'italic': return <em key={key}>{item.runs.map((inner, i) => run(inner, `${key}.${String(i)}`))}</em>
-    case 'link': return item.internal
-      ? <Link key={key} to={inAppPath(item.href)}>{item.text}</Link>
-      : <a key={key} href={item.href} target="_blank" rel="noopener noreferrer">{item.text}</a>
+    case 'link':
+      if (!item.internal) return <a key={key} href={item.href} target="_blank" rel="noopener noreferrer">{item.text}</a>
+      return servedByWorker(item.href) ? <a key={key} href={item.href}>{item.text}</a> : <Link key={key} to={inAppPath(item.href)}>{item.text}</Link>
   }
 }
 

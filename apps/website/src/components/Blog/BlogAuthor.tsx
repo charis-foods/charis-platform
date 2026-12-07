@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactElement } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react'
 import { useParams } from 'react-router-dom'
 import { useAos } from '../../aos'
 import { usePageTitle } from '../../pageTitle'
@@ -17,14 +17,17 @@ export default function BlogAuthor(): ReactElement {
   const [attempt, setAttempt] = useState(0)
   const [moreFailed, setMoreFailed] = useState(false)
   const [busy, setBusy] = useState(false)
+  const generation = useRef(0)
   usePageTitle(state.kind === 'ready' ? `${state.shown.author.name} | Charis Foods` : state.kind === 'missing' ? 'Page not found | Charis Foods' : 'The Charis Blog | Charis Foods')
 
   useEffect(() => { window.scrollTo(0, 0) }, [slug])
 
   useEffect(() => {
     let live = true
+    generation.current += 1
     setState({ kind: 'loading' })
     setMoreFailed(false)
+    setBusy(false)
     loadAuthor(slug, null).then((author) => {
       if (live) setState(author === null ? { kind: 'missing' } : { kind: 'ready', shown: { author, focusFrom: null } })
     }, () => {
@@ -39,12 +42,14 @@ export default function BlogAuthor(): ReactElement {
     if (shown === null || busy) return
     const after = cursorOf(shown.author.posts)
     if (after === null) return
+    const asked = generation.current
     setBusy(true)
     loadAuthor(slug, after).then((page) => {
+      if (asked !== generation.current) return
       if (page === null) throw new Error('gone')
       setMoreFailed(false)
       setState({ kind: 'ready', shown: { author: { ...shown.author, posts: [...shown.author.posts, ...page.posts], more: page.more }, focusFrom: shown.author.posts.length } })
-    }).catch(() => { setMoreFailed(true) }).finally(() => { setBusy(false) })
+    }).catch(() => { if (asked === generation.current) setMoreFailed(true) }).finally(() => { if (asked === generation.current) setBusy(false) })
   }, [shown, busy, slug])
 
   if (state.kind === 'missing') return <NotFoundPage />

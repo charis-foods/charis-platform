@@ -201,13 +201,15 @@
   color: inherit;
   text-decoration: none;
   overflow: hidden;
-  transition: transform 0.1s ease-in-out;
 }
 
 .blogCard__link:hover {
   border-color: var(--border);
   box-shadow: none;
-  transform: scale(1.02);
+}
+
+.blogCard__link:hover .blogCard__image {
+  transform: scale(1.04);
 }
 
 .blogCard__link:focus-visible {
@@ -217,6 +219,7 @@
 
 .blogCard__picture {
   display: block;
+  overflow: hidden;
 }
 
 .blogCard__image {
@@ -226,6 +229,7 @@
   aspect-ratio: 16 / 9;
   object-fit: cover;
   background: var(--surface-alt);
+  transition: transform 0.1s ease-in-out;
 }
 
 .blogCard__body {
@@ -624,6 +628,12 @@
     opacity: 1 !important;
     transform: none !important;
     transition: none !important;
+  }
+
+  .blogCard__image,
+  .blogCard__link:hover .blogCard__image {
+    transform: none;
+    transition: none;
   }
 }
 

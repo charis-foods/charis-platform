@@ -30,6 +30,8 @@ const hostOf = (address: string): string => address.slice('https://'.length).spl
 
 export const isInternal = (address: string): boolean => address.startsWith('/') || ownHosts.has(hostOf(address))
 
+export const servedByWorker = (address: string): boolean => /\.xml$/i.test(inAppPath(address).split(/[?#]/, 1).join(''))
+
 export const inAppPath = (address: string): string => address.startsWith('/') ? address : address.slice('https://'.length + hostOf(address).length) || '/'
 
 type Finder = Readonly<{ next: (token: string, from: number) => number; space: (from: number) => number }>

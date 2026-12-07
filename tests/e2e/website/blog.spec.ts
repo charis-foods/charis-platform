@@ -312,6 +312,44 @@ test.describe('with the blog answers stubbed', () => {
     await expect(page.locator('.blogCard__link').first()).toHaveAttribute('href', '/blog/stub-2')
   })
 
+  test('a slow Load more that ends after a topic change adds nothing to the new topic', async ({ page }) => {
+    let release: () => void = () => undefined
+    const held = new Promise<void>((resolve) => { release = resolve })
+    await stub(page, 'blog_posts', async (url, route) => {
+      if (url.searchParams.has('before_at')) {
+        await held
+        return json(route, { posts: [card(40), card(41)], more: false })
+      }
+      if (url.searchParams.get('topic') === 'news') return json(route, { posts: [card(30, 'news'), card(31, 'news'), card(32, 'news')], more: false })
+      return json(route, homePage(13, true))
+    })
+    await page.goto('/blog')
+    await page.getByRole('button', { name: 'Load more posts' }).click()
+    await expect(page.getByRole('button', { name: 'Loading more posts' })).toBeDisabled()
+    await page.getByRole('navigation', { name: 'Topics' }).getByRole('link', { name: 'News' }).click()
+    await expect(page.locator('.blogFeatured h2')).toHaveText('Stub post 30')
+    await expect(page.locator('.blogCards .blogCard__title')).toHaveText(['Stub post 31', 'Stub post 32'])
+    const late = page.waitForResponse((response) => response.url().includes('before_at'))
+    release()
+    await late
+    await page.evaluate(() => new Promise((resolve) => { requestAnimationFrame(() => { requestAnimationFrame(resolve) }) }))
+    await expect(page.locator('.blogCards .blogCard__title')).toHaveText(['Stub post 31', 'Stub post 32'])
+    await expect(page.getByText("We can't load more posts right now.")).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /Load/ })).toHaveCount(0)
+  })
+
+  test('hovering a card moves only its picture, never its words', async ({ page }) => {
+    test.skip(isPhone(page), 'a pointer hover')
+    await stub(page, 'blog_posts', (_url, route) => json(route, homePage(4, false)))
+    await page.goto('/blog')
+    const first = page.locator('.blogCard__link').first()
+    const before = await first.locator('.blogCard__body').boundingBox()
+    await first.hover()
+    await expect.poll(() => first.locator('.blogCard__image').evaluate((image) => getComputedStyle(image).transform)).not.toBe('none')
+    expect(await first.locator('.blogCard__body').boundingBox()).toEqual(before)
+    expect(await first.evaluate((link) => getComputedStyle(link).transform)).toBe('none')
+  })
+
   test('loading, no posts, can not load with Try again, and Load more failing with Try again', async ({ page }) => {
     let mode: 'hold' | 'empty' | 'fail' | 'full' | 'more' = 'hold'
     let release: () => void = () => undefined
