@@ -132,11 +132,12 @@ Prices written fully in words ("five hundred naira") are not caught (a known lim
 - **Footer:** the website footer's Company column's Blog link goes to `/blog` (an in-app link). The old link to `http://blog.charisfood.com` is removed. The link shows only when the **blog switch** is on (owner, D4 Q1).
 - **Portal footer** (owner, D7): Blog after About Us, to `https://foodsfromcharis.com/blog`, behind the portal's own blog switch, turned on in the same release as the website's.
 - **When the switch goes on:** only after the first posts are live, the Worker is live and its checks pass (ARCHITECTURE §10), so a shared link never shows the plain site card (owner, D4 Q12; risk in the investigation).
+- **Website link on now** (owner, 7 December 2026: "link the blog to the about us and footer"): the website's switch is on in the code, so Blog shows in the About menu (desktop dropdown and phone menu) and the footer's Company column, going to `/blog`. The portal's own switch stays off until launch step 9, since the portal links to the live `foodsfromcharis.com`, still the old site until the domain moves. The website is not live until the domain moves, so nothing public changes yet.
 - **No header menu item** (owner, D4 Q2); **no home page blog row** in Phase 6 (D4 Q3).
 - Each post ends with links to Our Products (`/#products`) and Where To Buy (`/where`). Posts may link to `/product/{syrup,grain,meal,oats,date}`, `/where`, `/distributors`, `/supermarkets` and `/contact`.
 
 **Acceptance criteria**
-- **AC-63.1:** With the switch off, neither footer shows Blog; with it on, the website footer's Company column is About Us, Blog, Where To Buy, Distributors, Supermarkets, Become a distributor (and Distributor sign in from launch step 9), Contact Us, with Blog going to `/blog`, and the portal's shows Blog after About Us going to `https://foodsfromcharis.com/blog`.
+- **AC-63.1:** With a switch off, its footer does not show Blog (the website's is on from 7 December 2026, the portal's stays off until launch step 9); with it on, the website footer's Company column is About Us, Blog, Where To Buy, Distributors, Supermarkets, Become a distributor (and Distributor sign in from launch step 9), Contact Us, with Blog going to `/blog`, and the portal's shows Blog after About Us going to `https://foodsfromcharis.com/blog`.
 - **AC-63.2:** The header menu is unchanged (Phase 4 AC-42.2 still passes).
 - **AC-63.3:** Phase 4 AC-42.1's footer list is read with Blog present only when the blog switch is on (this criterion replaces its Blog item; its other items are unchanged).
 

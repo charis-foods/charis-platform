@@ -492,7 +492,7 @@ test.describe('with the blog answers stubbed', () => {
     await sweep(page)
   })
 
-  test('topic buttons wrap on a phone, cards fill the width up to 400px, and the header menu is unchanged', async ({ page }) => {
+  test('topic buttons wrap on a phone, cards fill the width up to 400px, and the header menu and footer link to the blog', async ({ page }) => {
     await stubAll(page)
     await page.goto('/blog')
     const chips = await page.locator('.blogTopic').evaluateAll((all) => all.map((chip) => Math.round(chip.getBoundingClientRect().right)))
@@ -504,8 +504,8 @@ test.describe('with the blog answers stubbed', () => {
       await expect(nav.getByRole('link')).toHaveText(['Home', 'Get In Touch'])
       await expect(nav.getByRole('button')).toHaveText(['Products', 'Work with us', 'About'])
       await nav.getByRole('button', { name: 'About' }).click()
-      await expect(nav.locator('.header__dropdown').getByRole('link')).toHaveText(['About Us'])
+      await expect(nav.locator('.header__dropdown').getByRole('link')).toHaveText(['About Us', 'Blog'])
     }
-    await expect(page.locator('footer').getByRole('link', { name: 'Blog' })).toHaveCount(0)
+    await expect(page.locator('footer').getByRole('link', { name: 'Blog', exact: true })).toHaveAttribute('href', '/blog')
   })
 })

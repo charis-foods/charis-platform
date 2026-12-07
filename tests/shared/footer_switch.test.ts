@@ -20,12 +20,12 @@ test('both footer switches are off until launch', () => {
   expect([websiteSwitch, portalSwitch]).toEqual([false, false])
 })
 
-test('both blog switches are off until the first posts and the Worker are live', () => {
-  expect([websiteBlogSwitch, portalBlogSwitch]).toEqual([false, false])
+test('the website blog switch is on and the portal blog switch stays off until launch', () => {
+  expect([websiteBlogSwitch, portalBlogSwitch]).toEqual([true, false])
 })
 
 test('the website footer adds Distributor sign in after Become a distributor only when switched on', () => {
-  expect(company(createElement(WebsiteFooter))).toEqual([['About Us', '/about'], ['Contact Us', '/contact']])
+  expect(company(createElement(WebsiteFooter))).toEqual([['About Us', '/about'], ['Blog', '/blog'], ['Contact Us', '/contact']])
   expect(column(createElement(WebsiteFooter), 'Work with us').map(([label]) => label)).toEqual(['Where To Buy', 'Distributors', 'Supermarkets', 'Become a distributor'])
   expect(column(createElement(WebsiteFooter, { signIn: true }), 'Work with us')).toEqual([
     ['Where To Buy', '/where'],
