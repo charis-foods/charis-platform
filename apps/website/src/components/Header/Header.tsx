@@ -8,7 +8,18 @@ type Item = Readonly<{ label: string; to: string; external?: boolean }>;
 type Group = Readonly<{ label: string; items: readonly Item[] }>;
 
 const groups: readonly Group[] = [
-  { label: "Products", items: [{ label: "Our Products", to: "/#products" }, { label: "Where To Buy", to: "/where" }] },
+  {
+    label: "Products",
+    items: [
+      { label: "Our Products", to: "/#products" },
+      { label: "Premium Date Fruit Syrup", to: "/product/syrup" },
+      { label: "Multi Grain Cereal", to: "/product/grain" },
+      { label: "Multi Grain Whole Meal", to: "/product/meal" },
+      { label: "Oats Cereal Mix", to: "/product/oats" },
+      { label: "Dates Seed Tea", to: "/product/date" },
+      { label: "Where To Buy", to: "/where" },
+    ],
+  },
   { label: "Work with us", items: [{ label: "Distributors", to: "/distributors" }, { label: "Supermarkets", to: "/supermarkets" }] },
   { label: "About", items: [{ label: "About Us", to: "/about" }, { label: "Blog", to: "http://blog.charisfood.com", external: true }] },
 ];

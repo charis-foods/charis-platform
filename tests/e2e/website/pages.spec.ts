@@ -64,7 +64,24 @@ test('a product card on the home page opens its product page', async ({ page }) 
   await expect(page.locator('h1').filter({ hasText: 'Oats Cereal Mix' })).toBeVisible()
 })
 
-const menuGroup: Readonly<Record<string, string>> = { 'Our Products': 'Products', 'Where To Buy': 'Products', Distributors: 'Work with us', Supermarkets: 'Work with us', 'About Us': 'About' }
+const productMenu = [
+  ['Premium Date Fruit Syrup', '/product/syrup'],
+  ['Multi Grain Cereal', '/product/grain'],
+  ['Multi Grain Whole Meal', '/product/meal'],
+  ['Oats Cereal Mix', '/product/oats'],
+  ['Dates Seed Tea', '/product/date'],
+] as const
+
+const menuLinks = ['Home', 'Our Products', ...productMenu.map(([name]) => name), 'Where To Buy', 'Distributors', 'Supermarkets', 'About Us', 'Blog', 'Get in Touch']
+
+const menuGroup: Readonly<Record<string, string>> = {
+  'Our Products': 'Products',
+  ...Object.fromEntries(productMenu.map(([name]) => [name, 'Products'])),
+  'Where To Buy': 'Products',
+  Distributors: 'Work with us',
+  Supermarkets: 'Work with us',
+  'About Us': 'About',
+}
 
 const openFromMain = async (page: Page, label: string): Promise<void> => {
   const nav = page.getByRole('navigation', { name: 'Main' })
@@ -82,6 +99,39 @@ test('the menu reaches every main page', async ({ page }) => {
     } else {
       await openFromMain(page, label)
     }
+    await expect(page).toHaveURL(new RegExp(`${path}$`))
+  }
+})
+
+test('the Products menu opens each product page', async ({ page }) => {
+  for (const [label, path] of productMenu) {
+    await page.goto('/about')
+    if (isPhone(page)) {
+      await page.getByRole('button', { name: 'Menu' }).click()
+      await page.getByRole('navigation', { name: 'Menu' }).getByRole('group', { name: 'Products' }).getByRole('link', { name: label, exact: true }).click()
+    } else {
+      await openFromMain(page, label)
+    }
+    await expect(page).toHaveURL(new RegExp(`${path}$`))
+  }
+})
+
+test('the home page ends with Why, Where To Buy, Work with Charis and Contact Us, each opening its page', async ({ page }) => {
+  await page.goto('/')
+  const order = await page.evaluate(() => ['.why__header', '#home-where', '#home-work', '.homeContact .contact', 'footer'].map((selector) => document.querySelector(selector)?.getBoundingClientRect().top ?? -1))
+  expect(order.every((top, index) => top >= 0 && (index === 0 || top > (order[index - 1] ?? 0)))).toBe(true)
+  await expect(page.locator('.why .contact')).toHaveCount(0)
+  await expect(page.getByRole('heading', { level: 2, name: 'Find Charis near you' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 2, name: 'Work with Charis' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 3, name: 'Become a Charis distributor' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 3, name: 'Stock Charis Foods in your store' })).toBeVisible()
+  expect(await page.locator('.homeSection').locator('h2, h3, p').evaluateAll((all) => all.filter((element) => element.hasAttribute('data-aos') || element.closest('[data-aos]') !== null).length)).toBe(0)
+  for (const [scope, name, path] of [['#home-where', 'Find a shop', '/where'], ['#home-work', 'For distributors', '/distributors'], ['#home-work', 'For supermarkets', '/supermarkets'], ['.homeContact', 'Contact Us', '/contact']] as const) {
+    await page.goto('/')
+    const area = scope.startsWith('#') ? page.locator(`section[aria-labelledby="${scope.slice(1)}"]`) : page.locator(scope)
+    const link = area.getByRole('link', { name, exact: true })
+    expect((await link.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44)
+    await link.click()
     await expect(page).toHaveURL(new RegExp(`${path}$`))
   }
 })
@@ -640,7 +690,7 @@ test('the header, footer, logo and product cards are real links the keyboard can
     await page.keyboard.press('Enter')
     await expect(menu).toHaveAttribute('aria-expanded', 'true')
     const nav = page.getByRole('navigation', { name: 'Menu' })
-    await expect(nav.getByRole('link')).toHaveText(['Home', 'Our Products', 'Where To Buy', 'Distributors', 'Supermarkets', 'About Us', 'Blog', 'Get in Touch'])
+    await expect(nav.getByRole('link')).toHaveText(menuLinks)
     await tabTo(page, nav.getByRole('link', { name: 'Where To Buy' }))
   } else {
     const nav = page.getByRole('navigation', { name: 'Main' })
@@ -854,7 +904,7 @@ for (const width of [800, 1024, MENU_BREAKPOINT - 1]) {
     }
     await page.getByRole('button', { name: 'Menu' }).click()
     const items = page.getByRole('navigation', { name: 'Menu' }).getByRole('link')
-    await expect(items).toHaveText(['Home', 'Our Products', 'Where To Buy', 'Distributors', 'Supermarkets', 'About Us', 'Blog', 'Get in Touch'])
+    await expect(items).toHaveText(menuLinks)
     for (const group of ['Products', 'Work with us', 'About']) await expect(page.getByRole('navigation', { name: 'Menu' }).getByRole('group', { name: group })).toBeVisible()
     for (const item of await items.all()) {
       const box = await item.boundingBox()
