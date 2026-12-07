@@ -126,6 +126,13 @@ export const removeEverythingSql = (email: string): string => {
     update public.sm_orders set distributor_id = null, distributor_part_kobo = 0 where distributor_id in (select d.id from public.distributors d where d.email = '${safe}');
     update public.sm_branches set distributor_id = null where distributor_id in (select d.id from public.distributors d where d.email = '${safe}');
     set local session_replication_role = origin;
+    set local charis.personal_data_removal = 'on';
+    create temp table gone_blog on commit drop as select p.id from public.blog_posts p join auth.users u on u.id = p.author_id or u.id = p.created_by where u.email = '${safe}';
+    delete from public.blog_post_events where post_id in (select id from gone_blog)
+      or (actor_id in (select u.id from auth.users u where u.email = '${safe}') and post_id not in (select p.id from public.blog_posts p));
+    delete from public.blog_posts where id in (select id from gone_blog);
+    delete from public.blog_author_events where user_id in (select u.id from auth.users u where u.email = '${safe}');
+    delete from public.blog_authors where user_id in (select u.id from auth.users u where u.email = '${safe}');
     delete from public.admins where email = '${safe}';
     delete from public.notification_jobs j using public.distributors d where d.id = j.distributor_id and d.email = '${safe}';
     delete from public.admin_notifications n using public.distributors d where d.id = n.distributor_id and d.email = '${safe}';

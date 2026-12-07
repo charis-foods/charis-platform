@@ -117,10 +117,12 @@ At 375px: the list as cards (cover, title, status badge, topic, author, last cha
 |---|---|
 | `too_short`, `too_long` | "Use {min} to {max} characters." (or "Use up to {max} characters.") |
 | required at publish | "Add this before publishing." |
+| `required` on the title, on any save | "Add a title to save." |
 | `no_prices` | "Don't put prices on the website." |
 | `no_long_numbers` | "Don't put phone or bank numbers here, and write dates with the month as a word." |
 | `no_contact` | "Don't put email addresses or @handles in posts. People can reach Charis from the Contact page." |
 | `bad_link` | "Links must start with https:// or be a page on our website, such as /where." |
+| `contact_link` | "Don't link to WhatsApp chats, since they carry a phone number. Link to the Contact page instead." |
 | `bad_picture` | "Add pictures with the Picture button." |
 | `too_many_pictures` | "A post can have up to 10 pictures." |
 | `missing_picture` | "A picture in this post didn't finish uploading. Add it again." |
@@ -128,6 +130,7 @@ At 375px: the list as cards (cover, title, status badge, topic, author, last cha
 | `invalid_status` | "This post has changed status. Reload to see it." |
 | network failure | "Not saved. Check the connection and try again. Your text is still here." |
 | `gone` | "This post is already deleted." (then back to the list) |
+| `not_found` (an action on a post that was never saved) | "This post was not saved. Your text is still here. Save it again." (the screen saves a new post before it publishes it, so this is rare) |
 | stale, by someone else | "{name} changed this post at {time}. Your changes are still here: copy anything you need, then reload." |
 | stale, by the same person | "You saved this post at {time} from another screen. Your changes are still here: copy anything you need, then reload." |
 | no blog profile (Author field) | the list of colleagues as usual, and beside it "Save your blog profile first." with a link to My blog profile; a colleague can be chosen and the post published; typed text stays |

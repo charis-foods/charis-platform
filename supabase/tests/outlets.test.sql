@@ -45,7 +45,7 @@ cross join unnest(array['outlets', 'outlet_towns', 'outlet_types', 'outlet_produ
 select is(pg_temp.as_staff('select count(*) from public.admin_outlet_list'), '11', 'staff see every outlet');
 select is(
   (select string_agg(proname, ',' order by proname) from pg_proc p where pronamespace = 'public'::regnamespace and has_function_privilege('anon', p.oid, 'execute')),
-  'outlet_places,record_unanswered,search_outlets,website_answers', 'a signed-out visitor can call only the two search functions and the two Ask Charis functions');
+  'blog_author,blog_post,blog_post_slugs,blog_posts,outlet_places,record_unanswered,search_outlets,website_answers', 'a signed-out visitor can call only the two search functions, the two Ask Charis functions and the four blog functions');
 select is((select count(*)::int from pg_proc where proname = 'close_distributor' and pronamespace = 'public'::regnamespace), 1, 'there is exactly one close_distributor');
 select ok(not has_function_privilege(r, 'public.close_distributor(uuid, int, text, text, boolean, uuid[], bigint)', 'execute'), r || ' cannot close accounts')
 from unnest(array['anon', 'service_role']) r;
