@@ -1432,7 +1432,7 @@ The owner, 6 December 2026: "i dont like this headers with the images on where t
 - Both pages are in the website's list of real pages (ARCHITECTURE §2).
 
 **Acceptance criteria**
-- **AC-42.1:** The footer's Company column lists About Us, Blog, Where To Buy, Distributors, Supermarkets, Become a distributor and Contact Us (and, from launch step 9, Distributor sign in after Become a distributor), with Distributors and Supermarkets going to the new pages, Become a distributor to the portal register page and Distributor sign in to the portal sign-in page.
+- **AC-42.1:** The website footer has five columns (owner, 6 December 2026): the logo and name; **Products** (the five product pages); **Company**: About Us, Blog and Contact Us; **Work with us**: Where To Buy, Distributors, Supermarkets and Become a distributor (and, from launch step 9, Distributor sign in after Become a distributor); and Social. Distributors and Supermarkets go to the new pages, Become a distributor to the portal register page and Distributor sign in to the portal sign-in page.
 - **AC-42.2:** The header menu, desktop and phone, is exactly Home, Our Products, About Us, Where To Buy, Distributors, Supermarkets, Get In Touch (the phone menu's last item keeps its label "Get in Touch"), with Distributors and Supermarkets going to the new pages.
 - **AC-42.3:** The Contact page line and every Become a distributor on Where To Buy (the no-shops state and the note at the foot of the page) go to `/distributors`.
 
@@ -1974,7 +1974,7 @@ Prices written fully in words ("five hundred naira") are not caught (a known lim
 **Acceptance criteria**
 - **AC-63.1:** With a switch off, its footer does not show Blog (the website's is on from 7 December 2026, the portal's stays off until launch step 9); with it on, the website footer's Company column is About Us, Blog, Where To Buy, Distributors, Supermarkets, Become a distributor (and Distributor sign in from launch step 9), Contact Us, with Blog going to `/blog`, and the portal's shows Blog after About Us going to `https://foodsfromcharis.com/blog`.
 - **AC-63.2:** The header menu is unchanged (Phase 4 AC-42.2 still passes).
-- **AC-63.3:** Phase 4 AC-42.1's footer list is read with Blog present only when the blog switch is on (this criterion replaces its Blog item; its other items are unchanged).
+- **AC-63.3:** The Blog link in the footer's Company column (AC-42.1) shows only when the blog switch is on, and goes to `/blog`.
 
 #### FR-64: Sharing, search engines and RSS
 
