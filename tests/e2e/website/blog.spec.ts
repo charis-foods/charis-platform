@@ -459,7 +459,13 @@ test.describe('with the blog answers stubbed', () => {
     expect(Math.max(...chips)).toBeLessThanOrEqual(isPhone(page) ? 355 : 1340)
     const width = await page.locator('.blogCard').first().evaluate((c) => Math.round(c.getBoundingClientRect().width))
     expect(width).toBe(isPhone(page) ? 335 : 360)
-    if (!isPhone(page)) await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link')).toHaveText(['Home', 'Our Products', 'About Us', 'Where To Buy', 'Distributors', 'Supermarkets', 'Get In Touch'])
+    if (!isPhone(page)) {
+      const nav = page.getByRole('navigation', { name: 'Main' })
+      await expect(nav.getByRole('link')).toHaveText(['Home', 'Get In Touch'])
+      await expect(nav.getByRole('button')).toHaveText(['Products', 'Work with us', 'About'])
+      await nav.getByRole('button', { name: 'About' }).click()
+      await expect(nav.locator('.header__dropdown').getByRole('link')).toHaveText(['About Us'])
+    }
     await expect(page.locator('footer').getByRole('link', { name: 'Blog' })).toHaveCount(0)
   })
 })
