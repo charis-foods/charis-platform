@@ -343,6 +343,8 @@ test.describe('with the blog answers stubbed', () => {
     await stub(page, 'blog_posts', (_url, route) => json(route, homePage(4, false)))
     await page.goto('/blog')
     const first = page.locator('.blogCard__link').first()
+    await first.scrollIntoViewIfNeeded()
+    await page.waitForTimeout(900)
     const before = await first.locator('.blogCard__body').boundingBox()
     await first.hover()
     await expect.poll(() => first.locator('.blogCard__image').evaluate((image) => getComputedStyle(image).transform)).not.toBe('none')
