@@ -247,6 +247,8 @@ Only `GET` and `HEAD` reach the script's logic; any other method goes straight t
 
 The built page is fetched from the `ASSETS` binding as `/` (not `/index.html`, which the assets settings may redirect; review note), and checked in the release gate (§7.6).
 
+Every response the script serves itself (the pages above, the XML, the 503, and the other methods it hands to `ASSETS`) carries `x-charis-worker: 1`; a response served straight from the built files never does, so the release gate (§7.6) and the `workers.dev` checks (§10.1 step 3) can see which addresses ran the script first.
+
 ### 7.2 Failure contract (review S3)
 
 | The database call | Page answer | Sitemap or RSS answer |
@@ -269,7 +271,7 @@ So a database problem never turns a live post into a 404. The Worker keeps no ca
 {
   "name": "charis-website",
   "main": "./worker/index.ts",
-  "compatibility_date": "2026-11-30",
+  "compatibility_date": "2026-11-26",
   "keep_vars": true,
   "observability": { "enabled": true },
   "assets": {
@@ -472,6 +474,18 @@ Every test runs on the local stack; browser tests are explicitly headless.
 63. **Publish confirm and edits** (review of PR #70): any field change closes the publish confirm, the fields are locked while it is open or a call is running, and Publish publishes exactly what the confirm names (unsaved changes are saved first and the confirm asked again). Reload after a stale answer goes through the leave prompt, so unsaved text is never dropped without a yes (PR 2).
 64. **Toolbar inserts read the selection when they insert**; a picture goes on its own line after the selection and never replaces chosen words; a link address has its scheme lower-cased before the check (PR 2).
 65. **"To publish, add:"** names the form's own labels and uses the publish limits (Short summary under 10, Describe the cover picture under 3, the post under 200 characters) (PR 2).
+66. **Wrangler 4.166.0** is the pinned dev dependency (released 20 November 2026, the newest at least two weeks old when PR 4 was built) (PR 4).
+67. **Compatibility date `2026-11-26`** in `apps/website/wrangler.jsonc` (first drafted as `2026-11-30`): the pinned Wrangler's runtime supports dates up to 2026-11-26 and `wrangler dev` refuses a later one, so the gate could not run a file with the later date. The §7.4 snippet and main ARCHITECTURE §11.4 step 1 now say `2026-11-26` too, a main doc edit covered by the owner's Phase 6 build mandate of 6 December 2026 (ARCHITECTURE, DESIGN and CLAUDE.md edits approved for Phase 6); the portal and admin snippet in main §11.1 keeps `2026-11-30` until their launch Wrangler is pinned, which checks it the same way.
+68. **`types:worker` ignores `.dev.vars`** (`--env-file /dev/null`), so a local `.dev.vars` never changes the committed `worker-configuration.d.ts`; `Env` holds only `ASSETS`, and `decide.ts` reads the three variables from the whole `env` through Zod (PR 4).
+69. **The generated `worker-configuration.d.ts`** is left out of lint and of the long-dash walk: it is Cloudflare's text (it holds long dashes in its comments), not ours; the walk covers every other worker file and `wrangler.jsonc` (PR 4).
+70. **Gate servers:** `test:website-worker` sets `CHARIS_WORKER_GATE=1`, under which `playwright.config.ts` starts only two `wrangler dev` servers (8787 with `.dev.vars`; 8788 with `.dev.vars.closed`, whose database address is the closed `http://127.0.0.1:9`, given by absolute path to `--env-file`) and offers only the `website-worker` project; without it the config is unchanged, so the portal and admin previews are not needed for the gate and a plain `playwright test` never runs the gate without its servers. `scripts/website-dev-vars.ts` writes both files and refuses a non-local database (PR 4).
+71. **Addresses:** a post or author address may end in one `/`; a slug must match the pattern and be 3 to 80 characters; any other `/blog/...` address is a 404 with no database call (PR 4).
+72. **Headers:** the blog home, like a post or author, is `no-cache`; the 404 and the plain page are `no-store`; the built page's `etag`, `content-length` and `last-modified` are dropped when the script serves it; the 503 body is a short plain-text line (PR 4).
+73. **Tags:** an author with no bio is described as "Posts by {name} on the Charis Blog."; a post's `og:image` is the full cover, not the 640px card copy; the database is asked with GET and only the `apikey` header (PR 4).
+74. **Sitemap and RSS:** `lastmod` only on posts (from `updated_at`); RSS items carry `guid`, `dc:creator` and `pubDate` (from `published_at`), and the channel an `atom:link` to itself (PR 4).
+75. **`run_worker_first` path list kept:** under local `wrangler dev` 4.166.0 the gate saw `x-charis-worker: 1` on `/blog`, `/blog/`, post, author and other `/blog/...` addresses, `/blog/rss.xml` and `/sitemap.xml`, and no such header on `/`, `/about`, `/where`, `robots.txt`, `logo512.png` and the built script, so only the listed addresses ran the script and the §7.4 fallback is not used; Cloudflare's own behaviour is checked the same way at §10.1 step 3 (PR 4).
+76. **The Worker folder's lint rule** also forbids importing the portal, the admin, `packages/shared` and `apps/website/src` (PR 4).
+77. **`x-charis-worker: 1`** on every response the script serves itself (§7.1), including the other methods it passes to `ASSETS`, so a path-list `run_worker_first` can be told from `true` by headers alone; it carries no data (PR 4).
 
 ## 13. Additions to the main docs
 

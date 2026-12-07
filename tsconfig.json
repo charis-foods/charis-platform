@@ -23,5 +23,6 @@
     "allowImportingTsExtensions": true,
     "skipLibCheck": true
   },
-  "include": ["apps/**/*.ts", "apps/**/*.tsx", "tests/**/*.ts", "scripts/**/*.ts", "packages/**/*.ts", "packages/**/*.tsx", "supabase/functions/**/*.ts", "*.config.ts"]
+  "include": ["apps/**/*.ts", "apps/**/*.tsx", "tests/**/*.ts", "scripts/**/*.ts", "packages/**/*.ts", "packages/**/*.tsx", "supabase/functions/**/*.ts", "*.config.ts"],
+  "exclude": ["apps/website/worker"]
 }
