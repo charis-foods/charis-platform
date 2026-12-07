@@ -460,6 +460,18 @@ Every test runs on the local stack; browser tests are explicitly headless.
 51. **Card hover moves only the picture** (review of PR #69; owner rule, text never moves): the card keeps its border and shadow change, and its cover picture grows slightly inside its frame; the words do not move, and with reduced motion nothing moves (PR 3).
 52. **A late Load more is dropped** when the topic, the author or Try again has started a new load since it was asked; while it waits the pill reads "Loading more posts" (review of PR #69) (PR 3).
 53. **Links to the Worker's addresses** (any site path ending `.xml`, such as `/sitemap.xml` and `/blog/rss.xml`, also as a full `foodsfromcharis.com` address) open as an ordinary page load in the same tab, since the single-page app has no route for them (review of PR #69) (PR 3).
+54. **The admin uses a data router** (`createBrowserRouter` with one `*` route around the existing `<Routes>`), because React Router's `useBlocker` needs one; nothing else in the admin changes (PR 2).
+55. **Blog screens call the functions directly** and map `done`, `stale`, `gone` and `invalid_status` themselves, instead of `useAction`, since its shared reply schema and stale words do not cover `gone`, `invalid_status` or `by_me` (PR 2).
+56. **Publish saves first:** pressing Publish (or Publish again) with unsaved changes, or on a new post, saves under the draft rules, then asks with the real address; the publish confirm uses the PRD words with Not yet and Publish (PR 2).
+57. **Confirm cancel words:** the shared `Confirm` gains an optional `cancel` label (default "Go back"), so the blog confirms say Not yet, Keep it live and Keep it (PR 2).
+58. **Phone bar:** at 375px the main buttons (Save draft, Publish, Save changes, Publish again) sit in the sticky bar at the bottom; Preview, Delete draft, Open the post, Copy the address and Take down stay in the side panel under the form (PR 2).
+59. **Preview links open in a new tab** in the admin, both in-app and outside ones, so a click never leaves the writing screen; the website (PR 3) opens in-app links in the same tab (PR 2).
+60. **Link and Picture toolbar buttons** ask in a small panel under the toolbar (address, or the picture's description of 3 or more characters) rather than a browser prompt; a link address failing `blog_link_ok` is refused there with the `bad_link` words (PR 2).
+61. **Field words not in DESIGN §3.8:** an unknown topic or author choice is "Choose one from the list."; a missing name uses the length words; the post's `too_long` is "Use up to 20,000 characters." (PR 2).
+62. **`Preview.tsx` and `Toolbar.tsx` and `leave.tsx`** join the §2 file list in `apps/admin/src/blog/`: the reading, share card, blog card and author box previews, the marks toolbar, and the leave prompt (PR 2).
+63. **Publish confirm and edits** (review of PR #70): any field change closes the publish confirm, the fields are locked while it is open or a call is running, and Publish publishes exactly what the confirm names (unsaved changes are saved first and the confirm asked again). Reload after a stale answer goes through the leave prompt, so unsaved text is never dropped without a yes (PR 2).
+64. **Toolbar inserts read the selection when they insert**; a picture goes on its own line after the selection and never replaces chosen words; a link address has its scheme lower-cased before the check (PR 2).
+65. **"To publish, add:"** names the form's own labels and uses the publish limits (Short summary under 10, Describe the cover picture under 3, the post under 200 characters) (PR 2).
 
 ## 13. Additions to the main docs
 

@@ -129,6 +129,8 @@ At 375px: the list as cards (cover, title, status badge, topic, author, last cha
 | `not_allowed` (author) | "Choose a current staff member." |
 | `invalid_status` | "This post has changed status. Reload to see it." |
 | network failure | "Not saved. Check the connection and try again. Your text is still here." |
+| a refused Publish (fields at the top) | "Not published. Check the fields marked below." ("Not saved. Check the fields marked below." is for saves only) |
+| Save changes with nothing changed | "No changes to save." |
 | `gone` | "This post is already deleted." (then back to the list) |
 | `not_found` (an action on a post that was never saved) | "This post was not saved. Your text is still here. Save it again." (the screen saves a new post before it publishes it, so this is rare) |
 | stale, by someone else | "{name} changed this post at {time}. Your changes are still here: copy anything you need, then reload." |

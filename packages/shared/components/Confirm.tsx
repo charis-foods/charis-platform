@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactElement, type ReactNode } from '
 type Props = Readonly<{
   action: string
   confirm: string
+  cancel?: string
   destructive?: boolean
   busy: boolean
   disabled?: boolean
@@ -13,7 +14,7 @@ type Props = Readonly<{
   children: ReactNode
 }>
 
-export const Confirm = ({ action, confirm, destructive = false, busy, disabled = false, check, run, refuse, onOpen, children }: Props): ReactElement => {
+export const Confirm = ({ action, confirm, cancel = 'Go back', destructive = false, busy, disabled = false, check, run, refuse, onOpen, children }: Props): ReactElement => {
   const [open, setOpen] = useState(false)
   const panel = useRef<HTMLDivElement>(null)
   const opener = useRef<HTMLButtonElement>(null)
@@ -34,7 +35,7 @@ export const Confirm = ({ action, confirm, destructive = false, busy, disabled =
       {children}
       <div className="actions">
         <button type="button" className={destructive ? 'button button-destructive' : 'button'} disabled={busy} onClick={() => { if (refuse?.() === true) return; run(); change(false) }}>{confirm}</button>
-        <button type="button" className="button button-secondary" disabled={busy} onClick={() => { change(false) }}>Go back</button>
+        <button type="button" className="button button-secondary" disabled={busy} onClick={() => { change(false) }}>{cancel}</button>
       </div>
     </div>
   )
