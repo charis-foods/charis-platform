@@ -7,7 +7,7 @@
 
 ## 1. Look, colour and movement
 
-- **Built from the website's own components** (owner, 6 December 2026, as Phase 4 DESIGN §2.1a): the page tops as About Us (title left, ringed photo right), the cream `About` band for the featured post and the closing band, `Card` (40px radius, `--shadow-card`, 1px white border) for post cards, the `about__button` pill (brown, yellow circle) for main actions, the header and footer unchanged. Nothing is drawn across the whole screen; content stops at 1440px; side margins 100px on desktop, 48px under 1025px, 20px under 650px.
+- **Built from the website's own components** (owner, 6 December 2026, as Phase 4 DESIGN §2.1a): the page tops as About Us (title left, ringed photo right), the cream `About` band for the post page's closing band, `Card` (40px radius, `--shadow-card`, 1px white border) for post cards, the `about__button` pill (brown, yellow circle) for main actions, the header and footer unchanged. Nothing is drawn across the whole screen; content stops at 1440px; side margins 100px on desktop, 48px under 1025px, 20px under 650px.
 - **Spacing as the Phase 4 pages:** 220px between sections on desktop and 140px on phones, 200px from the page top to the first section (140px on phones), 180px before the footer (140px on phones).
 - **Colour:** every readable small text (dates, read time, roles, card summaries, labels above headings, hints) is `--text-body` `#696666`. `#9A9A9A` and the website's `#CAC3AB` label colour are never used for text (main DESIGN §2; the Phase 4 team's choice for labels). Topic tags are `--charis-brown` text on `--charis-cream`. Never white on yellow.
 - **Shapes (main DESIGN §3):** standard and admin buttons 15px (`--radius-md`); pills `--radius-pill`; form fields 15px; cards and panels 40px (20px on phones); picture corners inside cards follow the card; tag pills `--radius-pill`.
@@ -15,26 +15,22 @@
 
   | Animates | Effect |
   |---|---|
-  | Blog home: the See our products pill at the top | `fade-up` |
-  | The featured post's cover picture | `fade-right` |
-  | The featured post's Read the post pill | `fade-up` |
   | Each card's cover picture (only the picture, inside the card) | `fade-up`, 100ms apart along a row |
   | Load more posts pill | `fade-up` |
   | Post page: the cover picture | `fade-up` |
   | Author box photo and author page photo (yellow-ringed circle) | `zoom-in` |
   | Closing band: its picture `fade-left`, its two pills `fade-up` | |
 
-  **Never animated:** headings, the label above them, summaries, card text, tags, dates, author lines, the post's words, lists and quotes, pictures inside the post (the reading column stays still), topic buttons, share links, the header, footer and the Ask Charis button.
-- **Ask Charis** (`docs/phase-4/DESIGN.md` §3.1): on every blog page. These carry `data-bottom-cta`, so the button moves up clear of them at 375px: See our products (top), Read the post, Load more posts, Try again, and the closing band's See our products and Where To Buy.
+  **Never animated:** headings, the label above them, summaries, card text, tags, dates, author lines, the post's words, lists and quotes, pictures inside the post (the reading column stays still), share links, the header, footer and the Ask Charis button.
+- **Ask Charis** (`docs/phase-4/DESIGN.md` §3.1): on every blog page. These carry `data-bottom-cta`, so the button moves up clear of them at 375px: Load more posts, Try again, the empty home's See our products, and the closing band's See our products and Where To Buy.
 
 ## 2. Website pages
 
 ### 2.1 Blog home (`/blog`), `BlogHome.dc.html` and `BlogHomePhone.dc.html`
 
-- **Top** (About Us page top): label "Stories, recipes and news" (18px 700 `#696666`), title "The Charis Blog" (64px Nunito 900, 40px on phones), one line of lead text (18px `--text-body`), and the See our products pill (to `/#products`). Photo on the right: a Charis kitchen photo in the yellow-ringed circle (the existing About Us photo until Charis supplies one).
-- **Topic buttons** under the top, 40px below it: All posts, Recipes, Our products, Healthy living, Distributors and supermarkets, News. 44px high, 15px radius, 1px `#696666` border, `--text-strong` 600 16px; the chosen one brown with white text and `aria-current="true"`. On phones they wrap onto as many lines as needed (no sideways scrolling).
-- **Featured post** in the cream About band: cover (16:10, 30px radius) on the left, then the tag, title (44px 700, 28px on phones), summary, author line and the Read the post pill. The whole title is the link; the pill is a second link to the same post with the label "Read the post: {title}" for screen readers.
-- **Section title** "Latest from Charis" (40px 700, 30px on phones) with the label "All posts" (or the topic's name). Left out, with its label, when there are no cards (only the featured post is live).
+- **Owner decision (owner, 7 December 2026, looking at `/blog`: "we dont need all this" … "we just need the all posts the page is too noisy"):** the home is the page heading and the list of all posts only. The lead line, the See our products pill at the top, the topic buttons, the featured post band and the "Latest from Charis" title are removed; `BlogHome.dc.html`, `BlogHomePhone.dc.html` and the home rows of `States.dc.html` are superseded on these points (not redrawn). Topics stay on posts as the card tag.
+- **Top** (About Us page top): label "Stories, recipes and news" (18px 700 `#696666`) and title "The Charis Blog" (64px Nunito 900, 40px on phones). Photo on the right: a Charis kitchen photo in the yellow-ringed circle (the existing About Us photo until Charis supplies one).
+- **The list**, 80px under the top: every live post as a card, newest first, so the newest post is the first card. It carries a heading "All posts" for screen readers only (not shown), keeping headings in order.
 - **Cards:** `Card` look, 360px wide on desktop in a wrapping row, full width (up to 400px, centred) on phones. Inside: the cover (16:9, top corners follow the card), the tag, the title (24px 600), the summary (16px `#696666`, at most 3 lines), and the author line (36px photo or letter circle, name 15px 700, date and read time 14px `#696666`). The whole card is one link.
 - **Load more posts** pill, centred, 80px under the cards; gone when there are no more.
 
@@ -63,11 +59,10 @@
 
 | State | Where | Look and words |
 |---|---|---|
-| Loading | home, author page | grey rounded shapes where the featured post and three cards go (`#F0F0F0`, no shimmer), announced "Loading posts" |
+| Loading | home, author page | grey rounded shapes where three cards go (`#F0F0F0`, no shimmer), announced "Loading posts" |
 | Loading | post page | the "All posts" link and a grey block for the title and cover |
 | No posts at all | home | "No posts yet. Come back soon." with the See our products pill |
-| No posts in a topic | home | "No posts in {topic} yet." with an All posts button |
-| One live post | home | the featured post only; no "Latest from Charis" section and no Load more |
+| One live post | home | one card and no Load more (owner, 7 December 2026: no featured post and no topic filter, so no empty-topic state) |
 | Can't load | home, post, author | "We can't load the blog right now." with a Try again pill (`data-bottom-cta`) |
 | Load more failing | home, author page | the cards stay; under them "We can't load more posts right now." with Try again |
 | Not live or unknown | post, author | the website's "Page not found" page |
@@ -152,4 +147,4 @@ Added to main DESIGN §9 as one Pending row: topic buttons and tag pills; the re
 
 ## 6. Mockups
 
-`docs/phase-6/mockups/` (README there). Where they differ from this file, this file and `docs/DESIGN.md` win on colour, size and state; the mockups win on layout.
+`docs/phase-6/mockups/` (README there). Where they differ from this file, this file and `docs/DESIGN.md` win on colour, size and state; the mockups win on layout, except the blog home, where §2.1's owner decision of 7 December 2026 (no lead line, top See our products pill, topic buttons or featured post) wins over `BlogHome.dc.html`, `BlogHomePhone.dc.html` and `States.dc.html`.

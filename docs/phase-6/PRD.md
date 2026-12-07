@@ -13,7 +13,7 @@ The owner, 6 December 2026: staff write blog posts in the admin site using a rea
 
 Phase 6 has two parts:
 
-1. **The blog on the website** at `foodsfromcharis.com/blog`: a list of posts, one page per post, one page per author, topic filters, share links, a sitemap and an RSS feed. It is a section of the existing website (`apps/website`) and uses its header, footer, cards and buttons.
+1. **The blog on the website** at `foodsfromcharis.com/blog`: a list of posts, one page per post, one page per author, share links, a sitemap and an RSS feed. It is a section of the existing website (`apps/website`) and uses its header, footer, cards and buttons.
 2. **Blog in the staff admin** (`admin.foodsfromcharis.com/blog`): staff write, preview, publish, edit, take down and keep a short author profile.
 
 **Outcomes** (the owner sets any targets): people find Charis through useful posts (recipes, how the foods are made, news), distributors and supermarkets get a plain place to read about working with Charis, and shared links look right on WhatsApp and Facebook. Phase 6 adds no tracking and no analytics service. **The one number to watch:** the number of live posts at each weekly look (ARCHITECTURE §11.1 "When something breaks"), noted with the date in the weekly-look log for the first three months after the footer link goes live, with no claim about what the blog causes. A share card check is part of every publish (FR-64), not a measure.
@@ -36,7 +36,7 @@ Phase 6 has two parts:
 
 | Area | In Phase 6 | Later, or never |
 |---|---|---|
-| Blog home | `/blog` with the newest post featured, then cards, 12 at a time, and topic filters (FR-60) | A home page "From our blog" row (decide after a few posts are live) |
+| Blog home | `/blog` with the page heading and the list of all posts as cards, newest first, then Load more (FR-60) | A home page "From our blog" row (decide after a few posts are live) |
 | Post page | `/blog/{post address}` with share links, the author box, three more posts and links to products and Where To Buy (FR-61) | Comments, likes, reactions, follows |
 | Author page | `/blog/author/{author address}` (FR-62) | Guest or outside authors; several authors on one post |
 | Getting there | Footer Blog link on the website and portal, behind the blog switch (FR-63) | A header menu item |
@@ -90,16 +90,15 @@ Prices written fully in words ("five hundred naira") are not caught (a known lim
 
 ### FR-60: Blog home (`/blog`)
 
-- The page top as About Us (the Phase 4 page tops): the small label "Stories, recipes and news", the title "The Charis Blog", one line of text and the See our products button (to `/#products`).
-- **Topic filters** under the top: All posts, Recipes, Our products, Healthy living, Distributors and supermarkets, News, as buttons. A topic opens `/blog?topic={value}`, which can be shared; the values are `recipes`, `our-products`, `healthy-living`, `distributors-and-supermarkets`, `news` (the same words the database stores). An unknown topic in the address shows All posts.
-- **The newest live post** is featured in the cream About band (cover, topic, title, summary, author photo and name, date, read time, Read the post), and is not repeated in the cards below it. With a topic chosen, the newest post of that topic is featured.
-- **Cards** for the next posts, newest first: cover, topic, title, summary, author photo and name, date and read time. 12 cards, then **Load more posts** adds the next 12, until there are no more (then the button goes).
-- **States:** Loading (grey shapes where the cards will be), no posts at all ("No posts yet. Come back soon."), no posts in a topic ("No posts in Recipes yet." with All posts), can't load ("We can't load the blog right now." with Try again) and Load more failing ("We can't load more posts right now." with Try again, keeping the cards already shown) (DESIGN §2.5).
+- **Owner decision (owner, 7 December 2026, looking at `/blog`: "we dont need all this" … "we just need the all posts the page is too noisy"):** the home is only the page heading and the list of all posts. The intro line, the See our products button at the top, the topic buttons (and `?topic=` on the home) and the featured "Newest post" block are gone. Topics still exist on posts: staff choose one in the admin and it shows as the card's tag; the home simply has no topic filter. The older mockup boards (`BlogHome`, `BlogHomePhone`, `States`) are superseded on these points and are not redrawn.
+- The page top as About Us (the Phase 4 page tops): the small label "Stories, recipes and news" and the title "The Charis Blog", with the ringed photo. No lead line and no button.
+- **Cards** for every live post, newest first (the newest post is simply the first card): cover, topic tag, title, summary, author photo and name, date and read time. The first load shows every card the database returns (up to 13), then **Load more posts** adds the next 12, until there are no more (then the button goes). A `?topic=` in the address is ignored.
+- **States:** Loading (grey shapes where the cards will be), no posts at all ("No posts yet. Come back soon." with See our products), can't load ("We can't load the blog right now." with Try again) and Load more failing ("We can't load more posts right now." with Try again, keeping the cards already shown) (DESIGN §2.5).
 
 **Acceptance criteria**
-- **AC-60.1:** Only live posts show, newest first by first publish date; the featured post is not repeated in the cards.
-- **AC-60.2:** With 13 live posts (1 featured and 12 cards) Load more posts never shows; with 14 it shows, adds one card and then goes. A post published between two loads never makes a card show twice. With one live post, only the featured post shows (no "Latest from Charis" section).
-- **AC-60.3:** Each topic button shows only that topic's live posts, and the address carries the topic; an unknown topic shows All posts.
+- **AC-60.1:** Only live posts show, as cards, newest first by first publish date; the first card is the newest post. No intro line, See our products button, topic buttons, featured post or "Latest from Charis" heading show (owner, 7 December 2026).
+- **AC-60.2:** With 13 live posts, 13 cards show and Load more posts never shows; with 14, 13 cards show, Load more adds the 14th and then goes. A post published between two loads never makes a card show twice. With one live post, one card shows.
+- **AC-60.3:** The home has no topic filter: `/blog?topic=...` shows all posts, and each card shows its post's topic as its tag (owner, 7 December 2026; this replaces the earlier topic-button criterion).
 - **AC-60.4:** Every state in DESIGN §2.5 has its words and its Try again where named.
 - **AC-60.5:** No side scroll at 375px, and the layout matches DESIGN §2 at desktop and 375px.
 

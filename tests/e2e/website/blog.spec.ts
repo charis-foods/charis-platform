@@ -80,6 +80,16 @@ const json = (route: Route, body: unknown): Promise<void> => route.fulfill({ sta
 
 const homePage = (count: number, more: boolean): Record<string, unknown> => ({ posts: Array.from({ length: count }, (_, i) => card(i + 1)), more })
 
+const expectNothingRemoved = async (page: Page): Promise<void> => {
+  await expect(page.getByRole('navigation', { name: 'Topics' })).toHaveCount(0)
+  await expect(page.locator('.blogTopic, .blogFeatured')).toHaveCount(0)
+  await expect(page.getByText('Breakfast ideas, how our foods are made, and news from our kitchen in Port Harcourt.')).toHaveCount(0)
+  await expect(page.locator('main').getByRole('link', { name: 'See our products' })).toHaveCount(0)
+  await expect(page.getByText('Newest post', { exact: true })).toHaveCount(0)
+  await expect(page.locator('main').getByRole('link', { name: /Read the post/ })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Latest from Charis' })).toHaveCount(0)
+}
+
 const animated = (page: Page): Promise<string[]> =>
   page.locator('main [data-aos]').evaluateAll((all) => all.map((element) => {
     const name = element.classList.item(0) ?? element.tagName
@@ -109,7 +119,7 @@ const sweep = async (page: Page): Promise<void> => {
 }
 
 test.describe('with posts in the database', () => {
-  test('the home page features the newest post, shows 12 cards and Load more sends the exact cursor URL-encoded', async ({ page }) => {
+  test('the home page shows only the heading and every live card newest first, and Load more sends the exact cursor URL-encoded', async ({ page }) => {
     await expectHeadless(page)
     const posts: Seed[] = [
       ...titles(12),
@@ -120,9 +130,10 @@ test.describe('with posts in the database', () => {
     await page.goto('/blog')
     await expect(page).toHaveTitle('The Charis Blog | Charis Foods')
     await expect(page.locator('h1')).toHaveText(['The Charis Blog'])
-    await expect(page.locator('.blogFeatured h2')).toHaveText(`Post 1 ${token}`)
-    await expect(page.getByRole('heading', { level: 2, name: 'Latest from Charis' })).toBeVisible()
-    expect(await cardTitles(page)).toEqual(Array.from({ length: 12 }, (_, i) => `Post ${String(i + 2)} ${token}`))
+    await expect(page.locator('.blogCards .blogCard')).toHaveCount(13)
+    expect(await cardTitles(page)).toEqual(Array.from({ length: 13 }, (_, i) => `Post ${String(i + 1)} ${token}`))
+    await expect(page.locator('.blogCard__title').first()).toHaveText(`Post 1 ${token}`)
+    await expectNothingRemoved(page)
     const cursor = z.string().parse(JSON.parse(sql(`select to_jsonb(published_at)::text from public.blog_posts where title = 'Post 13 ${token}'`)))
     expect(cursor).toMatch(/\.000002\+00:00$/)
     seed(token, await newWriter('Tunde Bello'), [{ title: 'Published between loads', at: `timestamptz '2032-01-01 10:00:00+00'` }])
@@ -133,57 +144,40 @@ test.describe('with posts in the database', () => {
     expect(url).toContain('%2B00%3A00')
     expect(new URL(url).searchParams.get('before_at')).toBe(cursor)
     expect(new URL(url).searchParams.get('before_id')).toBe(sql(`select id from public.blog_posts where title = 'Post 13 ${token}'`))
-    await expect(page.locator('.blogCards .blogCard')).toHaveCount(13)
+    expect(new URL(url).searchParams.has('topic')).toBe(false)
+    await expect(page.locator('.blogCards .blogCard')).toHaveCount(14)
     const shown = await cardTitles(page)
     expect(shown.at(-1)).toBe(`Post 14 ${token}`)
     expect(new Set(shown).size).toBe(shown.length)
     expect(shown).not.toContain(`Published between loads ${token}`)
-    await expect(page.locator('.blogCard__link').nth(12)).toBeFocused()
+    await expect(page.locator('.blogCard__link').nth(13)).toBeFocused()
     await expect(page.getByRole('button', { name: 'Load more posts' })).toHaveCount(0)
   })
 
-  test('13 live posts show no Load more, and one live post shows only the featured post', async ({ page }) => {
+  test('13 live posts show 13 cards with no Load more, and one live post shows one card', async ({ page }) => {
     const { token } = await world([...titles(13), { title: 'Draft one', status: 'draft' }, { title: 'Taken down one', status: 'unpublished' }])
     await page.goto('/blog')
-    await expect(page.locator('.blogCards .blogCard')).toHaveCount(12)
+    await expect(page.locator('.blogCards .blogCard')).toHaveCount(13)
     await expect(page.getByRole('button', { name: 'Load more posts' })).toHaveCount(0)
     await expect(page.getByText(/Draft one|Taken down one/)).toHaveCount(0)
     sql(`delete from public.blog_posts where title like '%${token}' and title not like 'Post 1 %'`)
     await page.reload()
-    await expect(page.locator('.blogFeatured h2')).toHaveText(`Post 1 ${token}`)
-    await expect(page.getByRole('heading', { name: 'Latest from Charis' })).toHaveCount(0)
-    await expect(page.getByText('All posts', { exact: true }).and(page.locator('.forPage__label'))).toHaveCount(0)
+    expect(await cardTitles(page)).toEqual([`Post 1 ${token}`])
+    await expectNothingRemoved(page)
     await expect(page.getByRole('button', { name: 'Load more posts' })).toHaveCount(0)
   })
 
-  test('each topic shows only its posts with the topic in the address, and an unknown topic shows all posts', async ({ page }) => {
+  test('the home has no topic filter, ignores ?topic= and shows every topic as the card tag', async ({ page }) => {
     const { token } = await world([
       { title: 'Oat pancakes', topic: 'recipes' }, { title: 'Date syrup made', topic: 'our-products' }, { title: 'Whole grains', topic: 'healthy-living' },
-      { title: 'Becoming a distributor', topic: 'distributors-and-supermarkets' }, { title: 'Oat porridge', topic: 'recipes' },
+      { title: 'Becoming a distributor', topic: 'distributors-and-supermarkets' }, { title: 'Factory news', topic: 'news' },
     ])
-    await page.goto('/blog')
-    const topics = page.getByRole('navigation', { name: 'Topics' })
-    await expect(topics.getByRole('link')).toHaveText(['All posts', 'Recipes', 'Our products', 'Healthy living', 'Distributors and supermarkets', 'News'])
-    await expect(topics.getByRole('link', { name: 'All posts' })).toHaveAttribute('aria-current', 'true')
-    await topics.getByRole('link', { name: 'Recipes' }).click()
-    await expect(page).toHaveURL(/\/blog\?topic=recipes$/)
-    await expect(topics.getByRole('link', { name: 'Recipes' })).toHaveAttribute('aria-current', 'true')
-    await expect(topics.getByRole('link', { name: 'All posts' })).not.toHaveAttribute('aria-current', 'true')
-    await expect(page.locator('.blogFeatured h2')).toHaveText(`Oat pancakes ${token}`)
-    expect(await cardTitles(page)).toEqual([`Oat porridge ${token}`])
-    await expect(page.locator('.blogLatest .forPage__label')).toHaveText('Recipes')
-    for (const [value, title] of [['our-products', 'Date syrup made'], ['healthy-living', 'Whole grains'], ['distributors-and-supermarkets', 'Becoming a distributor']] as const) {
-      await page.goto(`/blog?topic=${value}`)
-      await expect(page.locator('.blogFeatured h2')).toHaveText(`${title} ${token}`)
-      await expect(page.locator('.blogCards')).toHaveCount(0)
+    for (const path of ['/blog', '/blog?topic=news', '/blog?topic=cooking']) {
+      await page.goto(path)
+      expect(await cardTitles(page)).toEqual([`Oat pancakes ${token}`, `Date syrup made ${token}`, `Whole grains ${token}`, `Becoming a distributor ${token}`, `Factory news ${token}`])
+      await expect(page.locator('.blogCards .blogTag')).toHaveText(['Recipes', 'Our products', 'Healthy living', 'Distributors and supermarkets', 'News'])
+      await expectNothingRemoved(page)
     }
-    await page.goto('/blog?topic=news')
-    await expect(page.getByText('No posts in News yet.')).toBeVisible()
-    await page.locator('.blogState').getByRole('link', { name: 'All posts' }).click()
-    await expect(page).toHaveURL(/\/blog$/)
-    await page.goto('/blog?topic=cooking')
-    await expect(topics.getByRole('link', { name: 'All posts' })).toHaveAttribute('aria-current', 'true')
-    await expect(page.locator('.blogCards .blogCard')).toHaveCount(4)
   })
 
   test('a post shows every mark, HTML as text, safe links, its read time, Lagos date, share links and its author', async ({ page, context, browserName }) => {
@@ -270,7 +264,7 @@ test.describe('with posts in the database', () => {
       { title: 'One hundred and ninety nine', body: 'word '.repeat(199).trim(), at: `timestamptz '2031-03-03 22:00:00+00'` },
     ])
     await page.goto('/blog')
-    await expect(page.locator('.blogFeatured .blogMeta')).toHaveText('4 March 2031 · 2 min read')
+    await expect(page.locator('.blogCard').first().locator('.blogMeta')).toHaveText('4 Mar 2031 · 2 min read')
     await expect(page.locator('.blogCard').filter({ hasText: `Two hundred ${token}` }).locator('.blogMeta')).toHaveText('3 Mar 2031 · 1 min read')
     await expect(page.locator('.blogCard').filter({ hasText: `One hundred and ninety nine ${token}` }).locator('.blogMeta')).toHaveText('3 Mar 2031 · 1 min read')
   })
@@ -299,42 +293,41 @@ test.describe('with posts in the database', () => {
 })
 
 test.describe('with the blog answers stubbed', () => {
-  test('cards load their 640px picture lazily with a set size, and the featured cover loads at once', async ({ page }) => {
+  test('every post is a card that loads its 640px picture lazily with a set size', async ({ page }) => {
     await stub(page, 'blog_posts', (_url, route) => json(route, homePage(4, false)))
     await page.goto('/blog')
+    await expect(page.locator('.blogCards .blogCard')).toHaveCount(4)
     const picture = page.locator('.blogCard__image').first()
-    await expect(picture).toHaveAttribute('src', /\/blog-images\/posts\/0b6c1a2e-4f3d-4c7a-9e21-000000000002-card\.jpg$/)
+    await expect(picture).toHaveAttribute('src', /\/blog-images\/posts\/0b6c1a2e-4f3d-4c7a-9e21-000000000001-card\.jpg$/)
     for (const [name, value] of [['loading', 'lazy'], ['decoding', 'async'], ['width', '640'], ['height', '360']] as const) await expect(picture).toHaveAttribute(name, value)
-    const cover = page.locator('.blogFeatured__image')
-    await expect(cover).toHaveAttribute('src', /\/blog-images\/posts\/0b6c1a2e-4f3d-4c7a-9e21-000000000001\.jpg$/)
-    expect(await cover.getAttribute('loading')).toBeNull()
-    await expect(page.locator('.blogFeatured').getByRole('link', { name: 'Read the post: Stub post 1' })).toHaveAttribute('href', '/blog/stub-1')
-    await expect(page.locator('.blogCard__link').first()).toHaveAttribute('href', '/blog/stub-2')
+    await expect(page.locator('.blogCard__link').first()).toHaveAttribute('href', '/blog/stub-1')
+    await expectNothingRemoved(page)
   })
 
-  test('a slow Load more that ends after a topic change adds nothing to the new topic', async ({ page }) => {
+  test('a slow Load more can not be sent twice and adds its posts once', async ({ page }) => {
     let release: () => void = () => undefined
     const held = new Promise<void>((resolve) => { release = resolve })
+    let asks = 0
     await stub(page, 'blog_posts', async (url, route) => {
       if (url.searchParams.has('before_at')) {
+        asks += 1
         await held
         return json(route, { posts: [card(40), card(41)], more: false })
       }
-      if (url.searchParams.get('topic') === 'news') return json(route, { posts: [card(30, 'news'), card(31, 'news'), card(32, 'news')], more: false })
       return json(route, homePage(13, true))
     })
     await page.goto('/blog')
+    await expect(page.locator('.blogCards .blogCard')).toHaveCount(13)
     await page.getByRole('button', { name: 'Load more posts' }).click()
     await expect(page.getByRole('button', { name: 'Loading more posts' })).toBeDisabled()
-    await page.getByRole('navigation', { name: 'Topics' }).getByRole('link', { name: 'News' }).click()
-    await expect(page.locator('.blogFeatured h2')).toHaveText('Stub post 30')
-    await expect(page.locator('.blogCards .blogCard__title')).toHaveText(['Stub post 31', 'Stub post 32'])
     const late = page.waitForResponse((response) => response.url().includes('before_at'))
     release()
     await late
-    await page.evaluate(() => new Promise((resolve) => { requestAnimationFrame(() => { requestAnimationFrame(resolve) }) }))
-    await expect(page.locator('.blogCards .blogCard__title')).toHaveText(['Stub post 31', 'Stub post 32'])
-    await expect(page.getByText("We can't load more posts right now.")).toHaveCount(0)
+    await expect(page.locator('.blogCards .blogCard')).toHaveCount(15)
+    expect(asks).toBe(1)
+    const shown = await cardTitles(page)
+    expect(new Set(shown).size).toBe(shown.length)
+    expect(shown.slice(-2)).toEqual(['Stub post 40', 'Stub post 41'])
     await expect(page.getByRole('button', { name: /Load/ })).toHaveCount(0)
   })
 
@@ -375,13 +368,13 @@ test.describe('with the blog answers stubbed', () => {
     await expect(page.getByRole('button', { name: 'Try again' })).toHaveAttribute('data-bottom-cta', '')
     mode = 'full'
     await page.getByRole('button', { name: 'Try again' }).click()
-    await expect(page.locator('.blogCards .blogCard')).toHaveCount(12)
+    await expect(page.locator('.blogCards .blogCard')).toHaveCount(13)
     await page.getByRole('button', { name: 'Load more posts' }).click()
     await expect(page.getByText("We can't load more posts right now.")).toBeVisible()
-    await expect(page.locator('.blogCards .blogCard')).toHaveCount(12)
+    await expect(page.locator('.blogCards .blogCard')).toHaveCount(13)
     mode = 'more'
     await page.getByRole('button', { name: 'Try again' }).click()
-    await expect(page.locator('.blogCards .blogCard')).toHaveCount(13)
+    await expect(page.locator('.blogCards .blogCard')).toHaveCount(14)
     await expect(page.getByText("We can't load more posts right now.")).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Load more posts' })).toHaveCount(0)
   })
@@ -427,7 +420,7 @@ test.describe('with the blog answers stubbed', () => {
   })
 
   const pages = {
-    '/blog': { h1: 'The Charis Blog', animated: ['about__button: See our products', 'blogFeatured__picture', 'about__button: Read the post', ...Array<string>(12).fill('blogCard__picture'), 'about__button: Load more posts'] },
+    '/blog': { h1: 'The Charis Blog', animated: [...Array<string>(13).fill('blogCard__picture'), 'about__button: Load more posts'] },
     '/blog/stub-1': { h1: 'Stub post 1', animated: ['blogCover', 'blogAuthorBox__photo', 'blogCard__picture', 'blogCard__picture', 'blogCard__picture', 'about__button: See our products', 'about__button: Where To Buy', 'forPage__bandSide'] },
     '/blog/author/adaeze-okafor': { h1: 'Adaeze Okafor', animated: ['blogAuthorTop__photo', ...Array<string>(12).fill('blogCard__picture'), 'about__button: Load more posts'] },
   } as const
@@ -457,7 +450,7 @@ test.describe('with the blog answers stubbed', () => {
       await expectNoSideScroll(page)
       const small = await page.locator('main a, main button').evaluateAll((all) => all.filter((element) => {
         const box = element.getBoundingClientRect()
-        return box.width > 0 && box.height < 44 && !element.closest('.blogProse, .blogFeatured__title')
+        return box.width > 0 && box.height < 44 && !element.closest('.blogProse')
       }).map((element) => element.textContent.trim()))
       expect(small).toEqual([])
       for (const width of isPhone(page) ? [] : [768, 1440]) {
@@ -485,18 +478,18 @@ test.describe('with the blog answers stubbed', () => {
     test.setTimeout(240_000)
     await stubAll(page)
     await page.goto('/blog')
-    await expect(page.locator('main [data-bottom-cta]')).toHaveText(['See our products', 'Read the post', 'Load more posts'])
+    await expect(page.locator('main [data-bottom-cta]')).toHaveText(['Load more posts'])
     await sweep(page)
     await page.goto('/blog/stub-1')
     await expect(page.locator('main [data-bottom-cta]')).toHaveText(['See our products', 'Where To Buy'])
     await sweep(page)
   })
 
-  test('topic buttons wrap on a phone, cards fill the width up to 400px, and the header menu and footer link to the blog', async ({ page }) => {
+  test('cards fill the width up to 400px, there are no topic buttons, and the header menu and footer link to the blog', async ({ page }) => {
     await stubAll(page)
     await page.goto('/blog')
-    const chips = await page.locator('.blogTopic').evaluateAll((all) => all.map((chip) => Math.round(chip.getBoundingClientRect().right)))
-    expect(Math.max(...chips)).toBeLessThanOrEqual(isPhone(page) ? 355 : 1340)
+    await expect(page.locator('.blogCards .blogCard')).toHaveCount(13)
+    await expectNothingRemoved(page)
     const width = await page.locator('.blogCard').first().evaluate((c) => Math.round(c.getBoundingClientRect().width))
     expect(width).toBe(isPhone(page) ? 335 : 360)
     if (!isPhone(page)) {
