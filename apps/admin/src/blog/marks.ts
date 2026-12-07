@@ -24,7 +24,8 @@ export const isInternal = (address: string): boolean => address.startsWith('/') 
 
 export const cleanText = (text: string): string => text.replace(/\r\n/g, '\n').trim()
 
-export const visibleText = (body: string): string => body.replace(pictureLines, '$1').replace(linkMarks, '$1')
+export const visibleText = (body: string): string =>
+  body.replace(pictureLines, '$1').replace(/^(### |## |- |> |\d+\. )/gm, '').replace(linkMarks, '$1').replaceAll('*', '')
 
 export const wordCount = (body: string): number => visibleText(body).match(/\S+/g)?.length ?? 0
 
