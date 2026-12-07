@@ -1,0 +1,39 @@
+.homeSection {
+  margin: 120px 0;
+}
+
+.homeSection__ways {
+  align-items: stretch;
+  margin-top: 20px;
+}
+
+@media screen and (max-width: 1024px) {
+  .homeSection__ways {
+    align-items: center;
+  }
+}
+
+@media screen and (max-width: 649px) {
+  .homeSection {
+    margin: 80px 0;
+  }
+}
+
+.forPage.homeSection--cream {
+  background: var(--charis-cream);
+}
+
+@media screen and (max-width: 649px) {
+  .homeContact .contact {
+    margin-top: 0;
+    margin-bottom: 80px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .homeSection [data-aos] {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
