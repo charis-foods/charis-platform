@@ -137,7 +137,7 @@ const rows: readonly Row[] = [
   ['call me on 0803 123 4567', 'none', 0, false],
 ]
 
-test('the 12 starting answers are read from PRD §8', () => {
+test('the 12 starting answers are read from PRD §F8', () => {
   expect(seed).toHaveLength(12)
   expect(seed.filter((a) => a.suggested_order !== null)).toHaveLength(6)
 })

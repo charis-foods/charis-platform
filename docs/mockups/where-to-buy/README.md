@@ -23,7 +23,7 @@ The shop names, addresses and phone numbers are the 11 on today's Where To Buy p
 
 ## Where the mockups are out of date
 
-The admin and States mockups were drawn before the review of 4 December 2026; `Main` and `PhoneResults` were redrawn on 6 December 2026, are static pictures of town results, and show the "Usually stocks" line only as an example. The type-ahead, browse and empty states follow DESIGN §W2.2 to §2.6. Where they differ from `docs/DESIGN.md` Part W or `docs/PRD.md` Part W, **those documents win**. Known differences:
+The admin and States mockups were drawn before the review of 4 December 2026; `Main` and `PhoneResults` were redrawn on 6 December 2026, are static pictures of town results, and show the "Usually stocks" line only as an example. The type-ahead, browse and empty states follow DESIGN §W2.2 to §W2.6. Where they differ from `docs/DESIGN.md` Part W or `docs/PRD.md` Part W, **those documents win**. Known differences:
 
 | Mockup | Shows | Build instead |
 |---|---|---|
@@ -34,10 +34,10 @@ The admin and States mockups were drawn before the review of 4 December 2026; `M
 | `States` | "We couldn't find 'Ikejja'. Check the spelling…" | "We don't have shops for '…' yet." with chips, Contact us and Become a distributor (DESIGN §W2.6) |
 | `AdminForm`, `AdminHistory` | No Delete draft, no Publish on website for a hidden outlet, no Remove link | All three, as in DESIGN §W3.2 |
 | — | Phase 1 Close dialog has no shop choice | DESIGN §W3.4a |
-| `AdminForm` | Map-code check only at the start of the address, only on publish; distributor link "fills in empty fields from their profile" | Any map code anywhere is refused, on publish and on saving a published outlet; linking fills the business name only (ARCHITECTURE §W3, §4.1) |
+| `AdminForm` | Map-code check only at the start of the address, only on publish; distributor link "fills in empty fields from their profile" | Any map code anywhere is refused, on publish and on saving a published outlet; linking fills the business name only (ARCHITECTURE §W3, §W4.1) |
 | `AdminHistory` | Hide reason "Other (explain in the note)" with no text field | "Other" shows a required text field (DESIGN §W3.2, AC-26.2) |
 | `AdminOutlets`, `AdminPhone` | "Missing: … phone" on drafts; "Last changed" without the person | Missing lists only publish blockers; last change shows date and person (DESIGN §W3.1, AC-24.2) |
-| — | No phone versions of the form, history, hide dialog, towns, suggestions or empty states | Build from the phone rules in DESIGN §W2.7 and §3 |
+| — | No phone versions of the form, history, hide dialog, towns, suggestions or empty states | Build from the phone rules in DESIGN §W2.7 and §W3 |
 
 ## Files and images
 
