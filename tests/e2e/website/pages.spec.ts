@@ -640,7 +640,7 @@ test('the header, footer, logo and product cards are real links the keyboard can
     await page.keyboard.press('Enter')
     await expect(menu).toHaveAttribute('aria-expanded', 'true')
     const nav = page.getByRole('navigation', { name: 'Menu' })
-    await expect(nav.getByRole('link')).toHaveText(['Home', 'Our Products', 'Where To Buy', 'Distributors', 'Supermarkets', 'About Us', 'Blog', 'Get in Touch'])
+    await expect(nav.getByRole('link')).toHaveText(['Home', 'Our Products', 'Where To Buy', 'Distributors', 'Supermarkets', 'About Us', 'Get in Touch'])
     await tabTo(page, nav.getByRole('link', { name: 'Where To Buy' }))
   } else {
     const nav = page.getByRole('navigation', { name: 'Main' })
@@ -664,8 +664,9 @@ test('the header, footer, logo and product cards are real links the keyboard can
   for (const [name, href] of [['Premium Date Fruit Syrup', '/product/syrup'], ['Multi Grain Cereal', '/product/grain'], ['Multi Grain Whole Meal', '/product/meal'], ['Oats Cereal Mix', '/product/oats'], ['Dates Seed Tea', '/product/date'], ['About Us', '/about'], ['Where To Buy', '/where'], ['Distributors', '/distributors'], ['Supermarkets', '/supermarkets'], ['Become a distributor', portalRegister], ['Contact Us', '/contact']] as const) {
     await expect(footer.getByRole('link', { name, exact: true })).toHaveAttribute('href', href)
   }
-  await expect(footer.getByRole('navigation', { name: 'Company' }).getByRole('link')).toHaveText(['About Us', 'Blog', 'Contact Us'])
+  await expect(footer.getByRole('navigation', { name: 'Company' }).getByRole('link')).toHaveText(['About Us', 'Contact Us'])
   await expect(footer.getByRole('navigation', { name: 'Work with us' }).getByRole('link')).toHaveText(['Where To Buy', 'Distributors', 'Supermarkets', 'Become a distributor'])
+  await expect(footer.getByRole('link', { name: 'Blog' })).toHaveCount(0)
   await expect(footer.getByRole('link', { name: 'Distributor sign in' })).toHaveCount(0)
   await expect(footer.getByRole('link', { name: 'Charis Foods home' })).toHaveAttribute('href', '/')
   for (const social of ['Instagram', 'Facebook', 'Twitter']) await expect(footer.getByRole('link', { name: `Charis Foods on ${social}` })).toBeVisible()
@@ -854,7 +855,7 @@ for (const width of [800, 1024, MENU_BREAKPOINT - 1]) {
     }
     await page.getByRole('button', { name: 'Menu' }).click()
     const items = page.getByRole('navigation', { name: 'Menu' }).getByRole('link')
-    await expect(items).toHaveText(['Home', 'Our Products', 'Where To Buy', 'Distributors', 'Supermarkets', 'About Us', 'Blog', 'Get in Touch'])
+    await expect(items).toHaveText(['Home', 'Our Products', 'Where To Buy', 'Distributors', 'Supermarkets', 'About Us', 'Get in Touch'])
     for (const group of ['Products', 'Work with us', 'About']) await expect(page.getByRole('navigation', { name: 'Menu' }).getByRole('group', { name: group })).toBeVisible()
     for (const item of await items.all()) {
       const box = await item.boundingBox()
@@ -880,7 +881,7 @@ for (const width of [MENU_BREAKPOINT, 1280, 1440, 1920]) {
     expect(boxes.slice(0, 4).every((box) => box.height < 44)).toBe(true)
     await nav.getByRole('button', { name: 'About' }).click()
     const dropdown = nav.locator('.header__dropdown')
-    await expect(dropdown.getByRole('link')).toHaveText(['About Us', 'Blog'])
+    await expect(dropdown.getByRole('link')).toHaveText(['About Us'])
     const drop = await dropdown.boundingBox()
     expect(drop === null ? false : drop.x >= 0 && drop.x + drop.width <= width).toBe(true)
     await page.mouse.click(5, 800)

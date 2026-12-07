@@ -11,9 +11,10 @@ type ButtonProps = Readonly<{
   outline?: boolean
   external?: boolean
   aos?: string | undefined
+  label?: string | undefined
 }>
 
-export function PageButton({ to, icon, children, outline = false, external = false, aos }: ButtonProps): ReactElement {
+export function PageButton({ to, icon, children, outline = false, external = false, aos, label }: ButtonProps): ReactElement {
   const className = outline ? "about__button forPage__button forPage__button--outline" : "about__button forPage__button";
   const inside = (
     <>
@@ -22,8 +23,8 @@ export function PageButton({ to, icon, children, outline = false, external = fal
     </>
   );
   return external
-    ? <a className={className} href={to} data-aos={aos} data-bottom-cta="">{inside}</a>
-    : <Link className={className} to={to} data-aos={aos} data-bottom-cta="">{inside}</Link>;
+    ? <a className={className} href={to} data-aos={aos} aria-label={label} data-bottom-cta="">{inside}</a>
+    : <Link className={className} to={to} data-aos={aos} aria-label={label} data-bottom-cta="">{inside}</Link>;
 }
 
 type TopProps = Readonly<{

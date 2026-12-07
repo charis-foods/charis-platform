@@ -2,6 +2,9 @@ import './App.css'
 import type { ReactElement } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { AskCharis } from './components/AskCharis/AskCharis'
+import BlogAuthor from './components/Blog/BlogAuthor'
+import BlogHome from './components/Blog/BlogHome'
+import BlogPost from './components/Blog/BlogPost'
 import Header from './components/Header/Header'
 import AboutUsPage from './screens/AboutUsPage'
 import ContactUsPage from './screens/ContactUsPage'
@@ -35,6 +38,9 @@ export function App(): ReactElement {
           <Route path="/product/syrup" element={<SyrupPage />} />
           <Route path="/product/meal" element={<WholeMealPage />} />
           <Route path="/product/date" element={<DatesPage />} />
+          <Route path="/blog" element={<BlogHome />} />
+          <Route path="/blog/author/:slug" element={<BlogAuthor />} />
+          <Route path="/blog/:slug" element={<BlogPost />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
         <AskCharis />

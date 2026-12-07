@@ -5,6 +5,8 @@ import { websiteUrl } from '@charis/shared/links'
 
 export const showFooterSignIn = false
 
+export const showFooterBlog = false
+
 type FooterLink = Readonly<{ label: string; href: string }>
 
 const discover: readonly FooterLink[] = [
@@ -15,8 +17,9 @@ const discover: readonly FooterLink[] = [
   { label: 'Dates Seed Tea', href: `${websiteUrl}/product/date` },
 ]
 
-const company = (launched: boolean): readonly FooterLink[] => [
+const company = (launched: boolean, blog: boolean): readonly FooterLink[] => [
   { label: 'About Us', href: `${websiteUrl}/about` },
+  ...(blog ? [{ label: 'Blog', href: `${websiteUrl}/blog` }] : []),
   { label: 'Where To Buy', href: `${websiteUrl}/where` },
   ...(launched ? [{ label: 'Distributors', href: `${websiteUrl}/distributors` }, { label: 'Supermarkets', href: `${websiteUrl}/supermarkets` }] : []),
   { label: 'Become a distributor', href: '/register' },
@@ -24,7 +27,7 @@ const company = (launched: boolean): readonly FooterLink[] => [
   { label: 'Contact Us', href: `${websiteUrl}/contact` },
 ]
 
-export const Footer = ({ launched = showFooterSignIn }: Readonly<{ launched?: boolean }>): ReactElement => (
+export const Footer = ({ launched = showFooterSignIn, blog = showFooterBlog }: Readonly<{ launched?: boolean; blog?: boolean }>): ReactElement => (
   <footer className="footer">
     <div className="footer-columns">
       <div className="footer-brand">
@@ -32,7 +35,7 @@ export const Footer = ({ launched = showFooterSignIn }: Readonly<{ launched?: bo
         <span className="footer-name">Charis Foods</span>
         <span>Functional and wholesome foods.</span>
       </div>
-      {[{ title: 'Discover', links: discover }, { title: 'Company', links: company(launched) }].map(({ title, links }) => (
+      {[{ title: 'Discover', links: discover }, { title: 'Company', links: company(launched, blog) }].map(({ title, links }) => (
         <nav key={title} className="footer-column" aria-label={title}>
           <strong className="footer-title">{title}</strong>
           {links.map(({ label, href }) => href.startsWith('/') ? <Link key={href} to={href}>{label}</Link> : <a key={href} href={href}>{label}</a>)}
