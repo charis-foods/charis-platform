@@ -65,6 +65,7 @@ jobs:
           - { project: portal-safari, engine: webkit }
           - { project: admin-desktop, engine: chromium }
           - { project: admin-phone, engine: chromium }
+          - { project: admin-safari, engine: webkit }
           - { project: scenarios-desktop, engine: chromium }
           - { project: scenarios-phone, engine: chromium }
           - { project: scenarios-safari, engine: webkit }
