@@ -6,15 +6,17 @@ Ordering system for Charis Foods distributors in Nigeria, and the public website
 - **Public website** (`apps/website`) at `foodsfromcharis.com`: the home, about, contact and product pages, Where To Buy, (Phase 4) For distributors and For supermarkets with Ask Charis, and (Phase 6) the blog at `/blog`, with no sign-in. Ported on 5 December 2026 from `charis-foods/charis-website`, which was archived (read-only) the same day: this is the only website repo, and every website change is made here. Until launch, Vercel keeps serving the old repo's last build at `foodsfromcharis.com`; at launch the domain moves to `apps/website` (ARCHITECTURE §11.4). The whole website builds and is tested locally and in CI from this repo.
 
 ## Read first
+There is one source of truth for every app and area: one PRD, one ARCHITECTURE, one DESIGN and one mockups folder (owner, 7 December 2026: the phase documents were joined by area).
 - `docs/PRD.md`: the requirements. Work one requirement (FR-xx) at a time and check its acceptance criteria.
-- `docs/DESIGN.md`: the verified fonts, colours, components and assets from the public website. Both apps must look like the website. Use these values; don't invent new ones.
+- `docs/DESIGN.md`: the verified fonts, colours, components and assets from the public website, and every screen's design. Both apps must look like the website. Use these values; don't invent new ones.
 - `docs/ARCHITECTURE.md`: how the apps, database, functions and deployment fit together, and the build order. Follow it; if something needs to change, update it in the same change.
-- `docs/mockups/`: the agreed screens (`distributor/` for the portal, `admin/` for the admin app).
-- `docs/phase-2/`: Phase 2, Where To Buy (the website's shop finder and the admin Outlets section): its PRD, DESIGN, ARCHITECTURE and mockups.
-- `docs/phase-3/`: Phase 3, supermarket orders and distributor earnings (the admin Supermarkets section and the portal's My supermarkets and Payouts): its PRD, DESIGN, ARCHITECTURE and mockups.
-- `docs/phase-4/`: Phase 4, the website's For distributors and For supermarkets pages and Ask Charis (a free question box whose answers staff keep in the admin's Website answers section): its PRD, DESIGN, ARCHITECTURE and mockups.
-- `docs/phase-5/`: Phase 5, business records (the admin's private ledger of expenses, salaries, loans, machinery, owner money and other income, with monthly profit and cash reports): its PRD, DESIGN, ARCHITECTURE and mockups.
-- `docs/phase-6/`: Phase 6, the Charis Blog (the website's `/blog`, `/blog/{slug}` and `/blog/author/{slug}`, and the admin's Blog section where staff write and publish posts): its PRD, DESIGN, ARCHITECTURE and mockups.
+- `docs/mockups/`: the agreed screens: `distributor/` for the portal, `admin/` for the admin app, and one folder per area (`where-to-buy/`, `supermarkets/`, `for-pages/`, `business-records/`, `blog/`); `docs/mockups/README.md` lists them by app.
+- Each document has the core sections first (§1 onwards: the platform, distributor ordering and the staff admin), then one part per area, numbered with its letter (§W5 is section 5 of Part W):
+  - Part W, Where To Buy: the website's shop finder and the admin Outlets section.
+  - Part S, Supermarkets and distributor earnings: the admin Supermarkets section and the portal's My supermarkets and Payouts.
+  - Part F, For distributors, For supermarkets and Ask Charis: the website's For distributors and For supermarkets pages and Ask Charis (a free question box whose answers staff keep in the admin's Website answers section).
+  - Part R, Business records: the admin's private ledger of expenses, salaries, loans, machinery, owner money and other income, with monthly profit and cash reports.
+  - Part B, Blog: the website's `/blog`, `/blog/{slug}` and `/blog/author/{slug}`, and the admin's Blog section where staff write and publish posts.
 
 ## Git
 - **Never push to `main`.** Always work on a branch, push the branch and open a pull request into `main`. This holds for every change, however small, including documents.
@@ -26,7 +28,7 @@ Ordering system for Charis Foods distributors in Nigeria, and the public website
 - **Supabase**: Postgres, Auth, Storage and Edge Functions. There's no separate backend server.
 - **Plain CSS with the CSS variables from `docs/DESIGN.md`**. No Tailwind or default UI-library styling. If a ready-made component is used, restyle it to match DESIGN.md.
 - **npm workspaces:** `apps/portal`, `apps/admin`, `apps/website`, `packages/shared`.
-- **Hosting (at launch): Cloudflare.** Each app is a Cloudflare Worker serving static assets (`wrangler.jsonc` in each app, `assets.directory: "./dist"`, `not_found_handling: "single-page-application"`), deployed by Workers Builds from GitHub. The website's Worker also runs one small script for `/blog`, `/blog/*` and `/sitemap.xml` that writes share tags, the sitemap and RSS (Phase 6, owner-approved, `docs/phase-6/ARCHITECTURE.md` §7). The domain's DNS is on Cloudflare. `admin.foodsfromcharis.com` is behind Cloudflare Access; the portal is not.
+- **Hosting (at launch): Cloudflare.** Each app is a Cloudflare Worker serving static assets (`wrangler.jsonc` in each app, `assets.directory: "./dist"`, `not_found_handling: "single-page-application"`), deployed by Workers Builds from GitHub. The website's Worker also runs one small script for `/blog`, `/blog/*` and `/sitemap.xml` that writes share tags, the sitemap and RSS (Phase 6, owner-approved, `docs/ARCHITECTURE.md` §B7). The domain's DNS is on Cloudflare. `admin.foodsfromcharis.com` is behind Cloudflare Access; the portal is not.
 - **Email:** Resend, called from Supabase Edge Functions (also set as Supabase Auth SMTP).
 - **Tests:** pgTAP for database rules, Playwright for distributor and admin journeys (including a 375px mobile viewport), Vitest for small helpers.
 - **Local first.** Build and test everything on the local Supabase stack (`supabase start`) with the apps on localhost. Nothing is deployed until the full journey passes locally, except the hosted proof in ARCHITECTURE §13. Launch steps are in `docs/ARCHITECTURE.md` §11.1.

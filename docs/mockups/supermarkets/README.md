@@ -3,9 +3,9 @@
 Saved on 4 December 2026 from the Claude Design canvas **"Charis Supermarket Orders — Phase 3 mockups"**:
 https://claude.ai/artifact/6wCSFywfQk2ANGhgonDL6F
 
-This folder is a snapshot of that canvas, so the agreed screens stay in the repo even if the canvas changes. The live canvas is the easiest way to view them: open it and press **Play** on a screen marked interactive to click through it. Requirements are in `../PRD.md` and screen rules in `../DESIGN.md`.
+This folder is a snapshot of that canvas, so the agreed screens stay in the repo even if the canvas changes. The live canvas is the easiest way to view them: open it and press **Play** on a screen marked interactive to click through it. Requirements are in `docs/PRD.md` Part S and screen rules in `docs/DESIGN.md` Part S.
 
-These mockups were drawn before v2 of `../DESIGN.md` (the review of PR #26). Where they differ, for example colours, the adjustment tick, where the payout account is entered, the phone-change warning and the record-payment fields, `../DESIGN.md` wins.
+These mockups were drawn before v2 of `docs/DESIGN.md` Part S (the review of PR #26). Where they differ, for example colours, the adjustment tick, where the payout account is entered, the phone-change warning and the record-payment fields, `docs/DESIGN.md` Part S wins.
 
 **All prices, quantities, delivery charges, invoice numbers and people are made-up examples.** Shop names are from Where To Buy; the distributors are made up.
 
@@ -33,4 +33,4 @@ These mockups were drawn before v2 of `../DESIGN.md` (the review of PR #26). Whe
 ## Files and images
 
 - The `.dc.html` files are Claude Design components. They render inside the Design canvas, not as plain web pages. Use them as the design reference with `docs/DESIGN.md`; none of their code is copied into the apps.
-- The logo in the files points to the canvas's upload `/_blob/66d925aa2205f58106aac6f2641fe818`, which is `assets/charis-logo.png` (the same file as in `docs/phase-2/mockups/assets/`).
+- The logo in the files points to the canvas's upload `/_blob/66d925aa2205f58106aac6f2641fe818`, which is `assets/charis-logo.png` (the same file as in `docs/mockups/where-to-buy/assets/`).

@@ -5,7 +5,7 @@ import { answerKey, ask, candidates, isPrice, keepable, matchWords, type Answer,
 
 const rules = z.object({ keys: z.array(z.tuple([z.string(), z.string()])), kept: z.array(z.tuple([z.string(), z.boolean()])) })
   .parse(JSON.parse(readFileSync(new URL('./fixtures/text_rules.json', import.meta.url), 'utf8')))
-const prd = readFileSync(new URL('../../docs/phase-4/PRD.md', import.meta.url), 'utf8')
+const prd = readFileSync(new URL('../../docs/PRD.md', import.meta.url), 'utf8')
 const topics: Readonly<Record<string, string>> = { Distributors: 'distributors', 'Buying and delivery': 'buying', Supermarkets: 'supermarkets', Products: 'products', 'About Charis': 'about' }
 const keys: Readonly<Record<string, string>> = {
   'Become a distributor': 'become_distributor', 'Distributor sign in': 'distributor_sign_in', 'Contact us': 'contact', 'Contact us about stocking Charis': 'contact_supermarket',
@@ -137,7 +137,7 @@ const rows: readonly Row[] = [
   ['call me on 0803 123 4567', 'none', 0, false],
 ]
 
-test('the 12 starting answers are read from PRD §8', () => {
+test('the 12 starting answers are read from PRD §F8', () => {
   expect(seed).toHaveLength(12)
   expect(seed.filter((a) => a.suggested_order !== null)).toHaveLength(6)
 })
