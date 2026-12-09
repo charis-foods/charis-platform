@@ -19,8 +19,8 @@ const Panel = ({ title, open = false, onToggle, children }: Readonly<{ title: st
   ? <section className="action next-step"><h3>Next step: {title}</h3><div className="form">{children}</div></section>
   : <details className="action" onToggle={(event) => { onToggle?.(event.currentTarget.open) }}><summary>{title}</summary><div className="form">{children}</div></details>)
 
-const Reason = ({ value, change, errors, field = 'reason', label = 'Reason (staff only)' }: Readonly<{ value: string; change: (v: string) => void; errors: Readonly<Record<string, string>>; field?: string; label?: string }>): ReactElement =>
-  <TextInput label={label} value={value} change={change} error={fieldError(errors, field)} />
+const Reason = ({ value, change, errors, field = 'reason', label = 'Reason (staff only)', disabled = false }: Readonly<{ value: string; change: (v: string) => void; errors: Readonly<Record<string, string>>; field?: string; label?: string; disabled?: boolean }>): ReactElement =>
+  <TextInput label={label} value={value} change={change} error={fieldError(errors, field)} disabled={disabled} />
 
 const DateAction = ({ o }: Readonly<{ o: SmOrder }>): ReactElement => {
   const [date, setDate] = useState(o.delivery_date ?? '')
@@ -63,7 +63,7 @@ const Deliver = ({ o, d }: Readonly<{ o: SmOrder; d: SmOrderDetail }>): ReactEle
   const [expanded, setExpanded] = useState(false)
   const shown = o.status === 'scheduled' || expanded
   const [seen, setSeen] = useState<string | null>(null)
-  const [opened, setOpened] = useState('')
+  const [draft, setDraft] = useState<Readonly<{ id: string; version: number; lines: string; submit: () => ReturnType<typeof send>; summary: ReactNode }> | null>(null)
   const [refusals, setRefusals] = useState(0)
   const notice = useRef<HTMLDivElement>(null)
   useEffect(() => { if (shown && seen === null) setSeen(current) }, [shown, seen, current])
@@ -79,29 +79,43 @@ const Deliver = ({ o, d }: Readonly<{ o: SmOrder; d: SmOrderDetail }>): ReactEle
   const newTotal = live.reduce((sum, l) => sum + (Number(typed(l)) || 0) * l.sm_unit_price_kobo, 0)
   const newMargin = live.reduce((sum, l) => sum + (Number(typed(l)) || 0) * Math.max(0, l.sm_unit_price_kobo - (l.dist_unit_price_kobo ?? l.sm_unit_price_kobo)), 0)
   const short = live.some((l) => Number(typed(l)) < l.qty_ordered)
+  const updating = o.version !== d.version
+  const locked = draft !== null || run.busy
+  const impact = short ? <>The invoice will change from {money(o.invoice_total_kobo)} to {money(newTotal)}.{o.distributor_id === null ? '' : ` The distributor's share will change from ${money(o.share_kobo)} to ${money(Math.max(0, newMargin - o.distributor_part_kobo))}.`}</> : null
+  const review = (): NonNullable<typeof draft> => {
+    const args = { id: o.id, expected_version: d.version, delivered_on: on, received_by: who, quantities: Object.fromEntries(live.map((l) => [String(l.line_no), /^\d+$/.test(typed(l)) ? Number(typed(l)) : -1])), reason: short ? reason : null, distributor_reason: short && o.distributor_id !== null ? shownReason : null }
+    return { id: o.id, version: d.version, lines: current, submit: () => send('mark_sm_delivered', args), summary: <><p>{who === '' ? `Delivered on ${shortDate(on)}. Enter who received it.` : `Delivered on ${shortDate(on)} to ${who}.`}</p>{impact !== null && <p>{impact}</p>}</> }
+  }
   return (
     <Panel title="Mark delivered" open={o.status === 'scheduled'} onToggle={setExpanded}>
-      <DateInput label="Delivered on" max={today()} value={on} change={setOn} error={fieldError(run.errors, 'delivered_on')} />
-      <TextInput label="Received by" value={who} change={setWho} error={fieldError(run.errors, 'received_by')} />
+      <DateInput label="Delivered on" max={today()} value={on} change={setOn} disabled={locked} error={fieldError(run.errors, 'delivered_on')} />
+      <TextInput label="Received by" value={who} change={setWho} disabled={locked} error={fieldError(run.errors, 'received_by')} />
       {changed && <div className="panel panel-waiting" role="status">The order changed. Check the lines below. A new line shows the quantity ordered. Nothing was saved yet.</div>}
       <table className="table sm-table">
         <caption className="visually-hidden">Quantities delivered</caption>
         <thead><tr><th scope="col">Product</th><th scope="col">Ordered</th><th scope="col">Delivered</th></tr></thead>
         <tbody>{live.map((l) => <tr key={l.line_no}><td data-label="Product">{l.product_name}, {l.variant_label}</td><td data-label="Ordered">{l.qty_ordered}</td>
-          <td data-label="Delivered"><TextInput label={`Delivered: ${l.product_name}`} mode="numeric" value={typed(l)} change={(v) => { setQty({ ...qty, [l.line_no]: v }) }} error={Number(typed(l)) > l.qty_ordered ? `No more than the ${String(l.qty_ordered)} ordered.` : fieldError(run.errors, String(l.line_no)) === undefined ? undefined : `A whole number from 0 to ${String(l.qty_ordered)}.`} /></td></tr>)}</tbody>
+          <td data-label="Delivered"><TextInput label={`Delivered: ${l.product_name}`} mode="numeric" value={typed(l)} change={(v) => { setQty({ ...qty, [l.line_no]: v }) }} disabled={locked} error={Number(typed(l)) > l.qty_ordered ? `No more than the ${String(l.qty_ordered)} ordered.` : fieldError(run.errors, String(l.line_no)) === undefined ? undefined : `A whole number from 0 to ${String(l.qty_ordered)}.`} /></td></tr>)}</tbody>
       </table>
       {short && <>
-        <div className="panel panel-waiting" role="status">The invoice will change from {money(o.invoice_total_kobo)} to {money(newTotal)}.{o.distributor_id === null ? '' : ` The distributor's share will change from ${money(o.share_kobo)} to ${money(Math.max(0, newMargin - o.distributor_part_kobo))}.`}</div>
-        <Reason value={reason} change={setReason} errors={run.errors} />
-        {o.distributor_id !== null && <Reason label="Reason the distributor sees" field="distributor_reason" value={shownReason} change={setShownReason} errors={run.errors} />}
+        {draft === null && !updating && <div className="panel panel-waiting" role="status">{impact}</div>}
+        <Reason value={reason} change={setReason} errors={run.errors} disabled={locked} />
+        {o.distributor_id !== null && <Reason label="Reason the distributor sees" field="distributor_reason" value={shownReason} change={setShownReason} errors={run.errors} disabled={locked} />}
       </>}
+      {updating && <p className="muted" role="status">Refresh the order details above before you confirm.</p>}
       {run.panel}
-      <Confirm action="Mark delivered" confirm="Yes, delivered" busy={run.busy} check={() => live.every((l) => Number(typed(l)) <= l.qty_ordered)}
-        onOpen={(open) => { if (open) { setOpened(current); run.reset() } }}
-        refuse={() => { if (opened === current) return false; setOpened(current); setRefusals(refusals + 1); return true }}
-        run={() => { setSeen(current); setRefusals(0); run.go(() => send('mark_sm_delivered', { id: o.id, expected_version: d.version, delivered_on: on, received_by: who, quantities: Object.fromEntries(live.map((l) => [String(l.line_no), /^\d+$/.test(typed(l)) ? Number(typed(l)) : -1])), reason: short ? reason : null, distributor_reason: short && o.distributor_id !== null ? shownReason : null })) }}>
+      <Confirm action="Mark delivered" confirm="Yes, delivered" busy={run.busy} disabled={updating} check={() => !updating && live.every((l) => Number(typed(l)) <= l.qty_ordered)}
+        onOpen={(open) => { setDraft(open ? review() : null); if (open) run.reset(); else setRefusals(0) }}
+        refuse={() => {
+          if (draft === null || draft.id !== o.id || updating) return true
+          if (draft.version === d.version && draft.lines === current) return false
+          setDraft(review())
+          setRefusals(refusals + 1)
+          return true
+        }}
+        run={() => { if (draft !== null) { setSeen(draft.lines); run.go(draft.submit) } }}>
         {(changed || refusals > 0) && <div ref={notice} className="panel panel-waiting" role="alert">The order changed. Check the lines and confirm again.</div>}
-        <p>{who === '' ? `Delivered on ${shortDate(on)}. Enter who received it.` : `Delivered on ${shortDate(on)} to ${who}.`}</p>
+        {draft?.summary}
       </Confirm>
     </Panel>
   )
@@ -233,25 +247,36 @@ const Return = ({ o, d }: Readonly<{ o: SmOrder; d: SmOrderDetail }>): ReactElem
   const [qty, setQty] = useState('1')
   const [reason, setReason] = useState('')
   const [shown, setShown] = useState('')
-  const [draft, setDraft] = useState<Readonly<{ version: number; line: number; product: string; qty: number; reason: string; shown: string | null }> | null>(null)
+  const [draft, setDraft] = useState<Readonly<{ submit: () => ReturnType<typeof send>; summary: ReactNode }> | null>(null)
   const run = useRun('Return recorded.')
   const l = selectedLine === null ? lines[0] : lines.find((x) => String(x.line_no) === selectedLine)
   const line = l === undefined ? '' : String(l.line_no)
   const less = l === undefined ? 0 : (Number(qty) || 0) * l.sm_unit_price_kobo
   const lessMargin = l === undefined ? 0 : (Number(qty) || 0) * Math.max(0, l.sm_unit_price_kobo - (l.dist_unit_price_kobo ?? l.sm_unit_price_kobo))
   const newShare = Math.max(0, o.margin_kobo - lessMargin - o.distributor_part_kobo)
+  const updating = o.version !== d.version
+  const locked = draft !== null || run.busy
+  const impact = <>The invoice will become {money(o.invoice_total_kobo - less)}.{o.distributor_id !== null ? ` The distributor's share will change from ${money(o.share_kobo)} to ${money(newShare)}.` : ''}{o.paid_out_kobo > 0 ? ` A lower share comes off ${o.distributor_name ?? 'the distributor'}'s next payout.` : ''}</>
   return (
     <Panel title="Record return">
-      <SelectInput label="Product" value={line} change={setLine} options={[['', 'Choose a product'], ...lines.map((x) => [String(x.line_no), `${x.product_name}, ${x.variant_label} (up to ${String((x.qty_delivered ?? 0) - x.qty_returned)})`] as const)]} error={fieldError(run.errors, 'line_no')} />
-      <TextInput label="Quantity" mode="numeric" value={qty} change={setQty} error={l !== undefined && Number(qty) > (l.qty_delivered ?? 0) - l.qty_returned ? `No more than the ${String((l.qty_delivered ?? 0) - l.qty_returned)} delivered and not yet returned.` : fieldError(run.errors, 'qty')} />
-      <Reason value={reason} change={setReason} errors={run.errors} />
-      {o.distributor_id !== null && <Reason label="Reason the distributor sees" field="distributor_reason" value={shown} change={setShown} errors={run.errors} />}
-      <p aria-live="polite">The invoice will become {money(o.invoice_total_kobo - less)}.{o.distributor_id !== null ? ` The distributor's share will change from ${money(o.share_kobo)} to ${money(newShare)}.` : ''}{o.paid_out_kobo > 0 ? ` A lower share comes off ${o.distributor_name ?? 'the distributor'}'s next payout.` : ''}</p>
+      <SelectInput label="Product" value={line} change={setLine} disabled={locked} options={[['', 'Choose a product'], ...lines.map((x) => [String(x.line_no), `${x.product_name}, ${x.variant_label} (up to ${String((x.qty_delivered ?? 0) - x.qty_returned)})`] as const)]} error={fieldError(run.errors, 'line_no')} />
+      <TextInput label="Quantity" mode="numeric" value={qty} change={setQty} disabled={locked} error={l !== undefined && Number(qty) > (l.qty_delivered ?? 0) - l.qty_returned ? `No more than the ${String((l.qty_delivered ?? 0) - l.qty_returned)} delivered and not yet returned.` : fieldError(run.errors, 'qty')} />
+      <Reason value={reason} change={setReason} errors={run.errors} disabled={locked} />
+      {o.distributor_id !== null && <Reason label="Reason the distributor sees" field="distributor_reason" value={shown} change={setShown} errors={run.errors} disabled={locked} />}
+      {updating && <p className="muted" role="status">Refresh the order details above before you confirm.</p>}
+      {draft === null && !updating && <p aria-live="polite">{impact}</p>}
       {run.panel}
-      <Confirm action="Record return" confirm="Yes, record it" busy={run.busy} check={() => line !== '' && l !== undefined && Number(qty) <= (l.qty_delivered ?? 0) - l.qty_returned}
-        onOpen={(open) => { setDraft(open && l !== undefined ? { version: d.version, line: l.line_no, product: `${l.product_name}, ${l.variant_label}`, qty: /^\d+$/.test(qty) ? Number(qty) : -1, reason, shown: o.distributor_id === null ? null : shown } : null) }}
-        run={() => { if (draft !== null) run.go(() => send('record_sm_return', { id: o.id, expected_version: draft.version, line_no: draft.line, qty: draft.qty, reason: draft.reason, distributor_reason: draft.shown }), () => { setLine(null); setQty('1'); setReason(''); setShown('') }) }}>
-        <p>{draft === null || draft.qty < 1 ? 'A new invoice version is issued.' : `Return ${String(draft.qty)} × ${draft.product} and issue a new invoice version.`}</p>
+      <Confirm action="Record return" confirm="Yes, record it" busy={run.busy} disabled={updating}
+        check={() => !updating && line !== '' && l !== undefined && Number(qty) <= (l.qty_delivered ?? 0) - l.qty_returned}
+        onOpen={(open) => {
+          if (!open || updating || l === undefined) { setDraft(null); return }
+          const quantity = /^\d+$/.test(qty) ? Number(qty) : -1
+          const args = { id: o.id, expected_version: d.version, line_no: l.line_no, qty: quantity, reason, distributor_reason: o.distributor_id === null ? null : shown }
+          const summary = <><p>{quantity < 1 ? 'A new invoice version is issued.' : `Return ${String(quantity)} × ${l.product_name}, ${l.variant_label} and issue a new invoice version.`}</p><p>{impact}</p></>
+          setDraft({ submit: () => send('record_sm_return', args), summary })
+        }}
+        run={() => { if (draft !== null) run.go(draft.submit, () => { setLine(null); setQty('1'); setReason(''); setShown('') }) }}>
+        {draft?.summary}
       </Confirm>
     </Panel>
   )
@@ -627,7 +652,16 @@ export const SmOrderPage = (): ReactElement => {
       {(o) => o === null ? <Page title="Order not found"><Work><p>Check the address.</p></Work></Page> : (
         <Page title={o.invoice_number}>
           <SmNav />
-          <Load query={detail}>{(d) => <Body o={o} d={d} />}</Load>
+          <Load query={detail}>{(d) => <>
+            {o.version !== d.version && (
+              <div className="panel panel-waiting">
+                <p role="status">The order changed while loading. Refresh its details before you confirm delivery or a return.</p>
+                <button type="button" className="button button-secondary" disabled={order.isFetching || detail.isFetching}
+                  onClick={() => { void order.refetch(); void detail.refetch() }}>Refresh order details</button>
+              </div>
+            )}
+            <Body key={o.id} o={o} d={d} />
+          </>}</Load>
         </Page>
       )}
     </Load>
