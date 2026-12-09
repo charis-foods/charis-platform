@@ -2,7 +2,7 @@ import fontkit from '@pdf-lib/fontkit/dist/fontkit.umd.min.js'
 import type { PDFFont, PDFPage } from 'pdf-lib'
 import lib from 'pdf-lib/dist/pdf-lib.min.js'
 import { z } from 'zod'
-import { day, height, inner, line, margin, money, soft, strong, width, wrap, type Assets } from './render.ts'
+import { day, drawPartyColumns, height, inner, line, margin, money, soft, strong, width, wrap, type Assets } from './render.ts'
 import { phoneWords, tinWords } from './supermarket.ts'
 
 const { PDFDocument } = lib
@@ -95,28 +95,9 @@ export const renderReceipt = async (given: Receipt, assets: Assets): Promise<Uin
     ['Received from', [receipt.account.name, receipt.account.contact_name, receipt.account.billing_address, receipt.account.state, phoneWords(receipt.account.phone), text(receipt.account.email)].filter((row) => row !== '')],
     ['Branch', [[receipt.branch.name, text(receipt.branch.branch_label)].filter((row) => row !== '').join(', '), receipt.branch.address, [text(receipt.branch.town), text(receipt.branch.state)].filter((row) => row !== '').join(', ')].filter((row) => row !== '')],
   ]
-  const columnWidth = inner / 3
-  const wrapped = columns.map(([title, fields]) => ({
-    title,
-    rows: fields.flatMap((field, index) => {
-      const font = index === 0 ? bold : regular
-      return wrap(field, font, 10, columnWidth - 14).map((value) => ({ value, font }))
-    }),
-  }))
-  const rowCount = Math.max(...wrapped.map(({ rows }) => rows.length))
-  room(Math.min(16 + rowCount * 14 + 24, height - 2 * margin))
-  wrapped.forEach(({ title }, index) => {
-    put(title, margin + columnWidth * index, regular, 10, soft)
-  })
-  y -= 16
-  for (let row = 0; row < rowCount; row += 1) {
-    room(14)
-    wrapped.forEach(({ rows }, index) => {
-      const entry = rows[row]
-      if (entry !== undefined) put(entry.value, margin + columnWidth * index, entry.font, 10)
-    })
-    y -= 14
-  }
+  const section = drawPartyColumns(pdf, page, y, columns, regular, bold)
+  page = section.page
+  y = section.y
   room(24)
   y -= 8
   rule()

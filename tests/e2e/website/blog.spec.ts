@@ -338,11 +338,16 @@ test.describe('with the blog answers stubbed', () => {
     const first = page.locator('.blogCard__link').first()
     await first.scrollIntoViewIfNeeded()
     await page.waitForTimeout(900)
-    const before = await first.locator('.blogCard__body').boundingBox()
+    const body = first.locator('.blogCard__body')
+    const documentBox = () => body.evaluate((element) => {
+      const { x, y, width, height } = element.getBoundingClientRect()
+      return { x: x + window.scrollX, y: y + window.scrollY, width, height }
+    })
+    const before = await documentBox()
     await first.hover()
     await expect(first.locator('.blogCard__image')).toHaveCSS('transform', 'none')
     await expect(first.locator('.blogCard__image')).toHaveCSS('object-fit', 'contain')
-    expect(await first.locator('.blogCard__body').boundingBox()).toEqual(before)
+    expect(await documentBox()).toEqual(before)
     expect(await first.evaluate((link) => getComputedStyle(link).transform)).toBe('none')
   })
 

@@ -2,7 +2,7 @@ import fontkit from '@pdf-lib/fontkit/dist/fontkit.umd.min.js'
 import type { PDFFont, PDFPage } from 'pdf-lib'
 import lib from 'pdf-lib/dist/pdf-lib.min.js'
 import { z } from 'zod'
-import { cream, day, height, inner, line, margin, money, soft, strong, unitWord, width, wrap, type Assets } from './render.ts'
+import { cream, day, drawPartyColumns, height, inner, line, margin, money, soft, strong, unitWord, width, wrap, type Assets } from './render.ts'
 
 const { PDFDocument } = lib
 
@@ -147,28 +147,9 @@ export const renderSupermarket = async (given: Supermarket, assets: Assets): Pro
     ['Bill to', [invoice.account.name, invoice.account.contact_name, invoice.account.billing_address, invoice.account.state, phoneWords(invoice.account.phone), text(invoice.account.email)].filter((row) => row !== '')],
     [invoice.delivered_on === null ? 'Deliver to' : 'Delivered to', [[invoice.branch.name, text(invoice.branch.branch_label)].filter((row) => row !== '').join(', '), invoice.branch.address, [text(invoice.branch.town), text(invoice.branch.state)].filter((row) => row !== '').join(', ')].filter((row) => row !== '')],
   ]
-  const columnWidth = inner / 3
-  const wrapped = columns.map(([title, fields]) => ({
-    title,
-    rows: fields.flatMap((field, index) => {
-      const font = index === 0 ? bold : regular
-      return wrap(field, font, 10, columnWidth - 14).map((value) => ({ value, font }))
-    }),
-  }))
-  const rowCount = Math.max(...wrapped.map(({ rows }) => rows.length))
-  room(Math.min(16 + rowCount * 14 + 24, height - 2 * margin))
-  wrapped.forEach(({ title }, index) => {
-    put(title, margin + columnWidth * index, regular, 10, soft)
-  })
-  y -= 16
-  for (let row = 0; row < rowCount; row += 1) {
-    room(14)
-    wrapped.forEach(({ rows }, index) => {
-      const entry = rows[row]
-      if (entry !== undefined) put(entry.value, margin + columnWidth * index, entry.font, 10)
-    })
-    y -= 14
-  }
+  const section = drawPartyColumns(pdf, page, y, columns, regular, bold)
+  page = section.page
+  y = section.y
   room(24)
   y -= 8
   rule()
