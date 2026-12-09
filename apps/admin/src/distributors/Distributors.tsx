@@ -69,13 +69,14 @@ const Account = ({ distributor: d, open }: Readonly<{ distributor: Distributor; 
   if (d.approval_status === 'pending') return <Work title="Account">{action.notice}<Link className="button button-start" to={`/applications?show=pending&id=${d.id}`}>Open application</Link></Work>
   if (d.approval_status === 'declined') return <Work title="Account">{action.notice}<Link className="button button-start" to={`/applications?show=declined&id=${d.id}`}>Open application</Link></Work>
   const closing = d.approval_status === 'approved'
+  const ready = !closing || (links.isSuccess && forfeit.isSuccess)
   const linked = links.data?.published ?? []
   const asking = draft !== null
   const confirmClose = draft?.closing ?? closing
   const check = (): boolean => {
     const missing = { ...(closing ? needed({ customer_message: message, internal_note: note }) : {}), ...(closing && linked.length > 0 && shops === '' ? { shops: 'required' } : {}) }
     action.setErrors(missing)
-    return Object.keys(missing).length === 0 && (!closing || (links.isSuccess && forfeit.isSuccess))
+    return Object.keys(missing).length === 0 && ready
   }
   return (
     <Work title={confirmClose ? 'Close account' : 'Reopen account'}>
@@ -92,10 +93,11 @@ const Account = ({ distributor: d, open }: Readonly<{ distributor: Distributor; 
         </fieldset>
       )}
       {closing && links.isPending && <p className="muted">Checking for shops on Where To Buy linked to this account…</p>}
+      {closing && forfeit.isPending && <p className="muted" role="status">Checking the supermarket shares that closing would forfeit…</p>}
       {closing && links.isError && <p className="panel panel-error" role="alert">The shops linked to this account could not be loaded, so the account cannot be closed yet. <button type="button" className="button button-secondary" onClick={() => { void links.refetch() }}>Try again</button></p>}
       {closing && forfeit.isError && <p className="panel panel-error" role="alert">The supermarket shares that closing would forfeit could not be loaded, so the account cannot be closed yet. <button type="button" className="button button-secondary" onClick={() => { void forfeit.refetch() }}>Try again</button></p>}
       {!closing && links.data !== undefined && <HiddenShops links={links.data} />}
-      <Confirm action={confirmClose ? 'Close account' : 'Reopen account'} confirm={confirmClose ? 'Yes, close account' : 'Yes, reopen account'} destructive={confirmClose} busy={action.busy} check={check}
+      <Confirm action={confirmClose ? 'Close account' : 'Reopen account'} confirm={confirmClose ? 'Yes, close account' : 'Yes, reopen account'} destructive={confirmClose} busy={action.busy} disabled={!ready} check={check}
         onOpen={(show) => {
           if (!show) { setDraft(null); return }
           const submit = closing
