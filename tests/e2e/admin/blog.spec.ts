@@ -11,7 +11,7 @@ import { people } from '../framework/people'
 import { step } from '../framework/step'
 import type { AdminApp } from '../pages/admin/app'
 
-const token = (): string => randomUUID().slice(0, 8)
+const token = (): string => randomUUID().slice(0, 8).replace(/[0-9]/g, (digit) => String.fromCharCode('g'.charCodeAt(0) + Number(digit)))
 const quoted = (text: string): string => `'${text.replaceAll("'", "''")}'`
 const site = 'https://foodsfromcharis.com'
 

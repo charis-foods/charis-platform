@@ -133,7 +133,7 @@ export default function Home(): ReactElement {
         <div className={active === 2 ? "slide active" : "slide"} inert={active !== 2} aria-hidden={active !== 2}>
           <Header2 />
         </div>
-        <div className={active === 3 ? "slide active" : "slide"} inert={active !== 3} aria-hidden={active !== 3}>
+        <div className={active === 3 ? "slide slide--text active" : "slide slide--text"} inert={active !== 3} aria-hidden={active !== 3}>
           <div className="header3">
             <div className="header3__headerContent">
               <div className="header3__headerContentCircle"></div>

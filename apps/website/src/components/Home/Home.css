@@ -181,6 +181,10 @@
   transition-duration: 2s;
 }
 
+.slide--text.active {
+  transition: none;
+}
+
 .home__mobile {
   display: none;
 }
