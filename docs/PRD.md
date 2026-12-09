@@ -1875,7 +1875,7 @@ Phase 6 has two parts:
 | Blog home | `/blog` with the page heading and the list of all posts as cards, newest first, then Load more (FR-60) | A home page "From our blog" row (decide after a few posts are live) |
 | Post page | `/blog/{post address}` with share links, the author box, up to three more posts and a closing band for shoppers or business readers (FR-61) | Comments, likes, reactions, follows |
 | Author page | `/blog/author/{author address}` (FR-62) | Guest or outside authors; several authors on one post |
-| Getting there | Footer Blog link on the website and portal, behind the blog switch (FR-63) | A header menu item |
+| Getting there | Blog in the website About menu and footer, and in the portal footer, behind each app’s blog switch (FR-63) | A separate top-level Blog link |
 | Sharing and search | Share cards from the website's Worker, a sitemap, `/blog/rss.xml` (FR-64) | Newsletter sign-up, email to readers, tracking links |
 | Writing | One writing template in the admin with a small toolbar, Preview, pictures (FR-66, FR-69) | A Word-like editor (it can replace the post box later and still save the same marks); scheduled publishing; tags |
 | Publishing | Publish, edit a live post, take down, publish again, delete a draft that was never published (FR-67) | Approval steps; rolling back to an old version (history keeps the old text, FR-67) |

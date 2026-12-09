@@ -128,7 +128,7 @@ test('the For supermarkets page has every section and every Contact button opens
   const main = page.locator('main')
   await expect(main.getByText('Wholesome breakfast and family foods from Charis Foods.')).toBeVisible()
   await expect(main.getByRole('heading', { level: 3 })).toHaveText(['Tell us about your store', 'We call you', 'We deliver', 'You pay'])
-  for (const [name, href] of [['Premium Date Fruit Syrup', '/product/syrup'], ['Multi Grain Cereal', '/product/grain'], ['Multi-grain Whole Meal', '/product/meal'], ['Oats Cereal Mix', '/product/oats'], ['Dates Seed tea', '/product/date']] as const) {
+  for (const [name, href] of [['Premium Date Fruit Syrup', '/product/syrup'], ['Multi Grain Cereal', '/product/grain'], ['Multi Grain Whole Meal', '/product/meal'], ['Oats Cereal Mix', '/product/oats'], ['Dates Seed Tea', '/product/date']] as const) {
     await expect(main.getByRole('link', { name: new RegExp(name) })).toHaveAttribute('href', href)
   }
   await expect(main.getByRole('link', { name: 'Find shops on Where To Buy' })).toHaveAttribute('href', '/where')

@@ -55,6 +55,7 @@ const Editor = ({ post, mine, choices }: EditorProps): ReactElement => {
   const [copied, setCopied] = useState<string | null>(null)
   const area = useRef<HTMLTextAreaElement>(null)
   const postField = useRef<HTMLDivElement>(null)
+  const editor = useRef<HTMLDivElement>(null)
   const top = useRef<HTMLDivElement>(null)
   const copyBox = useRef<HTMLInputElement>(null)
   const returnPublishFocus = useRef(false)
@@ -73,11 +74,21 @@ const Editor = ({ post, mine, choices }: EditorProps): ReactElement => {
   const locked = busy || asking
   const set = (key: keyof PostFields) => (value: string): void => { setAsking(false); setFields((was) => ({ ...was, [key]: value })) }
   const err = (key: string): string | undefined => (errors[key] === undefined ? undefined : errorWords(key, errors[key]))
-  useEffect(() => { if (problem !== null) top.current?.scrollIntoView({ block: 'nearest' }) }, [problem])
+  useEffect(() => {
+    if (problem === null || busy) return
+    const field = editor.current?.querySelector<HTMLElement>('[aria-invalid="true"]:not(:disabled)')
+    if (field === undefined || field === null) top.current?.focus()
+    else field.focus()
+  }, [busy, problem])
   useEffect(() => { if (copied !== null && copied !== 'Address copied.') copyBox.current?.select() }, [copied])
 
   const fail = (error: unknown, refused: string): void => {
-    if (error instanceof Refused) { setErrors(error.fields); setProblem({ words: refused, reload: false }); return }
+    if (error instanceof Refused) {
+      setErrors(error.fields)
+      if (error.fields['body'] !== undefined) setTab('write')
+      setProblem({ words: refused, reload: false })
+      return
+    }
     if (error instanceof Answered && error.code === 'not_found') { setProblem({ words: notFoundWords, reload: false }); return }
     setProblem({ words: error instanceof NotAllowed ? 'You are not signed in as staff any more. Nothing was saved.' : offlineWords, reload: false })
   }
@@ -188,7 +199,7 @@ const Editor = ({ post, mine, choices }: EditorProps): ReactElement => {
   const publishLabel = status === 'unpublished' ? 'Publish again' : 'Publish'
   const main = (
     <>
-      {status === 'draft' && <button type="button" className="button" disabled={busy} onClick={save}>Save draft</button>}
+      {status === 'draft' && <button type="button" className="button button-secondary" disabled={busy} onClick={save}>Save draft</button>}
       {live && (
         <Confirm action="Save changes" confirm="Update" cancel="Not yet" busy={busy} check={() => !unchanged()} run={save}>
           <p>Update the live post? Readers will see your changes within about 10 minutes.</p>
@@ -238,9 +249,9 @@ const Editor = ({ post, mine, choices }: EditorProps): ReactElement => {
   )
 
   return (
-    <div className="blog-edit">
+    <div className="blog-edit" ref={editor}>
       {leave.prompt}
-      <div ref={top}>
+      <div ref={top} tabIndex={-1}>
         {problem !== null && (
           <div className="panel panel-error" role="alert">
             <p>{problem.words}</p>
@@ -255,12 +266,12 @@ const Editor = ({ post, mine, choices }: EditorProps): ReactElement => {
             <div className="field">
               <span className="blog-label" id={`cover-${id}`}>Cover picture</span>
               {fields.cover_path !== '' && <img className="blog-cover-preview" src={pictureUrl(fields.cover_path)} alt={fields.cover_alt} />}
-              <PicturePicker label={fields.cover_path === '' ? 'Choose picture' : 'Change picture'} disabled={cover.busy || locked} help={`cover-${id}-help`} pick={(file) => cover.pick(file, (added) => { set('cover_path')(added.path) })} />
+              <PicturePicker label={fields.cover_path === '' ? 'Choose picture' : 'Change picture'} disabled={cover.busy || locked} help={`cover-${id}-help${err('cover_path') === undefined ? '' : ` cover-${id}-error`}`} invalid={err('cover_path') !== undefined} pick={(file) => cover.pick(file, (added) => { set('cover_path')(added.path) })} />
               <span id={`cover-${id}-help`} className="field-help">JPG, PNG or WebP. We shrink it before it uploads. Wide pictures work best.</span>
               {cover.busy && <span role="status" className="muted">Shrinking and uploading the picture…</span>}
               {cover.note !== null && <span role="status" className="muted">{cover.note}</span>}
               {cover.words !== null && <span className="field-error" role="alert">{cover.words}</span>}
-              {err('cover_path') !== undefined && <span className="field-error">{err('cover_path')}</span>}
+              {err('cover_path') !== undefined && <span id={`cover-${id}-error`} className="field-error">{err('cover_path')}</span>}
             </div>
             <TextInput label="Describe the cover picture" help={'For people who can\'t see it. For example, "Cartons of Charis foods on shelves in our store room."'} value={fields.cover_alt} change={set('cover_alt')} error={err('cover_alt')} disabled={locked} />
             <TextInput label="Short summary" help={`10 to 200 characters. Shown under the title on the blog and in shared links. ${count(fields.summary, 200)}`} value={fields.summary} change={set('summary')} error={err('summary')} disabled={locked} />

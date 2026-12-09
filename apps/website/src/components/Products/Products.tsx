@@ -47,7 +47,7 @@ export default function Products(): ReactElement {
           height={150}
           marginTop={30}
           marginLeft={130}
-          name="Multi-grain Whole Meal"
+          name="Multi Grain Whole Meal"
           description="100% Whole Meal"
           to="/product/meal"
         />
@@ -67,7 +67,7 @@ export default function Products(): ReactElement {
           height={200}
           marginTop={20}
           marginLeft={130}
-          name="Dates Seed tea"
+          name="Dates Seed Tea"
           description="100% Date Seed"
           to="/product/date"
         />

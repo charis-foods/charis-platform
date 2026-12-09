@@ -10,7 +10,7 @@ const pages = [
   { path: '/contact', text: 'Leave Us Your Info', title: 'Contact Us | Charis Foods' },
   { path: '/product/syrup', text: 'Premium Date Fruit Syrup', title: 'Premium Date Fruit Syrup | Charis Foods' },
   { path: '/product/grain', text: 'Multi Grain Cereal', title: 'Multi Grain Cereal | Charis Foods' },
-  { path: '/product/meal', text: 'Multi-Grain Whole Meal', title: 'Multi-Grain Whole Meal | Charis Foods' },
+  { path: '/product/meal', text: 'Multi Grain Whole Meal', title: 'Multi Grain Whole Meal | Charis Foods' },
   { path: '/product/oats', text: 'Oats Cereal Mix', title: 'Oats Cereal Mix | Charis Foods' },
   { path: '/product/date', text: 'Dates Seed Tea', title: 'Dates Seed Tea | Charis Foods' },
   { path: '/distributors', text: 'Become a Charis distributor', title: 'Become a Charis distributor | Charis Foods' },
@@ -20,7 +20,7 @@ const pages = [
 const products = [
   { path: '/product/syrup', name: 'Premium Date Fruit Syrup', image: 'Bottle of Charis Premium Date Fruit Syrup' },
   { path: '/product/grain', name: 'Multi Grain Cereal', image: 'Pack of Charis Multi Grain Cereal' },
-  { path: '/product/meal', name: 'Multi-Grain Whole Meal', image: 'Pack of Charis Multi-Grain Whole Meal' },
+  { path: '/product/meal', name: 'Multi Grain Whole Meal', image: 'Pack of Charis Multi Grain Whole Meal' },
   { path: '/product/oats', name: 'Oats Cereal Mix', image: 'Pack of Charis Oats Cereal Mix' },
   { path: '/product/date', name: 'Dates Seed Tea', image: 'Box of Charis Dates Seed Tea' },
 ] as const

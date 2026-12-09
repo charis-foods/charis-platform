@@ -27,7 +27,7 @@ export const OrderRow = ({ order: o }: Readonly<{ order: SmOrder }>): ReactEleme
       {o.lpo_number !== null && <span>LPO {o.lpo_number}</span>}
       <span>{branchName(o.branch_name, o.branch_label)}{o.distributor_name === null ? '' : ` · ${o.distributor_name}`}</span>
       {o.status !== 'delivered' && o.status !== 'cancelled' && <span className="muted">{o.delivery_date === null ? 'No delivery date yet' : `Deliver ${shortDate(o.delivery_date)}`} · {o.branch_address ?? ''} · {phoneShown(o.branch_phone)}</span>}
-      {o.delivered_on !== null && <span className="muted">Delivered {shortDate(o.delivered_on)}{o.days_since_delivery !== null && !o.complete ? ` · ${String(o.days_since_delivery)} days` : ''}</span>}
+      {o.delivered_on !== null && <span className="muted">Delivered {shortDate(o.delivered_on)}{o.days_since_delivery !== null && !o.complete ? ` · ${String(o.days_since_delivery)} ${o.days_since_delivery === 1 ? 'day' : 'days'}` : ''}</span>}
       <span>Invoice {money(o.invoice_total_kobo)}{o.payment_status === 'part_paid' ? ` · ${money(-o.balance_kobo)} to pay` : ''}{o.distributor_id === null ? '' : ` · Share ${money(o.share_kobo)} ${shareLabel(o).words}`}</span>
     </Link>
   </li>

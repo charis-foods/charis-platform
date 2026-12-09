@@ -35,7 +35,7 @@ export const Owed = (): ReactElement => {
               {rows.map((r) => (
                 <li key={r.account_id} className="credit">
                   <strong><Link to={`/supermarkets/accounts/${r.account_id}`}>{r.name}</Link></strong>
-                  <span>Owes {money(r.owed_kobo)} · {r.unpaid_count} {r.unpaid_count === 1 ? 'invoice' : 'invoices'} · oldest unpaid delivery {shortDate(r.oldest_delivered_on)} · {r.days_since} days</span>
+                  <span>Owes {money(r.owed_kobo)} · {r.unpaid_count} {r.unpaid_count === 1 ? 'invoice' : 'invoices'} · oldest unpaid delivery {shortDate(r.oldest_delivered_on)} · {r.days_since} {r.days_since === 1 ? 'day' : 'days'}</span>
                   <details className="action"><summary>Unpaid invoices · {phoneShown(r.phone_e164)}</summary><Unpaid account={r} /></details>
                 </li>
               ))}

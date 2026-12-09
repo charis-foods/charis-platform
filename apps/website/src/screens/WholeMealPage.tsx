@@ -6,7 +6,7 @@ import MultiGrainWholeMeal from '../components/MultiGrainWholeMeal/MultiGrainWho
 import ProductsScroller from '../components/ProductsScroller/ProductsScroller'
 
 export default function WholeMealPage(): ReactElement {
-  usePageTitle('Multi-Grain Whole Meal | Charis Foods')
+  usePageTitle('Multi Grain Whole Meal | Charis Foods')
   useEffect(() => { window.scrollTo(0, 0) }, [])
   return (
     <div style={{ width: '100%', overflow: 'hidden' }}>

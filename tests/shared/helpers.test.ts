@@ -31,7 +31,7 @@ test('dates add, compare and read the same in any time zone', () => {
   expect(dateWords('2026-10-09').replace(',', '')).toBe('Friday 9 October 2026')
   expect(lagosTime('2026-10-01T13:00:00Z').toLowerCase().replace(/ /g, ' ')).toBe('1 oct 2026, 2:00 pm')
 })
-test.each([[0, '0 min', false], [59 * 60_000, '59 min', false], [3_600_000, '1 hours', false], [24 * 3_600_000, '24 hours', false], [24 * 3_600_000 + 1000, '24 hours', true], [72 * 3_600_000, '3 days', true]] as const)('an age of %d ms is %s', (gap, text, late) => {
+test.each([[0, '0 min', false], [59 * 60_000, '59 min', false], [3_600_000, '1 hour', false], [24 * 3_600_000, '24 hours', false], [24 * 3_600_000 + 1000, '24 hours', true], [72 * 3_600_000, '3 days', true]] as const)('an age of %d ms is %s', (gap, text, late) => {
   expect(age('2026-10-01T00:00:00Z', new Date('2026-10-01T00:00:00Z').getTime() + gap)).toEqual({ words: text, late })
 })
 

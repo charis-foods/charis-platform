@@ -22,13 +22,13 @@ export function usePictureUpload(kind: Parameters<typeof addPicture>[1]): Upload
   return { busy, words, note, clear, pick }
 }
 
-type Props = Readonly<{ label: string; disabled: boolean; help?: string; pick: (file: File | undefined) => Promise<void> }>
+type Props = Readonly<{ label: string; disabled: boolean; help?: string; invalid?: boolean; pick: (file: File | undefined) => Promise<void> }>
 
-export function PicturePicker({ label, disabled, help, pick }: Props): ReactElement {
+export function PicturePicker({ label, disabled, help, invalid, pick }: Props): ReactElement {
   return (
     <label className="button button-secondary blog-pick">
       {label}
-      <input className="visually-hidden" type="file" accept={pictureTypes} aria-describedby={help} disabled={disabled} onChange={(event) => { const chosen = event.target.files?.[0]; event.target.value = ''; void pick(chosen) }} />
+      <input className="visually-hidden" type="file" accept={pictureTypes} aria-describedby={help} aria-invalid={invalid} disabled={disabled} onChange={(event) => { const chosen = event.target.files?.[0]; event.target.value = ''; void pick(chosen) }} />
     </label>
   )
 }

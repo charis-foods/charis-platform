@@ -15,7 +15,7 @@ export default function MultiGrainWholeMeal(): ReactElement {
         <div className="headerMobileImageContainer">
           <img
             src={wholeMeal1Image}
-            alt="Pack of Charis Multi-Grain Whole Meal"
+            alt="Pack of Charis Multi Grain Whole Meal"
             className="wholeMeal__headerImage wholeMeal__headerImageMobile"
             data-aos="fade-left"
           />
@@ -23,10 +23,10 @@ export default function MultiGrainWholeMeal(): ReactElement {
         <div className="wholeMeal__headerContentCircle"></div>
         <div className="wholeMeal__headerContentLeft">
           <h1 className="wholeMeal__headerContentName">
-            Multi-Grain Whole Meal
+            Multi Grain Whole Meal
           </h1>
           <p className="wholeMeal__headerContentText">
-            Multigrain Whole Meal is a low glycemic swallow alternative made with whole grains, millet, guinea corn and unripe plantain. It is a rich source of fibre, antioxidants, prebiotics, and nutrients.
+            Multi Grain Whole Meal is a low glycemic swallow alternative made with whole grains, millet, guinea corn and unripe plantain. It is a rich source of fibre, antioxidants, prebiotics, and nutrients.
           </p>
           <a href="#wholeMealContent" style={{ textDecoration: "none", cursor: "pointer" }}>
             <div className="wholeMeal__headerButton" data-aos="fade-up">
@@ -37,7 +37,7 @@ export default function MultiGrainWholeMeal(): ReactElement {
         </div>
         <img
           src={wholeMeal1Image}
-          alt="Pack of Charis Multi-Grain Whole Meal"
+          alt="Pack of Charis Multi Grain Whole Meal"
           className="wholeMeal__headerImage"
           data-aos="fade-left"
         />
@@ -52,10 +52,10 @@ export default function MultiGrainWholeMeal(): ReactElement {
         </div>
         <div className="wholeMeal__contentContent">
           <h2 className="wholeMeal__contentContentTitle">
-            About Multi-Grain Whole Meal
+            About Multi Grain Whole Meal
           </h2>
           <p className="wholeMeal__contentContentText">
-            {`Multigrain Whole Meal is a low glycemic swallow alternative made with whole grains, millet, guinea corn and unripe plantain. It is a rich source of fibre, antioxidants, pre-biotics, and nutrients.`}
+            {`Multi Grain Whole Meal is a low glycemic swallow alternative made with whole grains, millet, guinea corn and unripe plantain. It is a rich source of fibre, antioxidants, pre-biotics, and nutrients.`}
           </p>
           <h2 className="wholeMeal__contentContentTitle">
             Key Benefits

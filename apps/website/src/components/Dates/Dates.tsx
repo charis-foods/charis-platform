@@ -52,7 +52,7 @@ export default function Dates(): ReactElement {
         </div>
         <div className="date__contentContent">
           <h2 className="date__contentContentTitle">
-            About Date Seed Tea
+            About Dates Seed Tea
           </h2>
           <p className="date__contentContentText">
             {`Dates Seed Tea is made from 100% dates and wonder spices such as turmeric, cinnamon and black seed. Date seeds are rich in antioxidants.`}
