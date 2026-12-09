@@ -18,4 +18,3 @@ export const useSaid = (): void => {
     void navigate(`${location.pathname}${location.search}${location.hash}`, { replace: true, state: null })
   }, [said, show, navigate, location.pathname, location.search, location.hash])
 }
-

@@ -88,4 +88,3 @@ begin
   return private.blog_post_done(c);
 end
 $$;
-
