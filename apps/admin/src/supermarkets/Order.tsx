@@ -188,23 +188,38 @@ const Shared = ({ reply, f, set }: Readonly<{ reply: Reply | null; f: PaymentFor
 
 const RecordPayment = ({ o }: Readonly<{ o: SmOrder }>): ReactElement => {
   const [f, setF] = useState(blankPayment)
+  const [draft, setDraft] = useState<Readonly<{ submit: () => ReturnType<typeof send>; summary: string; panelOpen: boolean }> | null>(null)
+  const [submittedOpen, setSubmittedOpen] = useState<boolean | null>(null)
   const run = useRun('Payment recorded.')
   const stale = run.reply?.result === 'stale'
+  const locked = draft !== null || run.busy
+  const panelOpen = draft?.panelOpen ?? submittedOpen ?? (o.status === 'delivered' && o.balance_kobo < 0)
   const amount = kobo(f.amount) ?? 0
   const after = -o.balance_kobo - amount
   const words = amount === 0 ? '' : after <= 0 ? `After this: Paid${after < 0 ? `, ${money(-after)} becomes credit` : ''}.${o.distributor_id !== null && o.share_status === 'pending' ? ` ${o.distributor_name ?? 'The distributor'}'s share of ${money(o.share_kobo)} becomes due.` : ''}` : `After this: ${money(after)} still to pay.`
-  const record = (): void => { const a = paymentArgs(f); run.go(() => send('record_sm_payment', { id: o.id, expected_version: o.version, ...a, note: f.note === '' ? null : f.note }), () => { setF(blankPayment()) }) }
+  const review = (): NonNullable<typeof draft> => {
+    const args = { id: o.id, expected_version: o.version, ...paymentArgs(f), note: f.note === '' ? null : f.note }
+    return { submit: () => send('record_sm_payment', args), summary: `${money(amount)} received. ${words}`, panelOpen }
+  }
+  const record = (reviewed: NonNullable<typeof draft>): void => {
+    setSubmittedOpen(reviewed.panelOpen)
+    run.go(reviewed.submit, () => { setF(blankPayment()); setSubmittedOpen(null) })
+  }
   return (
-    <Panel title={o.balance_kobo < 0 ? 'Record payment' : 'Record a further payment'} open={o.status === 'delivered' && o.balance_kobo < 0}>
+    <Panel title={o.balance_kobo < 0 ? 'Record payment' : 'Record a further payment'} open={panelOpen}>
       {o.balance_kobo >= 0 && <p className="muted">Nothing is owed on this order. Use this only when the supermarket sent another payment; it becomes credit you can refund or apply to another order.</p>}
-      <PaymentFields f={f} set={setF} errors={run.errors} />
-      <Shared reply={run.reply} f={f} set={setF} />
-      <p aria-live="polite">{words}</p>
+      <fieldset className="form" aria-label="Payment details" disabled={locked}>
+        <PaymentFields f={f} set={setF} errors={run.errors} />
+        <Shared reply={run.reply} f={f} set={setF} />
+      </fieldset>
+      {draft === null && <p aria-live="polite">{words}</p>}
       {stale && amount > 0 && <div className="panel panel-waiting" role="status">You typed {money(amount)}. The order now owes {money(Math.max(-o.balance_kobo, 0))}. If a colleague has just recorded this same payment, do not record it again.</div>}
       {run.panel}
-      {(amount === -o.balance_kobo && o.balance_kobo < 0) || amount === 0
-        ? <button type="button" className="button button-start" disabled={run.busy} onClick={record}>Record payment</button>
-        : <Confirm action="Record payment" confirm="Yes, record it" busy={run.busy} check={() => true} run={record}><p>{money(amount)} received. {words}</p></Confirm>}
+      {draft === null && ((amount === -o.balance_kobo && o.balance_kobo < 0) || amount === 0)
+        ? <button type="button" className="button button-start" disabled={run.busy} onClick={() => { record(review()) }}>Record payment</button>
+        : <Confirm action="Record payment" confirm="Yes, record it" busy={run.busy} disabled={run.busy} check={() => true}
+          onOpen={(open) => { setDraft(open ? review() : null) }}
+          run={() => { if (draft !== null) record(draft) }}><p>{draft?.summary}</p></Confirm>}
     </Panel>
   )
 }
@@ -451,7 +466,9 @@ const Charge = ({ o }: Readonly<{ o: SmOrder }>): ReactElement => {
   const [charge, setCharge] = useState(String(o.delivery_charge_kobo / 100))
   const [part, setPart] = useState(String(o.distributor_part_kobo / 100))
   const [reason, setReason] = useState('')
+  const [draft, setDraft] = useState<Readonly<{ submit: () => ReturnType<typeof send>; summary: string }> | null>(null)
   const run = useRun('Delivery charge changed.')
+  const locked = draft !== null || run.busy
   const zero = (text: string): boolean => /^[\s₦]*0+(?:\.0+)?\s*$/.test(text)
   const chargeBad = charge.trim() === '' || (!zero(charge) && kobo(charge) === null)
   const partBad = o.distributor_id !== null && (part.trim() === '' || (!zero(part) && kobo(part) === null))
@@ -459,13 +476,18 @@ const Charge = ({ o }: Readonly<{ o: SmOrder }>): ReactElement => {
   const partKobo = zero(part) ? 0 : kobo(part) ?? 0
   return (
     <Panel title="Change delivery charge">
-      <MoneyInput label="Delivery charge (Charis's cost, not on the invoice)" value={charge} change={setCharge} error={chargeBad ? 'Enter an amount in naira, or 0.' : fieldError(run.errors, 'delivery_charge')} />
-      {o.distributor_id !== null && <MoneyInput label="Distributor carries" value={part} change={setPart} error={partBad ? 'Enter an amount in naira, or 0.' : fieldError(run.errors, 'distributor_part')} help={`Up to ${money(chargeKobo)} and no more than their margin, ${money(o.margin_kobo)}.`} />}
-      <Reason value={reason} change={setReason} errors={run.errors} />
+      <MoneyInput label="Delivery charge (Charis's cost, not on the invoice)" value={charge} change={setCharge} disabled={locked} error={chargeBad ? 'Enter an amount in naira, or 0.' : fieldError(run.errors, 'delivery_charge')} />
+      {o.distributor_id !== null && <MoneyInput label="Distributor carries" value={part} change={setPart} disabled={locked} error={partBad ? 'Enter an amount in naira, or 0.' : fieldError(run.errors, 'distributor_part')} help={`Up to ${money(chargeKobo)} and no more than their margin, ${money(o.margin_kobo)}.`} />}
+      <Reason value={reason} change={setReason} errors={run.errors} disabled={locked} />
       {run.panel}
-      <Confirm action="Change delivery charge" confirm="Yes, change it" busy={run.busy} check={() => !chargeBad && !partBad}
-        run={() => { if (chargeBad || partBad) return; run.go(() => send('set_sm_delivery_charge', { id: o.id, expected_version: o.version, charge: chargeKobo, part: o.distributor_id === null ? 0 : partKobo, reason, distributor_reason: null })) }}>
-        <p>Charge {money(chargeKobo)}{o.distributor_id === null ? '' : `, distributor carries ${money(partKobo)}`}.</p>
+      <Confirm action="Change delivery charge" confirm="Yes, change it" busy={run.busy} disabled={run.busy} check={() => !chargeBad && !partBad}
+        onOpen={(open) => {
+          if (!open) { setDraft(null); return }
+          const args = { id: o.id, expected_version: o.version, charge: chargeKobo, part: o.distributor_id === null ? 0 : partKobo, reason, distributor_reason: null }
+          setDraft({ submit: () => send('set_sm_delivery_charge', args), summary: `Charge ${money(chargeKobo)}${o.distributor_id === null ? '' : `, distributor carries ${money(partKobo)}`}.` })
+        }}
+        run={() => { if (draft !== null) run.go(draft.submit) }}>
+        <p>{draft?.summary}</p>
       </Confirm>
     </Panel>
   )
