@@ -78,7 +78,7 @@ export const shopSearchAllowed = (t: string): boolean => {
   const words = plainWords(t)
   if (!has(words, shopWords)) return false
   if ((costWord(words) || howMuchPhrase(words)) && !words.includes('where') && !words.includes('find')) return false
-  return !has(words, stopWords) && !words.some((w) => w.startsWith('deliver'))
+  return !has(words, stopWords) && !moving(words)
 }
 
 const cut = (t: string): string => t.slice(0, 60)
@@ -188,6 +188,9 @@ export const ask = async (typed: string, answers: readonly Answer[], search: Sea
   const key = answerKey(text)
   const exact = answers.find((a) => answerKey(a.question) === key)
   if (exact !== undefined) return { reply: { kind: 'answer', answer: exact }, searches: [], recorded: false }
+  if (/^where (?:is|s) (?:my|our) order(?: |$)/.test(plainWords(text).join(' '))) {
+    return { reply: { kind: 'none' }, searches: [], recorded: keepable(text) }
+  }
   const searches: string[] = []
   if (shopSearchAllowed(text)) {
     const tries = candidates(text)
@@ -206,6 +209,7 @@ export const ask = async (typed: string, answers: readonly Answer[], search: Sea
     }
   }
   if (isPrice(text)) return { reply: { kind: 'price' }, searches, recorded: false }
-  const reply = staffAnswer(text, answers)
+  const staffText = text.replace(/^\s*(?:(?:can|could|may)\s+(?:i|we)\s+)?sell\s+(?:in|near|around)\b/i, 'resell in')
+  const reply = staffAnswer(staffText, answers)
   return { reply, searches, recorded: (reply.kind === 'did_you_mean' || reply.kind === 'none') && keepable(text) }
 }

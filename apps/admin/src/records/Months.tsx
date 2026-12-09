@@ -22,6 +22,8 @@ const MonthCard = ({ row }: Readonly<{ row: MonthRow }>): ReactElement => {
   const done = (what: 'locked' | 'reopened'): void => { setSaved(`Saved. ${monthWords(row.month)} is ${what}. Download the Months CSV and keep it with your records.`) }
   const lock = (): void => { void sender.send('br_lock_month', base.key, { month: firstDay(row.month), expected_version: base.version }).then((r) => { base.answer(r); if (r?.result === 'done') done('locked') }) }
   const reopen = (): void => { void sender.send('br_reopen_month', base.key, { month: firstDay(row.month), expected_version: base.version, reason: reason.trim() }).then((r) => { base.answer(r); if (r?.result === 'done') { setReason(''); done('reopened') } }) }
+  const waiting = sender.waiting !== null && sender.reply === null
+  const action = sender.waiting?.name === 'br_reopen_month' ? 'reopened' : 'locked'
   const events = all ? row.events : row.events.slice(-3)
   return (
     <li className="work-panel month-card">
@@ -31,7 +33,7 @@ const MonthCard = ({ row }: Readonly<{ row: MonthRow }>): ReactElement => {
         {row.locked_by !== null && row.locked_at !== null && <span className="muted">Last locked by {row.locked_by}, {lagosTime(row.locked_at)}</span>}
       </div>
       {saved !== null && <div className="panel panel-success" role="status">{saved}</div>}
-      {sender.waiting !== null && sender.reply === null && <SendAgain sender={sender} onAnswer={(r) => { base.answer(r); if (r?.result === 'done') done(sender.waiting?.name === 'br_reopen_month' ? 'reopened' : 'locked') }} words={<p>{monthWords(row.month)}</p>} />}
+      {waiting && <SendAgain sender={sender} onAnswer={(r) => { base.answer(r); if (r?.result === 'done') done(action) }} words={<p>{action === 'reopened' ? 'Reopen' : 'Lock'} {monthWords(row.month)}</p>} />}
       <ReplyPanel sender={sender} context={{ locked: 'entry' }} />
       {sender.reply?.result !== 'stale' && <StaleNotice stale={base.stale} last={row.events.at(-1) ?? null} />}
       <ChangedPanel month={row.month} changed={row.changed} />
@@ -41,7 +43,7 @@ const MonthCard = ({ row }: Readonly<{ row: MonthRow }>): ReactElement => {
           {reopens > 0 && !all && row.events.length > 3 && <button type="button" className="link-button" onClick={() => { setAll(true) }}>Reopened {reopens} {reopens === 1 ? 'time' : 'times'}: show all</button>}
         </>
       )}
-      {row.status === 'locked'
+      {!waiting && (row.status === 'locked'
         ? (
           <>
             <Reason label="Why reopen it? (needed)" value={reason} change={setReason} error={reasonErr} />
@@ -54,7 +56,7 @@ const MonthCard = ({ row }: Readonly<{ row: MonthRow }>): ReactElement => {
           <Confirm action={row.status === 'reopened' ? 'Lock again' : 'Lock'} confirm={`Yes, lock ${monthWords(row.month)}`} busy={sender.busy} disabled={future || base.stale} check={() => true} run={lock}>
             <p>Lock {monthWords(row.month)}? Nothing dated in it can then be recorded or changed until it is reopened.</p>
           </Confirm>
-        )}
+        ))}
     </li>
   )
 }

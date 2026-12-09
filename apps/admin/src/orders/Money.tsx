@@ -164,8 +164,8 @@ export const RecordPayment = ({ order: o, manual, action }: RecordProps): ReactE
   const button = manual ? 'Accept as manually reconciled' : recorded ? 'Accept the payment' : 'Record payment'
   return (
     <div className="form">
-      {!manual && o.status === 'payment_under_review' && net(o) > 0 && <Tick checked={nothingNew} change={setNothingNew} disabled={locked}>No new money: decide on the {money(net(o))} already recorded</Tick>}
-      {!recorded && <Credits rows={rows} change={setRows} manual={manual} errors={errors} disabled={locked} />}
+      {!manual && o.status === 'payment_under_review' && net(o) > 0 && <Tick checked={nothingNew} change={(value) => { setNothingNew(value); setChecked(false) }} disabled={locked}>No new money: decide on the {money(net(o))} already recorded</Tick>}
+      {!recorded && <Credits rows={rows} change={(value) => { setRows(value); setChecked(false) }} manual={manual} errors={errors} disabled={locked} />}
       <p>Total for this invoice <strong>{money(total)}</strong>.{net(o) > 0 && (recorded ? ` Already recorded ${money(net(o))}.` : ` Received before this payment ${money(net(o))}.`)}</p>
       {asks && (
         <fieldset disabled={locked}>
@@ -255,8 +255,8 @@ export const CorrectPayment = ({ order: o }: Readonly<{ order: Order }>): ReactE
         <div className="form">
           <h3>Correct {credit.manual ? 'the manual credit' : credit.bank_txn_ref}</h3>
           <p className="muted">For a typing mistake. The original is kept and the delivery clock does not move.</p>
-          <Tick checked={manual} change={setManual} disabled={locked}>The bank gave no reference</Tick>
-          <Credits rows={rows} change={setRows} manual={manual} errors={correct.errors} disabled={locked} single />
+          <Tick checked={manual} change={(value) => { setManual(value); setChecked(false) }} disabled={locked}>The bank gave no reference</Tick>
+          <Credits rows={rows} change={(value) => { setRows(value); setChecked(false) }} manual={manual} errors={correct.errors} disabled={locked} single />
           {manual && <AreaInput label="Why are you sure this is the payment? (admin only)" value={manualReason} change={setManualReason} disabled={locked} error={correct.errors['manual_reason'] === undefined ? undefined : 'Write why you are sure'} />}
           <AreaInput label="Reason for the correction (admin only)" value={reason} change={setReason} disabled={locked} error={correct.errors['reason'] === undefined ? undefined : 'Write the reason'} />
           {waiting && <AreaInput label="Message to distributor (they will see this)" value={message} change={setMessage} disabled={locked} error={correct.errors['customer_message'] === undefined ? undefined : 'Write a message for the distributor'} />}

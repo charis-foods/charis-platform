@@ -123,34 +123,41 @@ export const RecordPayout = ({ distributor, row, orders, closed = false }: Reado
   const live = account.data ?? null
   const [pinned, setPinned] = useState<SmPayoutAccount | 'typed' | null>(null)
   const [other, setOther] = useState(false)
-  const known = pinned === 'typed' ? null : pinned ?? live
+  const known = pinned === 'typed' ? (other ? live : null) : pinned ?? live
   const saved = other ? null : known
-  const [snap, setSnap] = useState<PayoutRequest | null>(null)
+  const [snap, setSnap] = useState<Readonly<{ request: PayoutRequest; bank: string; lastFour: string }> | null>(null)
   const [calledMissing, setCalledMissing] = useState(false)
   const [tickMissing, setTickMissing] = useState(false)
   const [nothing, setNothing] = useState(false)
+  const clearCall = (): void => { setTicked(false); setPinned(null) }
+  const changeAccount = (v: boolean): void => { setOther(v); clearCall() }
+  const changeTyped = (field: keyof typeof typed, value: string): void => {
+    setTyped({ ...typed, [field]: value })
+    if (live !== null) setOther(true)
+    clearCall()
+  }
   const request = (): PayoutRequest => ({
     distributor_id: distributor, lines: [...chosen.map((o) => ({ order_id: o.id, amount: unpaid(o, closed) })), ...adjustments.map((o) => ({ order_id: o.id, amount: o.share_owed_kobo }))],
     phone_called: called === '' ? null : called, phone_confirmed: ticked, account_version_paid: saved?.version ?? null, account_typed: saved === null ? { ...typed } : null, paid_on: on, method, reference: reference === '' ? null : reference,
   })
-  const shown = snap ?? request()
+  const checkedAccount = saved ?? typed
   return (
     <div className="stack">
       <Work title="Payout account">
         {!account.isSuccess && pinned !== 'typed' ? <p className={account.isError ? 'panel panel-error' : 'muted'} role="status">{account.isError ? 'We couldn\'t load the payout account. Reload the page before recording.' : 'Loading the payout account…'}</p> : saved === null ? <>
           {known === null ? <p className="panel panel-waiting">{row?.business_name ?? 'This distributor'} hasn't added a payout account. They add it in the portal under Profile. If you have already paid, type the account you sent it to.</p>
-            : <Tick checked={other} change={setOther}>I paid a different account from the one saved ({known.bank_name} ••••{known.account_number.slice(-4)})</Tick>}
+            : <Tick checked={other} change={changeAccount}>I paid a different account from the one saved ({known.bank_name} ••••{known.account_number.slice(-4)})</Tick>}
           {known !== null && <p className="muted">Type the account the money actually went to.</p>}
-          <TextInput label="Bank" value={typed.bank_name} change={(v) => { setTyped({ ...typed, bank_name: v }) }} error={fieldError(run.errors, 'account_typed.bank_name')} />
-          <TextInput label="Account name" value={typed.account_name} change={(v) => { setTyped({ ...typed, account_name: v }) }} error={fieldError(run.errors, 'account_typed.account_name')} />
-          <TextInput label="Account number" mode="numeric" value={typed.account_number} change={(v) => { setTyped({ ...typed, account_number: v }) }} error={fieldError(run.errors, 'account_typed.account_number')} />
+          <TextInput label="Bank" value={typed.bank_name} change={(v) => { changeTyped('bank_name', v) }} error={fieldError(run.errors, 'account_typed.bank_name')} />
+          <TextInput label="Account name" value={typed.account_name} change={(v) => { changeTyped('account_name', v) }} error={fieldError(run.errors, 'account_typed.account_name')} />
+          <TextInput label="Account number" mode="numeric" value={typed.account_number} change={(v) => { changeTyped('account_number', v) }} error={fieldError(run.errors, 'account_typed.account_number')} />
         </> : <>
           <CopyButton label={`Copy bank: ${saved.bank_name}`} value={saved.bank_name} />
           <CopyButton label={`Copy account name: ${saved.account_name}`} value={saved.account_name} />
           <CopyButton label={`Copy account number: ${saved.account_number}`} value={saved.account_number} />
           <p className="muted">Entered by the distributor on {lagosDay(saved.changed_at)}</p>
           {row !== null && (row.last_recorded_at === null || saved.changed_at > row.last_recorded_at) && <p className="panel panel-waiting">This account was changed on {lagosDay(saved.changed_at)}. Confirm the new one by phone before paying.</p>}
-          <Tick checked={other} change={setOther}>I paid a different account</Tick>
+          <Tick checked={other} change={changeAccount}>I paid a different account</Tick>
         </>}
       </Work>
       <Work title="Shares due">
@@ -177,23 +184,24 @@ export const RecordPayout = ({ distributor, row, orders, closed = false }: Reado
         <DateInput label="Date paid" max={today()} value={on} change={setOn} error={fieldError(run.errors, 'paid_on')} />
         <SelectInput label="Method" value={method} change={setMethod} options={[['transfer', 'Bank transfer'], ['cash', 'Cash'], ['cheque', 'Cheque']]} />
         <TextInput label="Bank reference" value={reference} change={setReference} />
-        <TextInput label="Number you called" type="tel" value={called} change={setCalled} error={calledMissing ? 'Enter the number you called.' : undefined} />
-        <Tick checked={ticked} change={(v) => { setTicked(v); setPinned(v && account.isSuccess ? live ?? 'typed' : null) }} error={tickMissing ? 'Phone them and tick this before recording.' : undefined}>I phoned {row?.business_name ?? 'the distributor'} on {called === '' ? '…' : called} and confirmed this account</Tick>
+        <TextInput label="Number you called" type="tel" value={called} change={(v) => { setCalled(v); setCalledMissing(false); clearCall() }} error={calledMissing ? 'Enter the number you called.' : undefined} />
+        {(account.isSuccess || pinned !== null) && <Tick checked={ticked} change={(v) => { setTicked(v); setTickMissing(false); setPinned(v ? saved ?? 'typed' : null) }} error={tickMissing ? 'Phone them and tick this before recording.' : undefined}>I phoned {row?.business_name ?? 'the distributor'} on {called === '' ? '…' : called} and confirmed this account</Tick>}
         {pinned !== null && pinned !== 'typed' && live !== null && live.version !== pinned.version && <p className="panel panel-waiting" role="status">The distributor changed their payout account after you phoned them. You are recording the payout to {pinned.bank_name} ••••{pinned.account_number.slice(-4)}, the one you phoned about.</p>}
         {fieldError(run.errors, 'lines') !== undefined && <p className="field-error">{fieldError(run.errors, 'lines')}</p>}
         {nothing && total <= 0 && <p className="panel panel-error" role="alert">There is nothing to pay: tick at least one due share. Adjustments alone are never paid.</p>}
         {run.panel}
         <Confirm action={`Record payout of ${money(Math.max(total, 0))}`} confirm="Yes, record it" busy={run.busy} check={() => { setCalledMissing(called.trim() === ''); setTickMissing(!ticked); setNothing(total <= 0); return total > 0 && called.trim() !== '' && ticked && (account.isSuccess || pinned === 'typed') }}
-          onOpen={(open) => { setSnap(open ? request() : null) }}
+          onOpen={(open) => { setSnap(open ? { request: request(), bank: checkedAccount.bank_name, lastFour: checkedAccount.account_number.slice(-4) } : null) }}
           run={() => {
-            const args = snap ?? request()
+            if (snap === null) return
+            const args = snap.request
             run.go(async () => {
               const outcome = await send('record_payout', { idem_key: await keyFor('sm-payout', args), ...args })
               if (readBack(outcome.kind)) await forgetKey('sm-payout', args)
               return outcome
             }, () => { setPicked({}); setHeld({}); setReference(''); setCalled(''); setTicked(false); setPinned(null); setOther(false); setTyped({ bank_name: '', account_name: '', account_number: '' }) })
           }}>
-          <p>{money(shown.lines.reduce((sum, l) => sum + l.amount, 0))} sent on {shortDate(shown.paid_on)}{shown.account_typed === null ? (saved === null ? '' : ` to ${saved.bank_name} ••••${saved.account_number.slice(-4)}`) : ` to ${shown.account_typed.bank_name} ••••${shown.account_typed.account_number.slice(-4)}`}. You phoned {shown.phone_called ?? ''} and confirmed the account.</p>
+          {snap !== null && <p>{money(snap.request.lines.reduce((sum, l) => sum + l.amount, 0))} sent on {shortDate(snap.request.paid_on)} to {snap.bank} ••••{snap.lastFour}. You phoned {snap.request.phone_called ?? ''} and confirmed the account.</p>}
         </Confirm>
       </Work>
     </div>
@@ -305,6 +313,7 @@ const CloseRestore = ({ distributor, close }: Readonly<{ distributor: string; cl
   const missing = ready && meanwhile.length !== ids.length
   const [reason, setReason] = useState('')
   const [parts, setParts] = useState<Readonly<Record<string, string>>>({})
+  const [draft, setDraft] = useState<Readonly<{ reason: string; orders: readonly Readonly<{ id: string; invoice: string; part: number }>[] }> | null>(null)
   const [tried, setTried] = useState(false)
   const run = useRun('Shares restored.')
   const partOf = (o: SmOrder): string => parts[o.id] ?? ''
@@ -320,8 +329,9 @@ const CloseRestore = ({ distributor, close }: Readonly<{ distributor: string; cl
       <TextInput label="Reason" value={reason} change={setReason} error={fieldError(run.errors, 'reason')} />
       {run.panel}
       <Confirm action="Restore shares" confirm="Yes, restore" busy={run.busy} disabled={!ready || missing} check={() => { setTried(true); return ready && !missing && !meanwhile.some(partBad) }}
-        run={() => { if (!ready || missing || meanwhile.some(partBad)) return; run.go(() => send('restore_forfeited_shares', { distributor_id: distributor, close_event_id: close.event_id, parts: Object.fromEntries(meanwhile.map((o) => [o.id, zero(partOf(o)) ? 0 : kobo(partOf(o)) ?? 0])), reason, shown_orders: [...ids] })) }}>
-        <p>The distributor will be paid these shares once each supermarket has paid.{meanwhile.length > 0 ? ` ${String(meanwhile.length)} ${meanwhile.length === 1 ? 'order is' : 'orders are'} given to them: ${meanwhile.map((o) => `${o.invoice_number} (their part ${money(zero(partOf(o)) ? 0 : kobo(partOf(o)) ?? 0)})`).join(', ')}.` : ' No other order is given to them.'}</p>
+        onOpen={(open) => { setDraft(open ? { reason, orders: meanwhile.map((o) => ({ id: o.id, invoice: o.invoice_number, part: zero(partOf(o)) ? 0 : kobo(partOf(o)) ?? 0 })) } : null) }}
+        run={() => { if (draft !== null) run.go(() => send('restore_forfeited_shares', { distributor_id: distributor, close_event_id: close.event_id, parts: Object.fromEntries(draft.orders.map((o) => [o.id, o.part])), reason: draft.reason, shown_orders: draft.orders.map((o) => o.id) })) }}>
+        {draft !== null && <p>The distributor will be paid these shares once each supermarket has paid.{draft.orders.length > 0 ? ` ${String(draft.orders.length)} ${draft.orders.length === 1 ? 'order is' : 'orders are'} given to them: ${draft.orders.map((o) => `${o.invoice} (their part ${money(o.part)})`).join(', ')}.` : ' No other order is given to them.'}</p>}
       </Confirm>
     </div>
   )

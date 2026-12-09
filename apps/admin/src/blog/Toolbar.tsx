@@ -9,7 +9,7 @@ import { usePictureUpload } from './PicturePicker'
 
 type Edit = Readonly<{ text: string; start: number; end: number }>
 
-const lineStart = (text: string, at: number): number => text.lastIndexOf('\n', at - 1) + 1
+const lineStart = (text: string, at: number): number => at === 0 ? 0 : text.lastIndexOf('\n', at - 1) + 1
 const lineEnd = (text: string, at: number): number => {
   const end = text.indexOf('\n', at)
   return end === -1 ? text.length : end

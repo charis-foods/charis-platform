@@ -131,23 +131,35 @@ export const render = async (invoice: Snapshot, assets: Assets): Promise<Uint8Ar
   y -= 6
   rule()
 
-  const top = y
   const columns: readonly (readonly [string, readonly string[]])[] = [
     ['Seller', [invoice.seller.legal_name, invoice.seller.rc_number, invoice.seller.address, invoice.seller.phone, invoice.seller.email]],
     ['Buyer', [invoice.buyer.business_name, invoice.buyer.contact_name, invoice.buyer.phone, invoice.buyer.email]],
     ['Deliver to', [invoice.address.delivery_address, `${invoice.address.city_lga}, ${invoice.address.state}`]],
   ]
   const columnWidth = inner / 3
-  let lowest = y
-  columns.forEach(([title, rows], index) => {
-    y = top
-    const x = margin + columnWidth * index
-    put(title, x, regular, 10, soft)
-    y -= 16
-    rows.forEach((row, at) => { block(row, x, columnWidth - 14, at === 0 ? bold : regular, 10) })
-    lowest = Math.min(lowest, y)
+  const wrapped = columns.map(([title, fields]) => ({
+    title,
+    rows: fields.flatMap((field, index) => {
+      const font = index === 0 ? bold : regular
+      return wrap(field, font, 10, columnWidth - 14).map((value) => ({ value, font }))
+    }),
+  }))
+  const rowCount = Math.max(...wrapped.map(({ rows }) => rows.length))
+  room(Math.min(16 + rowCount * 14 + 24, height - 2 * margin))
+  wrapped.forEach(({ title }, index) => {
+    put(title, margin + columnWidth * index, regular, 10, soft)
   })
-  y = lowest - 8
+  y -= 16
+  for (let row = 0; row < rowCount; row += 1) {
+    room(14)
+    wrapped.forEach(({ rows }, index) => {
+      const entry = rows[row]
+      if (entry !== undefined) put(entry.value, margin + columnWidth * index, entry.font, 10)
+    })
+    y -= 14
+  }
+  room(24)
+  y -= 8
   rule()
 
   const edges = { qty: margin + 310, price: margin + 405, total: width - margin }

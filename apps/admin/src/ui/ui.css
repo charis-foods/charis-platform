@@ -76,6 +76,7 @@
 .sm-totals { display: flex; flex-wrap: wrap; gap: 24px; margin: 0; }
 .sm-totals dt { color: var(--text-body); font-size: 15px; }
 .sm-totals dd { margin: 0; font-size: 22px; font-weight: 700; overflow-wrap: anywhere; }
+.sm-lpo { overflow-wrap: anywhere; }
 @media (max-width: 649px) {
   .sm-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .sm-table tr { display: block; padding: 12px 0; border-bottom: 1px solid var(--border); }
@@ -162,6 +163,6 @@
 .records-tiles .tile-label { min-height: 3em; }
 .records-tiles .tile-description { min-height: 1.5em; font-size: 15px; }
 @media (max-width: 649px) {
-  .records-tiles { grid-template-columns: minmax(0, 1fr); }
+  .records-tiles { grid-template-columns: minmax(0, 1fr); grid-auto-rows: 1fr; }
   .records-tiles .tile-label { min-height: 0; }
 }

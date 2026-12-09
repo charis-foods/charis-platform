@@ -60,7 +60,9 @@ const Row = ({ line: l, locked, report }: Readonly<{ line: Line; locked: boolean
         {l.line_total_kobo !== null && <strong className="amount">{money(l.line_total_kobo)}</strong>}
         <button type="button" className="link-button" aria-label={`Remove ${name}`} disabled={locked || change.isPending} onClick={() => { change.mutate({ variantId: l.variant_id, qty: 0 }) }}>Remove</button>
       </div>
-      {change.isError && state === 'unsaved' && <span className="field-error" role="alert">This quantity was not saved. {noConnection}</span>}
+      {change.isError && (change.variables.qty === 0
+        ? <span className="field-error" role="alert">This product was not removed. {noConnection}</span>
+        : state === 'unsaved' && <span className="field-error" role="alert">This quantity was not saved. {noConnection}</span>)}
     </li>
   )
 }

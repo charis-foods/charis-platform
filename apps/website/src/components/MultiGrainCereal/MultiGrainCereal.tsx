@@ -56,7 +56,7 @@ export default function MultiGrainCereal(): ReactElement {
             {`Multigrain is a cereal that gives value.
 It is a natural healthy cereal for Children from six months to adulthood and a sugar-free energy booster meal.  
 
-It contains a blend of millet, sorghum, maize, green banana, soybean, almonds nuts, and groundnuts.
+It contains a blend of guinea corn, millet, corn, soybeans, crayfish, groundnuts, almond nuts and green banana.
 
 Multigrain cereal is rich in fibre and consists of protein, iron, magnesium, potassium, carbohydrate, vitamin B6 and Vitamin B12, among others.`}
           </p>
@@ -69,7 +69,7 @@ Multigrain cereal is rich in fibre and consists of protein, iron, magnesium, pot
             Zero preservatives <br />
           </p>
           <h2 className="grain__contentContentTitle">
-            Directions for user
+            Directions for use
           </h2>
           <p className="grain__contentContentText">
             Use as directed on the label.
@@ -79,8 +79,8 @@ Multigrain cereal is rich in fibre and consists of protein, iron, magnesium, pot
             Key Ingredients
           </h2>
           <p className="grain__contentContentText">
-            Guinea corn, Millet, Soybeans, Craysfish, Groundnut, Almond nuts and
-            Green banana
+            Guinea corn, millet, corn, soybeans, crayfish, groundnuts, almond nuts
+            and green banana.
           </p>
           <ProductWhere />
         </div>

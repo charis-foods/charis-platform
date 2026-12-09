@@ -32,6 +32,11 @@ const CategoryRow = ({ c }: Readonly<{ c: Category }>): ReactElement => {
       if (r?.result === 'duplicate') setError(`"${changes.name ?? c.name}" is already there.`)
     })
   }
+  if (sender.waiting !== null && sender.reply === null) {
+    const { name: pendingName, active } = sender.waiting.args
+    const action = active === true ? 'Switch on' : active === false ? 'Switch off' : 'Save category name'
+    return <li className="setting-row"><SendAgain sender={sender} onAnswer={(r) => { base.answer(r); if (r?.result === 'done') setRenaming(false) }} words={<p>{action} {typeof pendingName === 'string' ? pendingName : c.name}</p>} /></li>
+  }
   return (
     <li className="setting-row">
       <div className="records-head">
@@ -40,7 +45,6 @@ const CategoryRow = ({ c }: Readonly<{ c: Category }>): ReactElement => {
       </div>
       <ReplyPanel sender={sender} context={{ locked: 'entry' }} />
       {sender.reply?.result !== 'stale' && <StaleNotice stale={base.stale} />}
-      {sender.waiting !== null && sender.reply === null && <SendAgain sender={sender} words={<p>A change here</p>} />}
       <div className="actions">
         <button type="button" className="button button-secondary" onClick={() => { setRenaming(!renaming) }}>Rename</button>
         {c.system === null && <button type="button" className="button button-secondary" disabled={sender.busy || base.stale} onClick={() => { save({ active: !c.active }) }}>{c.active ? 'Switch off' : 'Switch on'}</button>}
@@ -59,6 +63,7 @@ const CategoryRow = ({ c }: Readonly<{ c: Category }>): ReactElement => {
 
 const GroupBox = ({ g }: Readonly<{ g: Group }>): ReactElement => {
   const sender = useSender('category-new', g.id)
+  const pendingName = sender.waiting?.args['name']
   const [name, setName] = useState('')
   const [error, setError] = useState<string | undefined>(undefined)
   const add = (event: SubmitEvent<HTMLFormElement>): void => {
@@ -75,10 +80,14 @@ const GroupBox = ({ g }: Readonly<{ g: Group }>): ReactElement => {
     <section className="work-panel">
       <h2>{g.name}</h2>
       <ul className="plain-list">{g.categories.map((c) => <CategoryRow key={c.id} c={c} />)}</ul>
-      <form className="inline-add" noValidate onSubmit={add}>
-        <TextInput label={`Add a category to ${g.name}`} value={name} change={setName} error={error} />
-        <button type="submit" className="button button-secondary" disabled={sender.busy}>Add</button>
-      </form>
+      {sender.waiting !== null && sender.reply === null
+        ? <SendAgain sender={sender} onAnswer={(r) => { if (r?.result === 'done') setName('') }} words={<p>Add {typeof pendingName === 'string' ? pendingName : name} to {g.name}</p>} />
+        : (
+          <form className="inline-add" noValidate onSubmit={add}>
+            <TextInput label={`Add a category to ${g.name}`} value={name} change={setName} error={error} />
+            <button type="submit" className="button button-secondary" disabled={sender.busy}>Add</button>
+          </form>
+        )}
     </section>
   )
 }
@@ -97,13 +106,21 @@ const PayeeRow = ({ p }: Readonly<{ p: Payee }>): ReactElement => {
       if (r?.result === 'duplicate') setError(`"${changes.name ?? p.name}" is already there.`)
     })
   }
+  if (sender.waiting !== null && sender.reply === null) {
+    const { name: pendingName, kind: pendingKind, active, note } = sender.waiting.args
+    const action = active === true ? 'Switch on' : active === false ? 'Switch off' : 'Save payee'
+    const kind = editableKinds.find(([value]) => value === pendingKind)?.[1]
+    return <tr className="wide-row"><td colSpan={7} className="wide"><SendAgain sender={sender} onAnswer={(r) => { base.answer(r); if (r?.result === 'done') setRenaming(false) }} words={<>
+      <p>{action} {typeof pendingName === 'string' ? pendingName : p.name}{kind === undefined ? '' : ` (${kind})`}</p>
+      {typeof note === 'string' && note !== '' && <p>Note {note}</p>}
+    </>} /></td></tr>
+  }
   return (
     <tr>
       <td data-label="Payee">
         <strong>{p.name}</strong>
         <ReplyPanel sender={sender} context={{ locked: 'entry' }} />
         {sender.reply?.result !== 'stale' && <StaleNotice stale={base.stale} />}
-        {sender.waiting !== null && sender.reply === null && <SendAgain sender={sender} words={<p>A change to {p.name}</p>} />}
         {renaming && (
           <form className="inline-add" noValidate onSubmit={(event: SubmitEvent<HTMLFormElement>) => { event.preventDefault(); const e = nameError(name, 120); setError(e); if (e === undefined) save({ name: name.trim() }) }}>
             <TextInput label="New name" value={name} change={setName} error={error} />
@@ -132,6 +149,8 @@ const PayeeRow = ({ p }: Readonly<{ p: Payee }>): ReactElement => {
 
 const Payees = ({ payees }: Readonly<{ payees: readonly Payee[] }>): ReactElement => {
   const sender = useSender('payee-new')
+  const pendingName = sender.waiting?.args['name']
+  const pendingKind = editableKinds.find(([value]) => value === sender.waiting?.args['kind'])?.[1]
   const [name, setName] = useState('')
   const [kind, setKind] = useState<'supplier' | 'lender' | 'other'>('supplier')
   const [error, setError] = useState<string | undefined>(undefined)
@@ -147,13 +166,16 @@ const Payees = ({ payees }: Readonly<{ payees: readonly Payee[] }>): ReactElemen
   }
   return (
     <section className="work-panel">
-      <form className="inline-add" noValidate onSubmit={add}>
-        <TextInput label="Add a payee" value={name} change={setName} error={error} />
-        <SelectInput label="Kind" value={kind} options={editableKinds} change={(k) => { setKind(k === 'lender' ? 'lender' : k === 'other' ? 'other' : 'supplier') }} />
-        <button type="submit" className="button button-secondary" disabled={sender.busy}>Add</button>
-      </form>
+      {sender.waiting !== null && sender.reply === null
+        ? <SendAgain sender={sender} onAnswer={(r) => { if (r?.result === 'done') setName('') }} words={<p>Add {typeof pendingName === 'string' ? pendingName : name}{pendingKind === undefined ? '' : ` (${pendingKind})`}</p>} />
+        : (
+          <form className="inline-add" noValidate onSubmit={add}>
+            <TextInput label="Add a payee" value={name} change={setName} error={error} />
+            <SelectInput label="Kind" value={kind} options={editableKinds} change={(k) => { setKind(k === 'lender' ? 'lender' : k === 'other' ? 'other' : 'supplier') }} />
+            <button type="submit" className="button button-secondary" disabled={sender.busy}>Add</button>
+          </form>
+        )}
       <ReplyPanel sender={sender} context={{ locked: 'entry' }} />
-      {sender.waiting !== null && sender.reply === null && <SendAgain sender={sender} words={<p>A change here</p>} />}
       <p className="muted">Staff are added on Salaries. A payee can also be added while recording an entry.</p>
       <table className="table sm-table">
         <thead><tr><th>Payee</th><th>Kind</th><th>Entries</th><th className="amount">Out this year</th><th className="amount">In this year</th><th>Status</th><th><span className="visually-hidden">Actions</span></th></tr></thead>

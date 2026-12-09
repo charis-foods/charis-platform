@@ -36,6 +36,29 @@ begin
 end
 $$;
 
+create function private.blog_lock_post_id(id uuid) returns void
+language plpgsql volatile security definer set search_path = ''
+as $$
+begin
+  if id is null then perform private.refuse('id', 'required'); end if;
+  perform pg_advisory_xact_lock(hashtextextended('blog_post:' || id::text, 0));
+end
+$$;
+
+revoke all on function private.blog_lock_post_id(uuid) from public, anon, authenticated, service_role;
+
+create or replace function private.blog_lock_post(id uuid) returns public.blog_posts
+language plpgsql volatile security definer set search_path = ''
+as $$
+declare
+  peek public.blog_posts;
+begin
+  perform private.blog_lock_post_id(id);
+  select * into peek from public.blog_posts p where p.id = blog_lock_post.id;
+  return peek;
+end
+$$;
+
 create or replace function public.save_blog_post(id uuid, fields jsonb, expected_version int) returns jsonb
 language plpgsql security definer set search_path = ''
 as $$
@@ -86,5 +109,73 @@ begin
     values (c.id, 'edited', adm.user_id, now_at, private.blog_diff(old_view, private.blog_post_view(c) || jsonb_build_object('slug', c.slug)));
   end if;
   return private.blog_post_done(c);
+end
+$$;
+
+create or replace function public.publish_blog_post(id uuid, expected_version int) returns jsonb
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  adm public.admins := private.require_admin();
+  c public.blog_posts;
+  now_at timestamptz;
+begin
+  perform private.blog_lock_post_id(publish_blog_post.id);
+  select * into c from public.blog_posts p where p.id = publish_blog_post.id for update;
+  if c.id is null and private.blog_post_gone(publish_blog_post.id) then return jsonb_build_object('result', 'gone'); end if;
+  if c.id is null then raise exception 'not_found' using errcode = 'P0001'; end if;
+  if c.status = 'published' and c.updated_by = adm.user_id then return private.blog_post_done(c); end if;
+  if c.version is distinct from expected_version then return private.blog_post_stale(c, adm.user_id); end if;
+  if c.status not in ('draft', 'unpublished') then return jsonb_build_object('result', 'invalid_status', 'status', c.status); end if;
+  perform private.refuse_fields(private.blog_post_problems(private.blog_post_fields(private.blog_post_view(c)), true, c.author_id));
+  perform private.blog_fix_author(c.author_id);
+  now_at := private.clock_now();
+  update public.blog_posts p set status = 'published', ever_published = true, published_at = coalesce(p.published_at, now_at), last_published_at = now_at,
+    unpublished_at = null, unpublished_by = null, version = p.version + 1, updated_at = now_at, updated_by = adm.user_id
+  where p.id = c.id returning * into c;
+  insert into public.blog_post_events (post_id, type, actor_id, at) values (c.id, 'published', adm.user_id, now_at);
+  return private.blog_post_done(c);
+end
+$$;
+
+create or replace function public.unpublish_blog_post(id uuid, expected_version int) returns jsonb
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  adm public.admins := private.require_admin();
+  c public.blog_posts;
+  now_at timestamptz;
+begin
+  perform private.blog_lock_post_id(unpublish_blog_post.id);
+  select * into c from public.blog_posts p where p.id = unpublish_blog_post.id for update;
+  if c.id is null and private.blog_post_gone(unpublish_blog_post.id) then return jsonb_build_object('result', 'gone'); end if;
+  if c.id is null then raise exception 'not_found' using errcode = 'P0001'; end if;
+  if c.status = 'unpublished' and c.updated_by = adm.user_id then return private.blog_post_done(c); end if;
+  if c.version is distinct from expected_version then return private.blog_post_stale(c, adm.user_id); end if;
+  if c.status <> 'published' then return jsonb_build_object('result', 'invalid_status', 'status', c.status); end if;
+  now_at := private.clock_now();
+  update public.blog_posts p set status = 'unpublished', unpublished_at = now_at, unpublished_by = adm.user_id, version = p.version + 1, updated_at = now_at, updated_by = adm.user_id
+  where p.id = c.id returning * into c;
+  insert into public.blog_post_events (post_id, type, actor_id, at) values (c.id, 'unpublished', adm.user_id, now_at);
+  return private.blog_post_done(c);
+end
+$$;
+
+create or replace function public.delete_blog_draft(id uuid, expected_version int) returns jsonb
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  adm public.admins := private.require_admin();
+  c public.blog_posts;
+begin
+  perform private.blog_lock_post_id(delete_blog_draft.id);
+  select * into c from public.blog_posts p where p.id = delete_blog_draft.id for update;
+  if c.id is null and private.blog_post_gone(delete_blog_draft.id) then return jsonb_build_object('result', 'gone'); end if;
+  if c.id is null then raise exception 'not_found' using errcode = 'P0001'; end if;
+  if c.version is distinct from expected_version then return private.blog_post_stale(c, adm.user_id); end if;
+  if c.status <> 'draft' then return jsonb_build_object('result', 'invalid_status', 'status', c.status); end if;
+  delete from public.blog_posts p where p.id = c.id;
+  insert into public.blog_post_events (post_id, type, actor_id, at, changes) values (c.id, 'deleted', adm.user_id, private.clock_now(), to_jsonb(c));
+  return jsonb_build_object('result', 'done', 'id', c.id);
 end
 $$;

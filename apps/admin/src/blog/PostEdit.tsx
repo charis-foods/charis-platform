@@ -57,7 +57,15 @@ const Editor = ({ post, mine, choices }: EditorProps): ReactElement => {
   const postField = useRef<HTMLDivElement>(null)
   const top = useRef<HTMLDivElement>(null)
   const copyBox = useRef<HTMLInputElement>(null)
-  const focusAsk = useCallback((box: HTMLDivElement | null) => { box?.focus() }, [])
+  const returnPublishFocus = useRef(false)
+  const focusAsk = useCallback((box: HTMLDivElement | null) => { if (box?.getClientRects().length) box.focus() }, [])
+  const focusPublish = useCallback((button: HTMLButtonElement | null) => {
+    if (returnPublishFocus.current && button?.getClientRects().length) {
+      returnPublishFocus.current = false
+      button.focus()
+    }
+  }, [])
+  const closePublish = (): void => { returnPublishFocus.current = true; setAsking(false) }
   const dirty = !same(fields, saved)
   const current = useRef(fields)
   current.current = fields
@@ -187,13 +195,13 @@ const Editor = ({ post, mine, choices }: EditorProps): ReactElement => {
         </Confirm>
       )}
       {status === 'unpublished' && <button type="button" className="button" disabled={busy} onClick={save}>Save changes</button>}
-      {status !== 'published' && !asking && <button type="button" className={status === 'draft' ? 'button button-start' : 'button button-secondary'} disabled={busy} onClick={startPublish}>{publishLabel}</button>}
+      {status !== 'published' && !asking && <button ref={focusPublish} type="button" className={status === 'draft' ? 'button button-start' : 'button button-secondary'} disabled={busy} onClick={startPublish}>{publishLabel}</button>}
       {asking && (
-        <div className="confirm" role="group" aria-label={`Confirm: ${publishLabel}`} tabIndex={-1} ref={focusAsk} onKeyDown={(event) => { if (event.key === 'Escape') setAsking(false) }}>
+        <div className="confirm" role="group" aria-label={`Confirm: ${publishLabel}`} tabIndex={-1} ref={focusAsk} onKeyDown={(event) => { if (event.key === 'Escape' && !busy) closePublish() }}>
           <p>Publish this post? "{title}" by {authorName} will be on foodsfromcharis.com/blog for everyone within about 10 minutes. Its address, {shownAddress(slug ?? '')}, can't be changed after this.</p>
           <div className="actions">
             <button type="button" className="button" disabled={busy} onClick={publish}>Publish</button>
-            <button type="button" className="button button-secondary" disabled={busy} onClick={() => { setAsking(false) }}>Not yet</button>
+            <button type="button" className="button button-secondary" disabled={busy} onClick={closePublish}>Not yet</button>
           </div>
         </div>
       )}
@@ -277,13 +285,13 @@ const Editor = ({ post, mine, choices }: EditorProps): ReactElement => {
               </div>
               {tab === 'write' ? (
                 <>
-                  {fields.body === '' && <button type="button" className="button button-secondary" disabled={locked} onClick={() => { set('body')('## About this recipe\n\nDescribe the dish and the Charis food you use.\n\n## Ingredients\n\n- Add an ingredient and its amount.\n\n## Method\n\n1. Add each preparation step.\n\n## Serving\n\nDescribe how to serve the dish.'); area.current?.focus() }}>Start a recipe</button>}
+                  {fields.body === '' && <button type="button" className="button button-secondary" disabled={locked} onClick={() => { set('body')('## About this recipe\n\nDescribe the dish.\n\n## Ingredients\n\n- List ingredients and amounts.\n\n## Method\n\n1. Write the steps.\n\n## Serving\n\nExplain how to serve it.'); area.current?.focus() }}>Start a recipe</button>}
                   <Toolbar area={area} body={fields.body} change={set('body')} disabled={locked} />
                   <textarea ref={area} className="blog-body" aria-labelledby={`post-${id}`} aria-describedby={`post-${id}-help${err('body') === undefined ? '' : ` post-${id}-error`}`} aria-invalid={err('body') === undefined ? undefined : true} value={fields.body} readOnly={locked} onChange={(event) => { set('body')(event.target.value) }} />
                 </>
               ) : <div className="blog-preview" role="tabpanel" aria-label="Preview"><Marks body={fields.body} /></div>}
               {err('body') !== undefined && <span id={`post-${id}-error`} className="field-error">{err('body')}</span>}
-              <span id={`post-${id}-help`} className="field-help">{count(fields.body, 20_000)}. Use the buttons, or type the marks yourself. Preview shows the post as readers will see it. Links start with https:// or are a page on our website, such as /where. Up to 10 pictures. Prices, phone numbers, emails and @handles can't be saved. Amounts of 100 or more next to price or earnings words are refused. Cooking temperatures such as 180 degrees are allowed. Eight or more digits joined by spaces or punctuation are refused, including dates such as 2026-12-09. Write dates as 9 December instead.</span>
+              <span id={`post-${id}-help`} className="field-help">{count(fields.body, 20_000)}. Use the buttons, or type the marks yourself. Preview shows the post as readers will see it. Links start with https:// or are a page on our website, such as /where. Up to 10 pictures. Prices, phone numbers, emails and @handles can't be saved. Amounts of 100 or more next to price or earnings words are refused. Numbers of 100 or more before words such as for or per can look like prices. Cooking temperatures such as 180 degrees are allowed. Write “Bake at 180 degrees for 25 minutes” or “Serves 100 people on a tray”. Eight or more digits joined by spaces or punctuation are refused, including dates such as 2026-12-09. Write 9 December 2026 instead.</span>
             </div>
           </Work>
         </div>

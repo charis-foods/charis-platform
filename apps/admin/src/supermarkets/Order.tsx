@@ -118,15 +118,15 @@ const PaymentFields = ({ f, set, errors }: Readonly<{ f: PaymentForm; set: (f: P
       <legend>Method</legend>
       {(['transfer', 'cash', 'cheque'] as const).map((m) => <label key={m} className="check"><input type="radio" name={group} checked={f.method === m} onChange={() => { set({ ...f, method: m, checked: false }) }} /><span>{{ transfer: 'Bank transfer', cash: 'Cash', cheque: 'Cheque' }[m]}</span></label>)}
     </fieldset>
-    <DateInput label="Date received" max={today()} value={f.on} change={(v) => { set({ ...f, on: v }) }} error={fieldError(errors, 'received_on')} />
-    <MoneyInput label="Amount" value={f.amount} change={(v) => { set({ ...f, amount: v }) }} error={fieldError(errors, 'amount')} />
+    <DateInput label="Date received" max={today()} value={f.on} change={(v) => { set({ ...f, on: v, checked: false }) }} error={fieldError(errors, 'received_on')} />
+    <MoneyInput label="Amount" value={f.amount} change={(v) => { set({ ...f, amount: v, checked: false }) }} error={fieldError(errors, 'amount')} />
     {f.method === 'transfer' && <>
       {!f.noRef && <TextInput label="Bank reference" value={f.ref} change={(v) => { set({ ...f, ref: v, checked: false }) }} error={fieldError(errors, 'ref') ?? (f.ref.trim() === '' && (errors['manual_payer'] !== undefined || errors['manual_statement_line'] !== undefined || errors['manual_reason'] !== undefined) ? 'Enter the bank reference, or tick No reference on the bank line.' : undefined)} />}
-      <MoneyInput label="Amount on the bank statement (if different)" value={f.bank} change={(v) => { set({ ...f, bank: v }) }} error={fieldError(errors, 'bank_amount')} />
+      <MoneyInput label="Amount on the bank statement (if different)" value={f.bank} change={(v) => { set({ ...f, bank: v, checked: false }) }} error={fieldError(errors, 'bank_amount')} />
       <Tick checked={f.noRef} change={(v) => { set({ ...f, noRef: v, checked: false }) }}>No reference on the bank line</Tick>
       {f.noRef && <>
-        <TextInput label="Payer's name" value={f.payer} change={(v) => { set({ ...f, payer: v }) }} error={fieldError(errors, 'manual_payer')} />
-        <TextInput label="Statement line" value={f.line} change={(v) => { set({ ...f, line: v }) }} error={fieldError(errors, 'manual_statement_line')} />
+        <TextInput label="Payer's name" value={f.payer} change={(v) => { set({ ...f, payer: v, checked: false }) }} error={fieldError(errors, 'manual_payer')} />
+        <TextInput label="Statement line" value={f.line} change={(v) => { set({ ...f, line: v, checked: false }) }} error={fieldError(errors, 'manual_statement_line')} />
         <TextInput label="Reason" value={f.manualReason} change={(v) => { set({ ...f, manualReason: v }) }} error={fieldError(errors, 'manual_reason')} />
       </>}
       <Tick checked={f.checked} change={(v) => { set({ ...f, checked: v }) }} error={fieldError(errors, 'bank_checked')}>I checked the bank and this money has arrived</Tick>
@@ -229,25 +229,30 @@ const PaymentRow = ({ o, p }: Readonly<{ o: SmOrder; p: SmPayment }>): ReactElem
 
 const Return = ({ o, d }: Readonly<{ o: SmOrder; d: SmOrderDetail }>): ReactElement => {
   const lines = d.lines.filter((l) => !l.removed && (l.qty_delivered ?? 0) - l.qty_returned > 0)
-  const [line, setLine] = useState(String(lines[0]?.line_no ?? ''))
+  const [selectedLine, setLine] = useState<string | null>(null)
   const [qty, setQty] = useState('1')
   const [reason, setReason] = useState('')
   const [shown, setShown] = useState('')
+  const [draft, setDraft] = useState<Readonly<{ version: number; line: number; product: string; qty: number; reason: string; shown: string | null }> | null>(null)
   const run = useRun('Return recorded.')
-  const l = lines.find((x) => String(x.line_no) === line)
+  const l = selectedLine === null ? lines[0] : lines.find((x) => String(x.line_no) === selectedLine)
+  const line = l === undefined ? '' : String(l.line_no)
   const less = l === undefined ? 0 : (Number(qty) || 0) * l.sm_unit_price_kobo
   const lessMargin = l === undefined ? 0 : (Number(qty) || 0) * Math.max(0, l.sm_unit_price_kobo - (l.dist_unit_price_kobo ?? l.sm_unit_price_kobo))
   const newShare = Math.max(0, o.margin_kobo - lessMargin - o.distributor_part_kobo)
   return (
     <Panel title="Record return">
-      <SelectInput label="Product" value={line} change={setLine} options={lines.map((x) => [String(x.line_no), `${x.product_name}, ${x.variant_label} (up to ${String((x.qty_delivered ?? 0) - x.qty_returned)})`] as const)} error={fieldError(run.errors, 'line_no')} />
+      <SelectInput label="Product" value={line} change={setLine} options={[['', 'Choose a product'], ...lines.map((x) => [String(x.line_no), `${x.product_name}, ${x.variant_label} (up to ${String((x.qty_delivered ?? 0) - x.qty_returned)})`] as const)]} error={fieldError(run.errors, 'line_no')} />
       <TextInput label="Quantity" mode="numeric" value={qty} change={setQty} error={l !== undefined && Number(qty) > (l.qty_delivered ?? 0) - l.qty_returned ? `No more than the ${String((l.qty_delivered ?? 0) - l.qty_returned)} delivered and not yet returned.` : fieldError(run.errors, 'qty')} />
       <Reason value={reason} change={setReason} errors={run.errors} />
       {o.distributor_id !== null && <Reason label="Reason the distributor sees" field="distributor_reason" value={shown} change={setShown} errors={run.errors} />}
       <p aria-live="polite">The invoice will become {money(o.invoice_total_kobo - less)}.{o.distributor_id !== null ? ` The distributor's share will change from ${money(o.share_kobo)} to ${money(newShare)}.` : ''}{o.paid_out_kobo > 0 ? ` A lower share comes off ${o.distributor_name ?? 'the distributor'}'s next payout.` : ''}</p>
       {run.panel}
       <Confirm action="Record return" confirm="Yes, record it" busy={run.busy} check={() => line !== '' && l !== undefined && Number(qty) <= (l.qty_delivered ?? 0) - l.qty_returned}
-        run={() => { run.go(() => send('record_sm_return', { id: o.id, expected_version: o.version, line_no: Number(line), qty: /^\d+$/.test(qty) ? Number(qty) : -1, reason, distributor_reason: o.distributor_id === null ? null : shown })) }}><p>A new invoice version is issued.</p></Confirm>
+        onOpen={(open) => { setDraft(open && l !== undefined ? { version: d.version, line: l.line_no, product: `${l.product_name}, ${l.variant_label}`, qty: /^\d+$/.test(qty) ? Number(qty) : -1, reason, shown: o.distributor_id === null ? null : shown } : null) }}
+        run={() => { if (draft !== null) run.go(() => send('record_sm_return', { id: o.id, expected_version: draft.version, line_no: draft.line, qty: draft.qty, reason: draft.reason, distributor_reason: draft.shown }), () => { setLine(null); setQty('1'); setReason(''); setShown('') }) }}>
+        <p>{draft === null || draft.qty < 1 ? 'A new invoice version is issued.' : `Return ${String(draft.qty)} × ${draft.product} and issue a new invoice version.`}</p>
+      </Confirm>
     </Panel>
   )
 }
@@ -259,8 +264,10 @@ const ApplyCredit = ({ o }: Readonly<{ o: SmOrder }>): ReactElement => {
   const [to, setTo] = useState('')
   const [amount, setAmount] = useState('')
   const [reason, setReason] = useState('')
+  const [draft, setDraft] = useState<Readonly<{ submit: () => ReturnType<typeof send>; summary: string }> | null>(null)
   const run = useRun('Credit applied.')
   const target = targets.find((x) => x.id === to)
+  const amountKobo = kobo(amount) ?? 0
   return (
     <Panel title="Apply credit to another order">
       <SelectInput label="Order" value={to} change={setTo} options={[['', targets.length === 0 ? 'No unpaid order on this account' : 'Choose'], ...targets.map((x) => [x.id, `${x.invoice_number} · owes ${money(-x.balance_kobo)}`] as const)]} />
@@ -268,8 +275,9 @@ const ApplyCredit = ({ o }: Readonly<{ o: SmOrder }>): ReactElement => {
       <Reason value={reason} change={setReason} errors={run.errors} />
       {run.panel}
       <Confirm action="Apply credit" confirm="Yes, apply it" busy={run.busy} check={() => target !== undefined}
-        run={() => { if (target !== undefined) run.go(() => send('move_sm_credit', { from_order: o.id, from_version: o.version, to_order: target.id, to_version: target.version, amount: kobo(amount) ?? 0, reason })) }}>
-        <p>{money(kobo(amount) ?? 0)} counts as received on {target?.invoice_number ?? 'the order you choose'}.</p>
+        onOpen={(open) => { setDraft(open && target !== undefined ? { submit: () => send('move_sm_credit', { from_order: o.id, from_version: o.version, to_order: target.id, to_version: target.version, amount: amountKobo, reason }), summary: `${money(amountKobo)} counts as received on ${target.invoice_number}.` } : null) }}
+        run={() => { if (draft !== null) run.go(draft.submit) }}>
+        <p>{draft?.summary}</p>
       </Confirm>
     </Panel>
   )
@@ -280,22 +288,25 @@ const Refund = ({ o }: Readonly<{ o: SmOrder }>): ReactElement => {
   const [on, setOn] = useState(today())
   const [note, setNote] = useState('')
   const [reason, setReason] = useState('')
-  const [sent, setSent] = useState(false)
+  const [acknowledged, setAcknowledged] = useState<Readonly<{ amount: number; version: number }> | null>(null)
   const [bound, setBound] = useState<number | null>(null)
   const run = useRun('Refund recorded.')
   const stale = run.reply?.result === 'stale'
-  const clear = (): void => { setAmount(''); setNote(''); setReason(''); setSent(false); setOn(today()) }
+  const amountKobo = kobo(amount) ?? 0
+  const sent = acknowledged?.amount === amountKobo && acknowledged.version === o.version
+  const clear = (): void => { setAmount(''); setNote(''); setReason(''); setAcknowledged(null); setOn(today()) }
   return (
     <Panel title="Refund credit">
-      <MoneyInput label="Amount" value={amount} change={setAmount} error={fieldError(run.errors, 'amount')} help={`At most ${money(o.balance_kobo)}.`} />
+      <MoneyInput label="Amount" value={amount} change={(value) => { setAmount(value); if (kobo(value) !== kobo(amount)) setAcknowledged(null) }} error={fieldError(run.errors, 'amount')} help={`At most ${money(o.balance_kobo)}.`} />
       <DateInput label="Refund date" max={today()} value={on} change={setOn} error={fieldError(run.errors, 'refunded_on')} />
       <TextInput label="Note" value={note} change={setNote} />
       <Reason value={reason} change={setReason} errors={run.errors} />
-      <Tick checked={sent} change={setSent} error={fieldError(run.errors, 'money_sent_back')}>I have sent this money back</Tick>
+      <Tick checked={sent} change={(checked) => { setAcknowledged(checked ? { amount: amountKobo, version: o.version } : null) }} error={fieldError(run.errors, 'money_sent_back')}>I have sent this money back</Tick>
+      {acknowledged !== null && !sent && <p className="panel panel-waiting" role="status">The order changed. Check the refund against the bank before you confirm it again.</p>}
       {stale && <div className="panel panel-waiting" role="status">You typed {amount === '' ? 'no amount' : money(kobo(amount) ?? 0)}. The credit held is now {money(Math.max(o.balance_kobo, 0))}. If a colleague has just recorded this refund, do not record it again.</div>}
       {run.panel}
       <Confirm action="Record refund" confirm="Yes, record it" busy={run.busy} check={() => true} onOpen={(open) => { setBound(open ? o.version : null) }}
-        run={() => { const version = bound ?? o.version; run.go(() => send('record_sm_refund', { id: o.id, expected_version: version, amount: kobo(amount) ?? 0, refunded_on: on, note: note === '' ? null : note, money_sent_back: sent, reason }), clear) }}>
+        run={() => { const version = bound ?? o.version; run.go(() => send('record_sm_refund', { id: o.id, expected_version: version, amount: amountKobo, refunded_on: on, note: note === '' ? null : note, money_sent_back: sent, reason }), clear) }}>
         <p>Refund {money(kobo(amount) ?? 0)} to {o.account_name}.</p>
       </Confirm>
     </Panel>
@@ -324,18 +335,22 @@ const ChangeOrder = ({ o, d }: Readonly<{ o: SmOrder; d: SmOrderDetail }>): Reac
 
 const Simple = ({ title, action, confirm, words, done, destructive = false, call }: Readonly<{ title: string; action: string; confirm: string; words: string; done: string; destructive?: boolean; call: (reason: string) => ReturnType<typeof send> }>): ReactElement => {
   const [reason, setReason] = useState('')
+  const [draft, setDraft] = useState<Readonly<{ submit: () => ReturnType<typeof send>; summary: string }> | null>(null)
   const run = useRun(done)
   return (
     <Panel title={title}>
       <Reason value={reason} change={setReason} errors={run.errors} />
       {run.panel}
-      <Confirm action={action} confirm={confirm} destructive={destructive} busy={run.busy} check={() => true} run={() => { run.go(() => call(reason)) }}><p>{words}</p></Confirm>
+      <Confirm action={action} confirm={confirm} destructive={destructive} busy={run.busy} check={() => true}
+        onOpen={(open) => { setDraft(open ? { submit: () => call(reason), summary: words } : null) }}
+        run={() => { if (draft !== null) run.go(draft.submit) }}><p>{draft?.summary}</p></Confirm>
     </Panel>
   )
 }
 
 const SettleOutside = ({ o }: Readonly<{ o: SmOrder }>): ReactElement => {
   const [note, setNote] = useState('')
+  const [draft, setDraft] = useState<Readonly<{ version: number; note: string; summary: string }> | null>(null)
   const run = useRun('Settled outside the site.')
   const who = o.distributor_name ?? 'the distributor'
   const lead = o.distributor_name ?? 'The distributor'
@@ -349,8 +364,9 @@ const SettleOutside = ({ o }: Readonly<{ o: SmOrder }>): ReactElement => {
       {run.panel}
       <p className="panel panel-waiting">{what} While it is settled, this order cannot be cancelled or have its delivery charge changed, its returns cannot be voided, and no payout it is in can be voided or corrected. You can undo the settlement on this page.</p>
       <Confirm action="Mark settled outside the site" confirm="Yes, it is settled" destructive busy={run.busy} check={() => true}
-        run={() => { run.go(() => send('settle_sm_order', { id: o.id, expected_version: o.version, note })) }}>
-        <p>{what} {lead} sees it as settled, not the note.</p>
+        onOpen={(open) => { setDraft(open ? { version: o.version, note, summary: `${what} ${lead} sees it as settled, not the note.` } : null) }}
+        run={() => { if (draft !== null) run.go(() => send('settle_sm_order', { id: o.id, expected_version: draft.version, note: draft.note })) }}>
+        <p>{draft?.summary}</p>
       </Confirm>
     </Panel>
   )
@@ -382,9 +398,11 @@ const Cancel = ({ o }: Readonly<{ o: SmOrder }>): ReactElement => {
   const [reason, setReason] = useState('')
   const [on, setOn] = useState(today())
   const [note, setNote] = useState('')
-  const [sent, setSent] = useState(false)
+  const [acknowledged, setAcknowledged] = useState<Readonly<{ amount: number; version: number }> | null>(null)
+  const [bound, setBound] = useState<number | null>(null)
   const run = useRun('Order cancelled.')
   const held = o.received_kobo
+  const sent = acknowledged?.amount === held && acknowledged.version === o.version
   return (
     <Panel title="Cancel">
       <Reason value={reason} change={setReason} errors={run.errors} />
@@ -392,11 +410,12 @@ const Cancel = ({ o }: Readonly<{ o: SmOrder }>): ReactElement => {
         <p>{money(held)} received will be refunded.</p>
         <DateInput label="Refund date" max={today()} value={on} change={setOn} error={fieldError(run.errors, 'refund_on')} />
         <TextInput label="Refund note" value={note} change={setNote} />
-        <Tick checked={sent} change={setSent} error={fieldError(run.errors, 'money_sent_back')}>I have sent this money back</Tick>
+        <Tick checked={sent} change={(checked) => { setAcknowledged(checked ? { amount: held, version: o.version } : null) }} error={fieldError(run.errors, 'money_sent_back')}>I have sent this money back</Tick>
       </>}
+      {acknowledged !== null && !sent && <p className="panel panel-waiting" role="status">The order changed. Check the refund against the bank before you confirm it again.</p>}
       {run.panel}
-      <Confirm action="Cancel order" confirm="Yes, cancel it" destructive busy={run.busy} check={() => true}
-        run={() => { run.go(() => send('cancel_sm_order', { id: o.id, expected_version: o.version, reason, refund_on: held > 0 ? on : null, refund_note: note === '' ? null : note, money_sent_back: held > 0 ? sent : null })) }}>
+      <Confirm action="Cancel order" confirm="Yes, cancel it" destructive busy={run.busy} check={() => true} onOpen={(open) => { setBound(open ? o.version : null) }}
+        run={() => { const version = bound ?? o.version; run.go(() => send('cancel_sm_order', { id: o.id, expected_version: version, reason, refund_on: held > 0 ? on : null, refund_note: note === '' ? null : note, money_sent_back: held > 0 ? sent : null })) }}>
         <p>The order gets a ₦0 invoice that says "Cancelled. Nothing is owed. Do not pay the earlier invoice."</p>
       </Confirm>
     </Panel>
@@ -462,7 +481,7 @@ const InvoicePanel = ({ o, d }: Readonly<{ o: SmOrder; d: SmOrderDetail }>): Rea
         : current?.pdf_status === 'ready' && (o.bank_ok || o.balance_kobo >= 0) && !stale && !lpoStale
         ? <button type="button" className="button button-secondary" onClick={download}>Download PDF</button>
         : current?.pdf_status === 'ready' ? <p className="panel panel-waiting">{stale ? `Issue an updated copy before sending: this one shows ${money(current.received_at_issue_kobo)} received, and ${money(o.received_kobo)} has been received now.`
-          : lpoStale ? `Issue an updated copy before sending: this one shows LPO number ${current.lpo_number ?? 'None'}, and the order now has ${o.lpo_number ?? 'none'}.` : 'Issue an updated copy before sending: the bank account on this one is no longer used.'}</p>
+          : lpoStale ? <span className="sm-lpo">Issue an updated copy before sending: this one shows LPO number {current.lpo_number ?? 'None'}, and the order now has {o.lpo_number ?? 'none'}.</span> : 'Issue an updated copy before sending: the bank account on this one is no longer used.'}</p>
           : <><p className="muted">The PDF is being made.</p><button type="button" className="button button-secondary" onClick={retry}>Retry</button></>}
       {problem !== '' && <p role="status">{problem}</p>}
       {o.status !== 'cancelled' && o.written_off_at === null && <Panel title="Issue updated copy" open={stale || o.needs_new_version === true}>
@@ -537,14 +556,14 @@ const Body = ({ o, d }: Readonly<{ o: SmOrder; d: SmOrderDetail }>): ReactElemen
       <Work>
         <p><Badge {...deliveryWords[o.status]} /> {o.late === true && <Badge words="Delivery date passed" look="overdue" />} <Badge {...paymentWords[o.payment_status]} /></p>
         <p><Link to={`/supermarkets/accounts/${o.account_id}`}>{o.account_name}</Link> · {branchName(o.branch_name, o.branch_label)} · Entered {lagosDay(o.created_at)} by {o.entered_by_name ?? name(o.entered_by)}</p>
-        <p>LPO number: {o.lpo_number ?? 'None'}</p>
+        <p className="sm-lpo">LPO number: {o.lpo_number ?? 'None'}</p>
         <div className="stack">
           {open && <DateAction o={o} />}
           {open && <Deliver o={o} d={d} />}
           {!off && o.status !== 'cancelled' && <RecordPayment o={o} />}
           {open && !o.money_recorded && <ChangeOrder o={o} d={d} />}
           {open && !paidOut && !settled && <Cancel o={o} />}
-          {o.status === 'delivered' && !off && <Return o={o} d={d} />}
+          {o.status === 'delivered' && !off && d.lines.some((l) => !l.removed && (l.qty_delivered ?? 0) > l.qty_returned) && <Return o={o} d={d} />}
           {o.status === 'delivered' && !off && !paidOut && !d.returns.some((r) => r.voided_at === null) && <Simple title="Undo delivery" action="Undo delivery" confirm="Yes, undo" words="The delivered quantities are cleared." done="Delivery undone." call={(reason) => send('undo_sm_delivery', { id: o.id, expected_version: o.version, reason })} />}
           {o.status === 'delivered' && !off && o.balance_kobo < 0 && <Simple title="Write off debt" action="Write off debt" confirm="Yes, write it off" destructive done="Debt written off."
             words={`${money(-o.balance_kobo)} is written off.${o.distributor_id === null ? '' : ` ${o.distributor_name ?? 'The distributor'} will not be paid on this order.`}`} call={(reason) => send('write_off_sm_order', { id: o.id, expected_version: o.version, reason })} />}

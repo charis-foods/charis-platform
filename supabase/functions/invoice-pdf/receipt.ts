@@ -84,29 +84,41 @@ export const renderReceipt = async (given: Receipt, assets: Assets): Promise<Uin
   ]
   for (const [label, value] of pairs) {
     put(label, margin, regular, 10, soft)
-    put(value, margin + 120, bold, 10)
-    y -= 16
+    block(value, margin + 120, inner - 120, bold, 10)
+    y -= 2
   }
   y -= 6
   rule()
 
-  const top = y
   const columns: readonly (readonly [string, readonly string[]])[] = [
     ['From', [receipt.seller.legal_name, text(receipt.seller.rc_number), tinWords(receipt.charis_tin), text(receipt.seller.address), phoneWords(receipt.seller.phone), text(receipt.seller.email)].filter((row) => row !== '')],
     ['Received from', [receipt.account.name, receipt.account.contact_name, receipt.account.billing_address, receipt.account.state, phoneWords(receipt.account.phone), text(receipt.account.email)].filter((row) => row !== '')],
     ['Branch', [[receipt.branch.name, text(receipt.branch.branch_label)].filter((row) => row !== '').join(', '), receipt.branch.address, [text(receipt.branch.town), text(receipt.branch.state)].filter((row) => row !== '').join(', ')].filter((row) => row !== '')],
   ]
   const columnWidth = inner / 3
-  let lowest = y
-  columns.forEach(([title, rows], index) => {
-    y = top
-    const x = margin + columnWidth * index
-    put(title, x, regular, 10, soft)
-    y -= 16
-    rows.forEach((row, at) => { block(row, x, columnWidth - 14, at === 0 ? bold : regular, 10) })
-    lowest = Math.min(lowest, y)
+  const wrapped = columns.map(([title, fields]) => ({
+    title,
+    rows: fields.flatMap((field, index) => {
+      const font = index === 0 ? bold : regular
+      return wrap(field, font, 10, columnWidth - 14).map((value) => ({ value, font }))
+    }),
+  }))
+  const rowCount = Math.max(...wrapped.map(({ rows }) => rows.length))
+  room(Math.min(16 + rowCount * 14 + 24, height - 2 * margin))
+  wrapped.forEach(({ title }, index) => {
+    put(title, margin + columnWidth * index, regular, 10, soft)
   })
-  y = lowest - 8
+  y -= 16
+  for (let row = 0; row < rowCount; row += 1) {
+    room(14)
+    wrapped.forEach(({ rows }, index) => {
+      const entry = rows[row]
+      if (entry !== undefined) put(entry.value, margin + columnWidth * index, entry.font, 10)
+    })
+    y -= 14
+  }
+  room(24)
+  y -= 8
   rule()
 
   const edges = { method: margin + 100, reference: margin + 250, amount: width - margin }

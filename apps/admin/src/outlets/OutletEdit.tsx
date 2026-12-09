@@ -165,11 +165,11 @@ const Form = ({ outlet }: Readonly<{ outlet: Outlet | null }>): ReactElement => 
   const catalogue = useProducts()
   const carried = parseProblems(arrived?.problems)
   const { show } = useNotice()
-  const { pathname } = location
+  const { pathname, search, hash } = location
   useEffect(() => {
     if (first?.said !== undefined) show({ look: 'success', words: first.said })
-    if (first?.said !== undefined || first?.typed !== undefined) void navigate(pathname, { replace: true, state: first.problems === undefined ? null : { problems: first.problems } })
-  }, [first, show, navigate, pathname])
+    if (first?.said !== undefined || first?.typed !== undefined) void navigate({ pathname, search, hash }, { replace: true, state: first.problems === undefined ? null : { problems: first.problems } })
+  }, [first, show, navigate, pathname, search, hash])
   const places = usePlaces()
   const action = useAction()
   const townAction = useAction()

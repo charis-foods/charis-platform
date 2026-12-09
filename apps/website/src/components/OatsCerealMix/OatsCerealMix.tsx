@@ -61,7 +61,7 @@ export default function OatsCerealMix(): ReactElement {
           </h2>
           <p className="oats__contentContentText">
             100% natural <br />
-            Zero sugar <br />
+            Zero refined sugar <br />
             Zero high fructose corn syrup <br />
             Zero preservatives
           </p>
