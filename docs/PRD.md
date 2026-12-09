@@ -1873,7 +1873,7 @@ Phase 6 has two parts:
 | Area | In Phase 6 | Later, or never |
 |---|---|---|
 | Blog home | `/blog` with the page heading and the list of all posts as cards, newest first, then Load more (FR-60) | A home page "From our blog" row (decide after a few posts are live) |
-| Post page | `/blog/{post address}` with share links, the author box, three more posts and links to products and Where To Buy (FR-61) | Comments, likes, reactions, follows |
+| Post page | `/blog/{post address}` with share links, the author box, up to three more posts and a closing band for shoppers or business readers (FR-61) | Comments, likes, reactions, follows |
 | Author page | `/blog/author/{author address}` (FR-62) | Guest or outside authors; several authors on one post |
 | Getting there | Footer Blog link on the website and portal, behind the blog switch (FR-63) | A header menu item |
 | Sharing and search | Share cards from the website's Worker, a sitemap, `/blog/rss.xml` (FR-64) | Newsletter sign-up, email to readers, tracking links |
@@ -2018,7 +2018,7 @@ One screen, the writing template:
 | **Post** | Up to 20,000 characters; at least 200 characters to publish; up to 10 pictures. |
 
 - **Characters** are the one length unit: every limit counts characters after the start and end spaces are trimmed; a line break counts as one.
-- **Saving a draft** needs only a title. Every maximum and every text rule (§B5) applies to every save. The minimums and the needed fields apply when publishing and to every save of a live post, so a live post always meets them.
+- **Saving a draft** needs only a title. Every maximum and every text rule (§B5) applies to every save. The minimums and the needed fields apply when publishing and when saving a Live or Taken down post.
 - **The post box** (owner, D4 Q8): plain text with marks, a toolbar and a Write / Preview switch. The marks: `## ` heading, `### ` small heading, `**bold**`, `*italic*`, `- ` list, `1. ` numbered list, `> ` quote, `[words](address)` link, `![description](picture)` picture. The toolbar buttons (Heading, Small heading, Bold, Italic, List, Numbered list, Quote, Link, Picture) put the marks around the chosen words. Link asks for the address; Picture opens the picture picker and asks for its description. No colours, fonts or sizes.
 - **Links** must start with `https://` or be a page on the website (starting with a single `/`). Anything else is refused with "Links must start with https:// or be a page on our website, such as /where."
 - **Preview** shows the post exactly as the website will (the same rules, ARCHITECTURE §B6).
@@ -2027,7 +2027,7 @@ One screen, the writing template:
 - **Typed text is never lost:** a refused or failed save (rules, a stale screen, a lost connection) keeps everything typed on the screen, with the problem beside its field and "Not saved." at the top. Leaving with unsaved changes asks "Leave without saving? Your changes will be lost." (Stay, Leave).
 
 **Acceptance criteria**
-- **AC-66.1:** Each length is refused one character over and accepted at the limit; the publish minimums are refused one under at Publish and on a live post's save, and allowed in a draft.
+- **AC-66.1:** Each maximum accepts the limit and refuses one character over. Publishing or saving a Live or Taken down post accepts each publish minimum and refuses one character under. Drafts may omit the publish fields.
 - **AC-66.2:** Each §B5 rule refuses with its words beside the field, in the title, summary, cover description and the post's visible words; a picture or link address never trips them; a phone number next to a picture is still refused.
 - **AC-66.3:** Preview and the website show the same result for the shared test fixture (ARCHITECTURE §B6).
 - **AC-66.4:** After any refused or failed save every typed field is still there.
@@ -2117,11 +2117,11 @@ A staff member signs in to the admin on a phone, writes a recipe post with a cov
 | D6: no second check on Distributors and supermarkets posts; the template shows a reminder to link the agreed pages instead of restating earnings, delivery or terms | **Decided 6 Dec 2026** |
 | D7: the portal footer gets Blog to `https://foodsfromcharis.com/blog`, in the same release as the website footer, behind its own switch | **Decided 6 Dec 2026** |
 | No prices and no shop contact details (Phase 1 and Phase 2 rules) | **Decided** |
-| **Builder's choices** (changeable by the owner; listed in full in ARCHITECTURE §B12): one length unit (characters) with minimums at Publish only; Taken down is its own status; a never-published draft can be deleted and no other post is ever deleted; any current admin's profile can be chosen as author, recorded in history; addresses made by the database; edit history keeps before and after; email and @handle check; pictures saved as JPEG or PNG; 200 characters to publish | **Builder, 6 Dec 2026** |
+| **Builder's choices** (changeable by the owner; listed in full in ARCHITECTURE §B12): one length unit (characters) with minimums when publishing or saving a Live or Taken down post; Taken down is its own status; a never-published draft can be deleted and no other post is ever deleted; any current admin's profile can be chosen as author, recorded in history; addresses made by the database; edit history keeps before and after; email and @handle check; pictures saved as JPEG or PNG; 200 characters to publish | **Builder, 6 Dec 2026** |
 
 ### B12. Questions for the owner
 
-**Answered 6 December 2026:** the owner accepted every Proposed answer ("D4: accept all 12"), so each is now a **Decision**.
+**Historical decisions, 6 December 2026:** the owner accepted every proposed answer below ("D4: accept all 12"). See FR-63 for the later navigation decision.
 
 | # | Question | Proposed, now decided |
 |---|---|---|

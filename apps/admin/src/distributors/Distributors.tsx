@@ -137,7 +137,7 @@ export const DistributorPage = (): ReactElement => {
       <Link to="/distributors">← Distributors</Link>
       <Load query={distributor}>
         {(d) => d === null ? <Work><p>There is no such distributor.</p></Work> : (
-          <div className="columns">
+          <div key={d.id} className="columns">
             <div className="stack">
               <Work title="Details"><Badge {...accountBadge[d.approval_status]} /><DistributorFacts distributor={d} /><Facts rows={[['Trusted number for payouts', d.trusted_phone === null ? 'None yet' : `${d.trusted_phone}, set ${lagosTime(d.trusted_phone_set_at ?? d.updated_at)} WAT (${d.trusted_phone_reason ?? 'no reason saved'})`]]} />{d.trusted_phone !== null && d.trusted_phone !== d.phone && <p>Their phone on file is now {d.phone}. Charis still calls {d.trusted_phone} before paying them.</p>}{d.status_message !== null && <p>They are told: “{d.status_message}”</p>}<Matches id={d.id} /></Work>
               <Work title="Orders"><Load query={orders}>{(list) => <OrderRows orders={list} />}</Load></Work>

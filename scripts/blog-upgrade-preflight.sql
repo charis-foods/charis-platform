@@ -1,4 +1,5 @@
 BEGIN READ ONLY;
+SET LOCAL row_security = off;
 
 WITH normalized AS (
   SELECT
