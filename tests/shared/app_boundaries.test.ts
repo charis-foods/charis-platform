@@ -1,7 +1,8 @@
 import { ESLint } from 'eslint'
+import tseslint from 'typescript-eslint'
 import { describe, expect, it } from 'vitest'
 
-const eslint = new ESLint()
+const eslint = new ESLint({ overrideConfig: tseslint.configs.disableTypeChecked })
 
 const refused = async (file: string, target: string): Promise<boolean> => {
   const [result] = await eslint.lintText(`import '${target}'\n`, { filePath: file })

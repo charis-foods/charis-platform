@@ -155,3 +155,13 @@
 @media (max-width: 649px) {
   .records .sm-table thead { display: none; }
 }
+
+.records-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.records-tiles .tile { min-width: 0; }
+.records-tiles .tile-count { margin-top: auto; overflow-wrap: anywhere; font-size: clamp(22px, 2.4vw, 32px); }
+.records-tiles .tile-label { min-height: 3em; }
+.records-tiles .tile-description { min-height: 1.5em; font-size: 15px; }
+@media (max-width: 649px) {
+  .records-tiles { grid-template-columns: minmax(0, 1fr); }
+  .records-tiles .tile-label { min-height: 0; }
+}

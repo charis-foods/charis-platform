@@ -1,7 +1,7 @@
 import type { ReactElement } from "react";
 import { useAos } from "../../aos";
 import ProductWhere from "../ProductWhere/ProductWhere";
-import datesSeedImage from "../../assets/DatesSeed.png";
+import datesSeedImage from "../../assets/DatesSeed.webp";
 import "./Dates.css";
 
 export default function Dates(): ReactElement {
@@ -19,10 +19,10 @@ export default function Dates(): ReactElement {
         </div>
         <div className="date__headerContentCircle"></div>
         <div className="date__headerContentLeft">
-          <h1 className="date__headerContentName" data-aos="fade-up">
+          <h1 className="date__headerContentName">
             Dates Seed Tea
           </h1>
-          <p className="date__headerContentText" data-aos="fade-up">
+          <p className="date__headerContentText">
             Dates Seed Tea is made from 100% dates and wonder spices such as turmeric, cinnamon and black seed.
           </p>
           <a
@@ -51,24 +51,24 @@ export default function Dates(): ReactElement {
           />
         </div>
         <div className="date__contentContent">
-          <h2 className="date__contentContentTitle" data-aos="fade-up">
+          <h2 className="date__contentContentTitle">
             About Date Seed Tea
           </h2>
-          <p className="date__contentContentText" data-aos="fade-up">
+          <p className="date__contentContentText">
             {`Dates Seed Tea is made from 100% dates and wonder spices such as turmeric, cinnamon and black seed. Date seeds are rich in antioxidants.`}
           </p>
           
-          <h2 className="date__contentContentTitle" data-aos="fade-up">
+          <h2 className="date__contentContentTitle">
             Directions for use
           </h2>
-          <p className="date__contentContentText" data-aos="fade-up">
+          <p className="date__contentContentText">
             Use as directed on the label.
           </p>
 
-          <h2 className="date__contentContentTitle" data-aos="fade-up">
+          <h2 className="date__contentContentTitle">
             Key Ingredients
           </h2>
-          <p className="date__contentContentText" data-aos="fade-up">
+          <p className="date__contentContentText">
             dates seed, turmeric, black seed, cinnamon
           </p>
           <ProductWhere />

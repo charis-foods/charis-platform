@@ -8,7 +8,7 @@ import NoSugar from "../../assets/NoSugar.svg"
 export default function Why(): ReactElement {
   return (
     <div className='why'>
-        <span className="why__header">Why people choose us?</span>
+        <h2 className="why__header">Why people choose us?</h2>
         <div className="whyCards">
             <WhyCard description="100% Natural" image={Natural} width={60} />
             <WhyCard description="100% Healthy" image={Healthy} width={60} />

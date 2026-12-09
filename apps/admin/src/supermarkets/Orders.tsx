@@ -69,6 +69,7 @@ export const Orders = (): ReactElement => {
           <SelectInput label="State" value={filter.state} change={(v) => { set('state', v) }} options={[['', 'All states'], ...(states.data ?? []).map((s) => [s, s] as const)]} />
           <SelectInput label="Distributor" value={filter.distributor} change={(v) => { set('distributor', v) }} options={[['', 'All distributors'], ...(distributors.data ?? []).map((d) => [d.id, d.business_name] as const)]} />
         </div>
+        {filter.tab === 'q_new_version' && <p className="panel panel-neutral">These invoice copies have old payment, LPO or bank details. Paid orders stay here until their copy is updated. Open an order to see what changed, then issue an updated copy before sending it.</p>}
         <OrderList filter={filter} />
       </Work>
     </Page>

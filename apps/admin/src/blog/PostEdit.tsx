@@ -3,8 +3,7 @@ import { Confirm } from '@charis/shared/components/Confirm'
 import { portalUrl, websiteUrl } from '@charis/shared/links'
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { z } from 'zod'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAccount } from '../auth/account'
 import { SelectInput, TextInput } from '../ui/Inputs'
 import { Load } from '../ui/Load'
@@ -14,9 +13,10 @@ import {
   blankPost, blogActs, errorWords, fieldsOf, goneWords, invalidStatusWords, notFoundWords, notPublishedWords, notSavedWords, offlineWords, pictureUrl, postAddress, shownAddress, staleWords, topics, useChoices, useMyAuthor, usePost,
   type Author, type Choice, type Post, type PostFields, type PostStatus, type Reply,
 } from './data'
+import { useSaid } from './useSaid'
 import { useLeave } from './leave'
 import { cleanText, readMinutes, wordCount } from './marks'
-import { addPicture, pictureTypes } from './pictures'
+import { PicturePicker, usePictureUpload } from './PicturePicker'
 import { StatusBadge } from './Posts'
 import { BlogCard, Marks, ShareCard } from './Preview'
 import { Toolbar } from './Toolbar'
@@ -31,7 +31,6 @@ const missingOf = (f: PostFields): readonly string[] => [
   ...(cleanText(f.body).length < 200 ? ['Post (at least 200 characters)'] : []),
 ]
 
-const saidSchema = z.object({ said: z.string() })
 type Problem = Readonly<{ words: string; reload: boolean }>
 
 type EditorProps = Readonly<{ post: Post | null; mine: Author | null; choices: readonly Choice[] }>
@@ -52,7 +51,7 @@ const Editor = ({ post, mine, choices }: EditorProps): ReactElement => {
   const [errors, setErrors] = useState<Readonly<Record<string, string>>>({})
   const [problem, setProblem] = useState<Problem | null>(null)
   const [asking, setAsking] = useState(false)
-  const [cover, setCover] = useState<Readonly<{ busy: boolean; words: string | null; note: string | null }>>({ busy: false, words: null, note: null })
+  const cover = usePictureUpload({ cover: true })
   const [copied, setCopied] = useState<string | null>(null)
   const area = useRef<HTMLTextAreaElement>(null)
   const postField = useRef<HTMLDivElement>(null)
@@ -154,15 +153,6 @@ const Editor = ({ post, mine, choices }: EditorProps): ReactElement => {
       void navigate('/blog', { state: { said: 'Draft deleted.' } })
     })
   }
-  const pickCover = async (file: File | undefined): Promise<void> => {
-    if (file === undefined) return
-    setCover({ busy: true, words: null, note: null })
-    const added = await addPicture(file, { cover: true })
-    if (added.ok) {
-      set('cover_path')(added.path)
-      setCover({ busy: false, words: null, note: `${file.name}, shrunk to ${String(added.width)} by ${String(added.height)}` })
-    } else setCover({ busy: false, words: added.words, note: null })
-  }
   const copy = (): void => {
     if (slug === null) return
     const address = postAddress(slug)
@@ -257,10 +247,7 @@ const Editor = ({ post, mine, choices }: EditorProps): ReactElement => {
             <div className="field">
               <span className="blog-label" id={`cover-${id}`}>Cover picture</span>
               {fields.cover_path !== '' && <img className="blog-cover-preview" src={pictureUrl(fields.cover_path)} alt={fields.cover_alt} />}
-              <label className="button button-secondary blog-pick">
-                {fields.cover_path === '' ? 'Choose picture' : 'Change picture'}
-                <input className="visually-hidden" type="file" accept={pictureTypes} aria-describedby={`cover-${id}-help`} disabled={cover.busy || locked} onChange={(event) => { const chosen = event.target.files?.[0]; event.target.value = ''; void pickCover(chosen) }} />
-              </label>
+              <PicturePicker label={fields.cover_path === '' ? 'Choose picture' : 'Change picture'} disabled={cover.busy || locked} help={`cover-${id}-help`} pick={(file) => cover.pick(file, (added) => { set('cover_path')(added.path) })} />
               <span id={`cover-${id}-help`} className="field-help">JPG, PNG or WebP. We shrink it before it uploads. Wide pictures work best.</span>
               {cover.busy && <span role="status" className="muted">Shrinking and uploading the picture…</span>}
               {cover.note !== null && <span role="status" className="muted">{cover.note}</span>}
@@ -290,12 +277,13 @@ const Editor = ({ post, mine, choices }: EditorProps): ReactElement => {
               </div>
               {tab === 'write' ? (
                 <>
+                  {fields.body === '' && <button type="button" className="button button-secondary" disabled={locked} onClick={() => { set('body')('## About this recipe\n\nDescribe the dish and the Charis food you use.\n\n## Ingredients\n\n- Add an ingredient and its amount.\n\n## Method\n\n1. Add each preparation step.\n\n## Serving\n\nDescribe how to serve the dish.'); area.current?.focus() }}>Start a recipe</button>}
                   <Toolbar area={area} body={fields.body} change={set('body')} disabled={locked} />
                   <textarea ref={area} className="blog-body" aria-labelledby={`post-${id}`} aria-describedby={`post-${id}-help${err('body') === undefined ? '' : ` post-${id}-error`}`} aria-invalid={err('body') === undefined ? undefined : true} value={fields.body} readOnly={locked} onChange={(event) => { set('body')(event.target.value) }} />
                 </>
               ) : <div className="blog-preview" role="tabpanel" aria-label="Preview"><Marks body={fields.body} /></div>}
               {err('body') !== undefined && <span id={`post-${id}-error`} className="field-error">{err('body')}</span>}
-              <span id={`post-${id}-help`} className="field-help">{count(fields.body, 20_000)}. Use the buttons, or type the marks yourself. Preview shows the post as readers will see it. Links start with https:// or are a page on our website, such as /where. Up to 10 pictures. Prices, phone numbers, emails and @handles can't be saved.</span>
+              <span id={`post-${id}-help`} className="field-help">{count(fields.body, 20_000)}. Use the buttons, or type the marks yourself. Preview shows the post as readers will see it. Links start with https:// or are a page on our website, such as /where. Up to 10 pictures. Prices, phone numbers, emails and @handles can't be saved. Amounts of 100 or more next to price or earnings words are refused. Cooking temperatures such as 180 degrees are allowed. Eight or more digits joined by spaces or punctuation are refused, including dates such as 2026-12-09. Write dates as 9 December instead.</span>
             </div>
           </Work>
         </div>
@@ -322,20 +310,6 @@ const Editor = ({ post, mine, choices }: EditorProps): ReactElement => {
       <div className="blog-bar">{main}</div>
     </div>
   )
-}
-
-const useSaid = (): void => {
-  const location = useLocation()
-  const navigate = useNavigate()
-  const said = saidSchema.safeParse(location.state).data?.said
-  const told = useRef(false)
-  const { show } = useNotice()
-  useEffect(() => {
-    if (said === undefined || told.current) return
-    told.current = true
-    show({ look: 'success', words: said })
-    void navigate(location.pathname, { replace: true, state: null })
-  }, [said, show, navigate, location.pathname])
 }
 
 const New = (): ReactElement => {

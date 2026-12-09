@@ -125,7 +125,7 @@ export default function ContactUs(): ReactElement {
 
   return (
     <div className="contactUs">
-      <span className="contactUs__header">Contact Us</span>
+      <h1 className="contactUs__header">Contact Us</h1>
       <span className="contactUs__subHeader">Get in touch with us</span>
       <div className="contactUs__items">
         <div className="contactUs__item">
@@ -160,7 +160,7 @@ export default function ContactUs(): ReactElement {
         </div>
       </div>
       <div className="contact__form">
-        <span className="contact__formHeader">Leave Us Your Info</span>
+        <h2 className="contact__formHeader">Leave Us Your Info</h2>
         <span className="contact__formSubHeader">
           and we will get back to you.
         </span>

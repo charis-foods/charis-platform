@@ -39,6 +39,8 @@ for (const page of pages) {
     const own = page.path.startsWith('/product/') ? tab.locator('h1').filter({ hasText: page.text }) : tab.getByText(page.text, { exact: true }).filter({ visible: true }).first()
     await expect(own).toBeVisible()
     await expect(tab).toHaveTitle(page.title)
+    await expect(tab.getByRole('main')).toHaveCount(1)
+    await expect(tab.getByRole('heading', { level: 1 })).toHaveCount(1)
     await expect(tab.getByText('Functional and wholesome foods.')).toBeVisible()
     await expect(tab.locator('.header__logo')).toBeVisible()
     await tab.waitForLoadState('networkidle')
@@ -939,3 +941,41 @@ for (const width of [MENU_BREAKPOINT, 1280, 1440, 1920]) {
     await expect(dropdown).toHaveCount(0)
   })
 }
+
+test('the phone menu leaves its toggle usable and closes with Escape or a tap outside', async ({ page }) => {
+  test.skip(!isPhone(page), 'phone menu')
+  await page.goto('/')
+  const menu = page.getByRole('button', { name: 'Menu', exact: true })
+  await menu.click()
+  await expect(menu).toHaveAttribute('aria-expanded', 'true')
+  expect(await menu.evaluate((element) => {
+    const box = element.getBoundingClientRect()
+    return element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2))
+  })).toBe(true)
+  await page.keyboard.press('Escape')
+  await expect(menu).toHaveAttribute('aria-expanded', 'false')
+  await expect(menu).toBeFocused()
+  await menu.click()
+  expect(await page.evaluate(() => document.elementFromPoint(5, 500)?.closest('#header-menu') === null)).toBe(true)
+  await page.mouse.click(5, 500)
+  await expect(menu).toHaveAttribute('aria-expanded', 'false')
+})
+
+test('cereal pages show their own introduction', async ({ page }) => {
+  await page.goto('/product/oats')
+  await expect(page.locator('.oats__headerContentText')).toHaveText('A breakfast cereal made with oats, nuts, seeds and dried fruits.')
+  await page.goto('/product/grain')
+  await expect(page.locator('.grain__headerContentText')).toHaveText('A cereal made with a blend of grains, nuts and green banana.')
+})
+
+test('legacy page text stays still and reduced motion removes picture transitions', async ({ page }) => {
+  for (const path of ['/', '/about', ...products.map((product) => product.path)]) {
+    await page.goto(path)
+    expect(await page.locator('main h1, main h2, main h3, main p, .card__description, .whyCard__description, .productsScrollerCard__description').evaluateAll((elements) => elements.filter((element) => element.closest('[data-aos]') !== null).map((element) => element.textContent))).toEqual([])
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    expect(await page.locator('main [data-aos]').evaluateAll((elements) => elements.filter((element) => {
+      const style = getComputedStyle(element)
+      return style.transitionDuration !== '0s' || style.animationName !== 'none' || style.opacity !== '1' || style.transform !== 'none'
+    }).map((element) => element.getAttribute('class')))).toEqual([])
+  }
+})

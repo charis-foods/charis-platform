@@ -10,7 +10,7 @@ import { Page, Work } from '../ui/Page'
 import { authorAddress, blogActs, errorWords, notSavedWords, offlineWords, staleWords, useMyAuthor, type Author } from './data'
 import { useLeave } from './leave'
 import { cleanText } from './marks'
-import { addPicture, pictureTypes } from './pictures'
+import { PicturePicker, usePictureUpload } from './PicturePicker'
 import { AuthorBox, Face } from './Preview'
 import './blog.css'
 
@@ -28,11 +28,12 @@ const Form = ({ author, slug }: Readonly<{ author: Author | null; slug: string |
   const [busy, setBusy] = useState(false)
   const [errors, setErrors] = useState<Readonly<Record<string, string>>>({})
   const [problem, setProblem] = useState<Readonly<{ words: string; reload: boolean }> | null>(null)
-  const [photo, setPhoto] = useState<Readonly<{ busy: boolean; words: string | null }>>({ busy: false, words: null })
+
   const leave = useLeave(!same(fields, saved))
   const set = (key: keyof Fields) => (value: string): void => { setFields((was) => ({ ...was, [key]: value })) }
   const err = (key: string): string | undefined => (errors[key] === undefined ? undefined : errorWords(key, errors[key]))
   const userId = account.state === 'staff' ? account.userId : ''
+  const photo = usePictureUpload({ author: userId })
   const save = async (): Promise<void> => {
     if (busy) return
     setBusy(true)
@@ -55,12 +56,6 @@ const Form = ({ author, slug }: Readonly<{ author: Author | null; slug: string |
       await client.invalidateQueries({ queryKey: ['admin'] })
     }
   }
-  const pick = async (file: File | undefined): Promise<void> => {
-    if (file === undefined) return
-    setPhoto({ busy: true, words: null })
-    const added = await addPicture(file, { author: userId })
-    if (added.ok) { set('photo_path')(added.path); setPhoto({ busy: false, words: null }) } else setPhoto({ busy: false, words: added.words })
-  }
   return (
     <div className="stack">
       {leave.prompt}
@@ -78,10 +73,7 @@ const Form = ({ author, slug }: Readonly<{ author: Author | null; slug: string |
             <span className="blog-label">Photo</span>
             <Face name={fields.name} photo={fields.photo_path === '' ? null : fields.photo_path} size="large" />
             <div className="actions">
-              <label className="button button-secondary blog-pick">
-                {fields.photo_path === '' ? 'Add photo' : 'Change photo'}
-                <input className="visually-hidden" type="file" accept={pictureTypes} disabled={photo.busy || busy} onChange={(event) => { const chosen = event.target.files?.[0]; event.target.value = ''; void pick(chosen) }} />
-              </label>
+              <PicturePicker label={fields.photo_path === '' ? 'Add photo' : 'Change photo'} disabled={photo.busy || busy} pick={(file) => photo.pick(file, (added) => { set('photo_path')(added.path) })} />
               {fields.photo_path !== '' && <button type="button" className="button button-secondary" disabled={busy} onClick={() => { set('photo_path')('') }}>Remove photo</button>}
             </div>
             <span className="field-help">A clear photo of your face. JPG, PNG or WebP. Shown in a circle.</span>

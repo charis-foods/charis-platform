@@ -29,7 +29,7 @@
 .bar-tile { padding: 6px 10px; border-radius: var(--radius-md); background: var(--surface); }
 .bar-logo { height: 48px; width: auto; }
 .bar-badge { background: var(--charis-yellow); color: var(--text-strong); }
-.bar-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 28px; }
+.bar-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .bar-link {
   display: inline-flex;
   align-items: center;

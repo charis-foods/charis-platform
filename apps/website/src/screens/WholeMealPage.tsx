@@ -10,9 +10,11 @@ export default function WholeMealPage(): ReactElement {
   useEffect(() => { window.scrollTo(0, 0) }, [])
   return (
     <div style={{ width: '100%', overflow: 'hidden' }}>
-      <MultiGrainWholeMeal />
-      <ProductsScroller headerText="You may also like" page="meal" />
-      <Contact />
+      <main>
+        <MultiGrainWholeMeal />
+        <ProductsScroller headerText="You may also like" page="meal" />
+        <Contact />
+      </main>
       <Footer />
     </div>
   )

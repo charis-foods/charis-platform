@@ -3,7 +3,7 @@ import { BsArrowRightShort } from "react-icons/bs";
 import { MdLocationOn } from "react-icons/md";
 import { useAos } from "../aos";
 import photo from "../assets/SupermarketsTop.jpg";
-import soldNear from "../assets/SoldNear.png";
+import soldNear from "../assets/SoldNear.webp";
 import Footer from "../components/Footer/Footer";
 import { Closing, PageButton, PageTop } from "../components/ForPages/ForPages";
 import ProductsScroller from "../components/ProductsScroller/ProductsScroller";

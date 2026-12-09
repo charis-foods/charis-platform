@@ -1,8 +1,8 @@
-import syrup1Image from "../../assets/Syrup1.png";
-import oats1Image from "../../assets/Oats1.png";
-import homeImage1Image from "../../assets/HomeImage1.png";
-import homeImage2Image from "../../assets/HomeImage2.png";
-import ladyWithABabyImage from "../../assets/LadyWithABaby.png";
+import syrup1Image from "../../assets/Syrup1.webp";
+import oats1Image from "../../assets/Oats1.webp";
+import homeImage1Image from "../../assets/AboutUs.webp";
+import homeImage2Image from "../../assets/HomeImage2.webp";
+import ladyWithABabyImage from "../../assets/LadyWithABaby.webp";
 import { useRef, useState, type ReactElement } from "react";
 import "./Home.css";
 import Right from "../../assets/arrowRight.svg";
@@ -26,7 +26,7 @@ function Header1(): ReactElement {
       </div>
       <img
         src={homeImage1Image}
-        alt="A girl smiling over a bowl of cereal at breakfast"
+        alt="A man enjoying a bowl of cereal at breakfast"
         className="home__image"
       />
     </div>
@@ -65,6 +65,13 @@ export default function Home(): ReactElement {
   const [pointerInside, setPointerInside] = useState(false);
   const [focusInside, setFocusInside] = useState(false);
   const [stopped, setStopped] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const changed = (): void => { if (media.matches) setStopped(true) };
+    media.addEventListener("change", changed);
+    return () => { media.removeEventListener("change", changed) };
+  }, []);
 
   const show = (slide: number): void => {
     const focused = document.activeElement;

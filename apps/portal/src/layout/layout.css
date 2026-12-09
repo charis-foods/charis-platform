@@ -87,3 +87,8 @@
   .terms-section h2 { font-size: 30px; }
   .terms-list { gap: 18px; padding-left: 22px; }
 }
+
+.phone-cart { display: none; }
+@media (max-width: 649px) {
+  .phone-cart { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-height: 44px; padding: 0 var(--page-padding-x) 8px; color: var(--charis-brown); font-weight: 700; }
+}

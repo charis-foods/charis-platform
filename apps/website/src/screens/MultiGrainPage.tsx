@@ -10,9 +10,11 @@ export default function MultiGrainPage(): ReactElement {
   useEffect(() => { window.scrollTo(0, 0) }, [])
   return (
     <div style={{ width: '100%', overflow: 'hidden' }}>
-      <MultiGrainCereal />
-      <ProductsScroller headerText="You may also like" page="grains" />
-      <Contact />
+      <main>
+        <MultiGrainCereal />
+        <ProductsScroller headerText="You may also like" page="grains" />
+        <Contact />
+      </main>
       <Footer />
     </div>
   )

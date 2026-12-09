@@ -21,6 +21,8 @@ const postSchema = z.object({
   version: z.number(), created_at: when, updated_at: when, last_changed_at: when.nullable(), last_changed_by: z.string().nullable(),
 })
 export type Post = z.infer<typeof postSchema>
+const postListSchema = postSchema.pick({ id: true, title: true, summary: true, cover_path: true, topic: true, status: true, status_line: true, author_name: true, last_changed_at: true, updated_at: true })
+export type PostListItem = z.infer<typeof postListSchema>
 
 const eventSchema = z.object({
   id: z.number(), post_id: z.uuid(), type: z.enum(['created', 'edited', 'published', 'unpublished', 'deleted']), actor_name: z.string().nullable(), at: when,
@@ -37,8 +39,8 @@ export type AuthorName = z.infer<typeof nameSchema>
 
 const columns = 'id, slug, title, summary, body, cover_path, cover_alt, author_id, author_name, author_on_staff, topic, status, status_line, ever_published, published_at, last_published_at, unpublished_at, unpublished_by_name, version, created_at, updated_at, last_changed_at, last_changed_by'
 
-export const usePosts = (): UseQueryResult<readonly Post[]> =>
-  useRead(['blog-posts'], async () => rows(postSchema, await db.from('admin_blog_posts').select(columns).order('updated_at', { ascending: false }).limit(1000).throwOnError()))
+export const usePosts = (): UseQueryResult<readonly PostListItem[]> =>
+  useRead(['blog-posts'], async () => rows(postListSchema, await db.from('admin_blog_posts').select('id, title, summary, cover_path, topic, status, status_line, author_name, last_changed_at, updated_at').order('updated_at', { ascending: false }).limit(1000).throwOnError()))
 export const usePost = (id: string): UseQueryResult<Post | null> =>
   useRead(['blog-post', id], async () => rows(postSchema, await db.from('admin_blog_posts').select(columns).eq('id', id).throwOnError())[0] ?? null)
 export const usePostEvents = (id: string): UseQueryResult<readonly PostEvent[]> =>

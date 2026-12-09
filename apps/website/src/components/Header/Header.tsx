@@ -33,8 +33,28 @@ export default function Header({ blog = showFooterBlog }: Readonly<{ blog?: bool
   const [visible, setVisible] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const nav = useRef<HTMLElement>(null);
+  const phoneMenu = useRef<HTMLDivElement>(null);
+  const menuButton = useRef<HTMLButtonElement>(null);
   const buttons = useRef<Record<string, HTMLButtonElement | null>>({});
   const close = (): void => { setVisible(false) };
+
+  useEffect(() => {
+    if (!visible) return undefined;
+    const outside = (event: PointerEvent): void => {
+      if (event.target instanceof Node && !phoneMenu.current?.contains(event.target)) setVisible(false);
+    };
+    const escape = (event: KeyboardEvent): void => {
+      if (event.key !== "Escape") return;
+      setVisible(false);
+      menuButton.current?.focus();
+    };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [visible]);
 
   useEffect(() => {
     if (open === null) return undefined;
@@ -95,8 +115,9 @@ export default function Header({ blog = showFooterBlog }: Readonly<{ blog?: bool
           Get In Touch
         </Link>
       </nav>
-      <div className="header__menuIcon">
+      <div className="header__menuIcon" ref={phoneMenu}>
         <button
+          ref={menuButton}
           type="button"
           className="header__menuButton"
           aria-label="Menu"

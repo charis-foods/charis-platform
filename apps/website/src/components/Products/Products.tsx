@@ -1,26 +1,22 @@
 import type { ReactElement } from "react";
-import { useAos } from "../../aos";
-import syrup1Image from "../../assets/Syrup1.png";
-import multiGrain3Image from "../../assets/MultiGrain3.png";
-import wholeMeal3Image from "../../assets/WholeMeal3.png";
-import oats3Image from "../../assets/Oats3.png";
-import datesSeedImage from "../../assets/DatesSeed.png";
+import syrup1Image from "../../assets/Syrup1.webp";
+import multiGrain3Image from "../../assets/MultiGrain3.webp";
+import wholeMeal3Image from "../../assets/WholeMeal3.webp";
+import oats3Image from "../../assets/Oats3.webp";
+import datesSeedImage from "../../assets/DatesSeed.webp";
 import Card from "../Card/Card";
 import "./Products.css";
 
 export default function Products(): ReactElement {
-
-  useAos();
-
   return (
     <div className="products">
-      <div className="products__header" data-aos="fade-right">
+      <div className="products__header">
         Enjoy healthy and delicious food from Charis
       </div>
-      <div className="products__products" data-aos="fade-right">
+      <h2 className="products__products">
         Our Products
-      </div>
-      <div className="products__info" data-aos="fade-right">
+      </h2>
+      <div className="products__info">
         100% Natural and healthy foods with no added sugar
       </div>
       

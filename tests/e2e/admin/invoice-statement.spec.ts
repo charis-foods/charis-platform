@@ -103,8 +103,12 @@ test('a payment makes the invoice copy out of date until staff issue a new one; 
 
   await step('Item 1: the queue lists the order', async () => {
     await admin.goto('/')
-    await expect(admin.page.getByRole('link', { name: /Supermarket invoices needing a new version/ }).locator('.tile-count')).not.toHaveText('0')
+    const queue = admin.page.getByRole('link', { name: /Supermarket invoices needing a new version/ })
+    await expect(queue.locator('.tile-count')).not.toHaveText('0')
+    await expect(queue).toContainText('Payment, LPO or bank details changed. Update the copy before sending.')
+    await expect(queue.locator('.tile-late')).toHaveCount(0)
     await admin.goto('/supermarkets/orders?tab=q_new_version')
+    await expect(admin.main).toContainText('Paid orders stay here until their copy is updated.')
     await expect(admin.main.getByText(invoiceNumber).first()).toBeVisible()
   })
 

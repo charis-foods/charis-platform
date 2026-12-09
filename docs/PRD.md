@@ -1940,7 +1940,7 @@ Prices written fully in words ("five hundred naira") are not caught (a known lim
 
 #### FR-61: Post page (`/blog/{post address}`)
 
-- All posts link, topic, title, summary, author line (photo, name linking to the author page, role, first publish date, read time), cover picture, the post, share links, the author box (photo, name, role, bio, More posts by {name}), three **More from Charis** cards (the newest other live posts of the same topic, filled up with the newest others), and a closing band with See our products and Where To Buy.
+- All posts link, topic, title, summary, author line (photo, name linking to the author page, role, first publish date, read time), cover picture, the post, share links, the author box (photo, name, role, bio, More posts by {name}), three **More from Charis** cards (the newest other live posts of the same topic, filled up with the newest others), and a closing band with See our products and Where To Buy. Posts tagged Distributors and supermarkets instead end with Work with Charis, For distributors and For supermarkets.
 - The post shows only what the marks allow (FR-66). Typed HTML shows as plain text. Links to `foodsfromcharis.com` pages open in the same tab; other links open in a new tab. A picture whose address is not one of Charis's blog pictures is not shown.
 - The date shown is the first publish date, also after an edit or a re-publish.
 - **Read time** is the number of words divided by 200, rounded up, at least 1 ("4 min read").
@@ -1968,12 +1968,12 @@ Prices written fully in words ("five hundred naira") are not caught (a known lim
 - **Portal footer** (owner, D7): Blog after About Us, to `https://foodsfromcharis.com/blog`, behind the portal's own blog switch, turned on in the same release as the website's.
 - **When the switch goes on:** only after the first posts are live, the Worker is live and its checks pass (ARCHITECTURE §B10), so a shared link never shows the plain site card (owner, D4 Q12; risk in the investigation).
 - **Website link on now** (owner, 7 December 2026: "link the blog to the about us and footer"): the website's switch is on in the code, so Blog shows in the About menu (desktop dropdown and phone menu) and the footer's Company column, going to `/blog`. The portal's own switch stays off until launch step 9, since the portal links to the live `foodsfromcharis.com`, still the old site until the domain moves. The website is not live until the domain moves, so nothing public changes yet.
-- **No header menu item** (owner, D4 Q2); **no home page blog row** in Phase 6 (D4 Q3).
-- Each post ends with links to Our Products (`/#products`) and Where To Buy (`/where`). Posts may link to `/product/{syrup,grain,meal,oats,date}`, `/where`, `/distributors`, `/supermarkets` and `/contact`.
+- Blog is in the About menu (owner, 7 December 2026). No home page blog row in Phase 6 (D4 Q3).
+- Shopper posts end with links to Our Products (`/#products`) and Where To Buy (`/where`). Distributors and supermarkets posts end with Work with Charis and links to `/distributors` and `/supermarkets` (owner, 9 December 2026). Posts may link to `/product/{syrup,grain,meal,oats,date}`, `/where`, `/distributors`, `/supermarkets` and `/contact`.
 
 **Acceptance criteria**
 - **AC-63.1:** With a switch off, its footer does not show Blog (the website's is on from 7 December 2026, the portal's stays off until launch step 9); with it on, the website footer's Company column is About Us, Blog, Where To Buy, Distributors, Supermarkets, Become a distributor (and Distributor sign in from launch step 9), Contact Us, with Blog going to `/blog`, and the portal's shows Blog after About Us going to `https://foodsfromcharis.com/blog`.
-- **AC-63.2:** The header menu is unchanged (Phase 4 AC-42.2 still passes).
+- **AC-63.2:** Blog appears under About in both the desktop and phone menus when the website blog switch is on.
 - **AC-63.3:** The Blog link in the footer's Company column (AC-42.1) shows only when the blog switch is on, and goes to `/blog`.
 
 #### FR-64: Sharing, search engines and RSS
@@ -2080,6 +2080,7 @@ One screen, the writing template:
 - JPEG, PNG or WebP (HEIC and other types refused: "{file} couldn't be added. Use JPG, PNG or WebP. On an iPhone, take a screenshot of the photo and choose that.", the receipts precedent, ARCHITECTURE §4.5).
 - A picture over 20 MB is refused before anything else: "{file} is over 20 MB. Choose a smaller picture."
 - The admin shrinks each picture in the browser to at most 1600 pixels wide and saves it as JPEG (PNG stays PNG). The **5 MB** limit applies to the shrunk file: "{file} is still over 5 MB after shrinking. Save it as a JPEG and try again."
+- Covers also have a 640px copy. Cards, phone post pages (under 650px), and social share tags use this copy. Desktop post pages use the full cover. Pictures fit inside their frame without cropping.
 - Up to 10 pictures in a post, plus the cover; the eleventh is refused: "A post can have up to 10 pictures."
 - A failed upload says "{file} didn't upload. Check the connection and try again." and changes nothing else on the screen.
 
@@ -2101,7 +2102,7 @@ None. The blog sends no emails.
 
 ### B10. Definition of done
 
-A staff member signs in to the admin on a phone, writes a recipe post with a cover and two pictures, previews it, publishes it, and within about 10 minutes sees it on `foodsfromcharis.com/blog`. They share it on WhatsApp and the card shows the post's own title, summary and picture. They fix a word in the live post, then take it down and see "Page not found" at its address within about 10 minutes. A visitor on a phone filters by Recipes, opens a post, opens the author page and finds Where To Buy.
+A staff member signs in to the admin on a phone, writes a recipe post with a cover and two pictures, previews it, publishes it, and within about 10 minutes sees it on `foodsfromcharis.com/blog`. They share it on WhatsApp and the card shows the post's own title, summary and picture. They fix a word in the live post, then take it down and see "Page not found" at its address within about 10 minutes. A visitor on a phone sees all live posts with topic tags, opens a post, opens the author page and finds Where To Buy.
 
 ### B11. Business decisions
 

@@ -1,198 +1,155 @@
-export type TextRun = Readonly<{ type: 'text'; text: string }>
-export type LinkRun = Readonly<{ type: 'link'; text: string; href: string; internal: boolean }>
-export type InnerRun = TextRun | LinkRun
-export type Run = InnerRun | Readonly<{ type: 'bold' | 'italic'; runs: readonly InnerRun[] }>
-
+export type Inner = Readonly<{ type: 'text'; text: string }> | Readonly<{ type: 'link'; text: string; href: string; internal: boolean }>
+export type Run = Inner | Readonly<{ type: 'bold' | 'italic'; runs: readonly Inner[] }>
 export type Block =
   | Readonly<{ type: 'heading' | 'subheading' | 'paragraph' | 'quote'; runs: readonly Run[] }>
   | Readonly<{ type: 'list' | 'numbered'; items: readonly (readonly Run[])[] }>
   | Readonly<{ type: 'picture'; path: string; alt: string }>
 
 const pictureLine = /^[ \t]*!\[([^\]\n]*)\]\(([^)\s]+)\)[ \t]*$/
-const linkMark = /\[([^\]\n]+)\]\(([^)\s]+)\)/g
-const pictureShape = /^posts\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png)$/
-const outsideShape = /^https:\/\/[^\s()<>"'\\]+$/
-const sitePath = /^\/(?![/\\])[^\s()<>"'\\]*$/
-const contactHost = /(^|\.)(wa\.me|wa\.link|whatsapp\.com)$/
-const ownHosts = new Set(['foodsfromcharis.com', 'www.foodsfromcharis.com'])
-
-export const pictureOk = (address: string): boolean => pictureShape.test(address)
+const pictureLines = /^[ \t]*!\[([^\]\n]*)\]\(([^)\s]+)\)[ \t]*$/gm
+const linkMarks = /\[([^\]\n]+)\]\(([^)\s]+)\)/g
+const ourSite = /^https:\/\/(www\.)?foodsfromcharis\.com([/?#]|$)/
 
 export const contactLink = (address: string): boolean => {
-  if (!/^https:\/\//i.test(address)) return false
-  const host = address.slice('https://'.length).split(/[/?#]/, 1).join('')
-  return host.includes('@') || contactHost.test(host.toLowerCase().replace(/:[0-9]*$/, '').replace(/\.+$/, ''))
+  const host = /^[A-Za-z]+:\/\/([^/?#]*)/.exec(address)?.[1] ?? ''
+  return /^https:\/\//i.test(address) && (host.includes('@') || /(^|\.)(wa\.me|wa\.link|whatsapp\.com)$/.test(host.toLowerCase().replace(/:[0-9]*$/, '').replace(/\.+$/, '')))
 }
 
-export const linkOk = (address: string): boolean => (outsideShape.test(address) && !contactLink(address)) || sitePath.test(address)
+export const linkOk = (address: string): boolean =>
+  (/^https:\/\/[^\s()<>"'\\]+$/.test(address) && !contactLink(address)) || /^\/(?![/\\])[^\s()<>"'\\]*$/.test(address)
 
-const hostOf = (address: string): string => address.slice('https://'.length).split(/[/?#]/, 1).join('')
+export const pictureOk = (path: string): boolean => /^posts\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png)$/.test(path)
 
-export const isInternal = (address: string): boolean => address.startsWith('/') || ownHosts.has(hostOf(address))
+export const isInternal = (address: string): boolean => address.startsWith('/') || ourSite.test(address)
 
-export const servedByWorker = (address: string): boolean => /\.xml$/i.test(inAppPath(address).split(/[?#]/, 1).join(''))
+export const cleanText = (text: string): string => text.replace(/\r\n/g, '\n').trim()
 
-export const inAppPath = (address: string): string => address.startsWith('/') ? address : address.slice('https://'.length + hostOf(address).length) || '/'
+export const visibleText = (body: string): string =>
+  body.replace(pictureLines, '$1').replace(/^(### |## |- |> |\d+\. )/gm, '').replace(linkMarks, '$1').replaceAll('*', '')
 
-type Finder = Readonly<{ next: (token: string, from: number) => number; space: (from: number) => number }>
+export const wordCount = (body: string): number => visibleText(body).match(/\S+/g)?.length ?? 0
 
-const finder = (text: string): Finder => {
-  const seen = new Map<string, readonly [number, number]>()
-  const spaces = new Int32Array(text.length + 1).fill(-1)
-  let next = -1
+export const readMinutes = (body: string): number => Math.max(1, Math.ceil(wordCount(body) / 200))
+
+export const pictureCount = (body: string): number => body.match(pictureLines)?.length ?? 0
+
+const nextOf = (text: string, hit: (c: string) => boolean): Int32Array => {
+  const next = new Int32Array(text.length + 1).fill(text.length)
+  let found = text.length
   for (let i = text.length - 1; i >= 0; i -= 1) {
-    if (/\s/.test(text.charAt(i))) next = i
-    spaces[i] = next
+    if (hit(text.charAt(i))) found = i
+    next[i] = found
   }
-  return {
-    next: (token, from) => {
-      const last = seen.get(token)
-      if (last !== undefined && last[0] <= from && (last[1] === -1 || last[1] >= from)) return last[1]
-      const at = text.indexOf(token, from)
-      seen.set(token, [from, at])
-      return at
-    },
-    space: (from) => Number(spaces[from]),
-  }
+  return next
 }
 
-type Link = Readonly<{ words: string; address: string; end: number }>
+type Finder = Readonly<{ close: Int32Array; line: Int32Array; paren: Int32Array; space: Int32Array; star: Int32Array }>
 
-const readLink = (text: string, at: number, find: Finder): Link | null => {
-  const close = find.next(']', at + 1)
-  if (close <= at + 1 || text[close + 1] !== '(') return null
-  const line = find.next('\n', at + 1)
-  if (line !== -1 && line < close) return null
-  const end = find.next(')', close + 2)
-  if (end <= close + 2) return null
-  const space = find.space(close + 2)
-  if (space !== -1 && space < end) return null
-  return { words: text.slice(at + 1, close), address: text.slice(close + 2, end), end: end + 1 }
+const finder = (text: string): Finder => ({
+  close: nextOf(text, (c) => c === ']'),
+  line: nextOf(text, (c) => c === '\n'),
+  paren: nextOf(text, (c) => c === ')'),
+  space: nextOf(text, (c) => /\s/.test(c)),
+  star: nextOf(text, (c) => c === '*'),
+})
+
+const at = (list: Int32Array, i: number): number => Number(list[i])
+
+const linkAt = (text: string, find: Finder, i: number): Readonly<{ words: string; href: string; end: number }> | null => {
+  const close = at(find.close, i + 1)
+  if (close === i + 1 || close >= text.length || at(find.line, i + 1) < close || text.charAt(close + 1) !== '(') return null
+  const paren = at(find.paren, close + 2)
+  if (paren === close + 2 || paren >= text.length || at(find.space, close + 2) < paren) return null
+  return { words: text.slice(i + 1, close), href: text.slice(close + 2, paren), end: paren + 1 }
 }
 
-const addInner = (runs: InnerRun[], run: InnerRun): void => {
-  const last = runs.at(-1)
-  if (run.type === 'text' && last?.type === 'text') runs[runs.length - 1] = { type: 'text', text: last.text + run.text }
-  else runs.push(run)
-}
-
-const linkRun = (link: Link): InnerRun => linkOk(link.address)
-  ? { type: 'link', text: link.words, href: link.address, internal: isInternal(link.address) }
-  : { type: 'text', text: link.words }
-
-const inner = (text: string): InnerRun[] => {
-  const runs: InnerRun[] = []
+function inline(text: string, marks: true): Run[]
+function inline(text: string, marks: false): Inner[]
+function inline(text: string, marks: boolean): Run[] {
+  const runs: Run[] = []
   const find = finder(text)
   let plain = ''
-  let i = 0
   const flush = (): void => {
-    if (plain !== '') addInner(runs, { type: 'text', text: plain })
+    if (plain !== '') runs.push({ type: 'text', text: plain })
     plain = ''
   }
+  let i = 0
   while (i < text.length) {
-    const link = text[i] === '[' ? readLink(text, i, find) : null
-    if (link === null) {
-      plain += text.charAt(i)
-      i += 1
+    const c = text.charAt(i)
+    const link = c === '[' ? linkAt(text, find, i) : null
+    if (link !== null) {
+      if (linkOk(link.href)) {
+        flush()
+        runs.push({ type: 'link', text: link.words, href: link.href, internal: isInternal(link.href) })
+      } else plain += link.words
+      i = link.end
       continue
     }
-    flush()
-    addInner(runs, linkRun(link))
-    i = link.end
+    if (marks && c === '*') {
+      const size = text.charAt(i + 1) === '*' ? 2 : 1
+      const start = i + size
+      const end = at(find.star, start)
+      if (end > start && end < text.length && at(find.line, start) > end && (size === 1 || text.charAt(end + 1) === '*')) {
+        flush()
+        runs.push({ type: size === 2 ? 'bold' : 'italic', runs: inline(text.slice(start, end), false) })
+        i = end + size
+        continue
+      }
+    }
+    plain += c
+    i += 1
   }
   flush()
   return runs
 }
 
-const between = (at: number, end: number): boolean => at !== -1 && at < end
+type Open = Readonly<{ type: 'paragraph' | 'quote' | 'list' | 'numbered'; lines: string[] }>
 
-const plainBetween = (find: Finder, from: number, end: number): boolean => !between(find.next('\n', from), end)
-
-export const runsOf = (text: string): Run[] => {
-  const runs: Run[] = []
-  const find = finder(text)
-  let start = 0
-  let i = 0
-  const flush = (to: number): void => {
-    if (to > start) runs.push(...inner(text.slice(start, to)))
-  }
-  while (i < text.length) {
-    if (text.startsWith('**', i)) {
-      const close = find.next('**', i + 2)
-      if (close > i + 2 && plainBetween(find, i + 2, close) && !between(find.next('*', i + 2), close)) {
-        flush(i)
-        runs.push({ type: 'bold', runs: inner(text.slice(i + 2, close)) })
-        i = close + 2
-        start = i
-        continue
-      }
-    } else if (text[i] === '*') {
-      const close = find.next('*', i + 1)
-      if (close > i + 1 && plainBetween(find, i + 1, close)) {
-        flush(i)
-        runs.push({ type: 'italic', runs: inner(text.slice(i + 1, close)) })
-        i = close + 1
-        start = i
-        continue
-      }
-    } else if (text[i] === '[') {
-      const link = readLink(text, i, find)
-      if (link !== null) {
-        i = link.end
-        continue
-      }
-    }
-    i += 1
-  }
-  flush(text.length)
-  return runs
+const lineKind = (line: string): Readonly<{ type: 'heading' | 'subheading' | 'list' | 'numbered' | 'quote' | 'paragraph'; rest: string }> => {
+  if (line.startsWith('## ')) return { type: 'heading', rest: line.slice(3) }
+  if (line.startsWith('### ')) return { type: 'subheading', rest: line.slice(4) }
+  if (line.startsWith('- ')) return { type: 'list', rest: line.slice(2) }
+  const numbered = /^[0-9]+\. /.exec(line)
+  if (numbered !== null) return { type: 'numbered', rest: line.slice(numbered[0].length) }
+  if (line.startsWith('> ')) return { type: 'quote', rest: line.slice(2) }
+  return { type: 'paragraph', rest: line }
 }
 
-type Grouped = 'paragraph' | 'quote' | 'list' | 'numbered'
-type Line =
-  | Readonly<{ kind: 'blank' }>
-  | Readonly<{ kind: 'heading' | 'subheading' | Grouped; text: string }>
-  | Readonly<{ kind: 'picture'; alt: string; path: string }>
-
-const prefixes = [['## ', 'heading'], ['### ', 'subheading'], ['- ', 'list'], ['> ', 'quote']] as const
-
-const lineOf = (line: string): Line => {
-  if (line.trim() === '') return { kind: 'blank' }
-  for (const [mark, kind] of prefixes) if (line.startsWith(mark)) return { kind, text: line.slice(mark.length) }
-  const number = /^\d+\. /.exec(line)
-  if (number !== null) return { kind: 'numbered', text: line.slice(number[0].length) }
-  const picture = pictureLine.exec(line)
-  if (picture !== null) return { kind: 'picture', alt: String(picture[1]), path: String(picture[2]) }
-  return { kind: 'paragraph', text: line }
-}
-
-type Open = { kind: Grouped; lines: string[] }
-
-const blockOf = (open: Open): Block => open.kind === 'list' || open.kind === 'numbered'
-  ? { type: open.kind, items: open.lines.map(runsOf) }
-  : { type: open.kind, runs: runsOf(open.lines.join('\n')) }
-
-export const readMarks = (body: string): Block[] => {
+export const readMarks = (body: string): readonly Block[] => {
   const blocks: Block[] = []
-  let open: Open | null = null
-  for (const text of body.split(/\r?\n/)) {
-    const line = lineOf(text)
-    if (open !== null && line.kind === open.kind && 'text' in line) {
-      open.lines.push(line.text)
+  const held: { open: Open | null } = { open: null }
+  const close = (): void => {
+    const open = held.open
+    if (open === null) return
+    if (open.type === 'list' || open.type === 'numbered') blocks.push({ type: open.type, items: open.lines.map((line) => inline(line, true)) })
+    else blocks.push({ type: open.type, runs: inline(open.lines.join('\n'), true) })
+    held.open = null
+  }
+  for (const line of body.replace(/\r\n/g, '\n').split('\n')) {
+    const picture = pictureLine.exec(line)
+    if (line.trim() === '' || picture !== null) {
+      close()
+      const [, alt = '', path = ''] = picture ?? []
+      if (picture !== null && pictureOk(path)) blocks.push({ type: 'picture', path, alt })
       continue
     }
-    if (open !== null) blocks.push(blockOf(open))
-    open = null
-    if (line.kind === 'heading' || line.kind === 'subheading') blocks.push({ type: line.kind, runs: runsOf(line.text) })
-    else if (line.kind === 'picture') {
-      if (pictureOk(line.path)) blocks.push({ type: 'picture', path: line.path, alt: line.alt })
-    } else if (line.kind !== 'blank') open = { kind: line.kind, lines: [line.text] }
+    const kind = lineKind(line)
+    if (kind.type === 'heading' || kind.type === 'subheading') {
+      close()
+      blocks.push({ type: kind.type, runs: inline(kind.rest, true) })
+      continue
+    }
+    if (held.open?.type !== kind.type) close()
+    const open: Open = held.open ?? { type: kind.type, lines: [] }
+    held.open = open
+    open.lines.push(kind.rest)
   }
-  if (open !== null) blocks.push(blockOf(open))
+  close()
   return blocks
 }
 
-export const visibleText = (body: string): string =>
-  body.split('\n').map((line) => line.replace(pictureLine, '$1').replace(/^(### |## |- |> |\d+\. )/, '')).join('\n').replace(linkMark, '$1').replaceAll('*', '')
+const hostOf = (address: string): string => address.slice('https://'.length).split(/[/?#]/, 1).join('')
 
-export const readMinutes = (body: string): number => Math.max(1, Math.ceil((visibleText(body).match(/\S+/g) ?? []).length / 200))
+export const inAppPath = (address: string): string => address.startsWith('/') ? address : address.slice('https://'.length + hostOf(address).length) || '/'
+
+export const servedByWorker = (address: string): boolean => /\.xml$/i.test(inAppPath(address).split(/[?#]/, 1).join(''))

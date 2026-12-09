@@ -1549,19 +1549,19 @@ Covers the website's blog (`/blog`, posts, author pages, share tags, sitemap and
 - **Owner decision (owner, 7 December 2026, looking at `/blog`: "we dont need all this" … "we just need the all posts the page is too noisy"):** the home is the page heading and the list of all posts only. The lead line, the See our products pill at the top, the topic buttons, the featured post band and the "Latest from Charis" title are removed; `BlogHome.dc.html`, `BlogHomePhone.dc.html` and the home rows of `States.dc.html` are superseded on these points (not redrawn). Topics stay on posts as the card tag.
 - **Top** (About Us page top): label "Stories, recipes and news" (18px 700 `#696666`) and title "The Charis Blog" (64px Nunito 900, 40px on phones). Photo on the right: a Charis kitchen photo in the yellow-ringed circle (the existing About Us photo until Charis supplies one).
 - **The list**, 80px under the top: every live post as a card, newest first, so the newest post is the first card. It carries a heading "All posts" for screen readers only (not shown), keeping headings in order.
-- **Cards:** `Card` look, 360px wide on desktop in a wrapping row, full width (up to 400px, centred) on phones. Inside: the cover (16:9, top corners follow the card), the tag, the title (24px 600), the summary (16px `#696666`, at most 3 lines), and the author line (36px photo or letter circle, name 15px 700, date and read time 14px `#696666`). The whole card is one link.
+- **Cards:** `Card` look, 360px wide on desktop in a wrapping row, full width (up to 400px, centred) on phones. Inside: the whole cover (16:9 frame, `object-fit: contain`, cream background, top corners follow the card), the tag, the title (24px 600), the summary (16px `#696666`, at most 3 lines), and the author line (36px photo or letter circle, name 15px 700, date and read time 14px `#696666`). The whole card is one link.
 - **Load more posts** pill, centred, 80px under the cards; gone when there are no more.
 
 #### B2.2 Post page (`/blog/{slug}`), `Post.dc.html` and `PostPhone.dc.html`
 
 - Reading column 720px wide, centred (20px sides on phones).
 - "All posts" link, tag, title (52px 700; 34px on phones), summary (20px `--text-body`), author line (56px photo, name as a link to the author page, then "{role} · {date} · {n} min read" in 14px `#696666`).
-- Cover: full content width on desktop (40px radius, at most 520px tall, `object-fit: cover`), the column width on phones (20px radius).
+- Cover: full content width on desktop (40px radius, at most 520px tall, `object-fit: contain`, cream background), the column width on phones (20px radius).
 - **The post's text:** 19px (18px on phones), line height 1.75, `#2D2D2D`. Heading 30px 700 (26px on phones), 56px above; small heading 22px 700; paragraphs 22px apart; lists with 26px indent; quote with a 6px `--charis-yellow` bar on the left, 24px italic `--text-strong`; links `--charis-brown` 700 underlined; pictures full column width, 20px radius, with their description as the picture's `alt` and, when the description is under 120 characters, also shown under it in 15px `#696666`.
 - **Share this post:** WhatsApp, Facebook, X, Copy link: 44px links, 15px radius, 1px `#696666` border, each with a 26px yellow circle holding a brown icon. Copy link shows "Link copied." in `--success` for 3 seconds, announced to screen readers.
 - **Author box:** 1px `--border`, 40px radius (20px on phones), 100px photo (72px on phones), "Written by" label, name 24px 700, role, bio, "More posts by {first name}" link.
 - **More from Charis** (label "Keep reading"): up to three cards; the section is left out when there are none.
-- **Closing band** (cream About band): label "Made in Port Harcourt", heading "Try Charis at home", one line, the See our products and Where To Buy pills, and a product photo.
+- **Closing band** (cream About band): label "Made in Port Harcourt", heading "Try Charis at home", one line, the See our products and Where To Buy pills, and a product photo. For Distributors and supermarkets posts, use Work with Charis, with For distributors and For supermarkets pills.
 
 #### B2.3 Author page (`/blog/author/{slug}`), `Author.dc.html`
 
@@ -1589,7 +1589,7 @@ Covers the website's blog (`/blog`, posts, author pages, share tags, sitemap and
 
 #### B3.1 Look
 
-As §8 and the Phase 5 screens: the yellow strip "CHARIS STAFF AREA: distributors can't see this", then "Signed in as {name}" and Sign out; the brown bar with the logo on a white tile, the "Staff admin" badge and the links Queues, Applications, Distributors, Outlets, Website answers, **Blog**, Supermarkets, Business records, Orders, Notifications, Settings; the `--surface-alt` page; white panels (1px `--border`, 40px radius, 24px padding, no shadow); page titles 34px 900; tables with 13px 700 `#696666` headings; 44px controls; standard buttons with 15px radius.
+As §8 and the Phase 5 screens: the yellow strip "CHARIS STAFF AREA: distributors can't see this", then "Signed in as {name}" and Sign out; the brown bar with the logo on a white tile, the "Staff admin" badge and the links Queues, Orders, Applications, Distributors, Outlets, Website answers, **Blog**, Supermarkets, Business records, Notifications, Settings; the `--surface-alt` page; white panels (1px `--border`, 40px radius, 24px padding, no shadow); page titles 34px 900; tables with 13px 700 `#696666` headings; 44px controls; standard buttons with 15px radius.
 
 Status badges use main DESIGN status styles, text plus colour: **Live** (success: `--success` background, white text), **Draft** (waiting: `--surface-alt` with a 1px border, `--text-strong`), **Taken down** (neutral: `--charis-cream` with a 1px `--charis-brown` border, brown text).
 
@@ -1601,6 +1601,7 @@ Title "Blog posts", the line "Posts on foodsfromcharis.com/blog. Changes show on
 
 - Main panel, in order: Title (22px 700 field, "32 / 90" count), Cover picture (picker, preview, Change picture), Describe the cover picture, Short summary ("83 / 200"), Author and Topic side by side (one column on phones), then Post.
 - **Topic reminder** (shown only with Distributors and supermarkets): a neutral panel under the Topic field with the PRD §B5 words and links to `/distributors`, `/supermarkets` and the terms page.
+- **Recipe starter:** when Post is empty, Start a recipe inserts sections for the introduction, ingredients, method and serving. The writer replaces the prompt text. The number help explains that cooking temperatures such as 180 degrees are allowed, price or earnings amounts of 100 or more are refused, and dates with eight numeric digits are refused; use a month name.
 - **Post:** Write / Preview tabs (44px, 15px radius), the toolbar (44px square buttons with visible names for screen readers: Heading, Small heading, Bold, Italic, List, Numbered list, Quote, Link, Picture), then the text box (monospace 15px, line height 1.8, at least 520px tall, "1,240 / 20,000"). Help under it: "Use the buttons, or type the marks yourself. Preview shows the post as readers will see it. Links start with https:// or are a page on our website, such as /where. Up to 10 pictures. Prices, phone numbers, emails and @handles can't be saved."
 - **Side panel** (under the form on phones): Status (badge, characters, words, read time, address with its fixed or "follows the title until published" note), the buttons (Draft: Save draft, Preview, Publish, then Delete draft in the destructive style; Live: Save changes, Open the post, Copy the address, Take down; Taken down: Save changes, Publish again, View history), the "still missing" line under Publish ("To publish, add: cover picture, summary."), then "What readers will see": the share card preview and the blog card preview, then History.
 - **Phones:** the buttons stick to the bottom of the screen in a white bar with a top border (as Outlets).

@@ -35,7 +35,7 @@
   display: flex;
   align-items: center;
   gap: 48px;
-  padding-top: 80px;
+  padding-top: 160px;
 }
 
 .forPage__topText {
@@ -510,7 +510,7 @@
   }
 
   .forPage__top {
-    padding-top: 24px;
+    padding-top: 120px;
   }
 
   .forPage__big,
@@ -566,4 +566,11 @@
     margin-left: 0;
     width: 100%;
   }
+}
+
+.distributorsPage .forPage__ringImage {
+  object-fit: contain;
+  padding: 24px;
+  box-sizing: border-box;
+  background: var(--charis-cream);
 }

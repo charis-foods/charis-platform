@@ -54,8 +54,8 @@ const csv = (r: MonthReport): readonly (readonly Cell[])[] => [
   ['Cash', 'Money in', { amount: r.cash_in }, ''], ['Cash', 'Money out', { amount: r.cash_out }, ''], ['Cash', 'Net', { amount: r.net_cash }, r.net_cash === 0 ? 'In equals out' : r.net_cash > 0 ? 'More in than out' : 'More out than in'],
 ]
 
-const Tile = ({ label, children, tone }: Readonly<{ label: string; children: ReactNode; tone?: 'good' | 'bad' | undefined }>): ReactElement => (
-  <div className="tile"><span className="tile-label">{label}</span><span className={`tile-count${tone === 'good' ? ' tone-good' : tone === 'bad' ? ' tone-bad' : ''}`}>{children}</span></div>
+const Tile = ({ label, children, tone, description }: Readonly<{ label: string; children: ReactNode; tone?: 'good' | 'bad' | undefined; description?: string }>): ReactElement => (
+  <div className="tile"><span className="tile-label">{label}</span><span className={`tile-count${tone === 'good' ? ' tone-good' : tone === 'bad' ? ' tone-bad' : ''}`}>{children}</span><span className="tile-description">{description}</span></div>
 )
 
 const Body = ({ r }: Readonly<{ r: MonthReport }>): ReactElement => {
@@ -79,10 +79,10 @@ const Body = ({ r }: Readonly<{ r: MonthReport }>): ReactElement => {
       {reopened !== undefined && <p>Last reopened {lagosTime(reopened.at)} by {reopened.by}: “{reopened.reason}”. <Link to="/records/months">See Months</Link></p>}
       <ChangedPanel month={r.month} changed={r.changed} />
       {empty && <p>Nothing recorded for {monthWords(r.month)} yet.</p>}
-      <div className="tiles">
+      <div className="tiles records-tiles">
         {view === 'profit'
-          ? <><Tile label="Income">{money(r.income)}</Tile><Tile label="Spending (expenses, payouts and loan interest)">{money(r.spending)}</Tile><Tile label={r.profit < 0 ? 'Loss' : 'Profit'} tone={r.profit > 0 ? 'good' : r.profit < 0 ? 'bad' : undefined}>{resultWords(r.profit, 'profit')}</Tile></>
-          : <><Tile label="Money in">{money(r.cash_in)}</Tile><Tile label="Money out">{money(r.cash_out)}</Tile><Tile label="Net" tone={r.net_cash > 0 ? 'good' : r.net_cash < 0 ? 'bad' : undefined}>{resultWords(r.net_cash, 'cash')}</Tile></>}
+          ? <><Tile label="Income">{money(r.income)}</Tile><Tile label="Spending (expenses, payouts and loan interest)">{money(r.spending)}</Tile><Tile label={r.profit < 0 ? 'Loss' : 'Profit'} tone={r.profit > 0 ? 'good' : r.profit < 0 ? 'bad' : undefined} description={r.profit === 0 ? 'Broke even' : r.profit > 0 ? 'Profit' : 'Loss'}>{money(Math.abs(r.profit))}</Tile></>
+          : <><Tile label="Money in">{money(r.cash_in)}</Tile><Tile label="Money out">{money(r.cash_out)}</Tile><Tile label="Net" tone={r.net_cash > 0 ? 'good' : r.net_cash < 0 ? 'bad' : undefined} description={r.net_cash === 0 ? 'In equals out' : r.net_cash > 0 ? 'More in than out' : 'More out than in'}>{money(Math.abs(r.net_cash))}</Tile></>}
       </div>
       {view === 'profit' && bought > 0 && <p>Machinery bought this month: {money(bought)}, counted in full in spending. <Link to="/records/reports">See machinery</Link></p>}
       <section className="work-panel">
