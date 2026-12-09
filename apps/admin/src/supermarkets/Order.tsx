@@ -463,12 +463,14 @@ const Cancel = ({ o }: Readonly<{ o: SmOrder }>): ReactElement => {
 }
 
 const Charge = ({ o }: Readonly<{ o: SmOrder }>): ReactElement => {
-  const [charge, setCharge] = useState(String(o.delivery_charge_kobo / 100))
-  const [part, setPart] = useState(String(o.distributor_part_kobo / 100))
+  const [edit, setEdit] = useState<Readonly<{ version: number; charge: string; part: string }> | null>(null)
+  const current = edit ?? { version: o.version, charge: String(o.delivery_charge_kobo / 100), part: String(o.distributor_part_kobo / 100) }
+  const { charge, part } = current
   const [reason, setReason] = useState('')
   const [draft, setDraft] = useState<Readonly<{ submit: () => ReturnType<typeof send>; summary: string }> | null>(null)
   const run = useRun('Delivery charge changed.')
   const locked = draft !== null || run.busy
+  const outdated = current.version !== o.version
   const zero = (text: string): boolean => /^[\s₦]*0+(?:\.0+)?\s*$/.test(text)
   const chargeBad = charge.trim() === '' || (!zero(charge) && kobo(charge) === null)
   const partBad = o.distributor_id !== null && (part.trim() === '' || (!zero(part) && kobo(part) === null))
@@ -476,17 +478,18 @@ const Charge = ({ o }: Readonly<{ o: SmOrder }>): ReactElement => {
   const partKobo = zero(part) ? 0 : kobo(part) ?? 0
   return (
     <Panel title="Change delivery charge">
-      <MoneyInput label="Delivery charge (Charis's cost, not on the invoice)" value={charge} change={setCharge} disabled={locked} error={chargeBad ? 'Enter an amount in naira, or 0.' : fieldError(run.errors, 'delivery_charge')} />
-      {o.distributor_id !== null && <MoneyInput label="Distributor carries" value={part} change={setPart} disabled={locked} error={partBad ? 'Enter an amount in naira, or 0.' : fieldError(run.errors, 'distributor_part')} help={`Up to ${money(chargeKobo)} and no more than their margin, ${money(o.margin_kobo)}.`} />}
+      <MoneyInput label="Delivery charge (Charis's cost, not on the invoice)" value={charge} change={(value) => { setEdit({ ...current, charge: value }) }} disabled={locked} error={chargeBad ? 'Enter an amount in naira, or 0.' : fieldError(run.errors, 'delivery_charge')} />
+      {o.distributor_id !== null && <MoneyInput label="Distributor carries" value={part} change={(value) => { setEdit({ ...current, part: value }) }} disabled={locked} error={partBad ? 'Enter an amount in naira, or 0.' : fieldError(run.errors, 'distributor_part')} help={`Up to ${money(chargeKobo)} and no more than their margin, ${money(o.margin_kobo)}.`} />}
       <Reason value={reason} change={setReason} errors={run.errors} disabled={locked} />
+      {outdated && <div className="panel panel-waiting" role="status">The order changed after you started editing the delivery charge. Your values are kept, but will not overwrite the newer order. <button type="button" className="button button-secondary" disabled={locked} onClick={() => { setEdit(null); setReason(''); run.reset() }}>Start again from the current charge</button></div>}
       {run.panel}
-      <Confirm action="Change delivery charge" confirm="Yes, change it" busy={run.busy} disabled={run.busy} check={() => !chargeBad && !partBad}
+      <Confirm action="Change delivery charge" confirm="Yes, change it" busy={run.busy} disabled={run.busy || outdated} check={() => !outdated && !chargeBad && !partBad}
         onOpen={(open) => {
           if (!open) { setDraft(null); return }
-          const args = { id: o.id, expected_version: o.version, charge: chargeKobo, part: o.distributor_id === null ? 0 : partKobo, reason, distributor_reason: null }
+          const args = { id: o.id, expected_version: current.version, charge: chargeKobo, part: o.distributor_id === null ? 0 : partKobo, reason, distributor_reason: null }
           setDraft({ submit: () => send('set_sm_delivery_charge', args), summary: `Charge ${money(chargeKobo)}${o.distributor_id === null ? '' : `, distributor carries ${money(partKobo)}`}.` })
         }}
-        run={() => { if (draft !== null) run.go(draft.submit) }}>
+        run={() => { if (draft !== null) run.go(draft.submit, () => { setEdit(null); setReason('') }) }}>
         <p>{draft?.summary}</p>
       </Confirm>
     </Panel>
