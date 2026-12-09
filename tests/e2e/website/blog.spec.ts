@@ -162,7 +162,7 @@ test.describe('with posts in the database', () => {
     await expect(page.getByText(/Draft one|Taken down one/)).toHaveCount(0)
     sql(`delete from public.blog_posts where title like '%${token}' and title not like 'Post 1 %'`)
     await page.reload()
-    expect(await cardTitles(page)).toEqual([`Post 1 ${token}`])
+    await expect(page.locator('.blogCards .blogCard__title')).toHaveText([`Post 1 ${token}`])
     await expectNothingRemoved(page)
     await expect(page.getByRole('button', { name: 'Load more posts' })).toHaveCount(0)
   })
@@ -174,7 +174,7 @@ test.describe('with posts in the database', () => {
     ])
     for (const path of ['/blog', '/blog?topic=news', '/blog?topic=cooking']) {
       await page.goto(path)
-      expect(await cardTitles(page)).toEqual([`Oat pancakes ${token}`, `Date syrup made ${token}`, `Whole grains ${token}`, `Becoming a distributor ${token}`, `Factory news ${token}`])
+      await expect(page.locator('.blogCards .blogCard__title')).toHaveText([`Oat pancakes ${token}`, `Date syrup made ${token}`, `Whole grains ${token}`, `Becoming a distributor ${token}`, `Factory news ${token}`])
       await expect(page.locator('.blogCards .blogTag')).toHaveText(['Recipes', 'Our products', 'Healthy living', 'Distributors and supermarkets', 'News'])
       await expectNothingRemoved(page)
     }
