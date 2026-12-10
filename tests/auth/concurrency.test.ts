@@ -104,6 +104,38 @@ test('placing an order while the account is being closed: closed first refuses i
   expect(orders(who)).toBe('0')
 })
 
+const payoutEffects = ({ distributorId }: Distributor): string => sql(`select row(
+  (select count(*) from public.payout_accounts where distributor_id = '${distributorId}'),
+  (select count(*) from public.payout_account_history where distributor_id = '${distributorId}'),
+  (select count(*) from public.distributor_events where distributor_id = '${distributorId}' and type = 'payout_account_changed'),
+  (select count(*) from public.notification_jobs where distributor_id = '${distributorId}' and about = 'payout_account')
+)::text`)
+
+test('two first payout account saves: the second waits and sees the saved account as stale', async () => {
+  const who = await buyer()
+  const [a, b] = await race(
+    as(who.id, `select public.set_payout_account('Test Bank', 'Ada Test', '0123456789', null) ->> 'result'`),
+    as(who.id, `select public.set_payout_account('Other Bank', 'Ada Test', '1111111111', null) ->> 'result'`),
+  )
+  expect(a).toMatch(/^done$/m)
+  expect(b).toMatch(/^stale$/m)
+  expect(payoutEffects(who)).toBe('(1,1,1,1)')
+  expect(sql(`select row(version, account_number)::text from public.payout_accounts where distributor_id = '${who.distributorId}'`)).toBe('(1,0123456789)')
+  expect(sql(`select row(version, account_number)::text from public.payout_account_history where distributor_id = '${who.distributorId}'`)).toBe('(1,0123456789)')
+})
+
+test('closing the distributor before a first payout account save refuses the save without payout changes', async () => {
+  const [by, who] = [await staff(), await buyer()]
+  const v = sql(`select version from public.distributors where id = '${who.distributorId}'`)
+  const [a, b] = await race(
+    as(by.id, `select public.close_distributor('${who.distributorId}', ${v}, 'Closed', null) ->> 'result'`),
+    as(who.id, `select public.set_payout_account('Test Bank', 'Ada Test', '0123456789', null) ->> 'result'`),
+  )
+  expect(a).toMatch(/^done$/m)
+  expect(b).toMatch(/^ERROR:\s+not_allowed$/m)
+  expect(payoutEffects(who)).toBe('(0,0,0,0)')
+})
+
 test('placing first: the order stands and the account then closes', async () => {
   const [by, who] = [await staff(), await buyer()]
   await fillCart(who)

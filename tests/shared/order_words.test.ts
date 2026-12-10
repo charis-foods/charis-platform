@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, test, vi } from 'vitest'
-import { balance, next, OrderBadges, words } from '../../apps/portal/src/orders/words'
+import { balance, next, OrderBadges, orderDue, words } from '../../apps/portal/src/orders/words'
 import { today } from '../../packages/shared/lib/dates'
 import { unitsOf, unitWords, wordingSchema, type Wording } from '../../packages/shared/lib/status'
 
@@ -50,6 +50,22 @@ test('dates are written out', () => {
 const at = '2026-12-01T10:00:00Z'
 test.each([[null, 500, null], [null, -500, null], [at, 0, null], [at, 250000, 'You still owe ₦2,500.00. Contact Charis.'], [at, -750000, 'Charis owes you ₦7,500.00.']] as const)('confirmed %s, due %d: %s', (confirmed, due, said) => {
   expect(balance(order({ payment_confirmed_at: confirmed, due_kobo: due }))).toBe(said)
+})
+test.each([
+  ['cancelled', 0, 0, 10000, 0, null],
+  ['refunded', 9000, 9000, 10000, 0, null],
+  ['refunded', 9000, 4000, 5000, -5000, 'Charis owes you ₦50.00.'],
+] as const)('cancelled order with wording %s, received %d and refunded %d shows its refund balance', (wording, received, refunded, rpcDue, due, said) => {
+  const cancelled = order({
+    id: '514084d5-4b51-48c1-8fde-a5399c6faea0',
+    status: 'cancelled',
+    wording,
+    received_kobo: received,
+    refunded_kobo: refunded,
+    due_kobo: rpcDue,
+  })
+  expect(orderDue(cancelled)).toBe(due)
+  expect(balance(cancelled)).toBe(said)
 })
 test('the badges show overdue and refunded', () => {
   const shown = (changes: Partial<Shown>): string => renderToStaticMarkup(OrderBadges({ order: order(changes) }))
