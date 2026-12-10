@@ -59,8 +59,11 @@ export const OrderBadges = ({ order: o }: Readonly<{ order: Order }>): ReactElem
   <span className="badges"><Badge {...statusBadge(o.status, o.wording === 'refunded')} />{o.wording === 'overdue' && <Badge {...overdueBadge} />}</span>
 )
 
+export const orderDue = (o: Order): number => o.status === 'cancelled' ? Math.min(0, o.refunded_kobo - o.received_kobo) : o.due_kobo
+
 export const balance = (o: Order): string | null => {
-  if (o.payment_confirmed_at === null) return null
-  if (o.due_kobo > 0) return `You still owe ${money(o.due_kobo)}. Contact Charis.`
-  return o.due_kobo < 0 ? `Charis owes you ${money(-o.due_kobo)}.` : null
+  if (o.payment_confirmed_at === null && o.status !== 'cancelled') return null
+  const due = orderDue(o)
+  if (due > 0) return `You still owe ${money(due)}. Contact Charis.`
+  return due < 0 ? `Charis owes you ${money(-due)}.` : null
 }

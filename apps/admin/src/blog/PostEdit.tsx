@@ -3,8 +3,7 @@ import { Confirm } from '@charis/shared/components/Confirm'
 import { portalUrl, websiteUrl } from '@charis/shared/links'
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { z } from 'zod'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAccount } from '../auth/account'
 import { SelectInput, TextInput } from '../ui/Inputs'
 import { Load } from '../ui/Load'
@@ -14,9 +13,10 @@ import {
   blankPost, blogActs, errorWords, fieldsOf, goneWords, invalidStatusWords, notFoundWords, notPublishedWords, notSavedWords, offlineWords, pictureUrl, postAddress, shownAddress, staleWords, topics, useChoices, useMyAuthor, usePost,
   type Author, type Choice, type Post, type PostFields, type PostStatus, type Reply,
 } from './data'
+import { useSaid } from './useSaid'
 import { useLeave } from './leave'
 import { cleanText, readMinutes, wordCount } from './marks'
-import { addPicture, pictureTypes } from './pictures'
+import { PicturePicker, usePictureUpload } from './PicturePicker'
 import { StatusBadge } from './Posts'
 import { BlogCard, Marks, ShareCard } from './Preview'
 import { Toolbar } from './Toolbar'
@@ -31,7 +31,6 @@ const missingOf = (f: PostFields): readonly string[] => [
   ...(cleanText(f.body).length < 200 ? ['Post (at least 200 characters)'] : []),
 ]
 
-const saidSchema = z.object({ said: z.string() })
 type Problem = Readonly<{ words: string; reload: boolean }>
 
 type EditorProps = Readonly<{ post: Post | null; mine: Author | null; choices: readonly Choice[] }>
@@ -52,13 +51,22 @@ const Editor = ({ post, mine, choices }: EditorProps): ReactElement => {
   const [errors, setErrors] = useState<Readonly<Record<string, string>>>({})
   const [problem, setProblem] = useState<Problem | null>(null)
   const [asking, setAsking] = useState(false)
-  const [cover, setCover] = useState<Readonly<{ busy: boolean; words: string | null; note: string | null }>>({ busy: false, words: null, note: null })
+  const cover = usePictureUpload({ cover: true })
   const [copied, setCopied] = useState<string | null>(null)
   const area = useRef<HTMLTextAreaElement>(null)
   const postField = useRef<HTMLDivElement>(null)
+  const editor = useRef<HTMLDivElement>(null)
   const top = useRef<HTMLDivElement>(null)
   const copyBox = useRef<HTMLInputElement>(null)
-  const focusAsk = useCallback((box: HTMLDivElement | null) => { box?.focus() }, [])
+  const returnPublishFocus = useRef(false)
+  const focusAsk = useCallback((box: HTMLDivElement | null) => { if (box?.getClientRects().length) box.focus() }, [])
+  const focusPublish = useCallback((button: HTMLButtonElement | null) => {
+    if (returnPublishFocus.current && button?.getClientRects().length) {
+      returnPublishFocus.current = false
+      button.focus()
+    }
+  }, [])
+  const closePublish = (): void => { returnPublishFocus.current = true; setAsking(false) }
   const dirty = !same(fields, saved)
   const current = useRef(fields)
   current.current = fields
@@ -66,11 +74,21 @@ const Editor = ({ post, mine, choices }: EditorProps): ReactElement => {
   const locked = busy || asking
   const set = (key: keyof PostFields) => (value: string): void => { setAsking(false); setFields((was) => ({ ...was, [key]: value })) }
   const err = (key: string): string | undefined => (errors[key] === undefined ? undefined : errorWords(key, errors[key]))
-  useEffect(() => { if (problem !== null) top.current?.scrollIntoView({ block: 'nearest' }) }, [problem])
+  useEffect(() => {
+    if (problem === null || busy) return
+    const field = editor.current?.querySelector<HTMLElement>('[aria-invalid="true"]:not(:disabled)')
+    if (field === undefined || field === null) top.current?.focus()
+    else field.focus()
+  }, [busy, problem])
   useEffect(() => { if (copied !== null && copied !== 'Address copied.') copyBox.current?.select() }, [copied])
 
   const fail = (error: unknown, refused: string): void => {
-    if (error instanceof Refused) { setErrors(error.fields); setProblem({ words: refused, reload: false }); return }
+    if (error instanceof Refused) {
+      setErrors(error.fields)
+      if (error.fields['body'] !== undefined) setTab('write')
+      setProblem({ words: refused, reload: false })
+      return
+    }
     if (error instanceof Answered && error.code === 'not_found') { setProblem({ words: notFoundWords, reload: false }); return }
     setProblem({ words: error instanceof NotAllowed ? 'You are not signed in as staff any more. Nothing was saved.' : offlineWords, reload: false })
   }
@@ -154,15 +172,6 @@ const Editor = ({ post, mine, choices }: EditorProps): ReactElement => {
       void navigate('/blog', { state: { said: 'Draft deleted.' } })
     })
   }
-  const pickCover = async (file: File | undefined): Promise<void> => {
-    if (file === undefined) return
-    setCover({ busy: true, words: null, note: null })
-    const added = await addPicture(file, { cover: true })
-    if (added.ok) {
-      set('cover_path')(added.path)
-      setCover({ busy: false, words: null, note: `${file.name}, shrunk to ${String(added.width)} by ${String(added.height)}` })
-    } else setCover({ busy: false, words: added.words, note: null })
-  }
   const copy = (): void => {
     if (slug === null) return
     const address = postAddress(slug)
@@ -190,20 +199,20 @@ const Editor = ({ post, mine, choices }: EditorProps): ReactElement => {
   const publishLabel = status === 'unpublished' ? 'Publish again' : 'Publish'
   const main = (
     <>
-      {status === 'draft' && <button type="button" className="button" disabled={busy} onClick={save}>Save draft</button>}
+      {status === 'draft' && <button type="button" className="button button-secondary" disabled={busy} onClick={save}>Save draft</button>}
       {live && (
         <Confirm action="Save changes" confirm="Update" cancel="Not yet" busy={busy} check={() => !unchanged()} run={save}>
           <p>Update the live post? Readers will see your changes within about 10 minutes.</p>
         </Confirm>
       )}
       {status === 'unpublished' && <button type="button" className="button" disabled={busy} onClick={save}>Save changes</button>}
-      {status !== 'published' && !asking && <button type="button" className={status === 'draft' ? 'button button-start' : 'button button-secondary'} disabled={busy} onClick={startPublish}>{publishLabel}</button>}
+      {status !== 'published' && !asking && <button ref={focusPublish} type="button" className={status === 'draft' ? 'button button-start' : 'button button-secondary'} disabled={busy} onClick={startPublish}>{publishLabel}</button>}
       {asking && (
-        <div className="confirm" role="group" aria-label={`Confirm: ${publishLabel}`} tabIndex={-1} ref={focusAsk} onKeyDown={(event) => { if (event.key === 'Escape') setAsking(false) }}>
+        <div className="confirm" role="group" aria-label={`Confirm: ${publishLabel}`} tabIndex={-1} ref={focusAsk} onKeyDown={(event) => { if (event.key === 'Escape' && !busy) closePublish() }}>
           <p>Publish this post? "{title}" by {authorName} will be on foodsfromcharis.com/blog for everyone within about 10 minutes. Its address, {shownAddress(slug ?? '')}, can't be changed after this.</p>
           <div className="actions">
             <button type="button" className="button" disabled={busy} onClick={publish}>Publish</button>
-            <button type="button" className="button button-secondary" disabled={busy} onClick={() => { setAsking(false) }}>Not yet</button>
+            <button type="button" className="button button-secondary" disabled={busy} onClick={closePublish}>Not yet</button>
           </div>
         </div>
       )}
@@ -240,9 +249,9 @@ const Editor = ({ post, mine, choices }: EditorProps): ReactElement => {
   )
 
   return (
-    <div className="blog-edit">
+    <div className="blog-edit" ref={editor}>
       {leave.prompt}
-      <div ref={top}>
+      <div ref={top} tabIndex={-1}>
         {problem !== null && (
           <div className="panel panel-error" role="alert">
             <p>{problem.words}</p>
@@ -257,15 +266,12 @@ const Editor = ({ post, mine, choices }: EditorProps): ReactElement => {
             <div className="field">
               <span className="blog-label" id={`cover-${id}`}>Cover picture</span>
               {fields.cover_path !== '' && <img className="blog-cover-preview" src={pictureUrl(fields.cover_path)} alt={fields.cover_alt} />}
-              <label className="button button-secondary blog-pick">
-                {fields.cover_path === '' ? 'Choose picture' : 'Change picture'}
-                <input className="visually-hidden" type="file" accept={pictureTypes} aria-describedby={`cover-${id}-help`} disabled={cover.busy || locked} onChange={(event) => { const chosen = event.target.files?.[0]; event.target.value = ''; void pickCover(chosen) }} />
-              </label>
+              <PicturePicker label={fields.cover_path === '' ? 'Choose picture' : 'Change picture'} disabled={cover.busy || locked} help={`cover-${id}-help${err('cover_path') === undefined ? '' : ` cover-${id}-error`}`} invalid={err('cover_path') !== undefined} pick={(file) => cover.pick(file, (added) => { set('cover_path')(added.path) })} />
               <span id={`cover-${id}-help`} className="field-help">JPG, PNG or WebP. We shrink it before it uploads. Wide pictures work best.</span>
               {cover.busy && <span role="status" className="muted">Shrinking and uploading the picture…</span>}
               {cover.note !== null && <span role="status" className="muted">{cover.note}</span>}
               {cover.words !== null && <span className="field-error" role="alert">{cover.words}</span>}
-              {err('cover_path') !== undefined && <span className="field-error">{err('cover_path')}</span>}
+              {err('cover_path') !== undefined && <span id={`cover-${id}-error`} className="field-error">{err('cover_path')}</span>}
             </div>
             <TextInput label="Describe the cover picture" help={'For people who can\'t see it. For example, "Cartons of Charis foods on shelves in our store room."'} value={fields.cover_alt} change={set('cover_alt')} error={err('cover_alt')} disabled={locked} />
             <TextInput label="Short summary" help={`10 to 200 characters. Shown under the title on the blog and in shared links. ${count(fields.summary, 200)}`} value={fields.summary} change={set('summary')} error={err('summary')} disabled={locked} />
@@ -290,12 +296,13 @@ const Editor = ({ post, mine, choices }: EditorProps): ReactElement => {
               </div>
               {tab === 'write' ? (
                 <>
+                  {fields.body === '' && <button type="button" className="button button-secondary" disabled={locked} onClick={() => { set('body')('## About this recipe\n\nDescribe the dish.\n\n## Ingredients\n\n- List ingredients and amounts.\n\n## Method\n\n1. Write the steps.\n\n## Serving\n\nExplain how to serve it.'); area.current?.focus() }}>Start a recipe</button>}
                   <Toolbar area={area} body={fields.body} change={set('body')} disabled={locked} />
                   <textarea ref={area} className="blog-body" aria-labelledby={`post-${id}`} aria-describedby={`post-${id}-help${err('body') === undefined ? '' : ` post-${id}-error`}`} aria-invalid={err('body') === undefined ? undefined : true} value={fields.body} readOnly={locked} onChange={(event) => { set('body')(event.target.value) }} />
                 </>
               ) : <div className="blog-preview" role="tabpanel" aria-label="Preview"><Marks body={fields.body} /></div>}
               {err('body') !== undefined && <span id={`post-${id}-error`} className="field-error">{err('body')}</span>}
-              <span id={`post-${id}-help`} className="field-help">{count(fields.body, 20_000)}. Use the buttons, or type the marks yourself. Preview shows the post as readers will see it. Links start with https:// or are a page on our website, such as /where. Up to 10 pictures. Prices, phone numbers, emails and @handles can't be saved.</span>
+              <span id={`post-${id}-help`} className="field-help">{count(fields.body, 20_000)}. Use the buttons, or type the marks yourself. Preview shows the post as readers will see it. Links start with https:// or are a page on our website, such as /where. Up to 10 pictures. Prices, phone numbers, emails and @handles can't be saved. Amounts of 100 or more next to price or earnings words are refused. Numbers of 100 or more before words such as for or per can look like prices. Cooking temperatures such as 180 degrees are allowed. Write “Bake at 180 degrees for 25 minutes” or “Serves 100 people on a tray”. Eight or more digits joined by spaces or punctuation are refused, including dates such as 2026-12-09. Write 9 December 2026 instead.</span>
             </div>
           </Work>
         </div>
@@ -322,20 +329,6 @@ const Editor = ({ post, mine, choices }: EditorProps): ReactElement => {
       <div className="blog-bar">{main}</div>
     </div>
   )
-}
-
-const useSaid = (): void => {
-  const location = useLocation()
-  const navigate = useNavigate()
-  const said = saidSchema.safeParse(location.state).data?.said
-  const told = useRef(false)
-  const { show } = useNotice()
-  useEffect(() => {
-    if (said === undefined || told.current) return
-    told.current = true
-    show({ look: 'success', words: said })
-    void navigate(location.pathname, { replace: true, state: null })
-  }, [said, show, navigate, location.pathname])
 }
 
 const New = (): ReactElement => {

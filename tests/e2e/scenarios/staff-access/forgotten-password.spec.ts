@@ -21,7 +21,7 @@ test('staff reset a forgotten password', async ({ admin }) => {
   await admin.field(/^New password$/).fill('another-long-password')
   await admin.field(/^Confirm/).fill('another-long-password')
   await admin.button('Save password').click()
-  await admin.expectTitle('Orders dashboard')
+  await admin.expectTitle('Queues')
   await admin.signOut()
   await admin.page.goto(link)
   await admin.expectTitle('This link no longer works')

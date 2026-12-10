@@ -19,17 +19,19 @@ export default function HomePage(): ReactElement {
   }, [hash, key])
   return (
     <div style={{ width: '100%', overflowX: 'hidden' }}>
-      <Home />
-      <div id="products">
-        <Products />
-      </div>
-      <About />
-      <Why />
-      <HomeWhere />
-      <HomeWork />
-      <div className="homeContact">
-        <Contact />
-      </div>
+      <main>
+        <Home />
+        <div id="products">
+          <Products />
+        </div>
+        <About />
+        <Why />
+        <HomeWhere />
+        <HomeWork />
+        <div className="homeContact">
+          <Contact />
+        </div>
+      </main>
       <Footer />
     </div>
   )

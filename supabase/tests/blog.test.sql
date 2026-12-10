@@ -327,5 +327,19 @@ select is((select string_agg(x ->> 'title', ',' order by o) from jsonb_array_ele
 select is((select count(*)::int from pg_proc where pronamespace in ('public'::regnamespace, 'private'::regnamespace) and (proname like '%blog%' or proname = 'no_contact_text')
   and coalesce(array_to_string(proconfig, ','), '') <> 'search_path=""'), 0, 'every Phase 6 function has an empty search path');
 
+select is(private.blog_clean(E' \t\r\n '), null, 'tabs and line breaks are empty blog text');
+select is(private.blog_clean(E'\t First\r\n\r\nSecond \n'), E'First\n\nSecond', 'cleaning keeps paragraph breaks inside the text');
+select is(pg_temp.err(pg_temp.save(pg_temp.u(900), pg_temp.f(E'\t\n '))), '{"title": "required"}', 'a whitespace-only title cannot be saved');
+select is(pg_temp.err(pg_temp.author('staff2', pg_temp.a(E'\t\n '), pg_temp.av('staff2'))), '{"name": "required"}', 'a whitespace-only author name cannot be saved');
+select is(private.blog_body_problem(E'![\t ](posts/20000000-0000-4000-8000-000000000001.jpg)'), 'bad_picture', 'a picture description made of whitespace is refused');
+select is(private.blog_text_problem('Heat to 180 degrees'), null, 'a cooking temperature is allowed');
+select is(private.blog_text_problem('Dated 2026-12-09'), 'no_long_numbers', 'a numeric date is refused by the long-number rule');
+select throws_ok(format('update public.blog_posts set %I = %L where id = %L', field, value, pg_temp.u(220)), '23514',
+  'new row for relation "blog_posts" violates check constraint "blog_posts_live_complete"', 'live ' || field || ' cannot be missing or whitespace')
+from (values ('summary', null), ('cover_alt', null), ('summary', E'\t\n\t\n\t\n\t\n\t\n'), ('cover_alt', E'\t\n\t'), ('body', repeat(E'\t\n', 100))) x(field, value);
+select is(pg_temp.act('unpublish_blog_post', pg_temp.u(220)) ->> 'result', 'done', 'take down the completeness test post');
+select throws_ok(format('update public.blog_posts set summary = null where id = %L', pg_temp.u(220)), '23514',
+  'new row for relation "blog_posts" violates check constraint "blog_posts_live_complete"', 'taken-down posts keep their required fields');
+
 select * from finish();
 rollback;

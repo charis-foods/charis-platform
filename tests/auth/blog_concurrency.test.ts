@@ -120,3 +120,19 @@ test('a delete of a draft against its publish: the delete wins and the publish i
   expect(second).toContain('"gone"')
   expect(sql(`select count(*) from public.blog_posts where id = '${id}'`)).toBe('0')
 })
+
+test('editing a draft without changing its title does not take the shared slug lock', async () => {
+  const one = await staff()
+  const title = `Draft lock ${randomUUID().slice(0, 8)}`
+  const id = draft(one, title)
+  const picture = cover()
+  const locks = `select 'slug locks=' || count(*) from pg_locks where pid = pg_backend_pid() and locktype = 'advisory'
+    and classid::bigint = ((hashtextextended('blog_slug:post', 0) >> 32) & 4294967295)
+    and objid::bigint = (hashtextextended('blog_slug:post', 0) & 4294967295)`
+  const edit = sql(`begin; ${save(one, id, title, 1, one, picture)} ${locks}; commit;`)
+  expect(edit).toContain('"done"')
+  expect(edit).toContain('slug locks=0')
+  const rename = sql(`begin; ${save(one, id, 'Renamed draft', 2, one, picture)} ${locks}; commit;`)
+  expect(rename).toContain('"done"')
+  expect(rename).toContain('slug locks=1')
+})

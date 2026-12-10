@@ -10,9 +10,11 @@ export default function DatesPage(): ReactElement {
   useEffect(() => { window.scrollTo(0, 0) }, [])
   return (
     <div style={{ width: '100%', overflow: 'hidden' }}>
-      <Dates />
-      <ProductsScroller headerText="Our Products" page="date" />
-      <Contact />
+      <main>
+        <Dates />
+        <ProductsScroller headerText="Our Products" page="date" />
+        <Contact />
+      </main>
       <Footer />
     </div>
   )

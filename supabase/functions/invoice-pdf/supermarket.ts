@@ -2,7 +2,7 @@ import fontkit from '@pdf-lib/fontkit/dist/fontkit.umd.min.js'
 import type { PDFFont, PDFPage } from 'pdf-lib'
 import lib from 'pdf-lib/dist/pdf-lib.min.js'
 import { z } from 'zod'
-import { cream, day, height, inner, line, margin, money, soft, strong, unitWord, width, wrap, type Assets } from './render.ts'
+import { cream, day, drawPartyColumns, height, inner, line, margin, money, soft, strong, unitWord, width, wrap, type Assets } from './render.ts'
 
 const { PDFDocument } = lib
 
@@ -125,8 +125,8 @@ export const renderSupermarket = async (given: Supermarket, assets: Assets): Pro
   ]
   for (const [label, value] of pairs) {
     put(label, margin, regular, 10, soft)
-    put(value, margin + 120, bold, 10)
-    y -= 16
+    block(value, margin + 120, inner - 120, bold, 10)
+    y -= 2
   }
   y -= 6
   if (invoice.previous !== null) {
@@ -142,23 +142,16 @@ export const renderSupermarket = async (given: Supermarket, assets: Assets): Pro
   }
   rule()
 
-  const top = y
   const columns: readonly (readonly [string, readonly string[]])[] = [
     ['Seller', [invoice.seller.legal_name, text(invoice.seller.rc_number), tinWords(invoice.charis_tin), text(invoice.seller.address), phoneWords(invoice.seller.phone), text(invoice.seller.email)].filter((row) => row !== '')],
     ['Bill to', [invoice.account.name, invoice.account.contact_name, invoice.account.billing_address, invoice.account.state, phoneWords(invoice.account.phone), text(invoice.account.email)].filter((row) => row !== '')],
     [invoice.delivered_on === null ? 'Deliver to' : 'Delivered to', [[invoice.branch.name, text(invoice.branch.branch_label)].filter((row) => row !== '').join(', '), invoice.branch.address, [text(invoice.branch.town), text(invoice.branch.state)].filter((row) => row !== '').join(', ')].filter((row) => row !== '')],
   ]
-  const columnWidth = inner / 3
-  let lowest = y
-  columns.forEach(([title, rows], index) => {
-    y = top
-    const x = margin + columnWidth * index
-    put(title, x, regular, 10, soft)
-    y -= 16
-    rows.forEach((row, at) => { block(row, x, columnWidth - 14, at === 0 ? bold : regular, 10) })
-    lowest = Math.min(lowest, y)
-  })
-  y = lowest - 8
+  const section = drawPartyColumns(pdf, page, y, columns, regular, bold)
+  page = section.page
+  y = section.y
+  room(24)
+  y -= 8
   rule()
 
   const edges = { qty: margin + 310, price: margin + 405, total: width - margin }

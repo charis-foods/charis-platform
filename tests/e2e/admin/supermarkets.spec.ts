@@ -15,7 +15,7 @@ const openPanel = async (page: Page, name: string): Promise<Locator> => {
   await expect(async () => {
     await expect(found).toHaveCount(1)
     if (await found.evaluate((el) => el.tagName === 'DETAILS' && !el.hasAttribute('open'))) await found.locator('summary').click({ timeout: 2000 })
-    await expect(found.locator('.form')).toBeVisible({ timeout: 2000 })
+    await expect(found.locator(':scope > .form')).toBeVisible({ timeout: 2000 })
   }).toPass({ timeout: 20_000 })
   return found
 }

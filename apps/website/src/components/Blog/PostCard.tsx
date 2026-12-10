@@ -9,13 +9,14 @@ export function Tag({ topic }: Readonly<{ topic: string }>): ReactElement {
   return <span className="blogTag">{topicName(topic)}</span>
 }
 
-type AvatarProps = Readonly<{ name: string; photo: string | null | undefined; size: 'small' | 'line' }>
+type AvatarProps = Readonly<{ name: string; photo: string | null; size: 'small' | 'line' | 'box' | 'hero' }>
 
 export function Avatar({ name, photo, size }: AvatarProps): ReactElement {
-  const className = `blogAvatar blogAvatar--${size}`
-  return photo !== null && photo !== undefined && photo !== ''
-    ? <img className={className} src={pictureUrl(photo)} alt="" width={size === 'small' ? 36 : 56} height={size === 'small' ? 36 : 56} loading="lazy" decoding="async" />
-    : <span className={className} aria-hidden="true">{name.trim().charAt(0).toUpperCase()}</span>
+  const className = `blogAvatar--${size} blogAvatar`
+  const width = { small: 36, line: 56, box: 100, hero: 300 }[size]
+  return photo !== null
+    ? <img className={className} data-aos={size === 'box' || size === 'hero' ? 'zoom-in' : undefined} src={pictureUrl(photo)} alt="" width={width} height={width} loading="lazy" decoding="async" />
+    : <span className={className} data-aos={size === 'box' || size === 'hero' ? 'zoom-in' : undefined} aria-hidden="true">{name.trim().charAt(0).toUpperCase()}</span>
 }
 
 export const firstName = (name: string): string => name.trim().split(/\s+/)[0] ?? name
@@ -27,12 +28,12 @@ export function PostCard({ card, index, ref }: CardProps): ReactElement {
     <li className="blogCard">
       <Link ref={ref} className="blogCard__link" to={`/blog/${card.slug}`}>
         <span className="blogCard__picture" data-aos="fade-up" data-aos-delay={(index % 3) * 100}>
-          <img className="blogCard__image" src={cardPictureUrl(card.cover_path)} alt={card.cover_alt ?? ''} width={640} height={360} loading="lazy" decoding="async" />
+          <img className="blogCard__image" src={cardPictureUrl(card.cover_path)} alt={card.cover_alt} width={640} height={360} loading="lazy" decoding="async" />
         </span>
         <span className="blogCard__body">
           <Tag topic={card.topic} />
           <h3 className="blogCard__title">{card.title}</h3>
-          {card.summary !== null && card.summary !== undefined && <span className="blogCard__summary">{card.summary}</span>}
+          <span className="blogCard__summary">{card.summary}</span>
           <span className="blogByline">
             <Avatar name={card.author.name} photo={card.author.photo_path} size="small" />
             <span className="blogByline__text">

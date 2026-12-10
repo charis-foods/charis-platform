@@ -491,6 +491,7 @@ test('Mark delivered refuses a Yes, with its message in view, when the lines cha
     sql(`begin; update public.sm_order_lines set removed = true where order_id = '${order}' and line_no = 2; update public.sm_orders set version = version + 1 where id = '${order}'; commit;`)
     await refetch(admin.page)
     await expect(deliver.getByLabel(/^Delivered: Oats/)).toHaveCount(0)
+    await expect(admin.button('Refresh order details', true)).toHaveCount(0)
   })
 
   await step('Yes is refused and its message is in view; a second Yes records the delivery', async () => {

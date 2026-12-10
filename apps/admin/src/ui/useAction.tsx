@@ -83,10 +83,14 @@ export const useAction = (onDone?: (acted: Extract<Acted, { result: 'done' }>) =
   })
   const acted = action.data ?? null
   const error = action.error
-  useEffect(() => { if (acted !== null || error !== null) box.current?.scrollIntoView({ block: 'nearest' }) }, [acted, error])
+  const invalid = error instanceof Refused || Object.keys(errors).length > 0
+  useEffect(() => {
+    if (invalid) box.current?.focus({ preventScroll: true })
+    if (invalid || acted !== null || error !== null) box.current?.scrollIntoView({ block: 'nearest' })
+  }, [acted, error, errors, invalid])
 
   const words = (): ReactElement | null => {
-    if (error instanceof Refused) return <div className="panel panel-error" role="alert">Check the marked fields. Nothing was saved.</div>
+    if (invalid) return <div className="panel panel-error" role="alert">Check the marked fields. Nothing was saved.</div>
     if (error instanceof NotAllowed) return <div className="panel panel-error" role="alert">You are not signed in as staff any more. Nothing was saved.</div>
     if (error instanceof Answered) return <div className="panel panel-error" role="alert">{answeredWords[error.code]}</div>
     if (error !== null) return <div className="panel panel-error" role="alert">{error instanceof Error && error.message.includes('rate') ? tooMany : `${noConnection} Nothing is shown as saved until it is.`}</div>
@@ -108,5 +112,5 @@ export const useAction = (onDone?: (acted: Extract<Acted, { result: 'done' }>) =
     }
   }
   const shown = words()
-  return { run: (act) => { action.mutate(act) }, busy: action.isPending, failure: error instanceof Answered ? error : null, errors, result: acted, setErrors, notice: shown === null ? null : <div ref={box}>{shown}</div>, reset: () => { action.reset(); setErrors({}) } }
+  return { run: (act) => { action.mutate(act) }, busy: action.isPending, failure: error instanceof Answered ? error : null, errors, result: acted, setErrors, notice: shown === null ? null : <div ref={box} tabIndex={invalid ? -1 : undefined}>{shown}</div>, reset: () => { action.reset(); setErrors({}) } }
 }

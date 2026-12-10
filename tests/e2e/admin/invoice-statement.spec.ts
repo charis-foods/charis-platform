@@ -103,8 +103,12 @@ test('a payment makes the invoice copy out of date until staff issue a new one; 
 
   await step('Item 1: the queue lists the order', async () => {
     await admin.goto('/')
-    await expect(admin.page.getByRole('link', { name: /Supermarket invoices needing a new version/ }).locator('.tile-count')).not.toHaveText('0')
+    const queue = admin.page.getByRole('link', { name: /Supermarket invoices needing a new version/ })
+    await expect(queue.locator('.tile-count')).not.toHaveText('0')
+    await expect(queue).toContainText('Money still owed with old payment or bank details, or an LPO change (paid or not). Update the copy before sending.')
+    await expect(queue).not.toContainText('Oldest')
     await admin.goto('/supermarkets/orders?tab=q_new_version')
+    await expect(admin.main).toContainText('Fully paid orders are left out unless their LPO number changed')
     await expect(admin.main.getByText(invoiceNumber).first()).toBeVisible()
   })
 
@@ -119,6 +123,7 @@ test('a payment makes the invoice copy out of date until staff issue a new one; 
     for (const part of ['Part paid', 'First issued', 'This version issued', 'This version replaces version 1', 'Do not pay version 1.', 'Received: ₦0.00 to ₦50,000.00', 'If you have paid since then, ask Charis for an updated copy before paying.']) expect(text).toContain(part)
     expect(text).not.toContain('Payment received')
     await admin.goto('/supermarkets/orders?tab=q_new_version')
+    await expect(admin.main.getByText('No orders here.').or(admin.main.locator('a.row-link')).first()).toBeVisible()
     await expect(admin.main.getByText(invoiceNumber)).toHaveCount(0)
   })
 
@@ -176,5 +181,20 @@ test('a payment makes the invoice copy out of date until staff issue a new one; 
     expect(csv).toContain('"Credit ₦28,000.00"')
     expect(csv).not.toContain('-₦')
     await expectNoSideScroll(admin.page)
+  })
+
+  await step('Owner, 10 December 2026: a fully paid order leaves the new-version queue, and its page still offers an updated copy', async () => {
+    await admin.goto(`/supermarkets/orders/${order}`)
+    const pay = await openPanel(admin.page, 'Record payment')
+    await pay.getByLabel('Amount', { exact: true }).fill('90000')
+    await pay.getByLabel('Bank reference').fill(unique('FT-PAID').replace(' ', '-'))
+    await pay.getByLabel('I checked the bank and this money has arrived').check()
+    await pay.getByRole('button', { name: 'Record payment', exact: true }).click()
+    await expect(admin.text('Payment recorded.')).toBeVisible()
+    await expect(admin.page.getByText(/^Issue an updated copy before sending/).first()).toBeVisible()
+    await admin.goto('/supermarkets/orders?tab=q_new_version')
+    await expect(admin.main).toContainText('Fully paid orders are left out unless their LPO number changed')
+    await expect(admin.main.getByText('No orders here.').or(admin.main.locator('a.row-link')).first()).toBeVisible()
+    await expect(admin.main.getByText(invoiceNumber)).toHaveCount(0)
   })
 })

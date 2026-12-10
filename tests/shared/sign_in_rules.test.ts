@@ -1,7 +1,7 @@
 import { AuthApiError } from '@supabase/supabase-js'
 import { afterEach, expect, test, vi } from 'vitest'
 import { kobo, needed, say } from '../../apps/admin/src/ui/check'
-import { alreadyRegistered, checkEmail, checkPasswords, emailJustSent, fieldMessage, passwordError, refused, tooManyTries } from '../../packages/shared/auth/messages'
+import { alreadyRegistered, checkEmail, checkPasswords, checkSignIn, emailJustSent, fieldMessage, passwordError, refused, tooManyTries } from '../../packages/shared/auth/messages'
 import { safeNext } from '../../packages/shared/auth/next'
 import { profileFields } from '../../packages/shared/lib/rpc'
 import { useBrowser } from './browser'
@@ -27,6 +27,14 @@ test('a too long name says how long it may be, and a wrong phone says what is ri
   expect([fieldMessage('contact_name', { contact_name: 'too_long' }), fieldMessage('business_name', { business_name: 'too_long' }), fieldMessage('delivery_address', { delivery_address: 'too_long' }), fieldMessage('phone', { phone: 'invalid' })]).toEqual(['Use at most 120 characters', 'Use at most 160 characters', 'Use at most 300 characters', 'Enter an 11-digit Nigerian mobile number'])
 })
 test.each([['a@b.co', true], [' a@b.co ', true], ['a@b', false], ['@b.co', false], ['a@.co', false], ['a b@c.co', false], ['a@@b.co', false], ['', false]] as const)('email "%s" is accepted: %s', (email, good) => { expect(checkEmail(email) === undefined).toBe(good) })
+test.each([
+  ['', '', { email: 'Enter your email address', password: 'Enter your password' }],
+  ['  ', 'nonempty', { email: 'Enter your email address' }],
+  ['ada@example.test', '', { password: 'Enter your password' }],
+  ['ada@example.test', 'wrong-password', {}],
+] as const)('sign-in fields for email "%s" and password "%s"', (email, password, errors) => {
+  expect(checkSignIn(email, password)).toEqual(errors)
+})
 test.each([
   ['x'.repeat(11), 'x'.repeat(11), { password: 'Use at least 12 characters.' }], ['x'.repeat(12), 'x'.repeat(12), {}], ['x'.repeat(72), 'x'.repeat(72), {}], ['x'.repeat(73), 'x'.repeat(73), { password: 'Use a shorter password.' }],
   ['é'.repeat(36), 'é'.repeat(36), {}], ['é'.repeat(37), 'é'.repeat(37), { password: 'Use a shorter password.' }], ['😀'.repeat(6), '😀'.repeat(6), { password: 'Use at least 12 characters.' }], ['x'.repeat(12), 'x'.repeat(13), { again: 'The two passwords are not the same.' }],

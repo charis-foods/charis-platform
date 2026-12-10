@@ -10,9 +10,11 @@ export default function OatsPage(): ReactElement {
   useEffect(() => { window.scrollTo(0, 0) }, [])
   return (
     <div style={{ width: '100%', overflow: 'hidden' }}>
-      <OatsCerealMix />
-      <ProductsScroller headerText="You may also like" page="oats" />
-      <Contact />
+      <main>
+        <OatsCerealMix />
+        <ProductsScroller headerText="You may also like" page="oats" />
+        <Contact />
+      </main>
       <Footer />
     </div>
   )

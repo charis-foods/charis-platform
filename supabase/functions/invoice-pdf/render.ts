@@ -1,5 +1,5 @@
 import fontkit from '@pdf-lib/fontkit/dist/fontkit.umd.min.js'
-import type { PDFFont, PDFPage } from 'pdf-lib'
+import type { PDFDocument as Document, PDFFont, PDFPage } from 'pdf-lib'
 import lib from 'pdf-lib/dist/pdf-lib.min.js'
 import { z } from 'zod'
 
@@ -71,6 +71,53 @@ export const wrap = (text: string, font: PDFFont, size: number, max: number): re
   return lines
 }
 
+export const drawPartyColumns = (
+  pdf: Document,
+  page: PDFPage,
+  y: number,
+  columns: readonly (readonly [string, readonly string[]])[],
+  regular: PDFFont,
+  bold: PDFFont,
+): { page: PDFPage; y: number } => {
+  const columnWidth = inner / columns.length
+  const rowHeight = 14
+  const titleHeight = 16
+  const wrapped = columns.map(([title, fields]) => ({
+    title,
+    rows: fields.flatMap((field, index) => {
+      const font = index === 0 ? bold : regular
+      return wrap(field, font, 10, columnWidth - 14).map((value) => ({ value, font }))
+    }),
+  }))
+  const rowCount = Math.max(...wrapped.map(({ rows }) => rows.length))
+  const pageSpace = height - 2 * margin
+  if (y - margin < Math.min(titleHeight + rowCount * rowHeight + 24, pageSpace)) {
+    page = pdf.addPage([width, height])
+    y = height - margin
+  }
+
+  let start = 0
+  do {
+    const rowTop = y - (start === 0 ? titleHeight : 0)
+    const end = Math.min(rowCount, start + Math.floor((rowTop - margin) / rowHeight))
+    wrapped.forEach(({ title, rows }, index) => {
+      const x = margin + columnWidth * index
+      if (start === 0) page.drawText(title, { x, y, font: regular, size: 10, color: soft })
+      rows.slice(start, end).forEach(({ value, font }, row) => {
+        page.drawText(value, { x, y: rowTop - row * rowHeight, font, size: 10, color: strong })
+      })
+    })
+    y = rowTop - (end - start) * rowHeight
+    start = end
+    if (start < rowCount) {
+      page = pdf.addPage([width, height])
+      y = height - margin
+    }
+  } while (start < rowCount)
+
+  return { page, y }
+}
+
 export const render = async (invoice: Snapshot, assets: Assets): Promise<Uint8Array<ArrayBuffer>> => {
   const pdf = await PDFDocument.create()
   pdf.registerFontkit(fontkit)
@@ -131,23 +178,16 @@ export const render = async (invoice: Snapshot, assets: Assets): Promise<Uint8Ar
   y -= 6
   rule()
 
-  const top = y
   const columns: readonly (readonly [string, readonly string[]])[] = [
     ['Seller', [invoice.seller.legal_name, invoice.seller.rc_number, invoice.seller.address, invoice.seller.phone, invoice.seller.email]],
     ['Buyer', [invoice.buyer.business_name, invoice.buyer.contact_name, invoice.buyer.phone, invoice.buyer.email]],
     ['Deliver to', [invoice.address.delivery_address, `${invoice.address.city_lga}, ${invoice.address.state}`]],
   ]
-  const columnWidth = inner / 3
-  let lowest = y
-  columns.forEach(([title, rows], index) => {
-    y = top
-    const x = margin + columnWidth * index
-    put(title, x, regular, 10, soft)
-    y -= 16
-    rows.forEach((row, at) => { block(row, x, columnWidth - 14, at === 0 ? bold : regular, 10) })
-    lowest = Math.min(lowest, y)
-  })
-  y = lowest - 8
+  const section = drawPartyColumns(pdf, page, y, columns, regular, bold)
+  page = section.page
+  y = section.y
+  room(24)
+  y -= 8
   rule()
 
   const edges = { qty: margin + 310, price: margin + 405, total: width - margin }

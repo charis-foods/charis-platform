@@ -3,7 +3,7 @@ import { BsArrowRightShort, BsBoxSeam } from "react-icons/bs";
 import { FaHandshake, FaUser } from "react-icons/fa";
 import { FiPhone } from "react-icons/fi";
 import { useAos } from "../aos";
-import photo from "../assets/DistributorsTop.jpg";
+import photo from "../assets/WholeMeal1.webp";
 import Footer from "../components/Footer/Footer";
 import { Questions } from "../components/AskCharis/Questions";
 import { Closing, PageButton, PageTop } from "../components/ForPages/ForPages";
@@ -32,7 +32,7 @@ export default function DistributorsPage(): ReactElement {
           title="Become a Charis distributor"
           lead={<>Buy Charis Foods in bulk at distributor prices and resell in your area, <strong>or</strong> earn by bringing Charis to supermarkets. Do either, or both.</>}
           photo={photo}
-          photoPosition="30% 30%"
+          photoPosition="50% 50%"
           buttons={
             <>
               <PageButton to={portalRegister} external icon={<BsArrowRightShort />}>Become a distributor</PageButton>

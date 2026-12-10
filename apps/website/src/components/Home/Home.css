@@ -47,6 +47,7 @@
   display: flex;
   margin-top: 55vh;
   z-index: 999;
+  pointer-events: none;
 }
 
 .arrowsContainer {
@@ -61,6 +62,7 @@
 .left__arrow,
 .right__arrow {
   cursor: pointer;
+  pointer-events: auto;
   transform: scale(var(--scale));
   border: none;
   padding: 0;
@@ -104,12 +106,14 @@
 
 .header3__headerContentLeft {
   padding-top: 15%;
+  width: min(500px, 47.5%);
   transform: scale(var(--scale));
 }
 
 .header3__headerImage {
   position: absolute;
-  height: 80vh;
+  width: min(80vh, 44vw);
+  height: auto;
   right: 10%;
   top: 15%;
 }
@@ -118,9 +122,8 @@
   font-family: "Nunito";
   font-style: normal;
   font-weight: 900;
-  font-size: 64px;
+  font-size: clamp(36px, 4.45vw, 64px);
   color: #2d2d2d;
-  width: 500px;
   margin-bottom: 40px;
 }
 
@@ -130,7 +133,7 @@
   font-weight: 400;
   font-size: 16px;
   color: #696666;
-  width: 470px;
+  max-width: 470px;
   margin-bottom: 80px;
 }
 
@@ -181,6 +184,10 @@
   transition-duration: 2s;
 }
 
+.slide--text.active {
+  transition: none;
+}
+
 .home__mobile {
   display: none;
 }
@@ -203,7 +210,6 @@
     padding-top: 20vh;
     display: flex;
     flex-direction: column;
-    transform: scale(var(--scale));
   }
 
   .home__mobileImage {
@@ -222,13 +228,23 @@
     margin-bottom: 5vh;
   }
 
-  .header3__headerButton{
-    transform: scale(0.7);
-
+  .header3__headerButton {
+    margin-inline: 20px;
+    transform: none;
   }
 
-  .header3__headerButton:hover{
-    transform: scale(0.7);
+  .header3__headerButton:hover {
+    transform: none;
+  }
 
+  .header3__headerIcon {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    margin-right: 12px;
+  }
+
+  .header3__headerButtonText {
+    margin-right: 12px;
   }
 }

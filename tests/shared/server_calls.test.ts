@@ -134,8 +134,11 @@ test('the browser is given only the publishable key', () => {
   expect(readEnv({ ...env, SECRET: 'x' })).toEqual(env)
   expect(() => readEnv({ ...env, VITE_SUPABASE_ANON_KEY: 'sb_secret_x' })).toThrow(z.ZodError)
 })
-test('the client keeps its session where the person chose', () => {
+test('the client keeps its session where the person chose', async () => {
   useBrowser()
-  expect(connect(env, 'charis-test').auth).toBeDefined()
+  const db = connect(env, 'charis-test')
+  await db.auth.initialize()
+  await db.auth.dispose()
+  expect(db.auth).toBeDefined()
   expect(() => connect({}, 'x')).toThrow(z.ZodError)
 })

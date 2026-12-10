@@ -27,7 +27,7 @@ export const OrderRow = ({ order: o }: Readonly<{ order: SmOrder }>): ReactEleme
       {o.lpo_number !== null && <span>LPO {o.lpo_number}</span>}
       <span>{branchName(o.branch_name, o.branch_label)}{o.distributor_name === null ? '' : ` · ${o.distributor_name}`}</span>
       {o.status !== 'delivered' && o.status !== 'cancelled' && <span className="muted">{o.delivery_date === null ? 'No delivery date yet' : `Deliver ${shortDate(o.delivery_date)}`} · {o.branch_address ?? ''} · {phoneShown(o.branch_phone)}</span>}
-      {o.delivered_on !== null && <span className="muted">Delivered {shortDate(o.delivered_on)}{o.days_since_delivery !== null && !o.complete ? ` · ${String(o.days_since_delivery)} days` : ''}</span>}
+      {o.delivered_on !== null && <span className="muted">Delivered {shortDate(o.delivered_on)}{o.days_since_delivery !== null && !o.complete ? ` · ${String(o.days_since_delivery)} ${o.days_since_delivery === 1 ? 'day' : 'days'}` : ''}</span>}
       <span>Invoice {money(o.invoice_total_kobo)}{o.payment_status === 'part_paid' ? ` · ${money(-o.balance_kobo)} to pay` : ''}{o.distributor_id === null ? '' : ` · Share ${money(o.share_kobo)} ${shareLabel(o).words}`}</span>
     </Link>
   </li>
@@ -69,6 +69,7 @@ export const Orders = (): ReactElement => {
           <SelectInput label="State" value={filter.state} change={(v) => { set('state', v) }} options={[['', 'All states'], ...(states.data ?? []).map((s) => [s, s] as const)]} />
           <SelectInput label="Distributor" value={filter.distributor} change={(v) => { set('distributor', v) }} options={[['', 'All distributors'], ...(distributors.data ?? []).map((d) => [d.id, d.business_name] as const)]} />
         </div>
+        {filter.tab === 'q_new_version' && <p className="panel panel-neutral">These invoice copies have old payment or bank details while money is still owed, or an old LPO number. Open an order to see what changed, then issue an updated copy before sending it. Fully paid orders are left out unless their LPO number changed; a paid order's page still offers an updated copy when you need to send one.</p>}
         <OrderList filter={filter} />
       </Work>
     </Page>

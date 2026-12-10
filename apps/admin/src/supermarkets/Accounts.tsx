@@ -127,15 +127,10 @@ const AddBranch = ({ account, pick }: Readonly<{ account: SmAccount; pick: strin
 
 const forfeitWords = (name: string, count: number, kobo: number): string => `${name}'s ${String(count)} unpaid ${count === 1 ? 'share' : 'shares'} on this branch, ${money(kobo)}, ${count === 1 ? 'is' : 'are'} forfeited to Charis. Shares already paid out are not affected.`
 
-const useForfeit = (b: SmBranch): Readonly<{ ready: boolean; count: number; kobo: number }> => {
+const useForfeit = (b: SmBranch): Readonly<{ ready: boolean; failed: boolean; count: number; kobo: number }> => {
   const orders = useSmDistributorOrders(b.distributor_id)
   const unpaid = (orders.data ?? []).filter((o) => o.outlet_id === b.outlet_id && o.share_kobo > o.paid_out_kobo + o.settled_kobo && o.forfeited_closed_at === null && o.forfeited_unlinked_at === null && o.written_off_at === null && o.status !== 'cancelled')
-  return { ready: b.distributor_id === null || orders.isSuccess, count: unpaid.length, kobo: unpaid.reduce((sum, o) => sum + o.share_kobo - o.paid_out_kobo - o.settled_kobo, 0) }
-}
-
-const BranchForfeit = ({ branch: b }: Readonly<{ branch: SmBranch }>): ReactElement => {
-  const f = useForfeit(b)
-  return f.ready && f.count === 0 ? <p>No unpaid shares on this branch are forfeited.</p> : <p>{f.ready ? forfeitWords(b.distributor_name ?? 'The old distributor', f.count, f.kobo) : 'Checking the unpaid shares on this branch…'}</p>
+  return { ready: b.distributor_id === null || orders.isSuccess, failed: orders.isError, count: unpaid.length, kobo: unpaid.reduce((sum, o) => sum + o.share_kobo - o.paid_out_kobo - o.settled_kobo, 0) }
 }
 
 const BranchRow = ({ branch: b }: Readonly<{ branch: SmBranch }>): ReactElement => {
@@ -143,10 +138,19 @@ const BranchRow = ({ branch: b }: Readonly<{ branch: SmBranch }>): ReactElement 
   const [to, setTo] = useState(b.distributor_id ?? '')
   const [reason, setReason] = useState('')
   const [removeWhy, setRemoveWhy] = useState('')
+  const [changeLink, setChangeLink] = useState<Readonly<{ next: string | null; name: string; reason: string; version: number; forfeiture: string | null; kobo: number | null }> | null>(null)
   const link = useRun((reply) => (reply.forfeited ?? 0) > 0 ? `Link changed. ${String(reply.forfeited)} unpaid ${reply.forfeited === 1 ? 'share' : 'shares'} forfeited, ${money(reply.forfeited_kobo ?? 0)}.` : 'Link changed.')
   const shownForfeit = useForfeit(b)
   const remove = useRun('Branch removed.')
   const earns = b.distributor_id === null ? 'None' : b.distributor_status === 'approved' ? b.distributor_name : `${b.distributor_name ?? ''}: account closed, link another`
+  const openLinkChange = (open: boolean): void => {
+    if (!open) { setChangeLink(null); return }
+    const name = distributors.data?.find((d) => d.id === to)?.business_name ?? b.distributor_name ?? 'the selected distributor'
+    const forfeiture = b.distributor_id === null || to === b.distributor_id ? null : shownForfeit.count === 0
+      ? 'No unpaid shares on this branch are forfeited.'
+      : forfeitWords(b.distributor_name ?? 'The old distributor', shownForfeit.count, shownForfeit.kobo)
+    setChangeLink({ next: to === '' ? null : to, name, reason, version: b.version, forfeiture, kobo: b.distributor_id === null ? null : shownForfeit.kobo })
+  }
   return (
     <li className="credit">
       <strong><Link to={`/outlets/${b.outlet_id}`}>{branchName(b.name, b.branch_label)}</Link></strong>
@@ -158,11 +162,15 @@ const BranchRow = ({ branch: b }: Readonly<{ branch: SmBranch }>): ReactElement 
         <div className="form">
           <SelectInput label="Earns on orders" value={to} change={setTo} options={[['', 'None'], ...(b.distributor_id !== null && b.distributor_status !== 'approved' ? [[b.distributor_id, `${b.distributor_name ?? ''} (account closed)`] as const] : []), ...(distributors.data ?? []).map((d) => [d.id, `${d.business_name} (${d.dealer_ref})`] as const)]} />
           <TextInput label="Reason" value={reason} change={setReason} error={fieldError(link.errors, 'reason')} />
+          {!shownForfeit.ready && <p role="status">{shownForfeit.failed ? 'The unpaid shares could not be loaded. Reload the page before changing this link.' : 'Checking the unpaid shares on this branch…'}</p>}
           {link.panel}
-          <Confirm action="Change link" confirm="Yes, change it" busy={link.busy} check={() => true}
-            run={() => { link.go(() => send('set_branch_distributor', { outlet_id: b.outlet_id, distributor_id: to === '' ? null : to, reason, expected_version: b.version, shown_forfeit_kobo: b.distributor_id === null ? null : shownForfeit.kobo })) }}>
-            <p>New orders earn for the distributor you choose.</p>
-            {b.distributor_id !== null && to !== b.distributor_id && <BranchForfeit branch={b} />}
+          <Confirm action="Change link" confirm="Yes, change it" busy={link.busy} disabled={!shownForfeit.ready} check={() => true}
+            onOpen={openLinkChange}
+            run={() => { if (changeLink !== null) link.go(() => send('set_branch_distributor', { outlet_id: b.outlet_id, distributor_id: changeLink.next, reason: changeLink.reason, expected_version: changeLink.version, shown_forfeit_kobo: changeLink.kobo })) }}>
+            {changeLink !== null && <>
+              <p>{changeLink.next === null ? 'New orders will earn no distributor share.' : `New orders will earn for ${changeLink.name}.`}</p>
+              {changeLink.forfeiture !== null && <p>{changeLink.forfeiture}</p>}
+            </>}
           </Confirm>
         </div>
       </details>
@@ -211,11 +219,12 @@ const balanceWords = (k: number): string => (k < 0 ? `${money(-k)} owed` : k > 0
 const chargeWords = (k: number): string => (k === 0 ? '' : k < 0 ? `Credit ${money(-k)}` : money(k))
 
 const csvCell = (value: string): string => `"${value.replace(/"/g, '""')}"`
+const branchCell = (value: string): string => /^[=+\-@\t\r]/.test(value) ? `'${value}` : value
 
 const statementCsv = (s: SmStatement): string => [
   ['Date', 'What', 'Invoice', 'Branch', 'Reference', 'Charge', 'Payment', 'Balance'],
   ...(s.opening_kobo === null ? [] : [['', 'Balance brought forward', '', '', '', '', '', balanceWords(s.opening_kobo)]]),
-  ...s.rows.map((r) => [lagosDay(r.at), r.what, r.invoice_number, r.branch_label ?? r.branch ?? '', r.reference ?? '', chargeWords(r.charge_kobo), r.payment_kobo === 0 ? '' : money(r.payment_kobo), balanceWords(r.balance_kobo)]),
+  ...s.rows.map((r) => [lagosDay(r.at), r.what, r.invoice_number, branchCell(r.branch_label ?? r.branch ?? ''), r.reference ?? '', chargeWords(r.charge_kobo), r.payment_kobo === 0 ? '' : money(r.payment_kobo), balanceWords(r.balance_kobo)]),
 ].map((row) => row.map(csvCell).join(',')).join('\r\n')
 
 const Statement = ({ account: a }: Readonly<{ account: SmAccount }>): ReactElement => {

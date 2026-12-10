@@ -1,8 +1,8 @@
-import syrup1Image from "../../assets/Syrup1.png";
-import oats1Image from "../../assets/Oats1.png";
-import homeImage1Image from "../../assets/HomeImage1.png";
-import homeImage2Image from "../../assets/HomeImage2.png";
-import ladyWithABabyImage from "../../assets/LadyWithABaby.png";
+import syrup1Image from "../../assets/Syrup1.webp";
+import oats1Image from "../../assets/Oats1.webp";
+import homeImage1Image from "../../assets/HomeImage1.jpg";
+import homeImage2Image from "../../assets/HomeImage2.webp";
+import ladyWithABabyImage from "../../assets/LadyWithABaby.webp";
 import { useRef, useState, type ReactElement } from "react";
 import "./Home.css";
 import Right from "../../assets/arrowRight.svg";
@@ -66,6 +66,13 @@ export default function Home(): ReactElement {
   const [focusInside, setFocusInside] = useState(false);
   const [stopped, setStopped] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const changed = (): void => { if (media.matches) setStopped(true) };
+    media.addEventListener("change", changed);
+    return () => { media.removeEventListener("change", changed) };
+  }, []);
+
   const show = (slide: number): void => {
     const focused = document.activeElement;
     if (slide === 1 && focused === previous.current) handoff.current = next.current;
@@ -126,7 +133,7 @@ export default function Home(): ReactElement {
         <div className={active === 2 ? "slide active" : "slide"} inert={active !== 2} aria-hidden={active !== 2}>
           <Header2 />
         </div>
-        <div className={active === 3 ? "slide active" : "slide"} inert={active !== 3} aria-hidden={active !== 3}>
+        <div className={active === 3 ? "slide slide--text active" : "slide slide--text"} inert={active !== 3} aria-hidden={active !== 3}>
           <div className="header3">
             <div className="header3__headerContent">
               <div className="header3__headerContentCircle"></div>

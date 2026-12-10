@@ -69,7 +69,7 @@ export const useSender = (form: string, record = 'new'): Sender => {
   }, [client, slot])
   return {
     waiting, busy, reply, offline,
-    send: (name, key, args) => (busy ? Promise.resolve(null) : run({ name, key, args })),
+    send: (name, key, args) => (busy || waiting !== null ? Promise.resolve(null) : run({ name, key, args })),
     again: () => (busy || waiting === null ? Promise.resolve(null) : run(waiting)),
     drop: () => { keep(slot, null); setWaiting(null); setOffline(false) },
     clear: () => { setReply(null); setOffline(false) },

@@ -11,6 +11,8 @@ Every agreed screen for every app, in one folder (owner, 7 December 2026: one so
 | Part R: Business records | `business-records/` | None | None | Main (Monthly report), Categories, Entries, EntryDetail, Loans, Months, PhoneLists, PhoneMore, PhoneRecord, RecordEntry, Reports, Salaries |
 | Part B: Blog | `blog/` | Author, BlogHome, BlogHomePhone, Footer, Post, PostPhone, States | None | AdminPhone, AdminPostEdit, AdminPosts, AdminProfile, AdminPublish |
 
+**Admin bar order (owner, 10 December 2026):** the admin boards draw the brown bar with Orders after Applications or further along; the bar is now Queues, Orders, Applications, then the rest (DESIGN §B3.1). The written design wins.
+
 The rest of this page describes the core screens (`distributor/` and `admin/`); each area folder's README describes its own.
 
 ## Core: distributor portal and staff admin, mockups and flow

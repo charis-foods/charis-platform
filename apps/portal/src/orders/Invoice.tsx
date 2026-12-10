@@ -10,7 +10,7 @@ import type { FullOrder } from '../data/data'
 import { HowToPay, payable } from './HowToPay'
 import { ContactCharis, Download, Message, OrderScreen, Retry } from './parts'
 import { Amounts } from './OrderDetail'
-import { next } from './words'
+import { next, orderDue } from './words'
 
 const InvoiceView = ({ order: o }: Readonly<{ order: FullOrder }>): ReactElement => {
   const { seller_snapshot: seller, buyer_snapshot: buyer, delivery_address_snapshot: to } = o
@@ -28,7 +28,7 @@ const InvoiceView = ({ order: o }: Readonly<{ order: FullOrder }>): ReactElement
       <Amounts order={o} />
       <dl className="money-lines invoice-due">
         <div><dt>Received</dt><dd>{money(o.received_kobo)}</dd></div>
-        <div className="money-total"><dt>Amount due</dt><dd>{money(Math.max(o.due_kobo, 0))}</dd></div>
+        <div className="money-total"><dt>Amount due</dt><dd>{money(Math.max(orderDue(o), 0))}</dd></div>
       </dl>
       <p className="muted invoice-foot">Delivery is at least {o.lead_time_snapshot.days} days after Charis confirms payment. The lead time in force when payment is confirmed applies.</p>
     </article>

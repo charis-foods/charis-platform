@@ -162,7 +162,7 @@ test.describe('with posts in the database', () => {
     await expect(page.getByText(/Draft one|Taken down one/)).toHaveCount(0)
     sql(`delete from public.blog_posts where title like '%${token}' and title not like 'Post 1 %'`)
     await page.reload()
-    expect(await cardTitles(page)).toEqual([`Post 1 ${token}`])
+    await expect(page.locator('.blogCards .blogCard__title')).toHaveText([`Post 1 ${token}`])
     await expectNothingRemoved(page)
     await expect(page.getByRole('button', { name: 'Load more posts' })).toHaveCount(0)
   })
@@ -174,7 +174,7 @@ test.describe('with posts in the database', () => {
     ])
     for (const path of ['/blog', '/blog?topic=news', '/blog?topic=cooking']) {
       await page.goto(path)
-      expect(await cardTitles(page)).toEqual([`Oat pancakes ${token}`, `Date syrup made ${token}`, `Whole grains ${token}`, `Becoming a distributor ${token}`, `Factory news ${token}`])
+      await expect(page.locator('.blogCards .blogCard__title')).toHaveText([`Oat pancakes ${token}`, `Date syrup made ${token}`, `Whole grains ${token}`, `Becoming a distributor ${token}`, `Factory news ${token}`])
       await expect(page.locator('.blogCards .blogTag')).toHaveText(['Recipes', 'Our products', 'Healthy living', 'Distributors and supermarkets', 'News'])
       await expectNothingRemoved(page)
     }
@@ -331,17 +331,23 @@ test.describe('with the blog answers stubbed', () => {
     await expect(page.getByRole('button', { name: /Load/ })).toHaveCount(0)
   })
 
-  test('hovering a card moves only its picture, never its words', async ({ page }) => {
+  test('hovering a card keeps the whole picture and its words still', async ({ page }) => {
     test.skip(isPhone(page), 'a pointer hover')
     await stub(page, 'blog_posts', (_url, route) => json(route, homePage(4, false)))
     await page.goto('/blog')
     const first = page.locator('.blogCard__link').first()
     await first.scrollIntoViewIfNeeded()
     await page.waitForTimeout(900)
-    const before = await first.locator('.blogCard__body').boundingBox()
+    const body = first.locator('.blogCard__body')
+    const documentBox = () => body.evaluate((element) => {
+      const { x, y, width, height } = element.getBoundingClientRect()
+      return { x: x + window.scrollX, y: y + window.scrollY, width, height }
+    })
+    const before = await documentBox()
     await first.hover()
-    await expect.poll(() => first.locator('.blogCard__image').evaluate((image) => getComputedStyle(image).transform)).not.toBe('none')
-    expect(await first.locator('.blogCard__body').boundingBox()).toEqual(before)
+    await expect(first.locator('.blogCard__image')).toHaveCSS('transform', 'none')
+    await expect(first.locator('.blogCard__image')).toHaveCSS('object-fit', 'contain')
+    expect(await documentBox()).toEqual(before)
     expect(await first.evaluate((link) => getComputedStyle(link).transform)).toBe('none')
   })
 
@@ -421,8 +427,8 @@ test.describe('with the blog answers stubbed', () => {
 
   const pages = {
     '/blog': { h1: 'The Charis Blog', animated: [...Array<string>(13).fill('blogCard__picture'), 'about__button: Load more posts'] },
-    '/blog/stub-1': { h1: 'Stub post 1', animated: ['blogCover', 'blogAuthorBox__photo', 'blogCard__picture', 'blogCard__picture', 'blogCard__picture', 'about__button: See our products', 'about__button: Where To Buy', 'forPage__bandSide'] },
-    '/blog/author/adaeze-okafor': { h1: 'Adaeze Okafor', animated: ['blogAuthorTop__photo', ...Array<string>(12).fill('blogCard__picture'), 'about__button: Load more posts'] },
+    '/blog/stub-1': { h1: 'Stub post 1', animated: ['blogCover', 'blogAvatar--box', 'blogCard__picture', 'blogCard__picture', 'blogCard__picture', 'about__button: See our products', 'about__button: Where To Buy', 'forPage__bandSide'] },
+    '/blog/author/adaeze-okafor': { h1: 'Adaeze Okafor', animated: ['blogAvatar--hero', ...Array<string>(12).fill('blogCard__picture'), 'about__button: Load more posts'] },
   } as const
 
   const stubAll = async (page: Page): Promise<void> => {
@@ -501,4 +507,20 @@ test.describe('with the blog answers stubbed', () => {
     }
     await expect(page.locator('footer').getByRole('link', { name: 'Blog', exact: true })).toHaveAttribute('href', '/blog')
   })
+})
+
+test('business posts end with Work with Charis and the cover uses the viewport-sized copy', async ({ page }) => {
+  await stub(page, 'blog_post', (_url, route) => json(route, { ...stubPost(1, 0), topic: 'distributors-and-supermarkets' }))
+  const images: string[] = []
+  page.on('request', (request) => { if (request.resourceType() === 'image' && request.url().includes('/blog-images/posts/')) images.push(new URL(request.url()).pathname) })
+  await page.goto('/blog/stub-1')
+  await expect(page.getByRole('heading', { name: 'Work with Charis' })).toBeVisible()
+  const closing = page.locator('.blogClosing')
+  await expect(closing.getByRole('link', { name: 'For distributors' })).toHaveAttribute('href', '/distributors')
+  await expect(closing.getByRole('link', { name: 'For supermarkets' })).toHaveAttribute('href', '/supermarkets')
+  await expect(closing.getByRole('link', { name: 'Where To Buy' })).toHaveCount(0)
+  const cover = page.locator('.blogCover__image')
+  await expect(cover).toHaveCSS('object-fit', 'contain')
+  await page.waitForLoadState('networkidle')
+  expect(images).toEqual([`/storage/v1/object/public/blog-images/posts/0b6c1a2e-4f3d-4c7a-9e21-000000000001${isPhone(page) ? '-card' : ''}.jpg`])
 })

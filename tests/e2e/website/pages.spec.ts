@@ -10,7 +10,7 @@ const pages = [
   { path: '/contact', text: 'Leave Us Your Info', title: 'Contact Us | Charis Foods' },
   { path: '/product/syrup', text: 'Premium Date Fruit Syrup', title: 'Premium Date Fruit Syrup | Charis Foods' },
   { path: '/product/grain', text: 'Multi Grain Cereal', title: 'Multi Grain Cereal | Charis Foods' },
-  { path: '/product/meal', text: 'Multi-Grain Whole Meal', title: 'Multi-Grain Whole Meal | Charis Foods' },
+  { path: '/product/meal', text: 'Multi Grain Whole Meal', title: 'Multi Grain Whole Meal | Charis Foods' },
   { path: '/product/oats', text: 'Oats Cereal Mix', title: 'Oats Cereal Mix | Charis Foods' },
   { path: '/product/date', text: 'Dates Seed Tea', title: 'Dates Seed Tea | Charis Foods' },
   { path: '/distributors', text: 'Become a Charis distributor', title: 'Become a Charis distributor | Charis Foods' },
@@ -20,7 +20,7 @@ const pages = [
 const products = [
   { path: '/product/syrup', name: 'Premium Date Fruit Syrup', image: 'Bottle of Charis Premium Date Fruit Syrup' },
   { path: '/product/grain', name: 'Multi Grain Cereal', image: 'Pack of Charis Multi Grain Cereal' },
-  { path: '/product/meal', name: 'Multi-Grain Whole Meal', image: 'Pack of Charis Multi-Grain Whole Meal' },
+  { path: '/product/meal', name: 'Multi Grain Whole Meal', image: 'Pack of Charis Multi Grain Whole Meal' },
   { path: '/product/oats', name: 'Oats Cereal Mix', image: 'Pack of Charis Oats Cereal Mix' },
   { path: '/product/date', name: 'Dates Seed Tea', image: 'Box of Charis Dates Seed Tea' },
 ] as const
@@ -39,6 +39,8 @@ for (const page of pages) {
     const own = page.path.startsWith('/product/') ? tab.locator('h1').filter({ hasText: page.text }) : tab.getByText(page.text, { exact: true }).filter({ visible: true }).first()
     await expect(own).toBeVisible()
     await expect(tab).toHaveTitle(page.title)
+    await expect(tab.getByRole('main')).toHaveCount(1)
+    await expect(tab.getByRole('heading', { level: 1 })).toHaveCount(1)
     await expect(tab.getByText('Functional and wholesome foods.')).toBeVisible()
     await expect(tab.locator('.header__logo')).toBeVisible()
     await tab.waitForLoadState('networkidle')
@@ -771,7 +773,7 @@ test('the pictures with meaning are described and the decorative ones are left o
     await page.getByRole('button', { name: 'Previous picture' }).click()
     await expect(page.getByRole('img', { name: 'A father and his young son eating breakfast together' })).toBeVisible()
   }
-  await expect(page.locator('img[alt="A father and son smiling together"]')).toHaveCount(1)
+  await expect(page.locator('img[alt="A pack of Charis Oats Cereal Mix"]')).toHaveCount(1)
   await expect(page.locator('.card img')).toHaveCount(5)
   for (const alt of await page.locator('.card img, .whyCard img').evaluateAll((images) => images.map((image) => image.getAttribute('alt')))) expect(alt).toBe('')
   await page.goto('/about')
@@ -850,6 +852,8 @@ test('focus on "View our products" is not lost while the pictures would rotate',
     await expect.poll(() => activeSlide(page)).toBe(slide)
   }
   const view = page.locator('.slide.active').getByRole('link', { name: 'View our products' })
+  await expect(page.locator('.slide.active')).toHaveCSS('transition-duration', '0s')
+  await expect(page.locator('.slide.active')).toHaveCSS('opacity', '1')
   await view.focus()
   await page.clock.runFor(6000)
   await expect(view).toBeFocused()
@@ -939,3 +943,41 @@ for (const width of [MENU_BREAKPOINT, 1280, 1440, 1920]) {
     await expect(dropdown).toHaveCount(0)
   })
 }
+
+test('the phone menu leaves its toggle usable and closes with Escape or a tap outside', async ({ page }) => {
+  test.skip(!isPhone(page), 'phone menu')
+  await page.goto('/')
+  const menu = page.getByRole('button', { name: 'Menu', exact: true })
+  await menu.click()
+  await expect(menu).toHaveAttribute('aria-expanded', 'true')
+  expect(await menu.evaluate((element) => {
+    const box = element.getBoundingClientRect()
+    return element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2))
+  })).toBe(true)
+  await page.keyboard.press('Escape')
+  await expect(menu).toHaveAttribute('aria-expanded', 'false')
+  await expect(menu).toBeFocused()
+  await menu.click()
+  expect(await page.evaluate(() => document.elementFromPoint(5, 500)?.closest('#header-menu') === null)).toBe(true)
+  await page.mouse.click(5, 500)
+  await expect(menu).toHaveAttribute('aria-expanded', 'false')
+})
+
+test('cereal pages show their own introduction', async ({ page }) => {
+  await page.goto('/product/oats')
+  await expect(page.locator('.oats__headerContentText')).toHaveText('A breakfast cereal made with oats, nuts, seeds and dried fruits.')
+  await page.goto('/product/grain')
+  await expect(page.locator('.grain__headerContentText')).toHaveText('A cereal made with a blend of grains, nuts and green banana.')
+})
+
+test('legacy page text stays still and reduced motion removes picture transitions', async ({ page }) => {
+  for (const path of ['/', '/about', ...products.map((product) => product.path)]) {
+    await page.goto(path)
+    expect(await page.locator('main h1, main h2, main h3, main p, .card__description, .whyCard__description, .productsScrollerCard__description').evaluateAll((elements) => elements.filter((element) => element.closest('[data-aos]') !== null).map((element) => element.textContent))).toEqual([])
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    expect(await page.locator('main [data-aos]').evaluateAll((elements) => elements.filter((element) => {
+      const style = getComputedStyle(element)
+      return style.transitionDuration !== '0s' || style.animationName !== 'none' || style.opacity !== '1' || style.transform !== 'none'
+    }).map((element) => element.getAttribute('class')))).toEqual([])
+  }
+})

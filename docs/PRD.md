@@ -1043,14 +1043,14 @@ Staff can change the products and quantities before delivery, giving a reason. E
 - **Marking delivered** asks for the quantity delivered of each line. The quantities ordered are filled in, and staff correct any that differ. If any is lower, a new invoice version is issued for what was delivered.
 - **Recording a return** after delivery (damaged, expired, refused) needs the product, quantity and reason. It issues a new invoice version.
 - Each version keeps its lines, prices, total, reason, date and who issued it. The old version is kept and marked replaced. Only the current version is owed, and only it can be downloaded to send; replaced versions can be read in the admin but not downloaded. A cancelled order's current version is a ₦0 "Cancelled. Nothing is owed. Do not pay the earlier invoice." PDF that staff can send.
-- Staff can **issue an updated copy** of the current invoice with the same lines, with a reason. They use it after payments, so the PDF shows what has been received, and when Charis's bank account changes (§S6.4a). A copy is out of date once the money received has changed since it was issued: it is listed in "Invoices needing a new version" and cannot be downloaded until an updated copy is issued (owner, 6 December 2026). The same holds when the LPO number changes after the copy was issued: the copy keeps the number it was issued with, and staff issue an updated copy that shows the new one (owner, 6 December 2026).
+- Staff can **issue an updated copy** of the current invoice with the same lines, with a reason. They use it after payments, so the PDF shows what has been received, and when Charis's bank account changes (§S6.4a). A copy is out of date once the money received has changed since it was issued: it is listed in "Invoices needing a new version" while money is still owed (a fully paid order is left out of that queue unless its LPO number changed, and its order page still offers an updated copy; owner, 10 December 2026), and cannot be downloaded until an updated copy is issued (owner, 6 December 2026). The same holds when the LPO number changes after the copy was issued: the copy keeps the number it was issued with, and staff issue an updated copy that shows the new one (owner, 6 December 2026).
 - An invoice can never go below zero. A return cannot exceed what was delivered.
 
 **Proposed:** the invoice PDF uses the Phase 1 invoice look and the same locked Charis bank account (ARCHITECTURE §5.5). It shows what had been received when the version was issued.
 
 #### S6.4a Charis's bank account changes
 
-As in Phase 1, an invoice may show Charis's account only while that account is the one in force. When it changes, every supermarket invoice with something still owed appears in "Invoices needing a new version", and its old PDF can no longer be downloaded. Staff issue an updated copy of each and send it. The same list also holds copies whose money received has changed since they were issued (§S6.4) (owner, 6 December 2026). The transfer narration is the account's reference and the invoice number, for example `CHR-S-00012 CHR-INV-00456`. **Decision:** supermarket invoices continue the same invoice number series as distributor invoices, so no number is used twice.
+As in Phase 1, an invoice may show Charis's account only while that account is the one in force. When it changes, every supermarket invoice with something still owed appears in "Invoices needing a new version", and its old PDF can no longer be downloaded. Staff issue an updated copy of each and send it. The same list also holds copies whose money received has changed since they were issued, while money is still owed (§S6.4; a fully paid order is left out unless its LPO number changed, owner, 10 December 2026) (owner, 6 December 2026). The transfer narration is the account's reference and the invoice number, for example `CHR-S-00012 CHR-INV-00456`. **Decision:** supermarket invoices continue the same invoice number series as distributor invoices, so no number is used twice.
 
 #### S6.5 Payments
 
@@ -1154,7 +1154,7 @@ A new **Supermarkets** section in the side nav, with **Accounts**, **Orders**, *
 - **AC-34.1:** The current invoice version has a PDF that staff can download and send to the supermarket. Staff can issue an updated copy with the same lines (§S6.4).
 - **AC-34.2:** The PDF shows the account, the branch delivered to, the version number and issue date, the lines, the total, what had been received when it was issued, the amount due, the copy's paid line ("Paid in full. Nothing is owed on this invoice." when nothing is due; otherwise "This copy shows payments received up to {date}. If you have paid since then, ask Charis for an updated copy before paying."), and Charis's bank account when something is due (§S6.4). The branch is "Deliver to" or "Delivered to" as at the copy's issue date. A later version also shows the first issue date, the version it replaces and what changed (owner, 6 December 2026). "Paid" when nothing is due. No delivery charge appears on it.
 - **AC-34.3:** Replaced versions stay in the admin, marked replaced, and cannot be downloaded.
-- **AC-34.4:** When Charis's bank account changes, supermarket invoices with money owed are listed for an updated copy and their old PDFs cannot be downloaded (§S6.4a). The same holds for a copy whose money received has changed since it was issued (§S6.4). While an order is written off, no copy of its invoice can be downloaded (owner, 6 December 2026). The same holds for a copy whose LPO number has changed since it was issued (owner, 6 December 2026).
+- **AC-34.4:** When Charis's bank account changes, supermarket invoices with money owed are listed for an updated copy and their old PDFs cannot be downloaded (§S6.4a). The same holds for a copy whose money received has changed since it was issued (§S6.4), except that a fully paid order is left out of the list unless its LPO number changed; its order page still offers an updated copy, and its old PDF still cannot be downloaded (owner, 10 December 2026). While an order is written off, no copy of its invoice can be downloaded (owner, 6 December 2026). The same holds for a copy whose LPO number has changed since it was issued (owner, 6 December 2026).
 - **AC-34.5:** The supermarket invoice PDF shows "LPO number" when the order has one; a later version whose LPO number changed lists it under "What changed" (owner, 6 December 2026).
 - **AC-34.6:** Once an invoice is paid in full, staff can download a receipt PDF from the order page (§S6.5). It is not offered while anything is owed, and not for an overpaid, cancelled, written-off or refunded order (owner, 6 December 2026).
 - **AC-34.7:** Admin saves Charis's TIN once in Settings, as an optional field recorded in the change history. Supermarket invoices issued while it is saved, and every receipt made while it is saved, print it; when it is empty it is left off. A TIN change, like the other seller details, does not make issued copies out of date (owner, 6 December 2026: "TIN, we will input that when needed. our ADMIN can save that to the system if we have one."; "Charis's TIN only").
@@ -1433,7 +1433,7 @@ The owner, 6 December 2026: "i dont like this headers with the images on where t
 
 **Acceptance criteria**
 - **AC-42.1:** The website footer has five columns (owner, 6 December 2026): the logo and name; **Products** (the five product pages); **Company**: About Us, Blog and Contact Us; **Work with us**: Where To Buy, Distributors, Supermarkets and Become a distributor (and, from launch step 9, Distributor sign in after Become a distributor); and Social. Distributors and Supermarkets go to the new pages, Become a distributor to the portal register page and Distributor sign in to the portal sign-in page.
-- **AC-42.2:** The header menu, desktop and phone, is exactly Home, Our Products, About Us, Where To Buy, Distributors, Supermarkets, Get In Touch (the phone menu's last item keeps its label "Get in Touch"), with Distributors and Supermarkets going to the new pages.
+- **AC-42.2:** The header menu follows DESIGN §4 (owner, 6 and 7 December 2026, replacing the earlier flat menu): Home; Products (Our Products, the five product pages, Where To Buy); Work with us (Distributors, Supermarkets); About (About Us, and Blog when the blog switch is on); then Get In Touch (the phone menu's last item keeps its label "Get in Touch"). Distributors and Supermarkets go to the new pages.
 - **AC-42.3:** The Contact page line and every Become a distributor on Where To Buy (the no-shops state and the note at the foot of the page) go to `/distributors`.
 
 ### F7. Ask Charis
@@ -1873,9 +1873,9 @@ Phase 6 has two parts:
 | Area | In Phase 6 | Later, or never |
 |---|---|---|
 | Blog home | `/blog` with the page heading and the list of all posts as cards, newest first, then Load more (FR-60) | A home page "From our blog" row (decide after a few posts are live) |
-| Post page | `/blog/{post address}` with share links, the author box, three more posts and links to products and Where To Buy (FR-61) | Comments, likes, reactions, follows |
+| Post page | `/blog/{post address}` with share links, the author box, up to three more posts and a closing band for shoppers or business readers (FR-61) | Comments, likes, reactions, follows |
 | Author page | `/blog/author/{author address}` (FR-62) | Guest or outside authors; several authors on one post |
-| Getting there | Footer Blog link on the website and portal, behind the blog switch (FR-63) | A header menu item |
+| Getting there | Blog in the website About menu and footer, and in the portal footer, behind each app’s blog switch (FR-63) | A separate top-level Blog link |
 | Sharing and search | Share cards from the website's Worker, a sitemap, `/blog/rss.xml` (FR-64) | Newsletter sign-up, email to readers, tracking links |
 | Writing | One writing template in the admin with a small toolbar, Preview, pictures (FR-66, FR-69) | A Word-like editor (it can replace the post box later and still save the same marks); scheduled publishing; tags |
 | Publishing | Publish, edit a live post, take down, publish again, delete a draft that was never published (FR-67) | Approval steps; rolling back to an old version (history keeps the old text, FR-67) |
@@ -1940,7 +1940,7 @@ Prices written fully in words ("five hundred naira") are not caught (a known lim
 
 #### FR-61: Post page (`/blog/{post address}`)
 
-- All posts link, topic, title, summary, author line (photo, name linking to the author page, role, first publish date, read time), cover picture, the post, share links, the author box (photo, name, role, bio, More posts by {name}), three **More from Charis** cards (the newest other live posts of the same topic, filled up with the newest others), and a closing band with See our products and Where To Buy.
+- All posts link, topic, title, summary, author line (photo, name linking to the author page, role, first publish date, read time), cover picture, the post, share links, the author box (photo, name, role, bio, More posts by {name}), three **More from Charis** cards (the newest other live posts of the same topic, filled up with the newest others), and a closing band with See our products and Where To Buy. Posts tagged Distributors and supermarkets instead end with Work with Charis, For distributors and For supermarkets.
 - The post shows only what the marks allow (FR-66). Typed HTML shows as plain text. Links to `foodsfromcharis.com` pages open in the same tab; other links open in a new tab. A picture whose address is not one of Charis's blog pictures is not shown.
 - The date shown is the first publish date, also after an edit or a re-publish.
 - **Read time** is the number of words divided by 200, rounded up, at least 1 ("4 min read").
@@ -1968,12 +1968,12 @@ Prices written fully in words ("five hundred naira") are not caught (a known lim
 - **Portal footer** (owner, D7): Blog after About Us, to `https://foodsfromcharis.com/blog`, behind the portal's own blog switch, turned on in the same release as the website's.
 - **When the switch goes on:** only after the first posts are live, the Worker is live and its checks pass (ARCHITECTURE §B10), so a shared link never shows the plain site card (owner, D4 Q12; risk in the investigation).
 - **Website link on now** (owner, 7 December 2026: "link the blog to the about us and footer"): the website's switch is on in the code, so Blog shows in the About menu (desktop dropdown and phone menu) and the footer's Company column, going to `/blog`. The portal's own switch stays off until launch step 9, since the portal links to the live `foodsfromcharis.com`, still the old site until the domain moves. The website is not live until the domain moves, so nothing public changes yet.
-- **No header menu item** (owner, D4 Q2); **no home page blog row** in Phase 6 (D4 Q3).
-- Each post ends with links to Our Products (`/#products`) and Where To Buy (`/where`). Posts may link to `/product/{syrup,grain,meal,oats,date}`, `/where`, `/distributors`, `/supermarkets` and `/contact`.
+- Blog is in the About menu (owner, 7 December 2026). No home page blog row in Phase 6 (D4 Q3).
+- Shopper posts end with links to Our Products (`/#products`) and Where To Buy (`/where`). Distributors and supermarkets posts end with Work with Charis and links to `/distributors` and `/supermarkets` (owner, 10 December 2026). Posts may link to `/product/{syrup,grain,meal,oats,date}`, `/where`, `/distributors`, `/supermarkets` and `/contact`.
 
 **Acceptance criteria**
-- **AC-63.1:** With a switch off, its footer does not show Blog (the website's is on from 7 December 2026, the portal's stays off until launch step 9); with it on, the website footer's Company column is About Us, Blog, Where To Buy, Distributors, Supermarkets, Become a distributor (and Distributor sign in from launch step 9), Contact Us, with Blog going to `/blog`, and the portal's shows Blog after About Us going to `https://foodsfromcharis.com/blog`.
-- **AC-63.2:** The header menu is unchanged (Phase 4 AC-42.2 still passes).
+- **AC-63.1:** With a switch off, its footer does not show Blog (the website's is on from 7 December 2026, the portal's stays off until launch step 9); with it on, the website footer's Company column is About Us, Blog and Contact Us (the five-column footer of AC-42.1), with Blog going to `/blog`, and the portal's shows Blog after About Us going to `https://foodsfromcharis.com/blog`.
+- **AC-63.2:** Blog appears under About in both the desktop and phone menus when the website blog switch is on.
 - **AC-63.3:** The Blog link in the footer's Company column (AC-42.1) shows only when the blog switch is on, and goes to `/blog`.
 
 #### FR-64: Sharing, search engines and RSS
@@ -2018,7 +2018,7 @@ One screen, the writing template:
 | **Post** | Up to 20,000 characters; at least 200 characters to publish; up to 10 pictures. |
 
 - **Characters** are the one length unit: every limit counts characters after the start and end spaces are trimmed; a line break counts as one.
-- **Saving a draft** needs only a title. Every maximum and every text rule (§B5) applies to every save. The minimums and the needed fields apply when publishing and to every save of a live post, so a live post always meets them.
+- **Saving a draft** needs only a title. Every maximum and every text rule (§B5) applies to every save. The minimums and the needed fields apply when publishing and when saving a Live or Taken down post.
 - **The post box** (owner, D4 Q8): plain text with marks, a toolbar and a Write / Preview switch. The marks: `## ` heading, `### ` small heading, `**bold**`, `*italic*`, `- ` list, `1. ` numbered list, `> ` quote, `[words](address)` link, `![description](picture)` picture. The toolbar buttons (Heading, Small heading, Bold, Italic, List, Numbered list, Quote, Link, Picture) put the marks around the chosen words. Link asks for the address; Picture opens the picture picker and asks for its description. No colours, fonts or sizes.
 - **Links** must start with `https://` or be a page on the website (starting with a single `/`). Anything else is refused with "Links must start with https:// or be a page on our website, such as /where."
 - **Preview** shows the post exactly as the website will (the same rules, ARCHITECTURE §B6).
@@ -2027,7 +2027,7 @@ One screen, the writing template:
 - **Typed text is never lost:** a refused or failed save (rules, a stale screen, a lost connection) keeps everything typed on the screen, with the problem beside its field and "Not saved." at the top. Leaving with unsaved changes asks "Leave without saving? Your changes will be lost." (Stay, Leave).
 
 **Acceptance criteria**
-- **AC-66.1:** Each length is refused one character over and accepted at the limit; the publish minimums are refused one under at Publish and on a live post's save, and allowed in a draft.
+- **AC-66.1:** Each maximum accepts the limit and refuses one character over. Publishing or saving a Live or Taken down post accepts each publish minimum and refuses one character under. Drafts may omit the publish fields.
 - **AC-66.2:** Each §B5 rule refuses with its words beside the field, in the title, summary, cover description and the post's visible words; a picture or link address never trips them; a phone number next to a picture is still refused.
 - **AC-66.3:** Preview and the website show the same result for the shared test fixture (ARCHITECTURE §B6).
 - **AC-66.4:** After any refused or failed save every typed field is still there.
@@ -2080,6 +2080,7 @@ One screen, the writing template:
 - JPEG, PNG or WebP (HEIC and other types refused: "{file} couldn't be added. Use JPG, PNG or WebP. On an iPhone, take a screenshot of the photo and choose that.", the receipts precedent, ARCHITECTURE §4.5).
 - A picture over 20 MB is refused before anything else: "{file} is over 20 MB. Choose a smaller picture."
 - The admin shrinks each picture in the browser to at most 1600 pixels wide and saves it as JPEG (PNG stays PNG). The **5 MB** limit applies to the shrunk file: "{file} is still over 5 MB after shrinking. Save it as a JPEG and try again."
+- Covers also have a 640px copy. Cards, phone post pages (under 650px), and social share tags use this copy. Desktop post pages use the full cover. Pictures fit inside their frame without cropping (owner, 10 December 2026).
 - Up to 10 pictures in a post, plus the cover; the eleventh is refused: "A post can have up to 10 pictures."
 - A failed upload says "{file} didn't upload. Check the connection and try again." and changes nothing else on the screen.
 
@@ -2101,7 +2102,7 @@ None. The blog sends no emails.
 
 ### B10. Definition of done
 
-A staff member signs in to the admin on a phone, writes a recipe post with a cover and two pictures, previews it, publishes it, and within about 10 minutes sees it on `foodsfromcharis.com/blog`. They share it on WhatsApp and the card shows the post's own title, summary and picture. They fix a word in the live post, then take it down and see "Page not found" at its address within about 10 minutes. A visitor on a phone filters by Recipes, opens a post, opens the author page and finds Where To Buy.
+A staff member signs in to the admin on a phone, writes a recipe post with a cover and two pictures, previews it, publishes it, and within about 10 minutes sees it on `foodsfromcharis.com/blog`. They share it on WhatsApp and the card shows the post's own title, summary and picture. They fix a word in the live post, then take it down and see "Page not found" at its address within about 10 minutes. A visitor on a phone sees all live posts with topic tags, opens a post, opens the author page and finds Where To Buy.
 
 ### B11. Business decisions
 
@@ -2116,11 +2117,11 @@ A staff member signs in to the admin on a phone, writes a recipe post with a cov
 | D6: no second check on Distributors and supermarkets posts; the template shows a reminder to link the agreed pages instead of restating earnings, delivery or terms | **Decided 6 Dec 2026** |
 | D7: the portal footer gets Blog to `https://foodsfromcharis.com/blog`, in the same release as the website footer, behind its own switch | **Decided 6 Dec 2026** |
 | No prices and no shop contact details (Phase 1 and Phase 2 rules) | **Decided** |
-| **Builder's choices** (changeable by the owner; listed in full in ARCHITECTURE §B12): one length unit (characters) with minimums at Publish only; Taken down is its own status; a never-published draft can be deleted and no other post is ever deleted; any current admin's profile can be chosen as author, recorded in history; addresses made by the database; edit history keeps before and after; email and @handle check; pictures saved as JPEG or PNG; 200 characters to publish | **Builder, 6 Dec 2026** |
+| **Builder's choices** (changeable by the owner; listed in full in ARCHITECTURE §B12): one length unit (characters) with minimums when publishing or saving a Live or Taken down post; Taken down is its own status; a never-published draft can be deleted and no other post is ever deleted; any current admin's profile can be chosen as author, recorded in history; addresses made by the database; edit history keeps before and after; email and @handle check; pictures saved as JPEG or PNG; 200 characters to publish | **Builder, 6 Dec 2026** |
 
 ### B12. Questions for the owner
 
-**Answered 6 December 2026:** the owner accepted every Proposed answer ("D4: accept all 12"), so each is now a **Decision**.
+**Historical decisions, 6 December 2026:** the owner accepted every proposed answer below ("D4: accept all 12"). See FR-63 for the later navigation decision.
 
 | # | Question | Proposed, now decided |
 |---|---|---|

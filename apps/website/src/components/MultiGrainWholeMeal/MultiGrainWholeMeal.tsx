@@ -1,7 +1,7 @@
 import { useAos } from "../../aos";
 import ProductWhere from "../ProductWhere/ProductWhere";
-import wholeMeal1Image from "../../assets/WholeMeal1.png";
-import wholeMeal2Image from "../../assets/WholeMeal2.png";
+import wholeMeal1Image from "../../assets/WholeMeal1.webp";
+import wholeMeal2Image from "../../assets/WholeMeal2.webp";
 import "./MultiGrainWholeMeal.css";
 import { useRef, type ReactElement } from "react";
 
@@ -15,18 +15,18 @@ export default function MultiGrainWholeMeal(): ReactElement {
         <div className="headerMobileImageContainer">
           <img
             src={wholeMeal1Image}
-            alt="Pack of Charis Multi-Grain Whole Meal"
+            alt="Pack of Charis Multi Grain Whole Meal"
             className="wholeMeal__headerImage wholeMeal__headerImageMobile"
             data-aos="fade-left"
           />
         </div>
         <div className="wholeMeal__headerContentCircle"></div>
         <div className="wholeMeal__headerContentLeft">
-          <h1 className="wholeMeal__headerContentName" data-aos="fade-up">
-            Multi-Grain Whole Meal
+          <h1 className="wholeMeal__headerContentName">
+            Multi Grain Whole Meal
           </h1>
-          <p className="wholeMeal__headerContentText" data-aos="fade-up">
-            Multigrain Whole Meal is a low glycemic swallow alternative made with whole grains, millet, guinea corn and unripe plantain. It is a rich source of fibre, antioxidants, prebiotics, and nutrients.
+          <p className="wholeMeal__headerContentText">
+            Multi Grain Whole Meal is a low glycemic swallow alternative made with whole grains, millet, guinea corn and unripe plantain. It is a rich source of fibre, antioxidants, prebiotics, and nutrients.
           </p>
           <a href="#wholeMealContent" style={{ textDecoration: "none", cursor: "pointer" }}>
             <div className="wholeMeal__headerButton" data-aos="fade-up">
@@ -37,7 +37,7 @@ export default function MultiGrainWholeMeal(): ReactElement {
         </div>
         <img
           src={wholeMeal1Image}
-          alt="Pack of Charis Multi-Grain Whole Meal"
+          alt="Pack of Charis Multi Grain Whole Meal"
           className="wholeMeal__headerImage"
           data-aos="fade-left"
         />
@@ -51,33 +51,33 @@ export default function MultiGrainWholeMeal(): ReactElement {
           />
         </div>
         <div className="wholeMeal__contentContent">
-          <h2 className="wholeMeal__contentContentTitle" data-aos="fade-up">
-            About Multi-Grain Whole Meal
+          <h2 className="wholeMeal__contentContentTitle">
+            About Multi Grain Whole Meal
           </h2>
-          <p className="wholeMeal__contentContentText" data-aos="fade-up">
-            {`Multigrain Whole Meal is a low glycemic swallow alternative made with whole grains, millet, guinea corn and unripe plantain. It is a rich source of fibre, antioxidants, pre-biotics, and nutrients.`}
+          <p className="wholeMeal__contentContentText">
+            {`Multi Grain Whole Meal is a low glycemic swallow alternative made with whole grains, millet, guinea corn and unripe plantain. It is a rich source of fibre, antioxidants, pre-biotics, and nutrients.`}
           </p>
-          <h2 className="wholeMeal__contentContentTitle" data-aos="fade-up">
+          <h2 className="wholeMeal__contentContentTitle">
             Key Benefits
           </h2>
-          <p className="wholeMeal__contentContentText" data-aos="fade-up">
+          <p className="wholeMeal__contentContentText">
             100 whole grains <br />
             Rich source of pre-biotic fiber <br />
             Rich source of nutrients especially Magnesium, Iron, Calcium etc{" "}
             <br />
             Gluten-free 
           </p>
-          <h2 className="wholeMeal__contentContentTitle" data-aos="fade-up">
+          <h2 className="wholeMeal__contentContentTitle">
             Directions for use
           </h2>
-          <p className="wholeMeal__contentContentText" data-aos="fade-up">
+          <p className="wholeMeal__contentContentText">
             Use as directed on the label.
           </p>
 
-          <h2 className="wholeMeal__contentContentTitle" data-aos="fade-up">
+          <h2 className="wholeMeal__contentContentTitle">
             Key Ingredients
           </h2>
-          <p className="wholeMeal__contentContentText" data-aos="fade-up">
+          <p className="wholeMeal__contentContentText">
             Millet, sorghum and unripe plantain
           </p>
           <ProductWhere />

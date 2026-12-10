@@ -8,7 +8,7 @@ export default function Contact(): ReactElement {
 
   return (
     <div className="contact">
-      <p className="contact__content" data-aos="fade-left">
+      <p className="contact__content">
         Learn more about functional and wholesome foods from Charis
       </p>
       <Link data-aos="fade-up" className="contact__button" to="/contact">

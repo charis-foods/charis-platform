@@ -4,11 +4,12 @@ import { Field } from '@charis/shared/components/Field'
 import { TextInput } from '../ui/Inputs'
 import { errorWords } from './data'
 import { contactLink, linkOk, pictureCount } from './marks'
-import { addPicture, pictureTypes } from './pictures'
+import { pictureTypes } from './pictures'
+import { usePictureUpload } from './PicturePicker'
 
 type Edit = Readonly<{ text: string; start: number; end: number }>
 
-const lineStart = (text: string, at: number): number => text.lastIndexOf('\n', at - 1) + 1
+const lineStart = (text: string, at: number): number => at === 0 ? 0 : text.lastIndexOf('\n', at - 1) + 1
 const lineEnd = (text: string, at: number): number => {
   const end = text.indexOf('\n', at)
   return end === -1 ? text.length : end
@@ -49,7 +50,8 @@ export const Toolbar = ({ area, body, change, disabled }: Props): ReactElement =
   const [description, setDescription] = useState('')
   const [describeError, setDescribeError] = useState<string | undefined>(undefined)
   const [said, setSaid] = useState<string | null>(null)
-  const [loading, setLoading] = useState(false)
+  const upload = usePictureUpload({ cover: false })
+  const loading = upload.busy
   const now = (): Edit => {
     const box = area.current
     return box === null ? { text: body, start: body.length, end: body.length } : { text: body, start: box.selectionStart, end: box.selectionEnd }
@@ -71,9 +73,10 @@ export const Toolbar = ({ area, body, change, disabled }: Props): ReactElement =
     ['List', <BiListUl key="l" aria-hidden size={22} />, () => { apply(prefixLines(now(), () => '- ')) }],
     ['Numbered list', <BiListOl key="n" aria-hidden size={22} />, () => { apply(prefixLines(now(), (n) => `${String(n)}. `)) }],
     ['Quote', <BiSolidQuoteAltLeft key="q" aria-hidden size={22} />, () => { apply(prefixLines(now(), () => '> ')) }],
-    ['Link', <BiLink key="k" aria-hidden size={22} />, () => { setAddress(''); setAddressError(undefined); setSaid(null); setAsking('link') }],
+    ['Link', <BiLink key="k" aria-hidden size={22} />, () => { setAddress(''); setAddressError(undefined); setSaid(null); upload.clear(); setAsking('link') }],
     ['Picture', <BiImageAdd key="p" aria-hidden size={22} />, () => {
       setSaid(null)
+      upload.clear()
       if (pictureCount(body) >= 10) { setSaid('A post can have up to 10 pictures.'); return }
       file.current?.click()
     }],
@@ -87,16 +90,11 @@ export const Toolbar = ({ area, body, change, disabled }: Props): ReactElement =
     buttons[next]?.focus()
   }
   const [focus, setFocus] = useState(0)
-  const pick = async (chosen: File | undefined): Promise<void> => {
-    if (chosen === undefined) return
-    setLoading(true)
-    const added = await addPicture(chosen, { cover: false })
-    setLoading(false)
-    if (!added.ok) { setSaid(added.words); return }
+  const pick = (chosen: File | undefined): Promise<void> => upload.pick(chosen, (added) => {
     setPicture(added.path)
     setDescription('')
     setAsking('picture')
-  }
+  })
   const addLink = (): void => {
     const trimmed = address.trim().replace(/^[A-Za-z][A-Za-z0-9+.-]*:/, (scheme) => scheme.toLowerCase())
     if (!linkOk(trimmed)) { setAddressError(errorWords('body', contactLink(trimmed) ? 'contact_link' : 'bad_link')); return }
@@ -123,7 +121,7 @@ export const Toolbar = ({ area, body, change, disabled }: Props): ReactElement =
       </div>
       <input ref={file} className="visually-hidden" type="file" accept={pictureTypes} tabIndex={-1} aria-label="Choose a picture for the post" onChange={(event) => { const chosen = event.target.files?.[0]; event.target.value = ''; void pick(chosen) }} />
       {loading && <p role="status" className="muted">Shrinking and uploading the picture…</p>}
-      {said !== null && <p className="field-error" role="alert">{said}</p>}
+      {(said ?? upload.words) !== null && <p className="field-error" role="alert">{said ?? upload.words}</p>}
       {asking === 'link' && (
         <div className="blog-ask">
           <Field label="Link address" help="Starts with https:// or is a page on our website, such as /where." error={addressError}>

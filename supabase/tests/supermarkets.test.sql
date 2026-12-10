@@ -425,6 +425,17 @@ select is(pg_temp.new_order('c2', 'Kitchen World', '00000000-0000-4000-8000-0000
 select is(pg_temp.pay('c2', 777700, 'FT-SAME-DAY') ->> 'result', 'similar', 'a referenced transfer of the same amount on the same day asks if it is a different one');
 select is(pg_temp.j(format('select public.record_sm_payment(%L, %s, ''transfer'', %L, 600000, ''FT-WHOLE'', 1000000, null, null, null, null, null, null, null, null, null, true, null)', (pg_temp.o('c1')).id, pg_temp.v('c1'), '2026-10-01')) ->> 'result', 'done', 'part of a ₦10,000 transfer');
 select is(pg_temp.j(format('select public.record_sm_payment(%L, %s, ''transfer'', %L, 500000, ''FT-WHOLE'', 1500000, null, null, null, null, null, %L, %L, null, null, true, null)', (pg_temp.o('c2')).id, pg_temp.v('c2'), '2026-10-01', array[(pg_temp.o('c1')).id], 'one transfer')) ->> 'result', 'over_credit', 'the parts cannot pass the whole, even if a bigger statement amount is typed');
+create function pg_temp.payment_state(n text) returns jsonb language sql as $$
+  select jsonb_build_array(o.version, o.status,
+    (select count(*) from public.sm_payments where order_id = o.id),
+    (select count(*) from public.sm_events where order_id = o.id))
+  from public.sm_orders o where o.id = (pg_temp.o(n)).id
+$$;
+create temp table acknowledgement_baseline as select pg_temp.payment_state('c2') as state;
+select is(pg_temp.j(format('select public.record_sm_payment(%L, %s, ''transfer'', %L, 400000, ''FT-WHOLE'', 1000000, null, null, null, null, null, array[null::uuid], %L, null, null, true, null)', (pg_temp.o('c2')).id, pg_temp.v('c2'), '2026-10-01', 'One transfer')) ->> 'result', 'reference_used', 'a null supermarket reference acknowledgement with a reason is refused');
+select is(pg_temp.payment_state('c2'), (select state from acknowledgement_baseline), 'the refused supermarket reference changes no payment, event or order version');
+select is(pg_temp.j(format('select public.record_sm_payment(%L, %s, ''transfer'', %L, 777700, ''FT-SAME-DAY'', null, null, null, null, null, null, null, null, array[null::uuid], %L, true, null)', (pg_temp.o('c2')).id, pg_temp.v('c2'), '2026-10-01', 'Two transfers that day')) ->> 'result', 'similar', 'a null supermarket similarity acknowledgement with a reason is refused');
+select is(pg_temp.payment_state('c2'), (select state from acknowledgement_baseline), 'the refused supermarket lookalike changes no payment, event or order version');
 select is(pg_temp.new_order('e1', 'Wide Choice Supermarket', '00000000-0000-4000-8000-0000000000f2', '[{"variant_id": "00000000-0000-4000-8000-000000000b01", "qty": 1}]', 0, 0) ->> 'result', 'done', 'an order not yet paid by the supermarket');
 select is(pg_temp.payout('pe1', 'other', jsonb_build_array(jsonb_build_object('order_id', (pg_temp.o('e1')).id, 'amount', (pg_temp.row('e1')).share_kobo))) ->> 'result', 'done', 'a payout already sent early is still recorded');
 select is((select row(share_status, share_owed_kobo)::text from pg_temp.row('e1')), '(paid_out,0)', 'the share is paid out and the distributor owes nothing back');

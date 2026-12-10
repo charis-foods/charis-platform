@@ -16,7 +16,7 @@ import { myAttempt, submitPayment, type FullOrder } from '../data/data'
 import { HowToPay, payable } from '../orders/HowToPay'
 import { Message, OrderScreen, Retry } from '../orders/parts'
 import { WithContact } from '../orders/contact'
-import { words } from '../orders/words'
+import { orderDue, words } from '../orders/words'
 
 const types = ['application/pdf', 'image/jpeg', 'image/png']
 const limit = 10 * 1024 * 1024
@@ -131,6 +131,7 @@ const Form = ({ order: o, userId, saved, wasSent }: Readonly<{ order: FullOrder;
   const failed = items.filter(({ state }) => state === 'failed')
   const busy = send.isPending || earlier !== null
   const amount = parseNaira(entries.amount)
+  const due = Math.max(orderDue(o), 0)
   const showError = send.error !== null && !(send.error instanceof Refused)
 
   return (
@@ -160,7 +161,7 @@ const Form = ({ order: o, userId, saved, wasSent }: Readonly<{ order: FullOrder;
         </ul>
       </div>
       <div className="form-grid">
-        <Field label="Amount you paid (₦)" error={bad('amount')} help={amount === null || amount === 0 ? undefined : amount === o.due_kobo ? 'The same as the amount due' : `The amount due is ${money(Math.max(o.due_kobo, 0))}`}>
+        <Field label="Amount you paid (₦)" error={bad('amount')} help={amount === null || amount === 0 || o.status === 'cancelled' ? undefined : amount === due ? 'The same as the amount due' : `The amount due is ${money(due)}`}>
           {(props) => <input {...props} inputMode="decimal" autoComplete="off" disabled={busy} value={entries.amount} onChange={(event) => { set({ amount: event.target.value }) }} />}
         </Field>
         <Field label="Date of payment" error={bad('payment_date')}>
@@ -216,7 +217,7 @@ const Resume = ({ order: o, userId }: Readonly<{ order: FullOrder; userId: strin
 
 const Summary = ({ order: o }: Readonly<{ order: FullOrder }>): ReactElement => (
   <dl className="pay-summary" aria-label="Order being paid">
-    {[['Order', o.order_number], ['Invoice', o.invoice_number], ['Amount due', money(Math.max(o.due_kobo, 0))], ['Narration', `${o.buyer_snapshot.dealer_ref} ${o.invoice_number}`]].map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}
+    {[['Order', o.order_number], ['Invoice', o.invoice_number], ['Amount due', money(Math.max(orderDue(o), 0))], ['Narration', `${o.buyer_snapshot.dealer_ref} ${o.invoice_number}`]].map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}
   </dl>
 )
 

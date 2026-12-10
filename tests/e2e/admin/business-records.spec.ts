@@ -409,6 +409,18 @@ test('categories and payees: add, rename, switch off and on, change kind, with s
     await expect(again.getByText('On', { exact: true })).toBeVisible()
     await again.getByRole('button', { name: 'History' }).click()
     await expect(again.getByText(`Name: ${category} to ${renamed}`)).toBeVisible()
+    let dropped = false
+    await admin.page.route('**/rest/v1/rpc/br_save_category', async (route) => {
+      if (dropped) { await route.continue(); return }
+      dropped = true
+      await route.abort()
+    })
+    await group.getByLabel('Add a category to Premises').fill(renamed)
+    await group.getByRole('button', { name: 'Add', exact: true }).click()
+    await group.getByRole('button', { name: 'Send it again' }).click()
+    await expect(group.getByText(`"${renamed}" is already there.`)).toBeVisible()
+    await expect(group.getByLabel('Add a category to Premises')).toHaveValue(renamed)
+    await admin.page.unroute('**/rest/v1/rpc/br_save_category')
     await expectNoSideScroll(admin.page)
     await admin.page.getByRole('button', { name: 'Payees', exact: true }).click()
     await admin.page.getByLabel('Add a payee').fill(payee)
