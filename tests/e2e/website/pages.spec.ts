@@ -764,10 +764,10 @@ test('the pictures with meaning are described and the decorative ones are left o
   await page.goto('/')
   if (isPhone(page)) await expect(page.getByRole('img', { name: 'A smiling mother holding her young son' }).filter({ visible: true })).toHaveCount(1)
   else {
-    await expect(page.getByRole('img', { name: 'A man enjoying a bowl of cereal at breakfast' })).toBeVisible()
+    await expect(page.getByRole('img', { name: 'A girl smiling over a bowl of cereal at breakfast' })).toBeVisible()
     await page.getByRole('button', { name: 'Next picture' }).click()
     await expect(page.getByRole('img', { name: 'A father and his young son eating breakfast together' })).toBeVisible()
-    await expect(page.getByRole('img', { name: 'A man enjoying a bowl of cereal at breakfast' })).toHaveCount(0)
+    await expect(page.getByRole('img', { name: 'A girl smiling over a bowl of cereal at breakfast' })).toHaveCount(0)
     await page.getByRole('button', { name: 'Next picture' }).click()
     await expect(page.getByRole('img', { name: 'A smiling mother holding her young son' })).toBeVisible()
     await page.getByRole('button', { name: 'Previous picture' }).click()

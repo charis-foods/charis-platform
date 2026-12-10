@@ -66,7 +66,7 @@ test('products: add, image, variant, price, restriction, show to distributors', 
   await expect(priced).toContainText('Distributor price: ₦1,999.15')
   await expect(priced.getByRole('cell').nth(3)).toHaveText('None')
   await expect(admin.page.getByRole('row').filter({ hasText: `Variant: ${name}, 1 kg` }).first()).toContainText('Sold per: Carton')
-  await expect(admin.page.getByRole('region', { name: 'Change history table' }).getByRole('row').filter({ hasText: name })).not.toContainText([/price kobo|variant id|[0-9a-f]{8}-[0-9a-f]{4}-/])
+  await expect(admin.page.getByRole('region', { name: 'Change history table' })).not.toContainText(/price kobo|variant id|[0-9a-f]{8}-[0-9a-f]{4}-/)
   await settings.fits()
   const portal = portalApp(admin.page)
   await portal.signIn.as(await people.distributor(), 'Welcome back, Ada Test')

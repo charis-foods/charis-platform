@@ -1,6 +1,6 @@
 import syrup1Image from "../../assets/Syrup1.webp";
 import oats1Image from "../../assets/Oats1.webp";
-import homeImage1Image from "../../assets/AboutUs.webp";
+import homeImage1Image from "../../assets/HomeImage1.jpg";
 import homeImage2Image from "../../assets/HomeImage2.webp";
 import ladyWithABabyImage from "../../assets/LadyWithABaby.webp";
 import { useRef, useState, type ReactElement } from "react";
@@ -26,7 +26,7 @@ function Header1(): ReactElement {
       </div>
       <img
         src={homeImage1Image}
-        alt="A man enjoying a bowl of cereal at breakfast"
+        alt="A girl smiling over a bowl of cereal at breakfast"
         className="home__image"
       />
     </div>
