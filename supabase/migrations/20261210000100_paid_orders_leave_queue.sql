@@ -2,10 +2,12 @@ create or replace view public.admin_sm_stale_copies with (security_invoker = tru
   select o.id as order_id, i.id as invoice_id, i.version_no, i.issued_at, i.received_at_issue_kobo, m.received as received_kobo,
     case when i.received_at_issue_kobo <> m.received then 'money' when i.lpo_number is distinct from o.lpo_number then 'lpo' else 'bank' end as cause,
     (i.lpo_number is distinct from o.lpo_number or m.balance < 0) as in_queue,
-    greatest(i.issued_at,
-      (select max(e.at) from public.sm_events e where e.order_id = o.id and e.at > i.issued_at),
-      case when m.balance < 0 and not m.bank_ok then (select max(h.at) from public.settings_history h where h.table_name = 'settings'
-        and (h.old_value ->> 'bank_account_number') is distinct from (h.new_value ->> 'bank_account_number')) end) as stale_since
+    greatest(i.issued_at, least(
+      (select min(e.at) from public.sm_events e where e.order_id = o.id and e.at > i.issued_at
+        and e.type in ('payment_recorded', 'payment_corrected', 'payment_removed', 'refund_recorded', 'refund_voided',
+          'credit_moved_in', 'credit_moved_out', 'credit_move_voided', 'lpo_number_set')),
+      case when m.balance < 0 and not m.bank_ok then (select min(h.at) from public.settings_history h where h.table_name = 'settings' and h.at > i.issued_at
+        and (h.old_value ->> 'bank_account_number') is distinct from (h.new_value ->> 'bank_account_number')) end)) as stale_since
   from public.sm_orders o join public.sm_invoices i on i.order_id = o.id and i.superseded_at is null
     cross join lateral public.sm_money(o.id) m
   where (select public.is_admin()) and o.status <> 'cancelled' and o.written_off_at is null and not i.cancelled

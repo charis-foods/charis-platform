@@ -51,6 +51,12 @@ select is(pg_temp.queue(), '0', 'the queue is empty');
 select is(pg_temp.pay('c1', 1000000, 'FT-C1') ->> 'payment_status', 'part_paid', 'a part payment arrives');
 select is(pg_temp.readable('c1'), 'false', 'item 1: the "Unpaid" copy can no longer be downloaded');
 select is(pg_temp.stale('c1'), 'money', 'it is listed because the money received changed');
+create temporary table c1_since (stale_since timestamptz);
+insert into c1_since select (pg_temp.as_staff(format('select stale_since from public.admin_sm_stale_copies where order_id = %L', (pg_temp.o('c1')).id)))::timestamptz;
+insert into public.sm_events (account_id, order_id, type, at) values ((pg_temp.o('c1')).account_id, (pg_temp.o('c1')).id, 'invoice_pdf_remake_asked', now() + interval '1 day');
+select is(pg_temp.as_staff(format('select stale_since from public.admin_sm_stale_copies where order_id = %L', (pg_temp.o('c1')).id))::timestamptz, (select stale_since from c1_since),
+  'an unrelated later event on the order does not move the time the copy went out of date');
+select is(pg_temp.as_staff('select oldest from public.admin_sm_queue_counts where queue = ''sm_new_version''')::timestamptz, (select stale_since from c1_since), 'and the queue''s oldest age keeps it');
 select is(pg_temp.queue(), '1', 'and counted in the queue');
 select is(pg_temp.copy('c1') ->> 'result', 'done', 'an updated copy is issued');
 select ok(pg_temp.ready('c1'), 'and made');
