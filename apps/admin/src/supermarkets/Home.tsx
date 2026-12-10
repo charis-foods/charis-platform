@@ -30,7 +30,7 @@ export const SupermarketHome = (): ReactElement => {
             {tiles.map(([key, label, to]) => {
               const found = all.find((q) => q.queue === key)
               const old = found === undefined || found.oldest === null || found.n === 0 || key === 'payout_check_overdue' ? null : age(found.oldest)
-              return <Link key={key} className="tile" to={to}><span className="tile-label">{label}</span><span className="tile-count">{found?.n ?? 0}</span>{key === 'sm_new_version' && <span className="tile-age">Payment, LPO or bank details changed. Update the copy before sending.</span>}{old !== null && <span className={old.late ? 'tile-age tile-late' : 'tile-age'}>Oldest {old.words}{old.late ? ', over 24 hours' : ''}</span>}</Link>
+              return <Link key={key} className="tile" to={to}><span className="tile-label">{label}</span><span className="tile-count">{found?.n ?? 0}</span>{key === 'sm_new_version' && <span className="tile-age">Money still owed with old payment or bank details, or an LPO change. Update the copy before sending.</span>}{old !== null && <span className={old.late ? 'tile-age tile-late' : 'tile-age'}>Oldest {old.words}{old.late ? ', over 24 hours' : ''}</span>}</Link>
             })}
           </nav>
         )}

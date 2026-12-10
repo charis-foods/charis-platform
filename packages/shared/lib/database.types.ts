@@ -3120,7 +3120,7 @@ isOneToOne: false
                   ]
                 },"admin_sm_stale_copies": {
                   Row: {
-                    "cause": string | null,"in_queue": boolean | null,"invoice_id": string,"issued_at": string,"order_id": string,"received_at_issue_kobo": number,"received_kobo": number | null,"version_no": number
+                    "cause": string | null,"in_queue": boolean | null,"invoice_id": string,"issued_at": string,"order_id": string,"received_at_issue_kobo": number,"received_kobo": number | null,"stale_since": string | null,"version_no": number
                   }
                   ComputedFields: never
                   Relationships: [
