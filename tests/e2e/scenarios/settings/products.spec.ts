@@ -67,7 +67,7 @@ test('products: add, image, variant, price, restriction, show to distributors', 
   await expect(priced.getByRole('cell').nth(3)).toHaveText('None')
   await expect(admin.page.getByRole('row').filter({ hasText: `Variant: ${name}, 1 kg` }).first()).toContainText('Sold per: Carton')
   const history = await admin.page.getByRole('region', { name: 'Change history table' }).innerText()
-  expect(history.replace(/\S+@\S+/g, '')).not.toMatch(/price kobo|variant id|[0-9a-f]{8}-[0-9a-f]{4}-/)
+  expect(history.replace(/[\w.+-]+@[\w.-]+/g, '')).not.toMatch(/price kobo|variant id|[0-9a-f]{8}-[0-9a-f]{4}-/)
   await settings.fits()
   const portal = portalApp(admin.page)
   await portal.signIn.as(await people.distributor(), 'Welcome back, Ada Test')
