@@ -51,15 +51,6 @@ select is(pg_temp.queue(), '0', 'the queue is empty');
 select is(pg_temp.pay('c1', 1000000, 'FT-C1') ->> 'payment_status', 'part_paid', 'a part payment arrives');
 select is(pg_temp.readable('c1'), 'false', 'item 1: the "Unpaid" copy can no longer be downloaded');
 select is(pg_temp.stale('c1'), 'money', 'it is listed because the money received changed');
-create temporary table c1_since (stale_since timestamptz);
-insert into c1_since select (pg_temp.as_staff(format('select stale_since from public.admin_sm_stale_copies where order_id = %L', (pg_temp.o('c1')).id)))::timestamptz;
-insert into public.sm_events (account_id, order_id, type, at) values ((pg_temp.o('c1')).account_id, (pg_temp.o('c1')).id, 'invoice_pdf_remake_asked', now() + interval '1 day');
-select is(pg_temp.as_staff(format('select stale_since from public.admin_sm_stale_copies where order_id = %L', (pg_temp.o('c1')).id))::timestamptz, (select stale_since from c1_since),
-  'an unrelated later event on the order does not move the time the copy went out of date');
-select is(pg_temp.as_staff('select oldest from public.admin_sm_queue_counts where queue = ''sm_new_version''')::timestamptz, (select stale_since from c1_since), 'and the queue''s oldest age keeps it');
-insert into public.sm_events (account_id, order_id, type, at) values ((pg_temp.o('c1')).account_id, (pg_temp.o('c1')).id, 'payment_recorded', now() + interval '2 hours');
-select is(pg_temp.as_staff(format('select stale_since from public.admin_sm_stale_copies where order_id = %L', (pg_temp.o('c1')).id))::timestamptz, now() + interval '2 hours',
-  'a payment after the copy was issued is when it went out of date');
 select is(pg_temp.queue(), '1', 'and counted in the queue');
 select is(pg_temp.copy('c1') ->> 'result', 'done', 'an updated copy is issued');
 select ok(pg_temp.ready('c1'), 'and made');
@@ -71,10 +62,7 @@ select is(pg_temp.readable('c1'), 'false', 'item 1: a paid order no longer downl
 select is(pg_temp.stale('c1'), 'money', 'and asks for a new copy');
 select is(pg_temp.queue(), '0', 'owner, 10 December 2026: a fully paid order is not counted in the new-version queue');
 select is(pg_temp.as_staff(format('select in_queue from public.admin_sm_stale_copies where order_id = %L', (pg_temp.o('c1')).id)), 'false', 'it is flagged out of the queue, while its order page still offers a new copy');
-insert into public.sm_events (account_id, order_id, type, at) values ((pg_temp.o('c1')).account_id, (pg_temp.o('c1')).id, 'lpo_number_set', now() + interval '5 hours');
 select is(pg_temp.j(format('select public.set_sm_lpo_number(%L, %s, %L)', (pg_temp.o('c1')).id, pg_temp.v('c1'), 'LPO-77')) ->> 'result', 'done', 'its LPO number changes');
-select is(pg_temp.as_staff(format('select stale_since from public.admin_sm_stale_copies where order_id = %L', (pg_temp.o('c1')).id))::timestamptz, now() + interval '5 hours',
-  'a paid order''s age counts from the LPO change that put it in the queue, not from an earlier payment');
 select is(pg_temp.queue(), '1', 'so the paid order is counted in the queue again');
 select is(pg_temp.copy('c1') ->> 'result', 'done', 'a "Paid" copy is issued');
 select is((select row(version_no, received_at_issue_kobo, bank_snapshot is null)::text from pg_temp.cur('c1')), '(3,4800000,t)', 'version 3 shows all received and no bank account');

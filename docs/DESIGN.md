@@ -432,7 +432,7 @@ The admin sets `--page-padding-x: 6%` in its own stylesheet, inside `@media (min
 - **Yellow strip:** `--charis-yellow`, 14px 700 `--text-strong`, "CHARIS STAFF AREA: distributors can't see this", then who is signed in and Sign out. The menu also has Sign out on phones.
 - **Brown bar:** `--charis-brown`, padding `14px 6%`, the logo (48px) on a white 15px tile, a yellow "Staff admin" badge, and white 600 links with a yellow underline: Queues, Orders, Applications, Distributors, then the later sections in the order §B3.1 lists, Notifications, Settings (Orders after Queues: owner, 10 December 2026). The Queues page is titled "Queues".
 - **Page:** `--surface-alt`, with white panels: 1px `--border`, radius 40px, 24px padding, no shadow.
-- **Queue tiles:** white, radius 20px, label 14px 700, count 32px 900, age 13px 700. The chosen queue has a 2px brown border and cream background. Over 24 hours the age is `--error` and says "over 24 hours". Overdue counts from the delivery date. Upcoming and completed have no age (ARCHITECTURE 4.2).
+- **Queue tiles:** white, radius 20px, label 14px 700, count 32px 900, age 13px 700. The chosen queue has a 2px brown border and cream background. Over 24 hours the age is `--error` and says "over 24 hours". Overdue counts from the delivery date. Upcoming and completed have no age, and neither has the supermarket "invoices needing a new version" tile, which shows its count and reason only (owner, 10 December 2026) (ARCHITECTURE 4.2).
 - **Alerts** (unsent emails, bank account not ready) use the error panel with a button to the screen that fixes it.
 - Internal and customer text are separate labelled fields, and the label says who sees it.
 - At 649px and below the bar links move to a menu, as in the portal.

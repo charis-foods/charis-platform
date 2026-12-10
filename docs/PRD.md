@@ -1433,7 +1433,7 @@ The owner, 6 December 2026: "i dont like this headers with the images on where t
 
 **Acceptance criteria**
 - **AC-42.1:** The website footer has five columns (owner, 6 December 2026): the logo and name; **Products** (the five product pages); **Company**: About Us, Blog and Contact Us; **Work with us**: Where To Buy, Distributors, Supermarkets and Become a distributor (and, from launch step 9, Distributor sign in after Become a distributor); and Social. Distributors and Supermarkets go to the new pages, Become a distributor to the portal register page and Distributor sign in to the portal sign-in page.
-- **AC-42.2:** The header menu, desktop and phone, is exactly Home, Our Products, About Us, Where To Buy, Distributors, Supermarkets, Get In Touch (the phone menu's last item keeps its label "Get in Touch"), with Distributors and Supermarkets going to the new pages.
+- **AC-42.2:** The header menu follows DESIGN §4 (owner, 6 and 7 December 2026, replacing the earlier flat menu): Home; Products (Our Products, the five product pages, Where To Buy); Work with us (Distributors, Supermarkets); About (About Us, and Blog when the blog switch is on); then Get In Touch (the phone menu's last item keeps its label "Get in Touch"). Distributors and Supermarkets go to the new pages.
 - **AC-42.3:** The Contact page line and every Become a distributor on Where To Buy (the no-shops state and the note at the foot of the page) go to `/distributors`.
 
 ### F7. Ask Charis
@@ -1972,7 +1972,7 @@ Prices written fully in words ("five hundred naira") are not caught (a known lim
 - Shopper posts end with links to Our Products (`/#products`) and Where To Buy (`/where`). Distributors and supermarkets posts end with Work with Charis and links to `/distributors` and `/supermarkets` (owner, 10 December 2026). Posts may link to `/product/{syrup,grain,meal,oats,date}`, `/where`, `/distributors`, `/supermarkets` and `/contact`.
 
 **Acceptance criteria**
-- **AC-63.1:** With a switch off, its footer does not show Blog (the website's is on from 7 December 2026, the portal's stays off until launch step 9); with it on, the website footer's Company column is About Us, Blog, Where To Buy, Distributors, Supermarkets, Become a distributor (and Distributor sign in from launch step 9), Contact Us, with Blog going to `/blog`, and the portal's shows Blog after About Us going to `https://foodsfromcharis.com/blog`.
+- **AC-63.1:** With a switch off, its footer does not show Blog (the website's is on from 7 December 2026, the portal's stays off until launch step 9); with it on, the website footer's Company column is About Us, Blog and Contact Us (the five-column footer of AC-42.1), with Blog going to `/blog`, and the portal's shows Blog after About Us going to `https://foodsfromcharis.com/blog`.
 - **AC-63.2:** Blog appears under About in both the desktop and phone menus when the website blog switch is on.
 - **AC-63.3:** The Blog link in the footer's Company column (AC-42.1) shows only when the blog switch is on, and goes to `/blog`.
 

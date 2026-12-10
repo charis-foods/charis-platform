@@ -81,7 +81,7 @@ const GroupBox = ({ g }: Readonly<{ g: Group }>): ReactElement => {
       <h2>{g.name}</h2>
       <ul className="plain-list">{g.categories.map((c) => <CategoryRow key={c.id} c={c} />)}</ul>
       {sender.waiting !== null && sender.reply === null
-        ? <SendAgain sender={sender} onAnswer={(r) => { if (r?.result === 'done') setName('') }} words={<p>Add {typeof pendingName === 'string' ? pendingName : name} to {g.name}</p>} />
+        ? <SendAgain sender={sender} onAnswer={(r) => { const sent = typeof pendingName === 'string' ? pendingName : name; if (r?.result === 'done') setName(''); if (r?.result === 'duplicate') { setName(sent); setError(`"${sent}" is already there.`) } }} words={<p>Add {typeof pendingName === 'string' ? pendingName : name} to {g.name}</p>} />
         : (
           <form className="inline-add" noValidate onSubmit={add}>
             <TextInput label={`Add a category to ${g.name}`} value={name} change={setName} error={error} />
@@ -167,7 +167,7 @@ const Payees = ({ payees }: Readonly<{ payees: readonly Payee[] }>): ReactElemen
   return (
     <section className="work-panel">
       {sender.waiting !== null && sender.reply === null
-        ? <SendAgain sender={sender} onAnswer={(r) => { if (r?.result === 'done') setName('') }} words={<p>Add {typeof pendingName === 'string' ? pendingName : name}{pendingKind === undefined ? '' : ` (${pendingKind})`}</p>} />
+        ? <SendAgain sender={sender} onAnswer={(r) => { const sent = typeof pendingName === 'string' ? pendingName : name; if (r?.result === 'done') setName(''); if (r?.result === 'duplicate') { setName(sent); setError(`"${sent}" is already there.`) } }} words={<p>Add {typeof pendingName === 'string' ? pendingName : name}{pendingKind === undefined ? '' : ` (${pendingKind})`}</p>} />
         : (
           <form className="inline-add" noValidate onSubmit={add}>
             <TextInput label="Add a payee" value={name} change={setName} error={error} />
