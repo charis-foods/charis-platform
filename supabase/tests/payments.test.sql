@@ -165,7 +165,18 @@ select is(row(pg_temp.due('a7'), (select short_reason from public.payment_confir
 select is(pg_temp.record('a7', jsonb_build_array(pg_temp.credit(50499000))) ->> 'status', 'payment_confirmed', 'a late balance');
 select is(pg_temp.due('a7'), 0::bigint, 'settles it');
 
+create function pg_temp.payment_state(n text) returns jsonb language sql as $$
+  select jsonb_build_array(o.version, o.status,
+    (select count(*) from public.payment_credits where order_id = o.id),
+    (select count(*) from public.payment_reviews where order_id = o.id),
+    (select count(*) from public.payment_confirmations where order_id = o.id),
+    (select count(*) from public.order_events where order_id = o.id),
+    (select count(*) from public.notification_jobs where order_id = o.id))
+  from public.orders o where o.id = (pg_temp.ord(n)).id
+$$;
 select pg_temp.fresh('r' || x) from generate_series(1, 9) x;
+create temp table acknowledgement_baseline as
+  select n, pg_temp.payment_state(n) as state from (values ('r2'), ('r4')) targets(n);
 select is(pg_temp.record('r1', jsonb_build_array(pg_temp.credit(50500000, 'ft-26/273 xk91', 101000000))) ->> 'result', 'done', 'a reference');
 select is((pg_temp.cred('r1')).ref_key, 'FT26273XK91', 'is compared without case, spaces and punctuation');
 select is(pg_temp.record('r2', jsonb_build_array(pg_temp.credit(50500000, r, 101000000))) ->> 'result', 'reference_used', 'used before: ' || r) from unnest(array['ft-26/273 xk91', 'FT26273XK91', ' f t 2 6 2 7 3 x k 9 1 ']) r;
@@ -176,6 +187,8 @@ select is(private.sm_ref_check(gen_random_uuid(), private.ref_key('FT26273XK91')
 select is(private.sm_ref_check(gen_random_uuid(), private.ref_key('FT26273XK91'), 50500000, 101000000, null, array[(pg_temp.ord('r1')).id], 'one transfer paid both') ->> 'result', null, 'a supermarket part of a shared transfer is accepted up to what is left');
 select is(private.sm_ref_check(gen_random_uuid(), private.ref_key('FT26273XK91'), 50500001, 101000000, null, array[(pg_temp.ord('r1')).id], 'one transfer paid both') ->> 'result', 'over_credit', 'and refused above it, counting the distributor part');
 select is(pg_temp.record('r2', jsonb_build_array(pg_temp.credit(50500000, 'FT26273XK91', 101000000)), shared_with => array[(pg_temp.ord('r3')).id], shared_reason => 'one transfer') ->> 'result', 'reference_used', 'naming another order is refused');
+select is(pg_temp.record('r2', jsonb_build_array(pg_temp.credit(50500000, 'FT26273XK91', 101000000)), shared_with => array[null::uuid], shared_reason => 'One transfer') ->> 'result', 'reference_used', 'a null reference acknowledgement with a reason is refused');
+select is(pg_temp.payment_state('r2'), (select state from acknowledgement_baseline where n = 'r2'), 'the refused reference changes no distributor payment, review, event or email');
 select is(pg_temp.record('r2', jsonb_build_array(pg_temp.credit(50500000, 'FT26273XK91', 101000000)), shared_with => array[(pg_temp.ord('r1')).id], shared_reason => 'one transfer') ->> 'result', 'done', 'one transfer for two invoices, acknowledged');
 select is((select row(shared_with, shared_reason)::text from public.payment_credits where order_id = (pg_temp.ord('r2')).id), format('({%s},"one transfer")', (pg_temp.ord('r1')).id), 'is kept');
 select is(pg_temp.record('r3', jsonb_build_array(pg_temp.credit(50500000, 'FT26273XK91', 101000000)), shared_with => array[(pg_temp.ord('r1')).id], shared_reason => 'x') ->> 'result', 'reference_used', 'a third order must name both');
@@ -186,6 +199,8 @@ select is(pg_temp.record('r3', jsonb_build_array(pg_temp.manual(50500000, '2026-
 select is((select row(manual, manual_reason, payer, statement_line, ref_key)::text from public.payment_credits where order_id = (pg_temp.ord('r3')).id), '(t,"No reference",Ada,"TRF ADA",)', 'with who and what');
 select is(pg_temp.record('r4', c, manual_reason => 'x') ->> 'result', 'similar', 'the same date and amount elsewhere: ' || w) from (values ('by hand', jsonb_build_array(pg_temp.manual(50500000, '2026-09-30'))), ('with a reference', jsonb_build_array(pg_temp.credit(50500000, day => '2026-09-30')))) v(w, c);
 select is(pg_temp.record('r4', jsonb_build_array(pg_temp.manual(50500000, '2026-09-30')), manual_reason => 'x', similar_to => array[(pg_temp.ord('r3')).id]) ->> 'result', 'similar', 'a tick without a reason is refused');
+select is(pg_temp.record('r4', jsonb_build_array(pg_temp.manual(50500000, '2026-09-30')), manual_reason => 'x', similar_to => array[null::uuid], similar_reason => 'Two transfers that day') ->> 'result', 'similar', 'a null similarity acknowledgement with a reason is refused');
+select is(pg_temp.payment_state('r4'), (select state from acknowledgement_baseline where n = 'r4'), 'the refused lookalike changes no distributor payment, review, event or email');
 select is(pg_temp.record('r4', jsonb_build_array(pg_temp.manual(50500000, '2026-09-30')), manual_reason => 'x', similar_to => array[(pg_temp.ord('r3')).id], similar_reason => 'Two transfers that day') ->> 'result', 'done', 'acknowledged as a different credit');
 select is(pg_temp.record('r5', jsonb_build_array(pg_temp.manual(25250000, '2026-09-29'), pg_temp.manual(25250000, '2026-09-29')), manual_reason => 'x') ->> 'result', 'similar_here', 'two alike by hand on one order');
 select is(pg_temp.record('r5', jsonb_build_array(pg_temp.manual(25250000, '2026-09-29'), pg_temp.manual(25250000, '2026-09-29')), manual_reason => 'x', similar_reason => 'Two') ->> 'result', 'done', 'unless acknowledged');

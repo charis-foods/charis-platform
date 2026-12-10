@@ -8,7 +8,9 @@ export default function ContactUsPage(): ReactElement {
   useEffect(() => { window.scrollTo(0, 0) }, [])
   return (
     <div style={{ width: '100%', overflow: 'hidden' }}>
-      <ContactUs />
+      <main>
+        <ContactUs />
+      </main>
       <Footer />
     </div>
   )

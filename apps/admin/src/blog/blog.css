@@ -15,7 +15,7 @@
 
 .blog-columns { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
 .blog-title-field input { font-size: 22px; font-weight: 700; }
-.blog-cover-preview { display: block; width: 100%; max-width: 480px; aspect-ratio: 16 / 10; border-radius: var(--radius-lg); object-fit: cover; }
+.blog-cover-preview { display: block; width: 100%; max-width: 480px; aspect-ratio: 16 / 10; border-radius: var(--radius-lg); object-fit: contain; background: var(--charis-cream); }
 .blog-pick { position: relative; align-self: flex-start; }
 .blog-pick:focus-within { outline: 2px solid var(--charis-brown); outline-offset: 3px; }
 .blog-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
@@ -65,7 +65,7 @@
 .blog-share-site { color: var(--text-body); font-size: 13px; }
 
 .blog-card { width: 360px; max-width: 100%; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--surface); border-radius: var(--radius-xl); background: var(--surface); box-shadow: var(--shadow-card); }
-.blog-card-cover { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.blog-card-cover { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: var(--charis-cream); }
 .blog-card-words { display: flex; flex-direction: column; gap: 10px; padding: 20px 24px 28px; overflow-wrap: anywhere; }
 .blog-tag { align-self: flex-start; padding: 3px 12px; border-radius: var(--radius-pill); background: var(--charis-cream); color: var(--charis-brown); font-size: 13px; font-weight: 700; }
 .blog-card-title { font-size: 24px; font-weight: 600; line-height: 1.25; color: var(--text-strong); }

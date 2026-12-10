@@ -44,7 +44,7 @@ export const staffSignIn = (page: Page): StaffSignIn => {
     as: (account = staffOne) => step(`Staff ${account.email} signs in with a password and a code`, async () => {
       await enter(account)
       await enterCode(account.email)
-      await base.expectTitle('Orders dashboard')
+      await base.expectTitle('Queues')
     }),
   }
 }

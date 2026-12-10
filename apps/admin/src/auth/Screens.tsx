@@ -1,5 +1,5 @@
 import { linkFailed } from '@charis/shared/auth/link'
-import { checkEmail, checkPasswords, emailJustSent, noConnection, passwordError, refused, tooMany, tooManyTries } from '@charis/shared/auth/messages'
+import { checkEmail, checkPasswords, checkSignIn, emailJustSent, noConnection, passwordError, refused, tooMany, tooManyTries } from '@charis/shared/auth/messages'
 import { safeNext } from '@charis/shared/auth/next'
 import { PasswordFields } from '@charis/shared/auth/Passwords'
 import { useFocusError } from '@charis/shared/auth/useFocusError'
@@ -24,6 +24,9 @@ export const SignIn = (): ReactElement => {
   const account = useAccount()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [errors, setErrors] = useState<ReturnType<typeof checkSignIn>>({})
+  const [attempt, setAttempt] = useState(0)
+  const form = useFocusError(attempt)
   const enter = useMutation({
     mutationFn: async () => {
       account.clearRefused()
@@ -32,13 +35,21 @@ export const SignIn = (): ReactElement => {
       if (error !== null) throw error
     },
   })
+  const submit = (event: SubmitEvent): void => {
+    event.preventDefault()
+    const bad = checkSignIn(email, password)
+    setErrors(bad)
+    setAttempt((count) => count + 1)
+    if (bad.email === undefined && bad.password === undefined) enter.mutate()
+    else { enter.reset(); account.clearRefused() }
+  }
   const message = enter.isError ? problem(enter.error) : account.refused ? "This account doesn't have staff access. You have been signed out." : null
   return (
     <Narrow title="Staff sign in">
-      <form className="form" noValidate onSubmit={(event: SubmitEvent) => { event.preventDefault(); enter.mutate() }}>
+      <form ref={form} className="form" noValidate onSubmit={submit}>
         {message !== null && <div className="panel panel-error" role="alert">{message}</div>}
-        <Field label="Email">{(props) => <input {...props} type="email" autoComplete="username" disabled={enter.isPending} value={email} onChange={(event) => { setEmail(event.target.value) }} />}</Field>
-        <Field label="Password">{(props) => <input {...props} type="password" autoComplete="current-password" disabled={enter.isPending} value={password} onChange={(event) => { setPassword(event.target.value) }} />}</Field>
+        <Field label="Email" error={errors.email}>{(props) => <input {...props} type="email" autoComplete="username" disabled={enter.isPending} value={email} onChange={(event) => { setEmail(event.target.value) }} />}</Field>
+        <Field label="Password" error={errors.password}>{(props) => <input {...props} type="password" autoComplete="current-password" disabled={enter.isPending} value={password} onChange={(event) => { setPassword(event.target.value) }} />}</Field>
         <Pill busy={enter.isPending}>Sign in</Pill>
         <Link className="button button-secondary button-start" to="/reset-password">Forgot password?</Link>
       </form>
@@ -219,7 +230,12 @@ const SetUpCode = (): ReactElement => {
   return (
     <Narrow title="Set up your second code">
       <p>Every admin needs one. Scan this with an authenticator app, then type the code it shows.</p>
-      {enrol.isError && <div className="panel panel-error" role="alert">{noConnection}</div>}
+      {enrol.isFetching && <p role="status">Preparing your QR code…</p>}
+      {enrol.isError && !enrol.isFetching && (
+        <div className="panel panel-error" role="alert">
+          {noConnection} <button type="button" className="button button-secondary" onClick={() => { void enrol.refetch() }}>Try again</button>
+        </div>
+      )}
       {enrol.data !== undefined && <img className="qr" src={enrol.data.qr} alt="QR code to add Charis to your authenticator app" width={200} height={200} />}
       <CodeForm factorId={enrol.data?.id} button="Turn on" done={() => { void client.invalidateQueries({ queryKey: ['staff'] }) }} />
     </Narrow>

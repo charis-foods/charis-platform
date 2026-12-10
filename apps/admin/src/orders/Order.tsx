@@ -86,11 +86,13 @@ const Refund = ({ order: o }: Readonly<{ order: Order }>): ReactElement => {
   const [close, setClose] = useState(false)
   const [reason, setReason] = useState('')
   const [message, setMessage] = useState('')
-  const [asking, setAsking] = useState(false)
+  const [draft, setDraft] = useState<Readonly<{ close: boolean; submit: ReturnType<typeof orderActs.refund>; summary: ReactNode }> | null>(null)
   const action = useAction()
   const value = kobo(amount)
   const mayClose = ['payment_confirmed', 'ready_for_delivery', 'payment_needs_attention'].includes(o.status)
-  const locked = action.busy || asking
+  const closeOrder = mayClose && close
+  const confirmClose = draft?.close ?? closeOrder
+  const locked = action.busy || draft !== null
   const check = (): boolean => {
     const missing = { ...needed({ note, reason, customer_message: message }), ...(value === null || value > net(o) ? { amount_kobo: 'invalid' } : {}), ...(date === '' || date > today() ? { refund_date: 'invalid' } : {}) }
     action.setErrors(missing)
@@ -108,9 +110,15 @@ const Refund = ({ order: o }: Readonly<{ order: Order }>): ReactElement => {
         {mayClose && <Tick checked={close} change={setClose} disabled={locked}>Close the order as refunded. This is final.</Tick>}
         <AreaInput label="Message to distributor (they will see this)" value={message} change={setMessage} disabled={locked} error={say(action.errors, 'customer_message', 'Write a message for the distributor')} />
         <AreaInput label="Reason (admin only)" value={reason} change={setReason} disabled={locked} error={say(action.errors, 'reason', 'Write the reason')} />
-        <Confirm action="Record refund" confirm={close ? 'Yes, refund and close' : 'Yes, record refund'} destructive={close} busy={action.busy} check={check} onOpen={setAsking}
-          run={() => { if (value !== null) action.run(orderActs.refund(o.id, o.version, value, date, note, mayClose && close, reason, message)) }}>
-          <p>{o.business_name}, {o.order_number}: refund of <strong>{value === null ? '' : money(value)}</strong>.{close ? ' The order is closed as refunded and cannot be reopened.' : ''} They are emailed: “{message}”</p>
+        <Confirm action="Record refund" confirm={confirmClose ? 'Yes, refund and close' : 'Yes, record refund'} destructive={confirmClose} busy={action.busy} check={check}
+          onOpen={(open) => {
+            if (!open || value === null) { setDraft(null); return }
+            const submit = orderActs.refund(o.id, o.version, value, date, note, closeOrder, reason, message)
+            const summary = <p>{o.business_name}, {o.order_number}: refund of <strong>{money(value)}</strong>.{closeOrder ? ' The order is closed as refunded and cannot be reopened.' : ''} They are emailed: “{message}”</p>
+            setDraft({ close: closeOrder, submit, summary })
+          }}
+          run={() => { if (draft !== null) action.run(draft.submit) }}>
+          {draft?.summary}
         </Confirm>
       </div>
     </details>

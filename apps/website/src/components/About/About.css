@@ -25,7 +25,7 @@
   font-style: normal;
   font-weight: 700;
   font-size: 18px;
-  color: #cac3ab;
+  color: var(--text-body);
 }
 
 .about__headerText {
@@ -168,4 +168,14 @@
     margin-left: 10px;
     margin-bottom: 50px;
   }
+}
+.about__image {
+  object-fit: contain;
+  max-width: 48%;
+  padding: 32px;
+  box-sizing: border-box;
+}
+
+@media (max-width: 1024px) {
+  .about__image { max-width: 440px; align-self: center; }
 }

@@ -223,6 +223,7 @@ test('a type in use cannot be retired; an unused one can', async ({ admin }) => 
   await admin.field('New outlet type').fill(kind)
   await admin.button('Add outlet type').click()
   const row = admin.page.getByRole('listitem').filter({ has: admin.page.getByLabel(`Name of type ${kind}`) })
+  await expect(row).toBeVisible()
   const before = outletsDb.typeOrder()
   await row.getByRole('button', { name: 'Move up' }).click()
   await expect.poll(() => outletsDb.typeOrder()).not.toBe(before)

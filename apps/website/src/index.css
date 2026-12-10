@@ -44,6 +44,28 @@ code {
   --scale: 0.8;
 }
 
+@media (min-width: 650px) {
+  :is(.date__headerContentLeft, .grain__headerContentLeft, .oats__headerContentLeft, .syrup__headerContentLeft, .wholeMeal__headerContentLeft) {
+    max-width: 47.5%;
+  }
+
+  :is(.date__headerContentLeft, .grain__headerContentLeft, .oats__headerContentLeft, .syrup__headerContentLeft, .wholeMeal__headerContentLeft) > :is(h1, p) {
+    max-width: 100%;
+  }
+
+  :is(.date__headerContentLeft, .grain__headerContentLeft, .oats__headerContentLeft, .syrup__headerContentLeft, .wholeMeal__headerContentLeft) > h1 {
+    font-size: clamp(36px, 4.45vw, 64px);
+  }
+
+  :is(.date__headerImage, .grain__headerImage, .oats__headerImage, .syrup__headerImage, .wholeMeal__headerImage) {
+    max-width: 40vw;
+  }
+
+  .syrup .syrup__headerImage {
+    right: 10%;
+  }
+}
+
 ::-webkit-scrollbar{
   width: 10px;
 }
@@ -59,3 +81,17 @@ code {
   border-radius: 10px;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+
+  [data-aos] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

@@ -14,11 +14,11 @@
 .strip-links a { color: var(--text-body); text-decoration: none; }
 .strip-links a:hover { color: var(--text-strong); text-decoration: underline; }
 
-.header-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px 32px; padding: 20px var(--page-padding-x) 14px; }
+.header-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; padding: 20px var(--page-padding-x) 14px; }
 .header-brand { display: flex; align-items: center; gap: 14px; text-decoration: none; }
 .header-logo { height: 70px; width: auto; }
 .header-badge { background: var(--charis-yellow-tint); color: var(--charis-brown); }
-.header-nav { display: flex; align-items: center; gap: 8px 20px; }
+.header-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
 .header-link {
   display: inline-flex;
   align-items: center;
@@ -66,9 +66,6 @@
 .terms-list li::marker { color: var(--text-strong); font-weight: 700; }
 .terms-list strong { color: var(--text-strong); }
 
-@media (min-width: 650px) and (max-width: 960px) {
-  .header-bar { flex-wrap: wrap; }
-}
 @media (max-width: 1024px) {
   .terms-top h1 { font-size: 40px; }
 }
@@ -76,7 +73,7 @@
   .header-nav { display: none; }
   .strip { justify-content: flex-start; }
   .strip-links { gap: 8px 12px; }
-  .header-bar { padding: 12px var(--page-padding-x); gap: 12px; }
+  .header-bar { flex-wrap: nowrap; padding: 12px var(--page-padding-x); gap: 12px; }
   .header-brand { gap: 10px; min-width: 0; }
   .header-badge { min-width: 0; white-space: normal; }
   .header-bar .menu-button { flex: none; }
@@ -86,4 +83,9 @@
   .terms-section, .terms-top + .terms-section { gap: 24px; margin-top: 140px; }
   .terms-section h2 { font-size: 30px; }
   .terms-list { gap: 18px; padding-left: 22px; }
+}
+
+.phone-cart { display: none; }
+@media (max-width: 649px) {
+  .phone-cart { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-height: 44px; padding: 0 var(--page-padding-x) 8px; color: var(--charis-brown); font-weight: 700; }
 }

@@ -38,7 +38,7 @@ const pages = {
     animated: [
       'about__button: Contact us about stocking Charis',
       'forPage__topPhoto',
-      'productsScrollerCard', 'productsScrollerCard', 'productsScrollerCard', 'productsScrollerCard', 'productsScrollerCard',
+      ...Array.from({ length: 5 }, () => ['productsScrollerCard__imageMobile', 'productsScrollerCard__image']).flat(),
       'forPage__soldPicture',
       'about__button: Find shops on Where To Buy',
       'contact__button: Contact us about stocking Charis',
@@ -57,6 +57,11 @@ for (const [path, expected] of Object.entries(pages)) {
     expect(levels[0]).toBe(1)
     expect(levels.every((level, i) => i === 0 || level <= (levels[i - 1] ?? 1) + 1)).toBe(true)
     expect(await animated(page)).toEqual([...expected.animated])
+    const header = await page.locator('.header').boundingBox()
+    const top = await page.locator('.forPage__topText').boundingBox()
+    const photo = await page.locator('.forPage__ring').boundingBox()
+    expect(top?.y).toBeGreaterThanOrEqual((header?.y ?? 0) + (header?.height ?? 0))
+    expect(photo?.y).toBeGreaterThanOrEqual((header?.y ?? 0) + (header?.height ?? 0))
     expect(await page.locator('main [data-aos]').evaluateAll((all) => all.filter((element) => !element.matches('.forPage__formula') && element.querySelector('h1, h2, h3, h4, h5, h6, p') !== null).length)).toBe(0)
     expect(await page.locator('main').locator('h1, h2, h3, h4, h5, h6, p').evaluateAll((all) => all.filter((element) => element.hasAttribute('data-aos')).length)).toBe(0)
     await expect(page.locator('.forPage__top img')).toHaveCount(1)
@@ -123,7 +128,7 @@ test('the For supermarkets page has every section and every Contact button opens
   const main = page.locator('main')
   await expect(main.getByText('Wholesome breakfast and family foods from Charis Foods.')).toBeVisible()
   await expect(main.getByRole('heading', { level: 3 })).toHaveText(['Tell us about your store', 'We call you', 'We deliver', 'You pay'])
-  for (const [name, href] of [['Premium Date Fruit Syrup', '/product/syrup'], ['Multi Grain Cereal', '/product/grain'], ['Multi-grain Whole Meal', '/product/meal'], ['Oats Cereal Mix', '/product/oats'], ['Dates Seed tea', '/product/date']] as const) {
+  for (const [name, href] of [['Premium Date Fruit Syrup', '/product/syrup'], ['Multi Grain Cereal', '/product/grain'], ['Multi Grain Whole Meal', '/product/meal'], ['Oats Cereal Mix', '/product/oats'], ['Dates Seed Tea', '/product/date']] as const) {
     await expect(main.getByRole('link', { name: new RegExp(name) })).toHaveAttribute('href', href)
   }
   await expect(main.getByRole('link', { name: 'Find shops on Where To Buy' })).toHaveAttribute('href', '/where')

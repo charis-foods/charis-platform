@@ -12,8 +12,8 @@ type WhyCardProps = Readonly<{
 export default function WhyCard({ image, description, width, height }: WhyCardProps): ReactElement {
   useAos();
   return (
-    <div className="whyCard" data-aos="flip-right">
-      <div className="whyCard__topContainer">
+    <div className="whyCard">
+      <div className="whyCard__topContainer" data-aos="flip-right">
         <div className="whyCard__imageContainer">
           <img
             src={image}

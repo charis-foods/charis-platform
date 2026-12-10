@@ -5,6 +5,7 @@ import type { Badge as Words } from '@charis/shared/lib/status'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
 import { resend, type Job, type Resent } from '../data'
+import { useNotice } from './notice'
 
 const templates: Readonly<Record<string, string>> = {
   new_application: 'New application', owner_notice: 'Owner notice', application_approved: 'Application approved', application_declined: 'Application declined', account_closed: 'Account closed', account_reopened: 'Account reopened', test: 'Test email',
@@ -34,12 +35,16 @@ const answer: Readonly<Record<Exclude<Resent['result'], 'confirm'>, string>> = {
 
 const Row = ({ job, canResend }: Readonly<{ job: Job; canResend: boolean }>): ReactElement => {
   const client = useQueryClient()
+  const { show } = useNotice()
   const [ask, setAsk] = useState(false)
   const again = useMutation({
     mutationFn: (sure: boolean) => resend(job.id, sure),
+    onMutate: () => { show(null) },
     onSuccess: async ({ result }) => {
       setAsk(result === 'confirm')
-      if (result === 'done') await client.invalidateQueries()
+      if (result === 'confirm') return
+      show({ look: result === 'done' ? 'success' : 'waiting', words: answer[result] })
+      if (result !== 'no_recipient') await client.invalidateQueries()
     },
   })
   const name = templates[job.template] ?? job.template
@@ -57,11 +62,10 @@ const Row = ({ job, canResend }: Readonly<{ job: Job; canResend: boolean }>): Re
           <p>The first email may have arrived. Send it again?</p>
           <div className="actions">
             <button type="button" className="button" disabled={again.isPending} onClick={() => { again.mutate(true) }}>Yes, send again</button>
-            <button type="button" className="button button-secondary" onClick={() => { setAsk(false); again.reset() }}>Go back</button>
+            <button type="button" className="button button-secondary" disabled={again.isPending} onClick={() => { setAsk(false); again.reset() }}>Go back</button>
           </div>
         </div>
       )}
-      {again.data !== undefined && again.data.result !== 'confirm' && <div className="panel panel-neutral" role="status">{answer[again.data.result]}</div>}
       {again.isError && <div className="panel panel-error" role="alert">{noConnection}</div>}
     </li>
   )

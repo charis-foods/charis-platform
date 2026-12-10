@@ -20,7 +20,7 @@ test('a wrong or short code is refused, and the right one lets staff in', async 
   await admin.signIn.code(right === '000000' ? '111111' : '000000')
   await expect(admin.fieldErrors).toHaveText("That code didn't work. Type the newest code from your authenticator app.")
   await admin.signIn.code(totp(codeSecret(user.email)))
-  await admin.expectTitle('Orders dashboard')
+  await admin.expectTitle('Queues')
 })
 
 test('if the code screen cannot reach Charis, it says so, and Try again works', async ({ admin }) => {
@@ -34,7 +34,7 @@ test('if the code screen cannot reach Charis, it says so, and Try again works', 
   await admin.button('Try again').click()
   await expect(admin.field('6-digit code')).toBeEnabled()
   await admin.signIn.code(totp(codeSecret(user.email)))
-  await admin.expectTitle('Orders dashboard')
+  await admin.expectTitle('Queues')
 })
 
 test('with a password alone every staff page asks for the code and shows nothing else', async ({ admin }) => {
@@ -70,7 +70,7 @@ test('enrolment: the lead developer opens it, the person sets a password and a c
   await admin.expectTitle('Waiting for access')
   db.activateAdmin(user.email)
   await admin.reload()
-  await admin.expectTitle('Orders dashboard')
+  await admin.expectTitle('Queues')
   expect(db.ownerNotice(user.email)).toBe('Charis platform: Admin enrolment opened | Charis platform: Admin activated')
 })
 
@@ -79,7 +79,7 @@ test('an admin removes another, who is put out at once, and the owner is told', 
   db.forgetOwnerNotices(leaver.email)
   await otherStaff.signIn.enter(leaver)
   await otherStaff.signIn.enterCode(leaver.email)
-  await otherStaff.expectTitle('Orders dashboard')
+  await otherStaff.expectTitle('Queues')
   await staff.as()
   await staff.settings.open('admins')
   const list = staff.page.getByRole('list', { name: 'Admins' })

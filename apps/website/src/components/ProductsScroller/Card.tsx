@@ -23,17 +23,19 @@ export default function Card({ marginTop, marginBottom, marginLeft, marginRight,
   useAos();
 
   return (
-    <Link className="productsScrollerCard" to={to} data-aos={aos} data-aos-delay={aosDelay}>
+    <Link className="productsScrollerCard" to={to}>
       <img
         src={image}
         alt=""
         className="productsScrollerCard__imageMobile"
+        data-aos={aos} data-aos-delay={aosDelay}
         style={{ marginLeft: mobileImageleft }}
       />
       <img
         src={image}
         alt=""
         className="productsScrollerCard__image"
+        data-aos={aos} data-aos-delay={aosDelay}
         style={{
           marginTop: marginTop,
           marginBottom: marginBottom,

@@ -67,7 +67,7 @@ export const postTags = (post: PostMeta, { siteUrl, supabaseUrl }: Sites): strin
     description: post.summary,
     url: `${siteUrl}/blog/${post.slug}`,
     ogTitle: post.title,
-    image: pictureUrl(supabaseUrl, post.cover_path),
+    image: pictureUrl(supabaseUrl, post.cover_path.replace(/\.(jpg|png)$/, '-card.$1')),
     type: 'article',
   })
 

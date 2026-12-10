@@ -92,7 +92,11 @@ export const useRun = (doneWords: string | ((reply: Reply) => string) = 'Saved.'
   const [busy, setBusy] = useState(false)
   const [outcome, setOutcome] = useState<Outcome | null>(null)
   const box = useRef<HTMLDivElement>(null)
-  useEffect(() => { if (outcome !== null) box.current?.scrollIntoView({ block: 'nearest' }) }, [outcome])
+  const refused = outcome?.kind === 'refused' || (outcome?.kind === 'reply' && outcome.reply.result === 'refused')
+  useEffect(() => {
+    if (refused) box.current?.focus({ preventScroll: true })
+    if (outcome !== null) box.current?.scrollIntoView({ block: 'nearest' })
+  }, [outcome, refused])
   const go = (send: () => Promise<Outcome>, done?: (reply: Reply) => void): void => {
     if (busy) return
     setBusy(true)
@@ -120,7 +124,7 @@ export const useRun = (doneWords: string | ((reply: Reply) => string) = 'Saved.'
   }
   const shown = words()
   return {
-    go, busy, errors: outcome?.kind === 'refused' ? outcome.fields : {}, panel: shown === null ? null : <div ref={box}>{shown}</div>,
+    go, busy, errors: outcome?.kind === 'refused' ? outcome.fields : {}, panel: shown === null ? null : <div ref={box} tabIndex={refused ? -1 : undefined}>{shown}</div>,
     reply: outcome?.kind === 'reply' ? outcome.reply : null, reset: () => { setOutcome(null) },
   }
 }

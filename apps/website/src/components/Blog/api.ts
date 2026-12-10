@@ -13,7 +13,7 @@ export const topics = [
 export const topicName = (value: string): string => topics.find((t) => t.value === value)?.name ?? value
 
 const text = z.string()
-const maybe = text.nullish()
+const maybe = text.nullable()
 
 const cardAuthor = z.object({ slug: text, name: text, photo_path: maybe })
 
@@ -21,10 +21,10 @@ const cardSchema = z.object({
   id: z.uuid(),
   slug: text,
   title: text,
-  summary: maybe,
+  summary: text,
   topic: text,
   cover_path: text,
-  cover_alt: maybe,
+  cover_alt: text,
   published_at: text,
   read_minutes: z.number(),
   author: cardAuthor,
@@ -35,15 +35,15 @@ const pageSchema = z.object({ posts: z.array(cardSchema), more: z.boolean() })
 const postSchema = cardSchema.extend({
   body: text,
   updated_at: text,
-  author: cardAuthor.extend({ role_title: maybe, bio: maybe }),
+  author: cardAuthor.extend({ role_title: text, bio: text }),
   more: z.array(cardSchema),
 })
 
 const authorSchema = pageSchema.extend({
   slug: text,
   name: text,
-  role_title: maybe,
-  bio: maybe,
+  role_title: text,
+  bio: text,
   photo_path: maybe,
   post_count: z.number(),
 })

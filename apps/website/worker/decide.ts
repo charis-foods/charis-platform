@@ -75,7 +75,10 @@ const getJson = async (deps: Deps, config: Config, path: string): Promise<Got> =
   const timer = setTimeout(() => { controller.abort() }, timeoutMs)
   try {
     const reply = await deps.fetch(`${config.supabaseUrl}/rest/v1/rpc/${path}`, { headers: { apikey: config.key, accept: 'application/json' }, signal: controller.signal })
-    if (reply.status !== 200) return { ok: false, why: `status ${String(reply.status)}` }
+    if (reply.status !== 200) {
+      await reply.body?.cancel()
+      return { ok: false, why: `status ${String(reply.status)}` }
+    }
     const data: unknown = JSON.parse(await reply.text())
     return { ok: true, data }
   } catch {

@@ -1,24 +1,23 @@
 import { lagosTime } from '@charis/shared/lib/dates'
-import { useEffect, useRef, useState, type ReactElement } from 'react'
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { z } from 'zod'
+import { useState, type ReactElement } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { SelectInput, TextInput } from '../ui/Inputs'
 import { Load } from '../ui/Load'
-import { useNotice } from '../ui/notice'
+import { useSaid } from './useSaid'
 import { Page, Work } from '../ui/Page'
-import { cardPath, pictureUrl, statusWords, topics, topicWords, usePosts, type Post, type PostStatus } from './data'
+import { cardPath, pictureUrl, statusWords, topics, topicWords, usePosts, type PostListItem, type PostStatus } from './data'
 import './blog.css'
 
 const shows = [['', 'All'], ['draft', 'Drafts'], ['published', 'Live'], ['unpublished', 'Taken down']] as const
 
 export const StatusBadge = ({ status }: Readonly<{ status: PostStatus }>): ReactElement => <span className={`badge badge-status blog-badge-${status}`}>{statusWords[status]}</span>
 
-const matches = (p: Post, text: string): boolean => {
+const matches = (p: PostListItem, text: string): boolean => {
   const t = text.trim().toLowerCase()
   return t === '' || [p.title, p.summary ?? ''].some((part) => part.toLowerCase().includes(t))
 }
 
-const PostRow = ({ post: p }: Readonly<{ post: Post }>): ReactElement => (
+const PostRow = ({ post: p }: Readonly<{ post: PostListItem }>): ReactElement => (
   <li className="blog-row">
     <span className="blog-row-cover">{p.cover_path === null ? <span className="blog-thumb blog-share-empty" aria-hidden /> : <img className="blog-thumb" src={pictureUrl(cardPath(p.cover_path))} alt="" />}</span>
     <span className="blog-row-title">
@@ -32,25 +31,13 @@ const PostRow = ({ post: p }: Readonly<{ post: Post }>): ReactElement => (
   </li>
 )
 
-const saidSchema = z.object({ said: z.string() })
-
 export const Posts = (): ReactElement => {
   const [search, setSearch] = useSearchParams()
   const [text, setText] = useState('')
   const show = search.get('show') ?? ''
   const topic = search.get('topic') ?? ''
   const all = usePosts()
-  const location = useLocation()
-  const navigate = useNavigate()
-  const said = saidSchema.safeParse(location.state).data?.said
-  const told = useRef(false)
-  const { show: tell } = useNotice()
-  useEffect(() => {
-    if (said === undefined || told.current) return
-    told.current = true
-    tell({ look: 'success', words: said })
-    void navigate(`${location.pathname}${location.search}`, { replace: true, state: null })
-  }, [said, tell, navigate, location.pathname, location.search])
+  useSaid()
   const set = (key: string, value: string): void => {
     setSearch((was) => {
       const next = new URLSearchParams(was)

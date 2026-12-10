@@ -19,6 +19,6 @@ export const age = (iso: string, now: number = Date.now()): Readonly<{ words: st
   const minutes = Math.max(0, Math.floor((now - new Date(iso).getTime()) / 60_000))
   const hours = Math.floor(minutes / 60)
   const days = Math.floor(hours / 24)
-  const words = minutes < 60 ? `${String(minutes)} min` : hours < 48 ? `${String(hours)} hours` : `${String(days)} days`
+  const words = minutes < 60 ? `${String(minutes)} min` : hours < 48 ? `${String(hours)} ${hours === 1 ? 'hour' : 'hours'}` : `${String(days)} days`
   return { words, late: now - new Date(iso).getTime() > 24 * 60 * 60_000 }
 }

@@ -3,7 +3,7 @@ import { Confirm } from '@charis/shared/components/Confirm'
 import { lagosTime } from '@charis/shared/lib/dates'
 import { money } from '@charis/shared/lib/money'
 import { statusBadge } from '@charis/shared/lib/status'
-import { useEffect, useState, type ReactElement, type SubmitEvent } from 'react'
+import { useEffect, useState, type ReactElement, type ReactNode, type SubmitEvent } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { accountBadge, DistributorFacts, Matches } from '../applications/Applications'
 import { acts, useDistributor, useDistributors, useJobs, useNames, useOrders, useReviews, type Distributor, type ListedOrder } from '../data'
@@ -59,7 +59,7 @@ const HiddenShops = ({ links }: Readonly<{ links: Links }>): ReactElement | null
 const Account = ({ distributor: d, open }: Readonly<{ distributor: Distributor; open: readonly ListedOrder[] | null }>): ReactElement | null => {
   const [message, setMessage] = useState('')
   const [note, setNote] = useState('')
-  const [asking, setAsking] = useState(false)
+  const [draft, setDraft] = useState<Readonly<{ closing: boolean; submit: Parameters<ReturnType<typeof useAction>['run']>[0]; summary: ReactNode }> | null>(null)
   const [shops, setShops] = useState<'hide' | 'leave' | ''>('')
   const links = useLinks(d.id)
   const forfeit = useForfeitPreview(d.id)
@@ -69,16 +69,19 @@ const Account = ({ distributor: d, open }: Readonly<{ distributor: Distributor; 
   if (d.approval_status === 'pending') return <Work title="Account">{action.notice}<Link className="button button-start" to={`/applications?show=pending&id=${d.id}`}>Open application</Link></Work>
   if (d.approval_status === 'declined') return <Work title="Account">{action.notice}<Link className="button button-start" to={`/applications?show=declined&id=${d.id}`}>Open application</Link></Work>
   const closing = d.approval_status === 'approved'
+  const ready = !closing || (links.isSuccess && forfeit.isSuccess)
   const linked = links.data?.published ?? []
+  const asking = draft !== null
+  const confirmClose = draft?.closing ?? closing
   const check = (): boolean => {
     const missing = { ...(closing ? needed({ customer_message: message, internal_note: note }) : {}), ...(closing && linked.length > 0 && shops === '' ? { shops: 'required' } : {}) }
     action.setErrors(missing)
-    return Object.keys(missing).length === 0 && (!closing || (links.isSuccess && forfeit.isSuccess))
+    return Object.keys(missing).length === 0 && ready
   }
   return (
-    <Work title={closing ? 'Close account' : 'Reopen account'}>
+    <Work title={confirmClose ? 'Close account' : 'Reopen account'}>
       {action.notice}
-      <p className="muted">{closing ? 'Closing stops sign-in at once. Orders and history are kept.' : 'They cannot sign in, see prices or open invoices. Reopening clears every old way in; they use “Forgot password”.'}</p>
+      <p className="muted">{confirmClose ? 'Closing stops sign-in at once. Orders and history are kept.' : 'They cannot sign in, see prices or open invoices. Reopening clears every old way in; they use “Forgot password”.'}</p>
       <AreaInput label="Message to distributor (they will see this)" value={message} change={setMessage} disabled={action.busy || asking} error={say(action.errors, 'customer_message', 'Write a message for the distributor')} />
       <AreaInput label="Reason (admin only)" value={note} change={setNote} disabled={action.busy || asking} error={say(action.errors, 'internal_note', 'Write the reason')} />
       {closing && linked.length > 0 && (
@@ -90,16 +93,25 @@ const Account = ({ distributor: d, open }: Readonly<{ distributor: Distributor; 
         </fieldset>
       )}
       {closing && links.isPending && <p className="muted">Checking for shops on Where To Buy linked to this account…</p>}
+      {closing && forfeit.isPending && <p className="muted" role="status">Checking the supermarket shares that closing would forfeit…</p>}
       {closing && links.isError && <p className="panel panel-error" role="alert">The shops linked to this account could not be loaded, so the account cannot be closed yet. <button type="button" className="button button-secondary" onClick={() => { void links.refetch() }}>Try again</button></p>}
       {closing && forfeit.isError && <p className="panel panel-error" role="alert">The supermarket shares that closing would forfeit could not be loaded, so the account cannot be closed yet. <button type="button" className="button button-secondary" onClick={() => { void forfeit.refetch() }}>Try again</button></p>}
       {!closing && links.data !== undefined && <HiddenShops links={links.data} />}
-      <Confirm action={closing ? 'Close account' : 'Reopen account'} confirm={closing ? 'Yes, close account' : 'Yes, reopen account'} destructive={closing} busy={action.busy} check={check} onOpen={setAsking}
-        run={() => { action.run(closing ? acts.close(d.id, d.version, message, note, shops === 'hide', linked.map((o) => o.id), forfeit.data?.total_kobo ?? null) : acts.decide('reopen_distributor', d.id, d.version, message, note)) }}>
-        {closing
-          ? <><p>Close <strong>{d.business_name}</strong>, {d.dealer_ref}. They are signed out at once and emailed: “{message}”</p>{forfeit.data !== undefined && forfeit.data.count > 0 && <p>Closing forfeits {forfeit.data.count} unpaid supermarket {forfeit.data.count === 1 ? 'share' : 'shares'}, {money(forfeit.data.total_kobo)}. They stay Charis's unless restored.</p>}{linked.length > 0 && <p>Their {linked.length === 1 ? 'shop' : `${String(linked.length)} shops`} on Where To Buy will be {shops === 'hide' ? 'hidden from the website' : 'left on the website'}.</p>}{open === null
-            ? <p>The orders have not loaded, so open orders are not listed here. Check the Orders list before you close the account.</p>
-            : open.length > 0 && <p>{open.length === 1 ? 'This open order stays' : 'These open orders stay'} in your queues: {open.map((o) => o.order_number).join(', ')}. If they paid but sent no receipt, reopen the account briefly so they can send it.</p>}</>
-          : <p>Reopen <strong>{d.business_name}</strong>, {d.dealer_ref}. They are emailed{message.trim() === '' ? '' : `: “${message}”`}.</p>}
+      <Confirm action={confirmClose ? 'Close account' : 'Reopen account'} confirm={confirmClose ? 'Yes, close account' : 'Yes, reopen account'} destructive={confirmClose} busy={action.busy} disabled={!ready} check={check}
+        onOpen={(show) => {
+          if (!show) { setDraft(null); return }
+          const submit = closing
+            ? acts.close(d.id, d.version, message, note, shops === 'hide', linked.map((o) => o.id), forfeit.data?.total_kobo ?? null)
+            : acts.decide('reopen_distributor', d.id, d.version, message, note)
+          const summary = closing
+            ? <><p>Close <strong>{d.business_name}</strong>, {d.dealer_ref}. They are signed out at once and emailed: “{message}”</p>{forfeit.data !== undefined && forfeit.data.count > 0 && <p>Closing forfeits {forfeit.data.count} unpaid supermarket {forfeit.data.count === 1 ? 'share' : 'shares'}, {money(forfeit.data.total_kobo)}. They stay Charis's unless restored.</p>}{linked.length > 0 && <p>Their {linked.length === 1 ? 'shop' : `${String(linked.length)} shops`} on Where To Buy will be {shops === 'hide' ? 'hidden from the website' : 'left on the website'}.</p>}{open === null
+              ? <p>The orders have not loaded, so open orders are not listed here. Check the Orders list before you close the account.</p>
+              : open.length > 0 && <p>{open.length === 1 ? 'This open order stays' : 'These open orders stay'} in your queues: {open.map((o) => o.order_number).join(', ')}. If they paid but sent no receipt, reopen the account briefly so they can send it.</p>}</>
+            : <p>Reopen <strong>{d.business_name}</strong>, {d.dealer_ref}. They are emailed{message.trim() === '' ? '' : `: “${message}”`}.</p>
+          setDraft({ closing, submit, summary })
+        }}
+        run={() => { if (draft !== null) action.run(draft.submit) }}>
+        {draft?.summary}
       </Confirm>
     </Work>
   )
@@ -127,7 +139,7 @@ export const DistributorPage = (): ReactElement => {
       <Link to="/distributors">← Distributors</Link>
       <Load query={distributor}>
         {(d) => d === null ? <Work><p>There is no such distributor.</p></Work> : (
-          <div className="columns">
+          <div key={d.id} className="columns">
             <div className="stack">
               <Work title="Details"><Badge {...accountBadge[d.approval_status]} /><DistributorFacts distributor={d} /><Facts rows={[['Trusted number for payouts', d.trusted_phone === null ? 'None yet' : `${d.trusted_phone}, set ${lagosTime(d.trusted_phone_set_at ?? d.updated_at)} WAT (${d.trusted_phone_reason ?? 'no reason saved'})`]]} />{d.trusted_phone !== null && d.trusted_phone !== d.phone && <p>Their phone on file is now {d.phone}. Charis still calls {d.trusted_phone} before paying them.</p>}{d.status_message !== null && <p>They are told: “{d.status_message}”</p>}<Matches id={d.id} /></Work>
               <Work title="Orders"><Load query={orders}>{(list) => <OrderRows orders={list} />}</Load></Work>

@@ -16,6 +16,8 @@ if (root === null) throw new Error('The page has no root')
 
 removeOldDrafts()
 removeOldPayoutDrafts()
+window.addEventListener('storage', removeOldPayoutDrafts)
+document.addEventListener('visibilitychange', removeOldPayoutDrafts)
 const client = new QueryClient({ defaultOptions: { queries: { networkMode: 'always', retry: false }, mutations: { networkMode: 'always' } } })
 
 createRoot(root).render(

@@ -2,6 +2,7 @@ import multigrain from '@charis/shared/assets/multigrain1.png'
 import oats from '@charis/shared/assets/oats1.png'
 import syrup from '@charis/shared/assets/syrup1.png'
 import { Field } from '@charis/shared/components/Field'
+import { useFocusError } from '@charis/shared/auth/useFocusError'
 import { keepSignedIn } from '@charis/shared/lib/session'
 import { useMutation } from '@tanstack/react-query'
 import { useState, type ReactElement, type SubmitEvent } from 'react'
@@ -9,7 +10,7 @@ import { Link } from 'react-router-dom'
 import { Narrow, Page } from '../layout/Page'
 import { useAccount } from './account'
 import { db } from './client'
-import { contactUrl, noConnection, refused, signInFailed, tooMany, tooManyTries } from '@charis/shared/auth/messages'
+import { checkSignIn, contactUrl, noConnection, refused, signInFailed, tooMany, tooManyTries } from '@charis/shared/auth/messages'
 import { normalEmail } from './draft'
 
 const pictures = [syrup, multigrain, oats] as const
@@ -31,6 +32,9 @@ export const SignIn = (): ReactElement => {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [keep, setKeep] = useState(false)
+  const [errors, setErrors] = useState<ReturnType<typeof checkSignIn>>({})
+  const [attempt, setAttempt] = useState(0)
+  const form = useFocusError(attempt)
   const enter = useMutation({
     mutationFn: async () => {
       clearNotice()
@@ -41,7 +45,11 @@ export const SignIn = (): ReactElement => {
   })
   const submit = (event: SubmitEvent): void => {
     event.preventDefault()
-    enter.mutate()
+    const bad = checkSignIn(email, password)
+    setErrors(bad)
+    setAttempt((count) => count + 1)
+    if (bad.email === undefined && bad.password === undefined) enter.mutate()
+    else { enter.reset(); clearNotice() }
   }
   const message = enter.isError ? problem(enter.error) : notice === 'refused' ? signInFailed : null
 
@@ -53,13 +61,13 @@ export const SignIn = (): ReactElement => {
         <p>Sign in to order Charis products, pay your invoices and track deliveries.</p>
         <div className="pictures">{pictures.map((picture) => <span key={picture}><img src={picture} alt="" /></span>)}</div>
       </section>
-      <form className="card form" aria-labelledby="sign-in-title" noValidate onSubmit={submit}>
+      <form ref={form} className="card form" aria-labelledby="sign-in-title" noValidate onSubmit={submit}>
         <h2 id="sign-in-title">Sign in</h2>
         {message !== null && <div className="panel panel-error" role="alert">{message} {message === signInFailed && <a href={contactUrl}>Contact Charis</a>}</div>}
-        <Field label="Email">
+        <Field label="Email" error={errors.email}>
           {(props) => <input {...props} type="email" autoComplete="email" disabled={enter.isPending} value={email} onChange={(event) => { setEmail(event.target.value) }} />}
         </Field>
-        <Field label="Password" side={<Link to="/reset-password">Forgot password?</Link>}>
+        <Field label="Password" error={errors.password} side={<Link to="/reset-password">Forgot password?</Link>}>
           {(props) => <input {...props} type="password" autoComplete="current-password" disabled={enter.isPending} value={password} onChange={(event) => { setPassword(event.target.value) }} />}
         </Field>
         <label className="check"><input type="checkbox" checked={keep} onChange={(event) => { setKeep(event.target.checked) }} />Keep me signed in on this device</label>

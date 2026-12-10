@@ -11,7 +11,7 @@ import { people } from '../framework/people'
 import { step } from '../framework/step'
 import type { AdminApp } from '../pages/admin/app'
 
-const token = (): string => randomUUID().slice(0, 8)
+const token = (): string => randomUUID().slice(0, 8).replace(/[0-9]/g, (digit) => String.fromCharCode('g'.charCodeAt(0) + Number(digit)))
 const quoted = (text: string): string => `'${text.replaceAll("'", "''")}'`
 const site = 'https://foodsfromcharis.com'
 
@@ -362,4 +362,21 @@ test('at 375px the writing template fits and its buttons stay in a bar at the bo
   await expectNoSideScroll(admin.page)
   await admin.goto('/blog')
   await expectNoSideScroll(admin.page)
+})
+
+test('new posts offer a recipe starter and explain number rules, and the list does not fetch bodies', async ({ admin }) => {
+  await writer(admin)
+  const request = admin.page.waitForRequest((request) => new URL(request.url()).pathname.endsWith('/admin_blog_posts'))
+  await admin.goto('/blog')
+  const selected = new URL((await request).url()).searchParams.get('select')?.split(',')
+  expect(selected).toContain('title')
+  expect(selected).not.toContain('*')
+  expect(selected).not.toContain('body')
+  await admin.link('New post').first().click()
+  await admin.button('Start a recipe', true).click()
+  await expect(admin.field('Post', true)).toHaveValue(/## Ingredients[\s\S]+## Method[\s\S]+## Serving/)
+  await expect(admin.field('Post', true)).toBeFocused()
+  await expect(admin.button('Start a recipe', true)).toHaveCount(0)
+  await expect(admin.page.locator('.blog-post-field .field-help')).toContainText('180 degrees are allowed')
+  await expect(admin.page.locator('.blog-post-field .field-help')).toContainText('2026-12-09')
 })

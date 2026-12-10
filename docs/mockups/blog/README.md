@@ -36,3 +36,5 @@ This folder is a snapshot of that canvas, so the screens stay in the repo even i
 ## Files
 
 The `.dc.html` files are Claude Design components. They render inside the Design canvas, not as plain web pages, and none of their code is copied into the apps.
+
+**Superseded on covers (owner, 10 December 2026):** the boards draw covers cropped to fill their frame. Covers are shown whole on a cream background (DESIGN §B2.1 and §B2.2); the written design wins.

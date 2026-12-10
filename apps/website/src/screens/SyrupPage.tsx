@@ -10,9 +10,11 @@ export default function SyrupPage(): ReactElement {
   useEffect(() => { window.scrollTo(0, 0) }, [])
   return (
     <div style={{ width: '100%', overflow: 'hidden' }}>
-      <Syrup />
-      <ProductsScroller headerText="You may also like" page="syrup" />
-      <Contact />
+      <main>
+        <Syrup />
+        <ProductsScroller headerText="You may also like" page="syrup" />
+        <Contact />
+      </main>
       <Footer />
     </div>
   )

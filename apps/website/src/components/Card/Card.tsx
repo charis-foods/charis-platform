@@ -20,11 +20,12 @@ export default function Card({ marginTop, marginBottom, marginLeft, marginRight,
   useAos();
 
   return (
-    <Link className="card" to={to} data-aos="fade-up">
+    <Link className="card" to={to}>
       <img
         src={image}
         alt=""
         className="card__image"
+        data-aos="fade-up"
         style={{
           marginTop: marginTop,
           marginBottom: marginBottom,

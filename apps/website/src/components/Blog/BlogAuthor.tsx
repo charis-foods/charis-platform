@@ -1,69 +1,33 @@
-import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react'
+import { useCallback, useEffect, type ReactElement } from 'react'
 import { useParams } from 'react-router-dom'
 import { useAos } from '../../aos'
 import { usePageTitle } from '../../pageTitle'
 import NotFoundPage from '../../screens/NotFoundPage'
 import Footer from '../Footer/Footer'
-import { cursorOf, loadAuthor, pictureUrl, type Author } from './api'
-import { CantLoad, Cards, firstName, LoadingCards, LoadMore } from './PostCard'
-
-type Shown = Readonly<{ author: Author; focusFrom: number | null }>
-type State = Readonly<{ kind: 'loading' }> | Readonly<{ kind: 'failed' }> | Readonly<{ kind: 'missing' }> | Readonly<{ kind: 'ready'; shown: Shown }>
+import { loadAuthor, type Cursor } from './api'
+import { usePosts } from './usePosts'
+import { Avatar, CantLoad, Cards, firstName, LoadingCards, LoadMore } from './PostCard'
 
 export default function BlogAuthor(): ReactElement {
   const { slug = '' } = useParams()
   useAos()
-  const [state, setState] = useState<State>({ kind: 'loading' })
-  const [attempt, setAttempt] = useState(0)
-  const [moreFailed, setMoreFailed] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const generation = useRef(0)
-  usePageTitle(state.kind === 'ready' ? `${state.shown.author.name} | Charis Foods` : state.kind === 'missing' ? 'Page not found | Charis Foods' : 'The Charis Blog | Charis Foods')
-
+  const load = useCallback((after: Cursor | null) => loadAuthor(slug, after), [slug])
+  const { state, moreFailed, busy, loadMore, reload } = usePosts(load)
+  const shown = state.kind === 'ready' ? { author: state.page, focusFrom: state.focusFrom } : null
+  usePageTitle(shown !== null ? `${shown.author.name} | Charis Foods` : state.kind === 'missing' ? 'Page not found | Charis Foods' : 'The Charis Blog | Charis Foods')
   useEffect(() => { window.scrollTo(0, 0) }, [slug])
-
-  useEffect(() => {
-    let live = true
-    generation.current += 1
-    setState({ kind: 'loading' })
-    setMoreFailed(false)
-    setBusy(false)
-    loadAuthor(slug, null).then((author) => {
-      if (live) setState(author === null ? { kind: 'missing' } : { kind: 'ready', shown: { author, focusFrom: null } })
-    }, () => {
-      if (live) setState({ kind: 'failed' })
-    })
-    return () => { live = false }
-  }, [slug, attempt])
-
-  const shown = state.kind === 'ready' ? state.shown : null
-
-  const loadMore = useCallback(() => {
-    if (shown === null || busy) return
-    const after = cursorOf(shown.author.posts)
-    if (after === null) return
-    const asked = generation.current
-    setBusy(true)
-    loadAuthor(slug, after).then((page) => {
-      if (asked !== generation.current) return
-      if (page === null) throw new Error('gone')
-      setMoreFailed(false)
-      setState({ kind: 'ready', shown: { author: { ...shown.author, posts: [...shown.author.posts, ...page.posts], more: page.more }, focusFrom: shown.author.posts.length } })
-    }).catch(() => { if (asked === generation.current) setMoreFailed(true) }).finally(() => { if (asked === generation.current) setBusy(false) })
-  }, [shown, busy, slug])
 
   if (state.kind === 'missing') return <NotFoundPage />
 
   const author = shown?.author ?? null
   const role = author?.role_title ?? ''
   const bio = author?.bio ?? ''
-  const photo = author?.photo_path ?? ''
 
   return (
     <div className="forPage blogPage">
       <main className="forPage__inner blogMain">
         {state.kind === 'loading' && <div className="blogArticle"><LoadingCards /></div>}
-        {state.kind === 'failed' && <div className="blogArticle"><CantLoad retry={() => { setAttempt((n) => n + 1) }} /></div>}
+        {state.kind === 'failed' && <div className="blogArticle"><CantLoad retry={reload} /></div>}
         {author !== null && shown !== null && (
           <>
             <section className="forPage__top forPage__side blogTop blogAuthorTop">
@@ -74,11 +38,7 @@ export default function BlogAuthor(): ReactElement {
                 <p className="blogAuthorTop__count">{author.post_count === 1 ? '1 post' : `${String(author.post_count)} posts`}</p>
               </div>
               <div className="forPage__topPhoto">
-                <span className="blogAuthorTop__photo" data-aos="zoom-in">
-                  {photo !== ''
-                    ? <img src={pictureUrl(photo)} alt="" width={300} height={300} decoding="async" />
-                    : <span aria-hidden="true">{author.name.trim().charAt(0).toUpperCase()}</span>}
-                </span>
+                <Avatar name={author.name} photo={author.photo_path} size="hero" />
               </div>
             </section>
             <section className="forPage__section forPage__side blogLatest" aria-labelledby="posts">

@@ -1,9 +1,9 @@
 import { useAos } from "../../aos";
-import syrup1Image from "../../assets/Syrup1.png";
-import multiGrain3Image from "../../assets/MultiGrain3.png";
-import wholeMeal3Image from "../../assets/WholeMeal3.png";
-import oats3Image from "../../assets/Oats3.png";
-import datesSeedImage from "../../assets/DatesSeed.png";
+import syrup1Image from "../../assets/Syrup1.webp";
+import multiGrain3Image from "../../assets/MultiGrain3.webp";
+import wholeMeal3Image from "../../assets/WholeMeal3.webp";
+import oats3Image from "../../assets/Oats3.webp";
+import datesSeedImage from "../../assets/DatesSeed.webp";
 import "./ProductsScroller.css";
 import { BsArrowRightShort } from "react-icons/bs";
 import Card from "./Card";
@@ -19,7 +19,7 @@ type ProductsScrollerProps = Readonly<{
   headingId?: string | undefined
 }>
 
-export default function ProductsScroller({ headerText, page, headerAos = "fade-right", cardAos, cardAosStep, heading = "span", headingId }: ProductsScrollerProps): ReactElement {
+export default function ProductsScroller({ headerText, page, headerAos = null, cardAos, cardAosStep, heading = "h2", headingId }: ProductsScrollerProps): ReactElement {
   const Heading = heading
   let shown = 0
   const next = (): number | undefined => {
@@ -39,7 +39,7 @@ export default function ProductsScroller({ headerText, page, headerAos = "fade-r
   return (
     <div className="productsScroller">
       <div className="productsScroller__header">
-        <Heading className="productsScroller__headerText" id={headingId} data-aos={headerAos ?? undefined}>{headerText}</Heading>
+        <Heading className="productsScroller__headerText" id={headingId}>{headerText}</Heading>
         <button type="button" className="arrowContainer" aria-label="Show more products" aria-controls="slider" data-aos={headerAos ?? undefined} onClick={slideLeft}>
           <BsArrowRightShort aria-hidden="true" />
         </button>
@@ -82,7 +82,7 @@ export default function ProductsScroller({ headerText, page, headerAos = "fade-r
             height={150}
             marginTop={30}
             marginLeft={130}
-            name="Multi-grain Whole Meal"
+            name="Multi Grain Whole Meal"
             description="100% Whole Meal"
             to="/product/meal"
             aos={cardAos}
@@ -112,7 +112,7 @@ export default function ProductsScroller({ headerText, page, headerAos = "fade-r
             height={200}
             marginTop={20}
             marginLeft={130}
-            name="Dates Seed tea"
+            name="Dates Seed Tea"
             description="100% Date Seed"
             to="/product/date"
             aos={cardAos}

@@ -8,7 +8,9 @@ export default function WhereToBuy(): ReactElement {
   useEffect(() => { window.scrollTo(0, 0) }, [])
   return (
     <div style={{ width: '100%' }}>
-      <WhereTo />
+      <main>
+        <WhereTo />
+      </main>
       <Footer />
     </div>
   )

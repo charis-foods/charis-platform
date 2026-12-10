@@ -25,7 +25,7 @@ test('a person removed while signed in is put out', async ({ admin }) => {
   const user = await people.staff()
   await admin.signIn.enter(user)
   await admin.signIn.enterCode(user.email)
-  await admin.expectTitle('Orders dashboard')
+  await admin.expectTitle('Queues')
   makeStaff(user, 'removed')
   await admin.reload()
   await admin.expectTitle('Staff sign in')

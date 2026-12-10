@@ -94,7 +94,9 @@ export type OrderFilter = Readonly<{ tab: string; text: string; state: string; d
 
 const queueIds = async (tab: string): Promise<string[] | null> => {
   const view = tab === 'q_pdf' ? 'admin_sm_late_pdfs' : tab === 'q_new_version' ? 'admin_sm_stale_copies' : null
-  return view === null ? null : rows(z.object({ order_id: z.uuid() }), await db.from(view).select('order_id').throwOnError()).map((x) => x.order_id)
+  if (view === null) return null
+  const query = view === 'admin_sm_stale_copies' ? db.from(view).select('order_id').eq('in_queue', true) : db.from(view).select('order_id')
+  return rows(z.object({ order_id: z.uuid() }), await query.throwOnError()).map((x) => x.order_id)
 }
 
 const ordersQuery = (filter: OrderFilter, ids: string[] | null, head: boolean) => {

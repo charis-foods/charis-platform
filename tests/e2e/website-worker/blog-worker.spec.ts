@@ -63,7 +63,7 @@ test('a live post gets its own escaped title and share tags', async ({ request }
   expect(html).toContain(`<link rel="canonical" href="${siteUrl}/blog/${live.slug}">`)
   expect(metaContent(html, 'property', 'og:title')).toEqual([escaped(live.title)])
   expect(metaContent(html, 'property', 'og:description')).toEqual([escaped(live.summary)])
-  expect(metaContent(html, 'property', 'og:image')).toEqual([`${supabaseUrl}/storage/v1/object/public/blog-images/${cover}`])
+  expect(metaContent(html, 'property', 'og:image')).toEqual([`${supabaseUrl}/storage/v1/object/public/blog-images/${cover.replace(/\.(jpg|png)$/, '-card.$1')}`])
   expect(metaContent(html, 'property', 'og:url')).toEqual([`${siteUrl}/blog/${live.slug}`])
   expect(metaContent(html, 'property', 'og:type')).toEqual(['article'])
   expect(metaContent(html, 'property', 'og:site_name')).toEqual(['Charis Foods'])

@@ -1,7 +1,7 @@
 import type { ReactElement } from "react";
 import { BsArrowRightShort, BsBoxSeam } from "react-icons/bs";
 import { MdLocationOn, MdStorefront } from "react-icons/md";
-import soldNear from "../../assets/SoldNear.png";
+import soldNear from "../../assets/SoldNear.webp";
 import { PageButton } from "../ForPages/ForPages";
 import "./HomeSections.css";
 

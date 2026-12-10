@@ -4,7 +4,7 @@ import { Field } from '@charis/shared/components/Field'
 import { call, NotAllowed, Refused } from '@charis/shared/lib/call'
 import { isAuthApiError } from '@supabase/supabase-js'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useState, type ReactElement, type SubmitEvent } from 'react'
+import { useEffect, useRef, useState, type ReactElement, type SubmitEvent } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { z } from 'zod'
 import { db } from '../auth/client'
@@ -12,7 +12,7 @@ import { useResetLink } from '../auth/resetLink'
 import { Load } from '../data/Load'
 import { Page } from '../layout/Page'
 import { paidBy, short, shareWords, useBranches, useLinked, usePayoutAccount, usePayoutLines, usePayouts, usePhoneUnconfirmed, shortAt, useSettlements, useShares, useVoidedPayouts, type PayoutAccount } from './data'
-import { readPayoutDraft, removePayoutDraft, savePayoutDraft } from './draft'
+import { payoutDraftLifetimeMs, removePayoutDraft, restorePayoutDraft, savePayoutDraft } from './draft'
 import { counted, dueDetail, dueOf, howCharisPays, naira, netOf, placeName } from './words'
 
 const PhoneWaiting = (): ReactElement | null => {
@@ -164,7 +164,9 @@ const resultSchema = z.object({ result: z.string(), version: z.number().nullable
 export const PayoutAccountCard = ({ email }: Readonly<{ email: string }>): ReactElement => {
   const client = useQueryClient()
   const account = usePayoutAccount()
-  const [kept] = useState(() => readPayoutDraft(email))
+  const [restored] = useState(() => restorePayoutDraft(email))
+  const kept = restored?.entries ?? null
+  const draftStart = useRef(restored?.savedAt ?? null)
   const [bank, setBank] = useState(kept?.bank ?? '')
   const [otherBank, setOtherBank] = useState(kept?.otherBank ?? '')
   const bankName = bank === 'other' ? otherBank.trim() : bank
@@ -173,8 +175,19 @@ export const PayoutAccountCard = ({ email }: Readonly<{ email: string }>): React
   const [password, setPassword] = useState('')
   const [asking, setAsking] = useState(kept?.confirming === true)
   useEffect(() => {
-    if (bank === '' && otherBank === '' && name === '' && number === '' && !asking) removePayoutDraft(email)
-    else savePayoutDraft(email, { bank, otherBank, name, number, confirming: asking })
+    if (bank === '' && otherBank === '' && name === '' && number === '' && !asking) {
+      draftStart.current = null
+      removePayoutDraft(email)
+      return
+    }
+    const now = Date.now()
+    draftStart.current ??= now
+    const age = now - draftStart.current
+    if (age < 0 || age >= payoutDraftLifetimeMs) {
+      if (restorePayoutDraft(email) === null) removePayoutDraft(email)
+      return
+    }
+    savePayoutDraft(email, { bank, otherBank, name, number, confirming: asking }, draftStart.current)
   }, [asking, email, bank, otherBank, name, number])
   const reset = useResetLink(email)
   const [changing, setChanging] = useState(kept !== null)

@@ -40,6 +40,8 @@ test('two credits for one invoice are recorded together', async ({ portal, staff
   await review.credit.fillChecked({ amount: '100000' })
   await review.button('+ Add another credit').click()
   await review.creditNumber(2).fill({ amount: '2500', reference: randomUUID() })
+  await expect(review.credit.checked).not.toBeChecked()
+  await review.credit.checked.check()
   await review.record.click()
   await review.expectSaved('Payment confirmed.')
   expect(db.orderState(id)).toBe('payment_confirmed')

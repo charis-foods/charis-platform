@@ -150,6 +150,10 @@ const StaffForm = ({ person, done }: Readonly<{ person: Staff | null; done: () =
       if (r?.result === 'duplicate') setErrors({ name: `${name.trim()} is already a payee. Rename that payee first, or pick a different name.` })
     })
   }
+  if (sender.waiting !== null && sender.reply === null) {
+    const pendingName = sender.waiting.args['name']
+    return <SendAgain sender={sender} onAnswer={(r) => { if (r?.result === 'done') done() }} words={<p>{typeof pendingName === 'string' ? pendingName : name}</p>} />
+  }
   return (
     <form className="stack" noValidate onSubmit={submit}>
       <TextInput label="Name" value={name} change={setName} error={errors['name']} />
@@ -159,7 +163,6 @@ const StaffForm = ({ person, done }: Readonly<{ person: Staff | null; done: () =
       <SelectInput label="Left (month, empty if still working)" value={left} options={[['', 'Still working'], ...months]} change={setLeft} error={errors['left_on']} />
       {payChanged && <TextInput label="Why change the pay? (needed)" value={why} change={setWhy} error={errors['reason']} />}
       <ReplyPanel sender={sender} context={{ locked: 'entry' }} />
-      {sender.waiting !== null && sender.reply === null && <SendAgain sender={sender} onAnswer={(r) => { if (r?.result === 'done') done() }} words={<p>{name}</p>} />}
       <div className="actions">
         <button type="submit" className="button" disabled={sender.busy}>{person === null ? 'Add to the pay list' : 'Save'}</button>
         <button type="button" className="button button-secondary" onClick={done}>Cancel</button>

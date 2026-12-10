@@ -90,7 +90,7 @@ describe('meta.ts tags', () => {
     expect(tags).toContain('<link rel="canonical" href="https://foodsfromcharis.com/blog/oats-for-breakfast">')
     expect(tags).toContain(`<meta property="og:title" content="${safe}">`)
     expect(tags).toContain(`<meta property="og:description" content="Why ${safe}">`)
-    expect(tags).toContain('<meta property="og:image" content="https://project.supabase.co/storage/v1/object/public/blog-images/posts/7f0c3f5e-1d2b-4c3a-9e8f-0a1b2c3d4e5f.jpg">')
+    expect(tags).toContain('<meta property="og:image" content="https://project.supabase.co/storage/v1/object/public/blog-images/posts/7f0c3f5e-1d2b-4c3a-9e8f-0a1b2c3d4e5f-card.jpg">')
     expect(tags).toContain('<meta property="og:url" content="https://foodsfromcharis.com/blog/oats-for-breakfast">')
     expect(tags).toContain('<meta property="og:type" content="article">')
     expect(tags).toContain('<meta name="twitter:card" content="summary_large_image">')
@@ -245,6 +245,16 @@ describe('decide.ts answers', () => {
     expect(page(await run('/blog/oats-for-breakfast'))).toEqual(plain)
     expect(page(await run('/blog/author/ada-obi'))).toEqual(plain)
     expect(logs).toEqual([`charis-website blog: /blog/oats-for-breakfast: status ${String(status)}`, `charis-website blog: /blog/author/ada-obi: status ${String(status)}`])
+  })
+
+  it('cancels a failed reply body and accepts a failed reply with no body', async () => {
+    const cancel = vi.fn()
+    const stream = new ReadableStream({ cancel })
+    const failed = harness(() => Promise.resolve(new Response(stream, { status: 503 })))
+    expect(page(await failed.run('/blog/oats-for-breakfast'))).toEqual(plain)
+    expect(cancel).toHaveBeenCalledOnce()
+    const empty = harness(() => Promise.resolve(new Response(null, { status: 503 })))
+    expect(page(await empty.run('/blog/oats-for-breakfast'))).toEqual(plain)
   })
 
   it('answers the plain page for a reply of the wrong shape or not JSON', async () => {

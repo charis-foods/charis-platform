@@ -46,6 +46,11 @@ export const fieldMessage = (field: ProfileField, errors: FieldErrors): string |
 
 export const checkEmail = (email: string): string | undefined => (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim()) ? undefined : 'Enter your email address')
 
+export const checkSignIn = (email: string, password: string): Readonly<{ email?: string; password?: string }> => ({
+  ...(email.trim() === '' ? { email: 'Enter your email address' } : {}),
+  ...(password === '' ? { password: 'Enter your password' } : {}),
+})
+
 export const checkPasswords = (password: string, again: string): Readonly<{ password?: string; again?: string }> => {
   if (Array.from(password).length < 12) return { password: 'Use at least 12 characters.' }
   if (new TextEncoder().encode(password).length > 72) return { password: 'Use a shorter password.' }

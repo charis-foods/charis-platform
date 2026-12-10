@@ -41,7 +41,7 @@
     font-style: normal;
     font-weight: 400;
     font-size: 16px;
-    color: #9A9A9A;
+    color: var(--text-body);
   }
 
   .productsScrollerCard__imageMobile{

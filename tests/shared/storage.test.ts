@@ -119,6 +119,74 @@ test('typing more does not make the kept copy last longer: 1 hour counts from th
   vi.setSystemTime(1_800_000_000_000 + 2 * hour - 1)
   expect(readPayoutDraft('ada@example.test')).toEqual(payout)
 })
+const payoutEmail = 'draft-expiry@example.test'
+const payoutKey = 'charis-payout-draft:' + payoutEmail
+const payoutStart = 1_800_000_000_000
+const halfHour = hour / 2
+
+test('an idle payout draft is removed from local storage at one hour', () => {
+  vi.useFakeTimers({ now: payoutStart })
+  savePayoutDraft(payoutEmail, payout)
+  vi.advanceTimersByTime(hour - 1)
+  expect(kept.getItem(payoutKey)).toBe(JSON.stringify({ savedAt: payoutStart, entries: payout }))
+  vi.advanceTimersByTime(1)
+  expect(kept.getItem(payoutKey)).toBeNull()
+})
+test('startup schedules a kept payout draft for its remaining time', () => {
+  vi.useFakeTimers({ now: payoutStart + halfHour })
+  const stored = JSON.stringify({ savedAt: payoutStart, entries: payout })
+  kept.setItem(payoutKey, stored)
+  removeOldPayoutDrafts()
+  vi.advanceTimersByTime(halfHour - 1)
+  expect(kept.getItem(payoutKey)).toBe(stored)
+  vi.advanceTimersByTime(1)
+  expect(kept.getItem(payoutKey)).toBeNull()
+})
+test('an expiry callback preserves a newer payout draft from another tab until its own deadline', () => {
+  vi.useFakeTimers({ now: payoutStart })
+  savePayoutDraft(payoutEmail, payout)
+  vi.advanceTimersByTime(halfHour)
+  const replacement = JSON.stringify({ savedAt: Date.now(), entries: { ...payout, number: '0123456780' } })
+  kept.setItem(payoutKey, replacement)
+  vi.advanceTimersByTime(halfHour)
+  expect(kept.getItem(payoutKey)).toBe(replacement)
+  vi.advanceTimersByTime(halfHour - 1)
+  expect(kept.getItem(payoutKey)).toBe(replacement)
+  vi.advanceTimersByTime(1)
+  expect(kept.getItem(payoutKey)).toBeNull()
+})
+test('a clock rollback does not keep the same payout draft beyond the scheduled timer', () => {
+  vi.useFakeTimers({ now: payoutStart })
+  savePayoutDraft(payoutEmail, payout)
+  vi.advanceTimersByTime(hour - 1)
+  vi.setSystemTime(payoutStart + halfHour)
+  expect(readPayoutDraft(payoutEmail)).toEqual(payout)
+  vi.advanceTimersByTime(1)
+  expect(Date.now()).toBe(payoutStart + halfHour + 1)
+  expect(kept.getItem(payoutKey)).toBeNull()
+})
+test('editing a payout draft keeps its original storage deadline', () => {
+  vi.useFakeTimers({ now: payoutStart })
+  savePayoutDraft(payoutEmail, payout)
+  vi.advanceTimersByTime(halfHour)
+  const edited = { ...payout, number: '0123456780' }
+  savePayoutDraft(payoutEmail, edited)
+  vi.advanceTimersByTime(halfHour - 1)
+  expect(kept.getItem(payoutKey)).toBe(JSON.stringify({ savedAt: payoutStart, entries: edited }))
+  vi.advanceTimersByTime(1)
+  expect(kept.getItem(payoutKey)).toBeNull()
+})
+test('a pending expiry cannot restore a payout draft after sign-out or remove unrelated storage', () => {
+  vi.useFakeTimers({ now: payoutStart })
+  savePayoutDraft(payoutEmail, payout)
+  vi.advanceTimersByTime(halfHour)
+  kept.setItem('other', 'stays')
+  removeDrafts()
+  expect(kept.getItem(payoutKey)).toBeNull()
+  vi.advanceTimersByTime(halfHour)
+  expect(Object.keys(kept)).toEqual(['other'])
+})
+
 test.each(['not json', '{}', '{"savedAt":1}', '{"savedAt":1,"entries":{"bank":"GTBank"}}'])('a damaged payout account copy is removed: %s', (text) => {
   kept.setItem('charis-payout-draft:ada@example.test', text)
   kept.setItem('other', 'stays')

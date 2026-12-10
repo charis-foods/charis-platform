@@ -19,11 +19,14 @@ test('with the keyboard alone: sign in, add to cart, change the quantity, place 
   await tabTo(page, portal.products.addButton(), 120)
   await page.keyboard.press('Enter')
   await expect(portal.text('Added to your cart.')).toBeVisible()
+  await expect(portal.main.getByRole('link', { name: 'View cart' })).toHaveAttribute('href', '/cart')
+  await expect(portal.main.getByRole('link', { name: 'View cart' })).toBeVisible()
   await fromTop(page)
   if (isPhone(page)) {
-    await tabTo(page, portal.header.menuButton)
-    await page.keyboard.press('Enter')
-    await tabTo(page, portal.header.menu.getByRole('link', { name: /^Cart/ }))
+    await expect(portal.header.menu).toBeHidden()
+    const cart = page.locator('.phone-cart')
+    await expect(cart).toHaveText('Cart 1')
+    await tabTo(page, cart)
   } else {
     await tabTo(page, portal.header.bar.getByRole('link', { name: /^Cart/ }))
   }

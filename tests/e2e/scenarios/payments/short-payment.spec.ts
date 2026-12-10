@@ -41,6 +41,8 @@ test('less money: wait for the balance, pay it, and the order is confirmed', asy
   await expect(review.credit.amount).toBeEnabled()
   await review.credit.amount.fill('2500')
   await review.credit.whole.fill('2500')
+  await expect(review.credit.checked).not.toBeChecked()
+  await review.credit.checked.check()
   await review.record.click()
   await review.expectSaved('Payment confirmed.')
   expect(db.orderState(id)).toBe('payment_confirmed')

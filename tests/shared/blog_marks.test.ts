@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
 import { z } from 'zod'
 import * as admin from '../../apps/admin/src/blog/marks'
+import * as website from '../../apps/website/src/components/Blog/marks'
 
 const fixture = z.object({
   cases: z.array(z.object({
@@ -20,7 +21,7 @@ type Marks = Readonly<{
   pictureOk: (path: string) => boolean
 }>
 
-const copies: readonly (readonly [string, Marks])[] = [['admin', admin]]
+const copies: readonly (readonly [string, Marks])[] = [['admin', admin], ['website', website]]
 
 describe.each(copies)('the %s marks reader', (_, marks) => {
   test.each(fixture.cases.map((c) => [c.name, c] as const))('%s', (_name, c) => {
@@ -47,7 +48,7 @@ describe.each(copies)('the %s marks reader', (_, marks) => {
   })
 })
 
-test('the admin copy: empty headings, Windows line breaks, a bad picture between lines, italic and counts', () => {
+test.each([admin, website])('each copy: empty headings, Windows line breaks, a bad picture between lines, italic and counts', (admin) => {
   expect(admin.readMarks('## \r\nfirst\r\n![x](posts/bad.jpg)\nsecond *soft* and *two\nlines* and **a*b**\n- a\nafter')).toEqual([
     { type: 'heading', runs: [] },
     { type: 'paragraph', runs: [{ type: 'text', text: 'first' }] },

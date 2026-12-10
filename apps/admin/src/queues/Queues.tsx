@@ -86,7 +86,7 @@ export const Queues = (): ReactElement => {
   const queue = tiles.find(([key]) => key === search.get('queue'))?.[0] ?? 'review'
   const unsent = counts.data?.find((c) => c.queue === 'unsent')?.count ?? 0
   return (
-    <Page title="Queues" heading="Orders dashboard">
+    <Page title="Queues">
       <p className="muted">Times shown in Nigerian time (WAT)</p>
       {unsent > 0 && <div className="panel panel-error" role="alert">{unsent} email{unsent === 1 ? ' was' : 's were'} not sent. The orders themselves are saved. <Link className="button button-secondary" to="/notifications">View and resend</Link></div>}
       {bank.data === false && <div className="panel panel-error" role="alert">Ordering is paused: the bank account does not match the one approved by the lead developer. No distributor can see an account or get an invoice. <Link className="button button-secondary" to="/settings/bank">Bank account</Link></div>}

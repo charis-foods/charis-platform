@@ -62,6 +62,7 @@ export const Header = (): ReactElement => {
         </nav>
       </div>
       <Navigation label="Account" barClassName="header-bar" navClassName="header-nav" brand={brand} items={items} action={action} />
+      {items.some((item) => item.to === '/cart') && <Link className="phone-cart" to="/cart">Cart <CartCount /></Link>}
     </header>
   )
 }

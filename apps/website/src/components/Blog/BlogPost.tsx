@@ -2,12 +2,12 @@ import { useEffect, useRef, useState, type ReactElement } from 'react'
 import { BsArrowLeft, BsArrowUpRight, BsFacebook, BsLink45Deg, BsTwitterX, BsWhatsapp } from 'react-icons/bs'
 import { Link, useParams } from 'react-router-dom'
 import { useAos } from '../../aos'
-import productPhoto from '../../assets/Oats1.png'
+import productPhoto from '../../assets/Oats1.webp'
 import { usePageTitle } from '../../pageTitle'
 import NotFoundPage from '../../screens/NotFoundPage'
 import Footer from '../Footer/Footer'
 import { PageButton } from '../ForPages/ForPages'
-import { dateLong, loadPost, minutes, pictureUrl, type Post } from './api'
+import { cardPictureUrl, dateLong, loadPost, minutes, pictureUrl, type Post } from './api'
 import { Marks } from './Marks.tsx'
 import { Avatar, CantLoad, Cards, firstName, ProductsPill, Tag } from './PostCard'
 
@@ -61,16 +61,21 @@ function Share({ title, address }: Readonly<{ title: string; address: string }>)
   )
 }
 
-function Closing(): ReactElement {
+function Closing({ business }: Readonly<{ business: boolean }>): ReactElement {
   return (
     <section className="forPage__section forPage__band forPage__side blogClosing" aria-labelledby="try">
       <div className="forPage__bandText">
         <span className="forPage__label">Made in Port Harcourt</span>
-        <h2 id="try" className="blogHeading">Try Charis at home</h2>
-        <p className="forPage__lead">See all five Charis foods, then find a shop near you.</p>
+        <h2 id="try" className="blogHeading">{business ? 'Work with Charis' : 'Try Charis at home'}</h2>
+        <p className="forPage__lead">{business ? 'Bring Charis foods to your customers as a distributor or supermarket.' : 'See all five Charis foods, then find a shop near you.'}</p>
         <div className="forPage__buttons">
-          <ProductsPill aos="fade-up" />
-          <PageButton to="/where" icon={<BsArrowUpRight />} outline aos="fade-up">Where To Buy</PageButton>
+          {business ? <>
+            <PageButton to="/distributors" icon={<BsArrowUpRight />} aos="fade-up">For distributors</PageButton>
+            <PageButton to="/supermarkets" icon={<BsArrowUpRight />} outline aos="fade-up">For supermarkets</PageButton>
+          </> : <>
+            <ProductsPill aos="fade-up" />
+            <PageButton to="/where" icon={<BsArrowUpRight />} outline aos="fade-up">Where To Buy</PageButton>
+          </>}
         </div>
       </div>
       <div className="forPage__bandSide" data-aos="fade-left">
@@ -82,7 +87,7 @@ function Closing(): ReactElement {
 
 function Article({ post }: Readonly<{ post: Post }>): ReactElement {
   const address = `${window.location.origin}/blog/${post.slug}`
-  const role = post.author.role_title ?? ''
+  const role = post.author.role_title
   return (
     <>
       <article className="blogArticle">
@@ -90,7 +95,7 @@ function Article({ post }: Readonly<{ post: Post }>): ReactElement {
           <Link className="blogBack" to="/blog"><BsArrowLeft aria-hidden="true" /> All posts</Link>
           <Tag topic={post.topic} />
           <h1 className="blogArticle__title">{post.title}</h1>
-          {post.summary !== null && post.summary !== undefined && <p className="blogArticle__summary">{post.summary}</p>}
+          <p className="blogArticle__summary">{post.summary}</p>
           <div className="blogByline blogByline--post">
             <Avatar name={post.author.name} photo={post.author.photo_path} size="line" />
             <span className="blogByline__text">
@@ -100,22 +105,21 @@ function Article({ post }: Readonly<{ post: Post }>): ReactElement {
           </div>
         </div>
         <div className="blogCover" data-aos="fade-up">
-          <img className="blogCover__image" src={pictureUrl(post.cover_path)} alt={post.cover_alt ?? ''} width={1600} height={1000} decoding="async" />
+          <picture>
+            <source media="(max-width: 649px)" srcSet={cardPictureUrl(post.cover_path)} />
+            <img className="blogCover__image" src={pictureUrl(post.cover_path)} alt={post.cover_alt} width={1600} height={1000} decoding="async" />
+          </picture>
         </div>
         <div className="blogColumn">
           <Marks body={post.body} />
           <Share title={post.title} address={address} />
           <aside className="blogAuthorBox" aria-label="About the author">
-            <span className="blogAuthorBox__photo" data-aos="zoom-in">
-              {post.author.photo_path !== null && post.author.photo_path !== undefined && post.author.photo_path !== ''
-                ? <img src={pictureUrl(post.author.photo_path)} alt="" width={100} height={100} loading="lazy" decoding="async" />
-                : <span aria-hidden="true">{post.author.name.trim().charAt(0).toUpperCase()}</span>}
-            </span>
+            <Avatar name={post.author.name} photo={post.author.photo_path} size="box" />
             <span className="blogAuthorBox__text">
               <span className="forPage__label">Written by</span>
               <span className="blogAuthorBox__name">{post.author.name}</span>
               {role !== '' && <span className="blogMeta">{role}</span>}
-              {post.author.bio !== null && post.author.bio !== undefined && post.author.bio !== '' && <span className="blogAuthorBox__bio">{post.author.bio}</span>}
+              {post.author.bio !== '' && <span className="blogAuthorBox__bio">{post.author.bio}</span>}
               <Link className="blogAuthorBox__more" to={`/blog/author/${post.author.slug}`}>More posts by {firstName(post.author.name)}</Link>
             </span>
           </aside>
@@ -128,7 +132,7 @@ function Article({ post }: Readonly<{ post: Post }>): ReactElement {
           <Cards cards={post.more} focusFrom={null} />
         </section>
       )}
-      <Closing />
+      <Closing business={post.topic === 'distributors-and-supermarkets'} />
     </>
   )
 }

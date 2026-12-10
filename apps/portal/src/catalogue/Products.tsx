@@ -2,6 +2,7 @@ import { noConnection } from '@charis/shared/auth/messages'
 import { money } from '@charis/shared/lib/money'
 import { unitWords } from '@charis/shared/lib/status'
 import { useState, type ReactElement } from 'react'
+import { Link } from 'react-router-dom'
 import { useAccount } from '../auth/account'
 import { useCartChange, useProducts, type Product, type Variant } from '../data/data'
 import { Load } from '../data/Load'
@@ -26,7 +27,7 @@ const VariantRow = ({ product, variant: v, approved }: Readonly<{ product: Produ
       <span className="muted">Minimum {min}{step > 1 ? `, in steps of ${String(step)}` : ''}</span>
       <Quantity name={name} value={qty} min={min} step={step} change={(value) => { setQty(value); change.reset() }} disabled={change.isPending} error={good ? undefined : `Order ${String(min)} or more${step > 1 ? `, in steps of ${String(step)}` : ''}`} />
       <button type="button" className="button button-start" aria-label={`Add ${name} to cart`} disabled={change.isPending || !good} onClick={() => { change.mutate({ variantId: v.id, qty: Number(qty), add: true }) }}>Add to cart</button>
-      {change.isSuccess && <span role="status">Added to your cart.</span>}
+      {change.isSuccess && <div role="status"><span>Added to your cart.</span> <Link to="/cart" className="button button-secondary">View cart</Link></div>}
       {change.isError && <span className="field-error" role="alert">{noConnection}</span>}
     </div>
   )

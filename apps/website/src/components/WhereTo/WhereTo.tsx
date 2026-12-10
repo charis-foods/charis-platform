@@ -179,7 +179,7 @@ export default function WhereTo(): ReactElement {
         if (mine !== latest.current) return
         setResult(r)
         setLoading(false)
-        if (current.q === '' && !editing.current) setText(r.kind === 'town' ? word(r.place.town) : r.kind === 'area' ? word(r.place.area) : r.kind === 'name' ? word(r.place.name) : r.kind === 'state' ? `${word(r.place.state)} State` : '')
+        if (!editing.current) setText(current.q !== '' ? current.q : r.kind === 'town' ? word(r.place.town) : r.kind === 'area' ? word(r.place.area) : r.kind === 'name' ? word(r.place.name) : r.kind === 'state' ? `${word(r.place.state)} State` : '')
         document.title = pageTitle(searching ? r : null)
         const next = current.q !== '' ? placeGo(r) : null
         if (next !== null) {
