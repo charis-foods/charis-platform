@@ -123,6 +123,7 @@ test('a payment makes the invoice copy out of date until staff issue a new one; 
     for (const part of ['Part paid', 'First issued', 'This version issued', 'This version replaces version 1', 'Do not pay version 1.', 'Received: ₦0.00 to ₦50,000.00', 'If you have paid since then, ask Charis for an updated copy before paying.']) expect(text).toContain(part)
     expect(text).not.toContain('Payment received')
     await admin.goto('/supermarkets/orders?tab=q_new_version')
+    await expect(admin.main.getByText('No orders here.').or(admin.main.locator('a.row-link')).first()).toBeVisible()
     await expect(admin.main.getByText(invoiceNumber)).toHaveCount(0)
   })
 
@@ -193,7 +194,7 @@ test('a payment makes the invoice copy out of date until staff issue a new one; 
     await expect(admin.page.getByText(/^Issue an updated copy before sending/).first()).toBeVisible()
     await admin.goto('/supermarkets/orders?tab=q_new_version')
     await expect(admin.main).toContainText('Fully paid orders are left out unless their LPO number changed')
-    await expect(admin.main.getByText('No orders here.').or(admin.main.locator('a[href^="/supermarkets/orders/"]')).first()).toBeVisible()
+    await expect(admin.main.getByText('No orders here.').or(admin.main.locator('a.row-link')).first()).toBeVisible()
     await expect(admin.main.getByText(invoiceNumber)).toHaveCount(0)
   })
 })
