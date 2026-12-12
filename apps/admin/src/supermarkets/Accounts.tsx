@@ -9,7 +9,8 @@ import { saveBlob } from '../files'
 import { AreaInput, DateInput, Facts, SelectInput, TextInput } from '../ui/Inputs'
 import { Load } from '../ui/Load'
 import { Page, Work } from '../ui/Page'
-import { useOutlet, useOutletAccount, useUnlinkedSupermarkets, type Outlet } from '../outlets/data'
+import { useOutlet, useOutletAccount, type Outlet } from '../outlets/data'
+import { UnlinkedNotice, UnlinkedShops } from './Unlinked'
 import { branchName, phoneShown, send, useApprovedDistributors, useSmDistributorOrders, useOutletChoices, useSmAccount, useSmAccounts, useSmBranches, useSmStatement, useSmUnlinks, useStates, type SmAccount, type SmBranch, type SmStatement } from './data'
 import { OrderList } from './Orders'
 import { fieldError, useRun } from './run'
@@ -22,6 +23,7 @@ export const Accounts = (): ReactElement => {
   return (
     <Page title="Supermarket accounts">
       <SmNav />
+      <UnlinkedNotice />
       <div className="actions"><Link className="button button-start" to="/supermarkets/accounts/new">+ New account</Link></div>
       <Work>
         <form className="search" role="search" onSubmit={(event: SubmitEvent) => { event.preventDefault(); setShown(text) }}>
@@ -46,30 +48,6 @@ export const Accounts = (): ReactElement => {
       </Work>
       <UnlinkedShops />
     </Page>
-  )
-}
-
-const UnlinkedShops = (): ReactElement => {
-  const shops = useUnlinkedSupermarkets()
-  return (
-    <Load query={shops}>
-      {(found) => found.length === 0 ? <></> : (
-        <Work>
-          <section aria-labelledby="unlinked-shops">
-            <h2 id="unlinked-shops">Supermarket shops not on an account yet</h2>
-            <p className="muted">These shops are in Outlets as supermarkets, but Charis has no account for them. Create one only for a shop that buys from Charis.</p>
-            <ul className="plain-list">
-              {found.map((s) => (
-                <li key={s.id} className="setting-row">
-                  <span><strong>{branchName(s.name ?? 'Unnamed shop', s.branch_label)}</strong> <span className="muted">{s.town_name ?? 'no town'}{s.state === null ? '' : `, ${s.state}`} · {s.status === 'published' ? 'On Where To Buy' : s.status === 'draft' ? 'Draft' : 'Hidden'}</span></span>
-                  <Link className="button button-secondary" to={`/supermarkets/accounts/new?outlet=${s.id}`}>Create account</Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-        </Work>
-      )}
-    </Load>
   )
 }
 
