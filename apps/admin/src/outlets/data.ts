@@ -56,6 +56,8 @@ export const useOutlets = (filter: OutletFilter): UseQueryResult<readonly Outlet
   })
 export const useOutlet = (id: string): UseQueryResult<Outlet | null> =>
   useRead(['outlet', id], async () => rows(outletSchema, await db.from('admin_outlet_list').select('*').eq('id', id).throwOnError())[0] ?? null)
+export const useOutletAccount = (id: string): UseQueryResult<string | null> =>
+  useRead(['outlet-account', id], async () => rows(z.object({ account_id: z.uuid() }), await db.from('admin_sm_branches').select('account_id').eq('outlet_id', id).limit(1).throwOnError())[0]?.account_id ?? null)
 export const useOutletEvents = (id: string): UseQueryResult<readonly OutletEvent[]> =>
   useRead(['outlet-events', id], async () => rows(eventSchema, await db.from('admin_outlet_events').select('*').eq('outlet_id', id).order('id', { ascending: false }).throwOnError()))
 export const useTowns = (): UseQueryResult<readonly Town[]> =>
