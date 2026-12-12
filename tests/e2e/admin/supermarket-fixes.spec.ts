@@ -204,6 +204,7 @@ test('staff set and correct a delivery date, change an order, apply held credit 
   await step('A second account with the same name asks first, then saves when staff confirm', async () => {
     await admin.goto(`/outlets/${smDb.shop(town, unique('E2E Same Name Shop'))}`)
     await admin.field('This shop buys from Charis').check()
+    await admin.field('It is a new supermarket and pays its own invoices').check()
     await admin.field('Name on invoices').fill(second)
     await admin.field('Billing contact').fill('Mrs Eze')
     await admin.field('Billing phone').fill(`081${String(Math.floor(10000000 + Math.random() * 89999999))}`)

@@ -6,6 +6,7 @@ export type Billing = Readonly<{ name: string; contact?: string; phone?: string;
 export const billShop = async (admin: AdminApp, shop: string, details: Billing): Promise<void> => {
   await admin.goto(`/outlets/${shop}`)
   await admin.field('This shop buys from Charis').check()
+  await admin.field('It is a new supermarket and pays its own invoices').check()
   await admin.field('Name on invoices').fill(details.name)
   await admin.field('Billing contact').fill(details.contact ?? 'Mr Obi')
   if (details.phone !== undefined) await admin.field('Billing phone').fill(details.phone)
@@ -18,8 +19,8 @@ export const billShop = async (admin: AdminApp, shop: string, details: Billing):
 export const billToHeadOffice = async (admin: AdminApp, shop: string, account: string): Promise<void> => {
   await admin.goto(`/outlets/${shop}`)
   await admin.field('This shop buys from Charis').check()
-  await admin.field('Its head office pays').check()
-  await admin.field('Head office', true).selectOption(account)
+  await admin.field(/^Add it as a branch of a supermarket/).check()
+  await admin.field('Supermarket it belongs to').selectOption(account)
   await admin.button('Save', true).click()
   await expect(admin.text('Saved. This shop now buys from Charis.')).toBeVisible()
 }

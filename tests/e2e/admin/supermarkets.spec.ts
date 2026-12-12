@@ -283,6 +283,8 @@ test('a supermarket is an outlet: it is added in Outlets, billed from its own pa
     await admin.goto(`/outlets/${shop}`)
     await expect(admin.field('Name on invoices')).toHaveCount(0)
     await admin.field('This shop buys from Charis').check()
+    await expect(admin.field(/^Add it as a branch of a supermarket/)).toBeChecked()
+    await admin.field('It is a new supermarket and pays its own invoices').check()
     await expect(admin.field('Name on invoices')).toHaveValue(shopName)
     await expect(admin.field('Billing phone')).toHaveValue(`0${e164.slice(4, 7)} ${e164.slice(7, 10)} ${e164.slice(10)}`)
     await expect(admin.field('Billing address')).toHaveValue('9 Market Road')

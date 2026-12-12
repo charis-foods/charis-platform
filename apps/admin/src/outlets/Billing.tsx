@@ -31,7 +31,7 @@ const BillingFields = ({ f, set, errors }: Readonly<{ f: Fields; set: (key: keyo
 
 const Start = ({ outlet }: Readonly<{ outlet: Outlet }>): ReactElement => {
   const [on, setOn] = useState(false)
-  const [pays, setPays] = useState<'self' | 'head'>('self')
+  const [pays, setPays] = useState<'self' | 'head'>('head')
   const [head, setHead] = useState('')
   const [headMissing, setHeadMissing] = useState(false)
   const [f, setF] = useState<Fields>(fromShop(outlet))
@@ -51,14 +51,14 @@ const Start = ({ outlet }: Readonly<{ outlet: Outlet }>): ReactElement => {
       {on && (
         <form className="form" onSubmit={(event: SubmitEvent) => { event.preventDefault(); save(false) }}>
           <fieldset className="field">
-            <legend>Who pays</legend>
-            <label className="check"><input type="radio" name="pays" checked={pays === 'self'} onChange={() => { setPays('self') }} /><span>This shop pays its own invoices</span></label>
-            <label className="check"><input type="radio" name="pays" checked={pays === 'head'} onChange={() => { setPays('head') }} /><span>Its head office pays</span></label>
+            <legend>How it is billed</legend>
+            <label className="check"><input type="radio" name="pays" checked={pays === 'head'} onChange={() => { setPays('head') }} /><span>Add it as a branch of a supermarket that already buys from Charis (that supermarket pays)</span></label>
+            <label className="check"><input type="radio" name="pays" checked={pays === 'self'} onChange={() => { setPays('self') }} /><span>It is a new supermarket and pays its own invoices</span></label>
           </fieldset>
           {pays === 'self' ? <BillingFields f={f} set={set} errors={run.errors} /> : (
-            <SelectInput label="Head office" help="Another supermarket that buys from Charis. Its billing details are used for this shop's invoices." value={head} change={(v) => { setHead(v); setHeadMissing(false) }}
-              error={headMissing ? 'Choose the head office.' : fieldError(run.errors, 'head_account_id')}
-              options={[['', 'Choose…'], ...(accounts.data ?? []).filter((a) => a.status === 'active').map((a) => [a.id, `${a.name} (${a.account_ref})`] as const)]} />
+            <SelectInput label="Supermarket it belongs to" help="Its billing details are used for this shop's invoices." value={head} change={(v) => { setHead(v); setHeadMissing(false) }}
+              error={headMissing ? 'Choose the supermarket.' : fieldError(run.errors, 'head_account_id')}
+              options={[['', accounts.data === undefined ? 'Loading…' : 'Choose…'], ...(accounts.data ?? []).filter((a) => a.status === 'active' && a.branch_count > 0).map((a) => [a.id, `${a.name} · ${String(a.branch_count)} ${a.branch_count === 1 ? 'shop' : 'shops'} · ${a.account_ref}`] as const)]} />
           )}
           {run.panel}
           <div className="actions">
