@@ -342,6 +342,25 @@ test('a supermarket shop in Outlets becomes an account without typing it twice, 
   })
 })
 
+test('when the shop cannot be added as a branch, the saved account says so and opens Add branch with the shop chosen', async ({ admin }) => {
+  const shopName = unique('E2E Branchless Supermarket')
+  const otherName = unique('E2E Same Phone Account')
+  const town = outletsDb.town('Rivers', unique('Shoptown'))
+  smDb.forget(shopName)
+  smDb.forget(otherName)
+  const shop = smDb.shop(town, shopName)
+  sql(`insert into public.sm_accounts (name, billing_mode, contact_name, phone_e164, billing_address, state, created_at, updated_at) select '${otherName}', 'head_office', 'Test', phone_e164, '1 Test Road', 'Rivers', now(), now() from public.outlets where id = '${shop}'`)
+  await admin.as()
+  await admin.goto(`/supermarkets/accounts/new?outlet=${shop}`)
+  await admin.field('Billing contact').fill('Mr Test')
+  await admin.button('Save and add branches').click()
+  await admin.button('It is a different business: save').click()
+  await expect(admin.title).toHaveText(shopName)
+  await expect(admin.text('The account is saved, but the shop was not added as a branch yet. Check it under Add branch and press Add branch.')).toBeVisible()
+  await expect(admin.field('Shop', true)).toHaveValue(shop)
+  expect(sql(`select count(*) from public.sm_branches b join public.sm_accounts a on a.id = b.account_id where a.name = '${shopName}'`)).toBe('0')
+})
+
 test('the account offer shows only on a supermarket shop not opened from an account, and a bad shop link gives a blank form', async ({ admin }) => {
   const town = outletsDb.town('Rivers', unique('Othertown'))
   const grocer = outletsDb.outlet(town, unique('E2E Corner Grocer'))

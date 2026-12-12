@@ -220,7 +220,7 @@ export const useApprovedDistributors = (): UseQueryResult<readonly z.infer<typeo
 export const useStates = (): UseQueryResult<readonly string[]> =>
   useRead(['sm-states'], async () => [...new Set(rows(z.object({ state: z.string() }), await db.from('locations').select('state').order('state').throwOnError()).map((l) => l.state))])
 
-export const replySchema = z.object({ result: z.string(), id: z.union([z.string(), z.number()]).optional(), version: z.number().optional(), orders: z.unknown().optional(), by: z.string().nullable().optional(), at: z.string().nullable().optional(),
+export const replySchema = z.object({ result: z.string(), id: z.union([z.string(), z.number()]).optional(), version: z.number().nullable().optional(), orders: z.unknown().optional(), by: z.string().nullable().optional(), at: z.string().nullable().optional(),
   open_orders: z.number().optional(), unpaid_shares: z.number().optional(), credit_kobo: z.number().optional(), invoice_number: z.string().optional(), total_kobo: z.number().optional(),
   replayed: z.boolean().optional(), forfeited: z.number().optional(), forfeited_kobo: z.number().optional(), left_kobo: z.number().optional(), entered_at: z.string().optional(), accounts: z.array(z.object({ id: z.uuid(), name: z.string(), account_ref: z.string() })).optional() }).loose()
 export type Reply = z.infer<typeof replySchema>
