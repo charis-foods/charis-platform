@@ -334,7 +334,7 @@ test('the account page asks for no orders of a branch with no distributor, and a
     await admin.main.locator('summary', { hasText: '+ Add branch' }).click()
     await admin.field('Pick a shop already in Outlets').fill(branchName)
     await expect(admin.field('Shop', true).locator('option').first()).toHaveText('No shop matches')
-    await expect(admin.main.getByRole('link', { name: 'Create a new outlet' })).toHaveAttribute('href', `/outlets/new?account=${id}`)
+    await expect(admin.main.getByRole('link', { name: 'Create the shop' })).toHaveAttribute('href', `/outlets/new?account=${id}`)
   })
 
   await step('From the outlet page staff come back to the account with the shop chosen, and the panel closes once added', async () => {

@@ -11,6 +11,7 @@ import { Page, Work } from '../ui/Page'
 import { phoneShown, branchName, deliveryWords, forgetKey, keyFor, paymentWords, readBack, send, shareLabel, useApprovedDistributors, useSmAccounts, useSmBranches, useSmOrders, useSmPrices, useSmTabCounts, useStates, type OrderFilter, type SmOrder } from './data'
 import { fieldError, useRun } from './run'
 import { SmNav } from './SmNav'
+import { UnlinkedNotice } from './Unlinked'
 
 const tabs = [['deliver', 'To deliver'], ['unpaid', 'Delivered, not paid'], ['complete', 'Complete'], ['written_off', 'Written off'], ['cancelled', 'Cancelled'], ['all', 'All']] as const
 const queueTabs: Readonly<Record<string, string>> = { q_pdf: 'Invoices not ready', q_new_version: 'Invoices needing a new version', q_late: 'Delivery date passed', q_credit: 'Charis holds credit' }
@@ -53,6 +54,7 @@ export const Orders = (): ReactElement => {
   return (
     <Page title="Supermarkets" heading="Supermarket orders">
       <SmNav />
+      <UnlinkedNotice />
       <div className="actions"><Link className="button button-start" to="/supermarkets/orders/new">+ New order</Link></div>
       <Work>
         <div className="tabs" role="group" aria-label="Orders">
