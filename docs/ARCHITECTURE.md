@@ -1868,7 +1868,7 @@ Same pattern as §7: one transaction; lock, then check the caller, then the key 
 |---|---|---|
 | admin | `/supermarkets/orders` | AdminOrders |
 | admin | `/supermarkets/orders/new`, `/supermarkets/orders/:id` | Main (new order), AdminOrder, AdminPhoneOrder |
-| admin | `/supermarkets/accounts`, `/supermarkets/accounts/new` (with `?outlet={id}` it is filled in from that Supermarket-type outlet and, after saving, opens the account at `?add={id}`; owner, 12 December 2026), `/supermarkets/accounts/:id` | AdminAccounts, AdminAccountForm, AdminAccount |
+| admin | `/supermarkets/accounts`, `/supermarkets/accounts/new` (with `?outlet={id}` it is filled in from that Supermarket-type outlet; saving calls `save_sm_account` then `add_sm_branch` for that outlet (no distributor) and opens the account, or, if the branch is refused, opens it at `?add={id}&first=1` with Add branch open and a panel saying the shop was not added; owner, 12 December 2026), `/supermarkets/accounts/:id` | AdminAccounts, AdminAccountForm, AdminAccount |
 | admin | `/supermarkets/owed` | AdminOwed |
 | admin | `/supermarkets/payouts`, `/supermarkets/payouts/:distributorId` | AdminPayouts, AdminPayout |
 | admin | `/settings/prices` (column added), `/distributors/:id` (Supermarkets tab) | AdminPrices, AdminDistributor |

@@ -65,13 +65,21 @@ const AccountForm = ({ account, shop = null }: Readonly<{ account: SmAccount | n
   const set = (key: keyof Fields) => (value: string): void => { setF({ ...f, [key]: value }) }
   const duplicate = run.reply?.result === 'duplicate'
   const save = (confirm: boolean): void => {
-    run.go(() => send('save_sm_account', { id: account?.id ?? null, fields: f, expected_version: account?.version ?? null, confirm_duplicate: confirm }), (reply) => {
-      if (typeof reply.id === 'string') void navigate(`/supermarkets/accounts/${reply.id}${shop === null ? '' : `?add=${shop.id}`}`)
+    let branched = false
+    run.go(async () => {
+      const saved = await send('save_sm_account', { id: account?.id ?? null, fields: f, expected_version: account?.version ?? null, confirm_duplicate: confirm })
+      if (shop === null || saved.kind !== 'reply' || saved.reply.result !== 'done' || typeof saved.reply.id !== 'string' || typeof saved.reply.version !== 'number') return saved
+      const added = await send('add_sm_branch', { account_id: saved.reply.id, outlet_id: shop.id, distributor_id: null, expected_version: saved.reply.version, confirm_duplicate: false })
+      branched = added.kind === 'reply' && added.reply.result === 'done'
+      return saved
+    }, (reply) => {
+      if (typeof reply.id !== 'string') return
+      void navigate(`/supermarkets/accounts/${reply.id}${shop === null || branched ? '' : `?add=${shop.id}&first=1`}`)
     })
   }
   return (
     <form className="form" onSubmit={(event: SubmitEvent) => { event.preventDefault(); save(false) }}>
-      {shop !== null && <p className="panel panel-neutral">Filled in from the shop {shop.name ?? 'in Outlets'}. Add the billing contact and check the other details, then save: the shop is ready to add as this account's first branch.</p>}
+      {shop !== null && <p className="panel panel-neutral">Filled in from the shop {shop.name ?? 'in Outlets'}. Add the billing contact and check the other details, then save: the shop is added as this account's first branch.</p>}
       <TextInput label="Business name" value={f.name} change={set('name')} error={fieldError(run.errors, 'name')} />
       <fieldset className="field">
         <legend>Who is billed</legend>
@@ -310,6 +318,7 @@ export const AccountPage = (): ReactElement => {
   const [search] = useSearchParams()
   const added = search.get('add') ?? ''
   const pick = z.uuid().safeParse(added).success ? added : ''
+  const first = pick !== '' && search.get('first') === '1'
   const account = useSmAccount(id)
   const branches = useSmBranches(id)
   const [tab, setTab] = useState<'branches' | 'statement' | 'orders' | 'edit'>('branches')
@@ -335,6 +344,7 @@ export const AccountPage = (): ReactElement => {
           {tab === 'branches' && (
             <>
               <Work title="Branches">
+                {first && <p className="panel panel-waiting" role="status">The account is saved, but the shop was not added as a branch yet. Check it under Add branch and press Add branch.</p>}
                 <Load query={branches}>{(list) => list.length === 0 ? <p className="muted">No branches yet.</p> : <ul className="plain-list">{list.map((b) => <BranchRow key={b.outlet_id} branch={b} />)}</ul>}</Load>
                 {a.status === 'active' && <AddBranch account={a} pick={pick} />}
               </Work>
