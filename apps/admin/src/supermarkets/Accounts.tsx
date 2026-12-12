@@ -9,6 +9,8 @@ import { saveBlob } from '../files'
 import { AreaInput, DateInput, Facts, SelectInput, TextInput } from '../ui/Inputs'
 import { Load } from '../ui/Load'
 import { Page, Work } from '../ui/Page'
+import { useOutlet, useOutletAccount, type Outlet } from '../outlets/data'
+import { UnlinkedNotice, UnlinkedShops } from './Unlinked'
 import { branchName, phoneShown, send, useApprovedDistributors, useSmDistributorOrders, useOutletChoices, useSmAccount, useSmAccounts, useSmBranches, useSmStatement, useSmUnlinks, useStates, type SmAccount, type SmBranch, type SmStatement } from './data'
 import { OrderList } from './Orders'
 import { fieldError, useRun } from './run'
@@ -21,6 +23,7 @@ export const Accounts = (): ReactElement => {
   return (
     <Page title="Supermarket accounts">
       <SmNav />
+      <UnlinkedNotice />
       <div className="actions"><Link className="button button-start" to="/supermarkets/accounts/new">+ New account</Link></div>
       <Work>
         <form className="search" role="search" onSubmit={(event: SubmitEvent) => { event.preventDefault(); setShown(text) }}>
@@ -43,6 +46,7 @@ export const Accounts = (): ReactElement => {
           )}
         </Load>
       </Work>
+      <UnlinkedShops />
     </Page>
   )
 }
@@ -51,20 +55,23 @@ type Fields = Readonly<{ name: string; billing_mode: string; contact_name: strin
 const blank: Fields = { name: '', billing_mode: 'branch', contact_name: '', phone: '', email: '', billing_address: '', state: '', internal_note: '' }
 const fieldsOf = (a: SmAccount): Fields => ({ name: a.name, billing_mode: a.billing_mode, contact_name: a.contact_name, phone: phoneShown(a.phone_e164), email: a.email ?? '', billing_address: a.billing_address, state: a.state, internal_note: a.internal_note ?? '' })
 
-const AccountForm = ({ account }: Readonly<{ account: SmAccount | null }>): ReactElement => {
+const fromShop = (o: Outlet): Fields => ({ ...blank, name: o.name ?? '', phone: phoneShown(o.phone_e164), billing_address: o.address ?? '', state: o.state ?? '' })
+
+const AccountForm = ({ account, shop = null }: Readonly<{ account: SmAccount | null; shop?: Outlet | null }>): ReactElement => {
   const navigate = useNavigate()
   const states = useStates()
-  const [f, setF] = useState<Fields>(account === null ? blank : fieldsOf(account))
+  const [f, setF] = useState<Fields>(account !== null ? fieldsOf(account) : shop !== null ? fromShop(shop) : blank)
   const run = useRun('Account saved.')
   const set = (key: keyof Fields) => (value: string): void => { setF({ ...f, [key]: value }) }
   const duplicate = run.reply?.result === 'duplicate'
   const save = (confirm: boolean): void => {
     run.go(() => send('save_sm_account', { id: account?.id ?? null, fields: f, expected_version: account?.version ?? null, confirm_duplicate: confirm }), (reply) => {
-      if (typeof reply.id === 'string') void navigate(`/supermarkets/accounts/${reply.id}`)
+      if (typeof reply.id === 'string') void navigate(`/supermarkets/accounts/${reply.id}${shop === null ? '' : `?add=${shop.id}`}`)
     })
   }
   return (
     <form className="form" onSubmit={(event: SubmitEvent) => { event.preventDefault(); save(false) }}>
+      {shop !== null && <p className="panel panel-neutral">Filled in from the shop {shop.name ?? 'in Outlets'}. Add the billing contact and check the other details, then save: the shop is ready to add as this account's first branch.</p>}
       <TextInput label="Business name" value={f.name} change={set('name')} error={fieldError(run.errors, 'name')} />
       <fieldset className="field">
         <legend>Who is billed</legend>
@@ -88,9 +95,25 @@ const AccountForm = ({ account }: Readonly<{ account: SmAccount | null }>): Reac
   )
 }
 
-export const AccountNew = (): ReactElement => (
-  <Page title="New supermarket account"><SmNav /><Work><AccountForm account={null} /></Work></Page>
-)
+const FromShop = ({ id }: Readonly<{ id: string }>): ReactElement => {
+  const shop = useOutlet(id)
+  const account = useOutletAccount(id)
+  return (
+    <Load query={account}>
+      {(found) => found !== null
+        ? <><p className="panel panel-neutral">This shop is already a branch of a supermarket account. <Link to={`/supermarkets/accounts/${found}`}>Open the account</Link></p><AccountForm account={null} /></>
+        : <Load query={shop}>{(o) => <AccountForm key={o?.id ?? 'none'} account={null} shop={o} />}</Load>}
+    </Load>
+  )
+}
+
+export const AccountNew = (): ReactElement => {
+  const [search] = useSearchParams()
+  const outlet = search.get('outlet') ?? ''
+  return (
+    <Page title="New supermarket account"><SmNav /><Work>{z.uuid().safeParse(outlet).success ? <FromShop id={outlet} /> : <AccountForm account={null} />}</Work></Page>
+  )
+}
 
 const AddBranch = ({ account, pick }: Readonly<{ account: SmAccount; pick: string }>): ReactElement => {
   const [text, setText] = useState('')
@@ -112,7 +135,7 @@ const AddBranch = ({ account, pick }: Readonly<{ account: SmAccount; pick: strin
               options={[['', found.length === 0 ? 'No shop matches' : 'Choose a shop'], ...found.map((o) => [o.id, `${branchName(o.name, o.branch_label)} · ${o.town_name ?? 'no town'}${o.phone_e164 === null ? ' · no phone' : ''}`] as const)]} />
           )}
         </Load>
-        <p className="muted">Shops that are already a branch of an account are not listed. Not there? <Link to={`/outlets/new?account=${account.id}`}>Create a new outlet</Link>; once it is saved, its page has a link back here.</p>
+        <p className="muted">Shops that are already a branch of an account are not listed. Not in Outlets yet? <Link to={`/outlets/new?account=${account.id}`}>Create the shop</Link>: save it as a draft or publish it on Where To Buy, then its page has a link back here.</p>
         <SelectInput label="Earns on orders" value={distributor} change={setDistributor} error={fieldError(run.errors, 'distributor_id')}
           options={[['', 'None'], ...(distributors.data ?? []).map((d) => [d.id, `${d.business_name} (${d.dealer_ref})`] as const)]} />
         <p className="muted">This is separate from the outlet's Linked distributor account in Outlets.</p>

@@ -14,7 +14,7 @@ import { Load } from '../ui/Load'
 import { useNotice } from '../ui/notice'
 import { Page, Work } from '../ui/Page'
 import { useAction } from '../ui/useAction'
-import { outletActs, parseProblems, phoneShown, problemField, problemWords, statusWords, useOutlet, type Problem, useOutletEvents, useOutletTypes, useTowns, type Outlet, type OutletEvent, type OutletFields } from './data'
+import { outletActs, parseProblems, phoneShown, problemField, problemWords, statusWords, useOutlet, useOutletAccount, type Problem, useOutletEvents, useOutletTypes, useTowns, type Outlet, type OutletEvent, type OutletFields } from './data'
 
 const hideReasons = ['No longer stocks Charis', 'Shop has closed', 'Details being checked', 'Other'] as const
 
@@ -344,8 +344,21 @@ const Form = ({ outlet }: Readonly<{ outlet: Outlet | null }>): ReactElement => 
   )
 }
 
+const SupermarketAccount = ({ id }: Readonly<{ id: string }>): ReactElement => {
+  const account = useOutletAccount(id)
+  if (account.isPending || (account.isFetching && account.data === null)) return <></>
+  return (
+    <Load query={account}>
+      {(found) => found === null
+        ? <div className="panel panel-neutral"><p>No supermarket account yet.</p><p><Link className="button button-secondary" to={`/supermarkets/accounts/new?outlet=${id}`}>Create a supermarket account for this shop</Link></p></div>
+        : <div className="panel panel-neutral"><p>This shop is a branch of a supermarket account. <Link to={`/supermarkets/accounts/${found}`}>Open the account</Link></p></div>}
+    </Load>
+  )
+}
+
 const Existing = ({ id }: Readonly<{ id: string }>): ReactElement => {
   const outlet = useOutlet(id)
+  const supermarket = useOutletTypes().data?.find((t) => t.slug === 'supermarket')?.id
   const forAccount = useForAccount()
   const [tab, setTab] = useState<'details' | 'history'>('details')
   return (
@@ -357,7 +370,7 @@ const Existing = ({ id }: Readonly<{ id: string }>): ReactElement => {
       </div>
       {tab === 'history' && <History id={id} />}
       <div hidden={tab === 'history'}>
-        <Load query={outlet}>{(o) => o === null ? <Work><p>This outlet was deleted, or there is no such outlet. <Link to="/outlets">Back to all outlets</Link></p></Work> : <Form key={o.id} outlet={o} />}</Load>
+        <Load query={outlet}>{(o) => o === null ? <Work><p>This outlet was deleted, or there is no such outlet. <Link to="/outlets">Back to all outlets</Link></p></Work> : <>{supermarket !== undefined && o.type_id === supermarket && forAccount === null && <SupermarketAccount id={o.id} />}<Form key={o.id} outlet={o} /></>}</Load>
       </div>
     </Page>
   )
