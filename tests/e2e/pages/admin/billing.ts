@@ -1,0 +1,36 @@
+import { expect } from '@playwright/test'
+import { type AdminApp } from './app'
+
+export type Billing = Readonly<{ name: string; contact?: string; phone?: string; address?: string; state?: string }>
+
+export const billShop = async (admin: AdminApp, shop: string, details: Billing): Promise<void> => {
+  await admin.goto(`/outlets/${shop}`)
+  await admin.field('This shop buys from Charis').check()
+  await admin.field('Name on invoices').fill(details.name)
+  await admin.field('Billing contact').fill(details.contact ?? 'Mr Obi')
+  if (details.phone !== undefined) await admin.field('Billing phone').fill(details.phone)
+  if (details.address !== undefined) await admin.field('Billing address').fill(details.address)
+  if (details.state !== undefined) await admin.field('Billing state').selectOption(details.state)
+  await admin.button('Save', true).click()
+  await expect(admin.text('Saved. This shop now buys from Charis.')).toBeVisible()
+}
+
+export const billToHeadOffice = async (admin: AdminApp, shop: string, account: string): Promise<void> => {
+  await admin.goto(`/outlets/${shop}`)
+  await admin.field('This shop buys from Charis').check()
+  await admin.field('Its head office pays').check()
+  await admin.field('Head office', true).selectOption(account)
+  await admin.button('Save', true).click()
+  await expect(admin.text('Saved. This shop now buys from Charis.')).toBeVisible()
+}
+
+export const earnsFor = async (admin: AdminApp, account: string, shopName: string, distributorId: string): Promise<void> => {
+  await admin.goto(`/supermarkets/accounts/${account}`)
+  const row = admin.main.locator('li.credit', { has: admin.page.getByRole('link', { name: shopName, exact: true }) })
+  await row.locator('summary', { hasText: 'Change' }).click()
+  await row.getByLabel('Earns on orders').selectOption(distributorId)
+  await row.getByLabel('Reason').fill('Supplies this shop')
+  await row.getByRole('button', { name: 'Change link' }).click()
+  await admin.page.getByRole('button', { name: 'Yes, change it' }).click()
+  await expect(admin.text('Link changed.')).toBeVisible()
+}
