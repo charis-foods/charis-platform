@@ -298,6 +298,7 @@ test('a supermarket shop in Outlets becomes an account without typing it twice, 
     await expect(admin.title).toHaveText('Supermarket orders')
     await expect(admin.text(/supermarket shops? in Outlets (is|are) not on an account yet/)).toBeVisible()
     await admin.link(/^See (it|them)$/).click()
+    await expect(unlinked).toBeInViewport()
     await expect(unlinked.getByText(shopName)).toBeVisible()
   })
   await step('The shop page offers to create its supermarket account', async () => {

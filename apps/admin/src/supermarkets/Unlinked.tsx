@@ -1,5 +1,5 @@
-import type { ReactElement } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useRef, type ReactElement } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import { useUnlinkedSupermarkets } from '../outlets/data'
 import { Load } from '../ui/Load'
 import { Work } from '../ui/Page'
@@ -13,11 +13,15 @@ export const UnlinkedNotice = (): ReactElement => {
 
 export const UnlinkedShops = (): ReactElement => {
   const shops = useUnlinkedSupermarkets()
+  const location = useLocation()
+  const section = useRef<HTMLElement>(null)
+  const ready = (shops.data?.length ?? 0) > 0
+  useEffect(() => { if (ready && location.hash === '#unlinked-shops') section.current?.scrollIntoView() }, [ready, location.hash, location.key])
   return (
     <Load query={shops}>
       {(found) => found.length === 0 ? <></> : (
         <Work>
-          <section aria-labelledby="unlinked-shops">
+          <section ref={section} aria-labelledby="unlinked-shops">
             <h2 id="unlinked-shops">Supermarket shops not on an account yet</h2>
             <p className="muted">These shops are in Outlets as supermarkets, but Charis has no account for them. Create one only for a shop that buys from Charis.</p>
             <ul className="plain-list">

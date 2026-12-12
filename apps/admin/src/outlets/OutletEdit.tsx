@@ -346,7 +346,7 @@ const Form = ({ outlet }: Readonly<{ outlet: Outlet | null }>): ReactElement => 
 
 const SupermarketAccount = ({ id }: Readonly<{ id: string }>): ReactElement => {
   const account = useOutletAccount(id)
-  if (account.isPending) return <></>
+  if (account.isPending || (account.isFetching && account.data === null)) return <></>
   return (
     <Load query={account}>
       {(found) => found === null
