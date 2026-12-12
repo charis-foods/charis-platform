@@ -13,7 +13,7 @@ Every agreed screen for every app, in one folder (owner, 7 December 2026: one so
 
 **Admin bar order (owner, 10 December 2026):** the admin boards draw the brown bar with Orders after Applications or further along; the bar is now Queues, Orders, Applications, then the rest (DESIGN §B3.1). The written design wins.
 
-**Outlet and account screens (owner, 12 December 2026):** the outlet edit and supermarket account boards do not show the supermarket account panel, the pre-filled new-account form or the "Supermarket shops not on an account yet" list; DESIGN §W3.2 and §S2.4 describe them, and the written design wins.
+**Outlet and account screens (owner, 12 December 2026):** a supermarket is an outlet. The outlet edit board does not show the Buys from Charis panel, and the supermarket account boards still show the new-account form, Edit and Add branch, which are gone; DESIGN §W3.2 and §S2.4 describe the built screens, and the written design wins.
 
 The rest of this page describes the core screens (`distributor/` and `admin/`); each area folder's README describes its own.
 
