@@ -22,8 +22,8 @@ create function pg_temp.acct(outlet text) returns public.sm_accounts language sq
   select a from public.sm_accounts a join public.sm_branches b on b.account_id = a.id where b.outlet_id = outlet::uuid
 $$;
 
-select is(pg_temp.billing('00000000-0000-4000-8000-0000000000f3', 'Corner Grocer', null, null, false) ->> 'error', 'ERR invalid_fields {"outlet_id": "not_supermarket"}', 'a shop that is not a supermarket cannot buy from Charis');
-select is((select count(*) from public.sm_accounts where name in ('Corner Grocer', 'Femis Supermarket'))::int, 0, 'and nothing is saved');
+select is(pg_temp.j(format('select public.save_outlet_billing(%L, %L, null, null, false)', '00000000-0000-4000-8000-0000000000f3', jsonb_build_object('name', 'Corner Grocer', 'contact_name', 'Mrs Ade',
+  'phone', '0803 333 3333', 'billing_address', '3 Market Road', 'state', 'Rivers'))) ->> 'result', 'done', 'a shop of any outlet type can buy from Charis (owner, 12 December 2026)');
 
 select is(pg_temp.billing('00000000-0000-4000-8000-0000000000f1', 'Femis Supermarket', null, null, false) ->> 'result', 'done', 'a supermarket shop starts buying from Charis in one step');
 select is((pg_temp.acct('00000000-0000-4000-8000-0000000000f1')).billing_mode, 'branch', 'it pays for itself');
@@ -39,9 +39,25 @@ select is((pg_temp.acct('00000000-0000-4000-8000-0000000000f1')).billing_mode, '
 select is(pg_temp.billing('00000000-0000-4000-8000-0000000000f2', 'x', gen_random_uuid(), null, false) ->> 'error', 'ERR invalid_fields {"head_account_id": "already_billed"}', 'a billed shop cannot be moved to another head office');
 
 select is(pg_temp.j(format('select public.stop_outlet_billing(%L, %s, %L)', '00000000-0000-4000-8000-0000000000f2', (select version from public.sm_branches where outlet_id = '00000000-0000-4000-8000-0000000000f2'), 'Stopped buying')) ->> 'result', 'done', 'a shop can stop buying from Charis');
-select is((pg_temp.acct('00000000-0000-4000-8000-0000000000f1')).status, 'active', 'the head office account stays open while it has shops');
 select is(pg_temp.j(format('select public.stop_outlet_billing(%L, %s, %L)', '00000000-0000-4000-8000-0000000000f1', (select version from public.sm_branches where outlet_id = '00000000-0000-4000-8000-0000000000f1'), 'Stopped buying')) ->> 'result', 'done', 'the last shop stops too');
-select is((select status from public.sm_accounts where name = 'Femis Supermarket'), 'closed', 'and the account with no shops left is closed');
+select is((select status from public.sm_accounts where name = 'Femis Supermarket'), 'active', 'and the account stays open with no shops (owner, 12 December 2026)');
+select is(pg_temp.billing('00000000-0000-4000-8000-0000000000f1', 'x', (select id from public.sm_accounts where name = 'Femis Supermarket'), null, false) ->> 'result', 'done', 'so the shop can come back to the same account');
+
+
+select is(pg_temp.as_person('approved', format('select public.save_outlet_billing(%L, %L, null, null, false)', '00000000-0000-4000-8000-0000000000f2', '{}')), 'ERR not_allowed', 'a distributor cannot bill a shop');
+select is(pg_temp.j(format('select public.stop_outlet_billing(%L, %s, %L)', '00000000-0000-4000-8000-0000000000f2', 99, 'Stopped')) ->> 'error', 'ERR not_found', 'stopping a shop that is not billed is refused');
+update public.sm_accounts set status = 'closed' where name = 'Corner Grocer';
+select is(pg_temp.billing('00000000-0000-4000-8000-0000000000f2', 'x', (select id from public.sm_accounts where name = 'Corner Grocer'), null, false) ->> 'error', 'ERR invalid_fields {"head_account_id": "closed"}', 'a shop cannot join a closed supermarket');
+update public.sm_accounts set status = 'active' where name = 'Corner Grocer';
+
+insert into public.sm_accounts (name, billing_mode, contact_name, phone_e164, billing_address, state, created_at, updated_at) values ('Other Business', 'branch', 'Test', '+2348010000002', '9 Road', 'Rivers', now(), now());
+select is(pg_temp.billing('00000000-0000-4000-8000-0000000000f2', 'x', (select id from public.sm_accounts where name = 'Corner Grocer'), null, false) ->> 'result', 'duplicate', 'joining a supermarket when the shop phone matches another business asks first');
+select is((select billing_mode from public.sm_accounts where name = 'Corner Grocer'), 'branch', 'and changes nothing: the supermarket still pays for itself');
+select is(pg_temp.j(format('select public.save_outlet_billing(%L, %L, null, null, false)', '00000000-0000-4000-8000-0000000000f2', jsonb_build_object('name', 'Brand New Mart', 'contact_name', 'Mr New',
+  'phone', '0809 999 9999', 'billing_address', '2 Market Road', 'state', 'Rivers'))) ->> 'result', 'duplicate', 'a new supermarket whose shop phone matches another business asks first, even with a different billing phone');
+select is((select count(*) from public.sm_accounts where name = 'Brand New Mart')::int, 0, 'and saves no account');
+select is(pg_temp.billing('00000000-0000-4000-8000-0000000000f2', 'x', (select id from public.sm_accounts where name = 'Corner Grocer'), null, true) ->> 'result', 'done', 'confirmed, the shop joins');
+select is((select billing_mode from public.sm_accounts where name = 'Corner Grocer'), 'head_office', 'and the supermarket switches to head office billing');
 
 select * from finish();
 rollback;

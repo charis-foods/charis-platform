@@ -46,7 +46,7 @@ const Start = ({ outlet }: Readonly<{ outlet: Outlet }>): ReactElement => {
   }
   return (
     <Work title="Buys from Charis">
-      <p className="muted">Tick this only for a supermarket that orders from Charis and gets Charis invoices. Shops supplied only by distributors stay unticked.</p>
+      <p className="muted">Tick this only for a shop that orders from Charis and gets Charis invoices. Shops supplied only by distributors stay unticked.</p>
       <label className="check"><input type="checkbox" checked={on} onChange={(event) => { setOn(event.target.checked) }} /><span>This shop buys from Charis</span></label>
       {on && (
         <form className="form" onSubmit={(event: SubmitEvent) => { event.preventDefault(); save(false) }}>
@@ -58,7 +58,7 @@ const Start = ({ outlet }: Readonly<{ outlet: Outlet }>): ReactElement => {
           {pays === 'self' ? <BillingFields f={f} set={set} errors={run.errors} /> : (
             <SelectInput label="Supermarket it belongs to" help="Its billing details are used for this shop's invoices." value={head} change={(v) => { setHead(v); setHeadMissing(false) }}
               error={headMissing ? 'Choose the supermarket.' : fieldError(run.errors, 'head_account_id')}
-              options={[['', accounts.data === undefined ? 'Loading…' : 'Choose…'], ...(accounts.data ?? []).filter((a) => a.status === 'active' && a.branch_count > 0).map((a) => [a.id, `${a.name} · ${String(a.branch_count)} ${a.branch_count === 1 ? 'shop' : 'shops'} · ${a.account_ref}`] as const)]} />
+              options={[['', accounts.data === undefined ? 'Loading…' : 'Choose…'], ...(accounts.data ?? []).filter((a) => a.status === 'active').map((a) => [a.id, `${a.name} · ${String(a.branch_count)} ${a.branch_count === 1 ? 'shop' : 'shops'} · ${a.account_ref}`] as const)]} />
           )}
           {run.panel}
           <div className="actions">
@@ -88,6 +88,7 @@ const Billed = ({ outlet, account: a, branchVersion }: Readonly<{ outlet: Outlet
         {shared ? `Billed to the head office ${a.name}, with ${String(a.branch_count)} shops.` : 'This shop buys from Charis and pays its own invoices.'}
         {' '}Reference {a.account_ref}{a.status === 'closed' ? ' (closed)' : ''}. <Link to={`/supermarkets/accounts/${a.id}`}>Open its orders and statement</Link>
       </p>
+      <p className="muted">Who earns on this shop's orders is set on its supermarket page. To add another shop to this supermarket, open that shop in Outlets, tick Buys from Charis and choose {a.name}.</p>
       <form className="form" onSubmit={(event: SubmitEvent) => { event.preventDefault(); save(false) }}>
         {shared && <p className="muted">These billing details are shared by all {String(a.branch_count)} shops billed to this head office.</p>}
         <BillingFields f={f} set={set} errors={run.errors} />
@@ -104,7 +105,7 @@ const Billed = ({ outlet, account: a, branchVersion }: Readonly<{ outlet: Outlet
           {stop.panel}
           <Confirm action="Stop buying from Charis" confirm="Yes, stop" destructive busy={stop.busy} check={() => true}
             run={() => { stop.go(() => send('stop_outlet_billing', { outlet_id: outlet.id, expected_version: branchVersion, reason: why })) }}>
-            <p>New orders can no longer be made for this shop. Its past orders and invoices stay, and it stays in Outlets and on Where To Buy.</p>
+            <p>New orders can no longer be made for this shop. Its past orders and invoices stay, it stays in Outlets and on Where To Buy, and its supermarket stays open, so the shop can rejoin it later.</p>
           </Confirm>
         </div>
       </details>

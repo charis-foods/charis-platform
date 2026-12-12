@@ -350,7 +350,6 @@ const Form = ({ outlet }: Readonly<{ outlet: Outlet | null }>): ReactElement => 
 
 const Existing = ({ id }: Readonly<{ id: string }>): ReactElement => {
   const outlet = useOutlet(id)
-  const supermarket = useOutletTypes().data?.find((t) => t.slug === 'supermarket')?.id
   const [tab, setTab] = useState<'details' | 'history'>('details')
   return (
     <Page title="Outlet" heading={outlet.data?.name ?? 'Outlet'}>
@@ -361,7 +360,7 @@ const Existing = ({ id }: Readonly<{ id: string }>): ReactElement => {
       </div>
       {tab === 'history' && <History id={id} />}
       <div hidden={tab === 'history'}>
-        <Load query={outlet}>{(o) => o === null ? <Work><p>This outlet was deleted, or there is no such outlet. <Link to="/outlets">Back to all outlets</Link></p></Work> : <>{supermarket !== undefined && o.type_id === supermarket && <Billing outlet={o} />}<Form key={o.id} outlet={o} /></>}</Load>
+        <Load query={outlet}>{(o) => o === null ? <Work><p>This outlet was deleted, or there is no such outlet. <Link to="/outlets">Back to all outlets</Link></p></Work> : <><Billing outlet={o} /><Form key={o.id} outlet={o} /></>}</Load>
       </div>
     </Page>
   )
