@@ -1,0 +1,123 @@
+import { Confirm } from '@charis/shared/components/Confirm'
+import { useState, type ReactElement, type SubmitEvent } from 'react'
+import { Link } from 'react-router-dom'
+import { AreaInput, SelectInput, TextInput } from '../ui/Inputs'
+import { Load } from '../ui/Load'
+import { Work } from '../ui/Page'
+import { phoneShown, send, useSmAccount, useSmAccounts, useStates, type SmAccount } from '../supermarkets/data'
+import { fieldError, useRun } from '../supermarkets/run'
+import { useOutletBranch, type Outlet } from './data'
+
+type Fields = Readonly<{ name: string; contact_name: string; phone: string; email: string; billing_address: string; state: string; internal_note: string }>
+type Errors = Readonly<Record<string, string>>
+
+const fromShop = (o: Outlet): Fields => ({ name: o.name ?? '', contact_name: '', phone: phoneShown(o.phone_e164), email: o.email ?? '', billing_address: o.address ?? '', state: o.state ?? '', internal_note: '' })
+const fromAccount = (a: SmAccount): Fields => ({ name: a.name, contact_name: a.contact_name, phone: phoneShown(a.phone_e164), email: a.email ?? '', billing_address: a.billing_address, state: a.state, internal_note: a.internal_note ?? '' })
+
+const BillingFields = ({ f, set, errors }: Readonly<{ f: Fields; set: (key: keyof Fields) => (value: string) => void; errors: Errors }>): ReactElement => {
+  const states = useStates()
+  return (
+    <>
+      <TextInput label="Name on invoices" value={f.name} change={set('name')} error={fieldError(errors, 'name')} />
+      <TextInput label="Billing contact" value={f.contact_name} change={set('contact_name')} error={fieldError(errors, 'contact_name')} />
+      <TextInput label="Billing phone" type="tel" value={f.phone} change={set('phone')} error={fieldError(errors, 'phone')} />
+      <TextInput label="Billing email (optional)" type="email" value={f.email} change={set('email')} error={fieldError(errors, 'email')} />
+      <AreaInput label="Billing address" value={f.billing_address} change={set('billing_address')} error={fieldError(errors, 'billing_address')} />
+      <SelectInput label="Billing state" value={f.state} change={set('state')} options={[['', 'Choose a state'], ...(states.data ?? []).map((s) => [s, s] as const)]} error={fieldError(errors, 'state')} />
+      <AreaInput label="Billing note (staff only)" value={f.internal_note} change={set('internal_note')} error={fieldError(errors, 'internal_note')} />
+    </>
+  )
+}
+
+const Start = ({ outlet }: Readonly<{ outlet: Outlet }>): ReactElement => {
+  const [on, setOn] = useState(false)
+  const [pays, setPays] = useState<'self' | 'head'>('self')
+  const [head, setHead] = useState('')
+  const [headMissing, setHeadMissing] = useState(false)
+  const [f, setF] = useState<Fields>(fromShop(outlet))
+  const accounts = useSmAccounts()
+  const run = useRun('Saved. This shop now buys from Charis.')
+  const set = (key: keyof Fields) => (value: string): void => { setF({ ...f, [key]: value }) }
+  const duplicate = run.reply?.result === 'duplicate'
+  const save = (confirm: boolean): void => {
+    if (pays === 'head' && head === '') { setHeadMissing(true); return }
+    setHeadMissing(false)
+    run.go(() => send('save_outlet_billing', { outlet_id: outlet.id, fields: f, head_account_id: pays === 'head' ? head : null, expected_version: null, confirm_duplicate: confirm }))
+  }
+  return (
+    <Work title="Buys from Charis">
+      <p className="muted">Tick this only for a supermarket that orders from Charis and gets Charis invoices. Shops supplied only by distributors stay unticked.</p>
+      <label className="check"><input type="checkbox" checked={on} onChange={(event) => { setOn(event.target.checked) }} /><span>This shop buys from Charis</span></label>
+      {on && (
+        <form className="form" onSubmit={(event: SubmitEvent) => { event.preventDefault(); save(false) }}>
+          <fieldset className="field">
+            <legend>Who pays</legend>
+            <label className="check"><input type="radio" name="pays" checked={pays === 'self'} onChange={() => { setPays('self') }} /><span>This shop pays its own invoices</span></label>
+            <label className="check"><input type="radio" name="pays" checked={pays === 'head'} onChange={() => { setPays('head') }} /><span>Its head office pays</span></label>
+          </fieldset>
+          {pays === 'self' ? <BillingFields f={f} set={set} errors={run.errors} /> : (
+            <SelectInput label="Head office" help="Another supermarket that buys from Charis. Its billing details are used for this shop's invoices." value={head} change={(v) => { setHead(v); setHeadMissing(false) }}
+              error={headMissing ? 'Choose the head office.' : fieldError(run.errors, 'head_account_id')}
+              options={[['', 'Choose…'], ...(accounts.data ?? []).filter((a) => a.status === 'active').map((a) => [a.id, `${a.name} (${a.account_ref})`] as const)]} />
+          )}
+          {run.panel}
+          <div className="actions">
+            {duplicate ? <button type="button" className="button button-start" disabled={run.busy} onClick={() => { save(true) }}>It is a different business: save</button>
+              : <button type="submit" className="button button-start" disabled={run.busy}>Save</button>}
+          </div>
+        </form>
+      )}
+    </Work>
+  )
+}
+
+const Billed = ({ outlet, account: a, branchVersion }: Readonly<{ outlet: Outlet; account: SmAccount; branchVersion: number }>): ReactElement => {
+  const [f, setF] = useState<Fields>(fromAccount(a))
+  const [why, setWhy] = useState('')
+  const run = useRun('Billing details saved.')
+  const stop = useRun('This shop no longer buys from Charis.')
+  const set = (key: keyof Fields) => (value: string): void => { setF({ ...f, [key]: value }) }
+  const duplicate = run.reply?.result === 'duplicate'
+  const shared = a.branch_count > 1
+  const save = (confirm: boolean): void => {
+    run.go(() => send('save_outlet_billing', { outlet_id: outlet.id, fields: f, head_account_id: null, expected_version: a.version, confirm_duplicate: confirm }))
+  }
+  return (
+    <Work title="Buys from Charis">
+      <p className="panel panel-neutral">
+        {shared ? `Billed to the head office ${a.name}, with ${String(a.branch_count)} shops.` : 'This shop buys from Charis and pays its own invoices.'}
+        {' '}Reference {a.account_ref}{a.status === 'closed' ? ' (closed)' : ''}. <Link to={`/supermarkets/accounts/${a.id}`}>Open its orders and statement</Link>
+      </p>
+      <form className="form" onSubmit={(event: SubmitEvent) => { event.preventDefault(); save(false) }}>
+        {shared && <p className="muted">These billing details are shared by all {String(a.branch_count)} shops billed to this head office.</p>}
+        <BillingFields f={f} set={set} errors={run.errors} />
+        {run.panel}
+        <div className="actions">
+          {duplicate ? <button type="button" className="button button-start" disabled={run.busy} onClick={() => { save(true) }}>It is a different business: save</button>
+            : <button type="submit" className="button button-start" disabled={run.busy}>Save billing details</button>}
+        </div>
+      </form>
+      <details className="action">
+        <summary>Stop buying from Charis</summary>
+        <div className="form">
+          <TextInput label="Reason" value={why} change={setWhy} error={fieldError(stop.errors, 'reason')} />
+          {stop.panel}
+          <Confirm action="Stop buying from Charis" confirm="Yes, stop" destructive busy={stop.busy} check={() => true}
+            run={() => { stop.go(() => send('stop_outlet_billing', { outlet_id: outlet.id, expected_version: branchVersion, reason: why })) }}>
+            <p>New orders can no longer be made for this shop. Its past orders and invoices stay, and it stays in Outlets and on Where To Buy.</p>
+          </Confirm>
+        </div>
+      </details>
+    </Work>
+  )
+}
+
+const WithAccount = ({ outlet, accountId, branchVersion }: Readonly<{ outlet: Outlet; accountId: string; branchVersion: number }>): ReactElement => {
+  const account = useSmAccount(accountId)
+  return <Load query={account}>{(a) => a === null ? <Work title="Buys from Charis"><p>Reload the page to see this shop's billing.</p></Work> : <Billed key={`${a.id}-${String(a.version)}`} outlet={outlet} account={a} branchVersion={branchVersion} />}</Load>
+}
+
+export const Billing = ({ outlet }: Readonly<{ outlet: Outlet }>): ReactElement => {
+  const branch = useOutletBranch(outlet.id)
+  return <Load query={branch}>{(b) => b === null ? <Start outlet={outlet} /> : <WithAccount outlet={outlet} accountId={b.account_id} branchVersion={b.version} />}</Load>
+}
