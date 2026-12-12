@@ -58,6 +58,16 @@ export const useOutlet = (id: string): UseQueryResult<Outlet | null> =>
   useRead(['outlet', id], async () => rows(outletSchema, await db.from('admin_outlet_list').select('*').eq('id', id).throwOnError())[0] ?? null)
 export const useOutletAccount = (id: string): UseQueryResult<string | null> =>
   useRead(['outlet-account', id], async () => rows(z.object({ account_id: z.uuid() }), await db.from('admin_sm_branches').select('account_id').eq('outlet_id', id).limit(1).throwOnError())[0]?.account_id ?? null)
+const shopSchema = z.object({ id: z.uuid(), name: z.string().nullable(), branch_label: z.string().nullable(), town_name: z.string().nullable(), state: z.string().nullable(), status: outletStatus })
+export type UnlinkedShop = z.infer<typeof shopSchema>
+export const useUnlinkedSupermarkets = (): UseQueryResult<readonly UnlinkedShop[]> =>
+  useRead(['unlinked-supermarkets'], async () => {
+    const type = rows(z.object({ id: z.uuid() }), await db.from('admin_outlet_types').select('id').eq('slug', 'supermarket').throwOnError())[0]
+    if (type === undefined) return []
+    const shops = rows(shopSchema, await db.from('admin_outlet_list').select('id, name, branch_label, town_name, state, status').eq('type_id', type.id).order('name').throwOnError())
+    const linked = new Set(rows(z.object({ outlet_id: z.uuid() }), await db.from('admin_sm_branches').select('outlet_id').throwOnError()).map((b) => b.outlet_id))
+    return shops.filter((s) => !linked.has(s.id))
+  })
 export const useOutletEvents = (id: string): UseQueryResult<readonly OutletEvent[]> =>
   useRead(['outlet-events', id], async () => rows(eventSchema, await db.from('admin_outlet_events').select('*').eq('outlet_id', id).order('id', { ascending: false }).throwOnError()))
 export const useTowns = (): UseQueryResult<readonly Town[]> =>

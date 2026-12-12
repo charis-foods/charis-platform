@@ -686,7 +686,7 @@ Published 9 · Draft 2 · Hidden 0
 
 Two columns on desktop: **form** (left, about 60%) and **live preview** of the public card (right, sticky). On phone (≤649px): one column, sections stacked in the same order, the preview behind a "Preview" button that opens it full screen with a Close button, the publish-blocked list at the top, and the footer bar's buttons full width and stacked (Save and publish first).
 
-On an existing outlet of type Supermarket (owner, 12 December 2026), a neutral panel above the form says either "Charis does not sell to this supermarket directly yet." with a secondary button **Create a supermarket account for this shop** (to `/supermarkets/accounts/new?outlet={id}`), or, when the shop is already a branch, "This shop is a branch of a supermarket account." with an **Open the account** link. It is not shown when the page was opened from an account's Add branch.
+On an existing outlet whose type is the seeded Supermarket type (matched by its fixed slug `supermarket`, so renaming the type does not hide it; owner, 12 December 2026), a neutral panel above the form says either "No supermarket account yet." with a secondary button **Create a supermarket account for this shop** (to `/supermarkets/accounts/new?outlet={id}`), or, when the shop is already a branch, "This shop is a branch of a supermarket account." with an **Open the account** link. It is not shown when the page was opened from an account's Add branch.
 
 Form sections, each a white panel with an h3:
 
@@ -966,7 +966,9 @@ Dialogs:
 
 List: Name and reference, Billing ("Head office pays · 2 branches" or "Branch pays"), Town and state, Owes, Last order, Active or Closed. "+ New account".
 
-From a shop (owner, 12 December 2026): `/supermarkets/accounts/new?outlet={id}` opens the same form with a neutral panel "Filled in from the shop {name}. Check the billing details, then save: the shop is ready to add as this account's first branch." and the business name, phone, billing address (the shop's address) and state filled in. Saving opens the account at `?add={id}`, with **+ Add branch** open and the shop chosen.
+From a shop (owner, 12 December 2026): `/supermarkets/accounts/new?outlet={id}` opens the same form with a neutral panel "Filled in from the shop {name}. Check the billing details, then save: the shop is ready to add as this account's first branch." and the business name, phone, billing address (the shop's address) and state filled in (the panel reads "Filled in from the shop {name}. Add the billing contact and check the other details, then save: the shop is ready to add as this account's first branch."). Saving opens the account at `?add={id}`, with **+ Add branch** open and the shop chosen. If the shop is already a branch, the form opens blank under "This shop is already a branch of a supermarket account. Open the account".
+
+Below the accounts list, a panel **Supermarket shops not on an account yet** lists every Supermarket-type outlet that is not a branch (name and branch label, town and state, "On Where To Buy", "Draft" or "Hidden"), each with a secondary **Create account** button to the same pre-filled form, and the line "These shops are in Outlets as supermarkets, but Charis has no account for them. Create one only for a shop that buys from Charis." It is left out when there are none.
 
 Account page:
 

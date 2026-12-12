@@ -9,7 +9,7 @@ import { saveBlob } from '../files'
 import { AreaInput, DateInput, Facts, SelectInput, TextInput } from '../ui/Inputs'
 import { Load } from '../ui/Load'
 import { Page, Work } from '../ui/Page'
-import { useOutlet, type Outlet } from '../outlets/data'
+import { useOutlet, useOutletAccount, useUnlinkedSupermarkets, type Outlet } from '../outlets/data'
 import { branchName, phoneShown, send, useApprovedDistributors, useSmDistributorOrders, useOutletChoices, useSmAccount, useSmAccounts, useSmBranches, useSmStatement, useSmUnlinks, useStates, type SmAccount, type SmBranch, type SmStatement } from './data'
 import { OrderList } from './Orders'
 import { fieldError, useRun } from './run'
@@ -44,7 +44,32 @@ export const Accounts = (): ReactElement => {
           )}
         </Load>
       </Work>
+      <UnlinkedShops />
     </Page>
+  )
+}
+
+const UnlinkedShops = (): ReactElement => {
+  const shops = useUnlinkedSupermarkets()
+  return (
+    <Load query={shops}>
+      {(found) => found.length === 0 ? <></> : (
+        <Work>
+          <section aria-labelledby="unlinked-shops">
+            <h2 id="unlinked-shops">Supermarket shops not on an account yet</h2>
+            <p className="muted">These shops are in Outlets as supermarkets, but Charis has no account for them. Create one only for a shop that buys from Charis.</p>
+            <ul className="plain-list">
+              {found.map((s) => (
+                <li key={s.id} className="setting-row">
+                  <span><strong>{branchName(s.name ?? 'Unnamed shop', s.branch_label)}</strong> <span className="muted">{s.town_name ?? 'no town'}{s.state === null ? '' : `, ${s.state}`} · {s.status === 'published' ? 'On Where To Buy' : s.status === 'draft' ? 'Draft' : 'Hidden'}</span></span>
+                  <Link className="button button-secondary" to={`/supermarkets/accounts/new?outlet=${s.id}`}>Create account</Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </Work>
+      )}
+    </Load>
   )
 }
 
@@ -68,7 +93,7 @@ const AccountForm = ({ account, shop = null }: Readonly<{ account: SmAccount | n
   }
   return (
     <form className="form" onSubmit={(event: SubmitEvent) => { event.preventDefault(); save(false) }}>
-      {shop !== null && <p className="panel panel-neutral">Filled in from the shop {shop.name ?? 'in Outlets'}. Check the billing details, then save: the shop is ready to add as this account's first branch.</p>}
+      {shop !== null && <p className="panel panel-neutral">Filled in from the shop {shop.name ?? 'in Outlets'}. Add the billing contact and check the other details, then save: the shop is ready to add as this account's first branch.</p>}
       <TextInput label="Business name" value={f.name} change={set('name')} error={fieldError(run.errors, 'name')} />
       <fieldset className="field">
         <legend>Who is billed</legend>
@@ -94,7 +119,14 @@ const AccountForm = ({ account, shop = null }: Readonly<{ account: SmAccount | n
 
 const FromShop = ({ id }: Readonly<{ id: string }>): ReactElement => {
   const shop = useOutlet(id)
-  return <Load query={shop}>{(o) => <AccountForm key={o?.id ?? 'none'} account={null} shop={o} />}</Load>
+  const account = useOutletAccount(id)
+  return (
+    <Load query={account}>
+      {(found) => found !== null
+        ? <><p className="panel panel-neutral">This shop is already a branch of a supermarket account. <Link to={`/supermarkets/accounts/${found}`}>Open the account</Link></p><AccountForm account={null} /></>
+        : <Load query={shop}>{(o) => <AccountForm key={o?.id ?? 'none'} account={null} shop={o} />}</Load>}
+    </Load>
+  )
 }
 
 export const AccountNew = (): ReactElement => {
