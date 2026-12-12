@@ -306,7 +306,7 @@ test('a supermarket shop in Outlets becomes an account without typing it twice, 
     await expect(admin.text('No supermarket account yet.')).toBeVisible()
     await admin.link('Create a supermarket account for this shop').click()
   })
-  await step('The account form is filled in from the shop, and saving opens it with the shop picked as a branch', async () => {
+  await step('The account form is filled in from the shop, and saving adds the shop as its first branch with no extra step', async () => {
     await expect(admin.title).toHaveText('New supermarket account')
     await expect(admin.text(`Filled in from the shop ${shopName}.`)).toBeVisible()
     await expect(admin.field('Business name')).toHaveValue(shopName)
@@ -318,9 +318,9 @@ test('a supermarket shop in Outlets becomes an account without typing it twice, 
     await expect(admin.title).toHaveText(shopName)
     await expect(admin.text('9 Market Road, Rivers')).toBeVisible()
     expect(sql(`select phone_e164 from public.sm_accounts where name = '${shopName}'`)).toBe(e164)
-    await expect(admin.field('Shop', true)).toHaveValue(shop)
-    await admin.button('Add branch', true).click()
-    await expect(admin.text('Branch added.')).toBeVisible()
+    await expect.poll(() => sql(`select count(*) from public.sm_branches b join public.sm_accounts a on a.id = b.account_id where a.name = '${shopName}' and b.outlet_id = '${shop}'`)).toBe('1')
+    await expect(admin.page.locator('summary', { hasText: '+ Add branch' })).toBeVisible()
+    await expect(admin.field('Shop', true)).toBeHidden()
   })
   await step('The shop page now points to its account, and Supermarkets no longer lists it', async () => {
     await admin.goto(`/outlets/${shop}`)

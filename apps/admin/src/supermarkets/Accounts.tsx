@@ -2,6 +2,7 @@ import { Confirm } from '@charis/shared/components/Confirm'
 import { CopyButton } from '@charis/shared/components/CopyButton'
 import { lagosDay, shortDate, today } from '@charis/shared/lib/dates'
 import { money } from '@charis/shared/lib/money'
+import { useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactElement, type SubmitEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { z } from 'zod'
@@ -59,6 +60,7 @@ const fromShop = (o: Outlet): Fields => ({ ...blank, name: o.name ?? '', phone: 
 
 const AccountForm = ({ account, shop = null }: Readonly<{ account: SmAccount | null; shop?: Outlet | null }>): ReactElement => {
   const navigate = useNavigate()
+  const client = useQueryClient()
   const states = useStates()
   const [f, setF] = useState<Fields>(account !== null ? fieldsOf(account) : shop !== null ? fromShop(shop) : blank)
   const run = useRun('Account saved.')
@@ -66,12 +68,18 @@ const AccountForm = ({ account, shop = null }: Readonly<{ account: SmAccount | n
   const duplicate = run.reply?.result === 'duplicate'
   const save = (confirm: boolean): void => {
     run.go(() => send('save_sm_account', { id: account?.id ?? null, fields: f, expected_version: account?.version ?? null, confirm_duplicate: confirm }), (reply) => {
-      if (typeof reply.id === 'string') void navigate(`/supermarkets/accounts/${reply.id}${shop === null ? '' : `?add=${shop.id}`}`)
+      const id = reply.id
+      if (typeof id !== 'string') return
+      if (shop === null || reply.version === undefined) { void navigate(`/supermarkets/accounts/${id}${shop === null ? '' : `?add=${shop.id}`}`); return }
+      void send('add_sm_branch', { account_id: id, outlet_id: shop.id, distributor_id: null, expected_version: reply.version, confirm_duplicate: false }).then(async (added) => {
+        await client.invalidateQueries()
+        void navigate(added.kind === 'reply' && added.reply.result === 'done' ? `/supermarkets/accounts/${id}` : `/supermarkets/accounts/${id}?add=${shop.id}`)
+      })
     })
   }
   return (
     <form className="form" onSubmit={(event: SubmitEvent) => { event.preventDefault(); save(false) }}>
-      {shop !== null && <p className="panel panel-neutral">Filled in from the shop {shop.name ?? 'in Outlets'}. Add the billing contact and check the other details, then save: the shop is ready to add as this account's first branch.</p>}
+      {shop !== null && <p className="panel panel-neutral">Filled in from the shop {shop.name ?? 'in Outlets'}. Add the billing contact and check the other details, then save: the shop is added as this account's first branch.</p>}
       <TextInput label="Business name" value={f.name} change={set('name')} error={fieldError(run.errors, 'name')} />
       <fieldset className="field">
         <legend>Who is billed</legend>
