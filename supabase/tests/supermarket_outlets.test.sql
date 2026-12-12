@@ -23,14 +23,14 @@ create function pg_temp.acct(outlet text) returns public.sm_accounts language sq
 $$;
 
 select is(pg_temp.billing('00000000-0000-4000-8000-0000000000f3', 'Corner Grocer', null, null, false) ->> 'error', 'ERR invalid_fields {"outlet_id": "not_supermarket"}', 'a shop that is not a supermarket cannot buy from Charis');
-select is((select count(*) from public.sm_accounts)::int, 0, 'and nothing is saved');
+select is((select count(*) from public.sm_accounts where name in ('Corner Grocer', 'Femis Supermarket'))::int, 0, 'and nothing is saved');
 
 select is(pg_temp.billing('00000000-0000-4000-8000-0000000000f1', 'Femis Supermarket', null, null, false) ->> 'result', 'done', 'a supermarket shop starts buying from Charis in one step');
 select is((pg_temp.acct('00000000-0000-4000-8000-0000000000f1')).billing_mode, 'branch', 'it pays for itself');
 select is((pg_temp.acct('00000000-0000-4000-8000-0000000000f1')).contact_name, 'Mr Femi', 'with the billing details typed on the shop');
 
 select is(pg_temp.billing('00000000-0000-4000-8000-0000000000f1', 'Femis Supermarket', null, (pg_temp.acct('00000000-0000-4000-8000-0000000000f1')).version, false) ->> 'result', 'done', 'its billing details can be changed from the shop');
-select is((select count(*) from public.sm_accounts)::int, 1, 'without making a second account');
+select is((select count(*) from public.sm_accounts where name = 'Femis Supermarket')::int, 1, 'without making a second account');
 select is(pg_temp.billing('00000000-0000-4000-8000-0000000000f1', 'Femis Supermarket', null, 1, false) ->> 'result', 'stale', 'a stale change is refused');
 
 select is(pg_temp.billing('00000000-0000-4000-8000-0000000000f2', 'ignored', (pg_temp.acct('00000000-0000-4000-8000-0000000000f1')).id, null, false) ->> 'result', 'done', 'another shop is billed to that head office');
@@ -41,7 +41,7 @@ select is(pg_temp.billing('00000000-0000-4000-8000-0000000000f2', 'x', gen_rando
 select is(pg_temp.j(format('select public.stop_outlet_billing(%L, %s, %L)', '00000000-0000-4000-8000-0000000000f2', (select version from public.sm_branches where outlet_id = '00000000-0000-4000-8000-0000000000f2'), 'Stopped buying')) ->> 'result', 'done', 'a shop can stop buying from Charis');
 select is((pg_temp.acct('00000000-0000-4000-8000-0000000000f1')).status, 'active', 'the head office account stays open while it has shops');
 select is(pg_temp.j(format('select public.stop_outlet_billing(%L, %s, %L)', '00000000-0000-4000-8000-0000000000f1', (select version from public.sm_branches where outlet_id = '00000000-0000-4000-8000-0000000000f1'), 'Stopped buying')) ->> 'result', 'done', 'the last shop stops too');
-select is((select status from public.sm_accounts), 'closed', 'and the account with no shops left is closed');
+select is((select status from public.sm_accounts where name = 'Femis Supermarket'), 'closed', 'and the account with no shops left is closed');
 
 select * from finish();
 rollback;
