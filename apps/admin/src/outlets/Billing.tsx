@@ -60,6 +60,7 @@ const Start = ({ outlet }: Readonly<{ outlet: Outlet }>): ReactElement => {
               error={headMissing ? 'Choose the supermarket.' : fieldError(run.errors, 'head_account_id')}
               options={[['', accounts.data === undefined ? 'Loading…' : 'Choose…'], ...(accounts.data ?? []).filter((a) => a.status === 'active').map((a) => [a.id, `${a.name} · ${String(a.branch_count)} ${a.branch_count === 1 ? 'shop' : 'shops'} · ${a.account_ref}`] as const)]} />
           )}
+          {outlet.distributor_id !== null && <p className="muted">{outlet.distributor_name ?? 'Its linked distributor'} will earn on this shop's orders if their account is approved. You can change who earns on its supermarket page.</p>}
           {run.panel}
           <div className="actions">
             {duplicate ? <button type="button" className="button button-start" disabled={run.busy} onClick={() => { save(true) }}>It is a different business: save</button>
@@ -78,19 +79,19 @@ const Billed = ({ outlet, account: a, branchVersion }: Readonly<{ outlet: Outlet
   const stop = useRun('This shop no longer buys from Charis.')
   const set = (key: keyof Fields) => (value: string): void => { setF({ ...f, [key]: value }) }
   const duplicate = run.reply?.result === 'duplicate'
-  const shared = a.branch_count > 1
+  const shared = a.billing_mode === 'head_office'
   const save = (confirm: boolean): void => {
     run.go(() => send('save_outlet_billing', { outlet_id: outlet.id, fields: f, head_account_id: null, expected_version: a.version, confirm_duplicate: confirm }))
   }
   return (
     <Work title="Buys from Charis">
       <p className="panel panel-neutral">
-        {shared ? `Billed to the head office ${a.name}, with ${String(a.branch_count)} shops.` : 'This shop buys from Charis and pays its own invoices.'}
+        {shared ? `Billed to the head office ${a.name}, with ${String(a.branch_count)} ${a.branch_count === 1 ? 'shop' : 'shops'}.` : 'This shop buys from Charis and pays its own invoices.'}
         {' '}Reference {a.account_ref}{a.status === 'closed' ? ' (closed)' : ''}. <Link to={`/supermarkets/accounts/${a.id}`}>Open its orders and statement</Link>
       </p>
       <p className="muted">Who earns on this shop's orders is set on its supermarket page. To add another shop to this supermarket, open that shop in Outlets, tick Buys from Charis and choose {a.name}.</p>
       <form className="form" onSubmit={(event: SubmitEvent) => { event.preventDefault(); save(false) }}>
-        {shared && <p className="muted">These billing details are shared by all {String(a.branch_count)} shops billed to this head office.</p>}
+        {shared && <p className="muted">These are the head office's billing details, used for every shop billed to it.</p>}
         <BillingFields f={f} set={set} errors={run.errors} />
         {run.panel}
         <div className="actions">
