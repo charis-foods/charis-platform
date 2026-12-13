@@ -60,6 +60,7 @@ const Start = ({ outlet }: Readonly<{ outlet: Outlet }>): ReactElement => {
               error={headMissing ? 'Choose the supermarket.' : fieldError(run.errors, 'head_account_id')}
               options={[['', accounts.data === undefined ? 'Loading…' : 'Choose…'], ...(accounts.data ?? []).filter((a) => a.status === 'active').map((a) => [a.id, `${a.name} · ${String(a.branch_count)} ${a.branch_count === 1 ? 'shop' : 'shops'} · ${a.account_ref}`] as const)]} />
           )}
+          {outlet.distributor_id !== null && <p className="muted">{outlet.distributor_name ?? 'Its linked distributor'} will earn on this shop's orders if their account is approved. You can change who earns on its supermarket page.</p>}
           {run.panel}
           <div className="actions">
             {duplicate ? <button type="button" className="button button-start" disabled={run.busy} onClick={() => { save(true) }}>It is a different business: save</button>

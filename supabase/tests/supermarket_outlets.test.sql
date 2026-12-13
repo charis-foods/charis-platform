@@ -59,5 +59,16 @@ select is((select count(*) from public.sm_accounts where name = 'Brand New Mart'
 select is(pg_temp.billing('00000000-0000-4000-8000-0000000000f2', 'x', (select id from public.sm_accounts where name = 'Corner Grocer'), null, true) ->> 'result', 'done', 'confirmed, the shop joins');
 select is((select billing_mode from public.sm_accounts where name = 'Corner Grocer'), 'head_office', 'and the supermarket switches to head office billing');
 
+insert into public.outlets (id, name, town_id, address, phone_e164, type_id, status, distributor_id, created_at, updated_at) values
+  ('00000000-0000-4000-8000-0000000000f4', 'Linked Mart', '00000000-0000-4000-8000-0000000000e1', '4 Market Road', '+2348010000004', (select id from public.outlet_types where slug = 'supermarket'), 'draft',
+    (select id from public.distributors where business_name = 'approved Foods'), now(), now()),
+  ('00000000-0000-4000-8000-0000000000f5', 'Pending Mart', '00000000-0000-4000-8000-0000000000e1', '5 Market Road', '+2348010000005', (select id from public.outlet_types where slug = 'supermarket'), 'draft',
+    (select id from public.distributors where business_name = 'pending Foods'), now(), now());
+select is(pg_temp.billing('00000000-0000-4000-8000-0000000000f4', 'Linked Mart', null, null, true) ->> 'result', 'done', 'a shop with a linked distributor starts buying from Charis');
+select is((select distributor_id from public.sm_branches where outlet_id = '00000000-0000-4000-8000-0000000000f4'), (select id from public.distributors where business_name = 'approved Foods'),
+  'its linked distributor earns on its orders (owner, 13 December 2026)');
+select is(pg_temp.billing('00000000-0000-4000-8000-0000000000f5', 'ignored', (pg_temp.acct('00000000-0000-4000-8000-0000000000f4')).id, null, true) ->> 'result', 'done', 'a shop linked to a pending distributor joins a head office');
+select is((select distributor_id from public.sm_branches where outlet_id = '00000000-0000-4000-8000-0000000000f5'), null, 'a distributor not yet approved is not made the earner');
+
 select * from finish();
 rollback;
