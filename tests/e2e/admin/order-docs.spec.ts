@@ -13,10 +13,10 @@ import { billShop } from '../pages/admin/billing'
 
 const unique = (words: string): string => `${words} ${randomUUID().slice(0, 8)}`
 const openPanel = async (page: Page, name: string): Promise<Locator> => {
-  const found = page.locator('main details, main section.next-step', { has: page.locator('summary, h3', { hasText: new RegExp(`^(Next step: )?${name}$`) }) })
+  const found = page.locator('main section.sm-action-panel', { has: page.locator(':scope > h3, :scope > .panel-head > h3', { hasText: new RegExp(`^(Next step: )?${name}$`) }) })
   await expect(async () => {
     await expect(found).toHaveCount(1)
-    if (await found.evaluate((el) => el.tagName === 'DETAILS' && !el.hasAttribute('open'))) await found.locator('summary').click({ timeout: 2000 })
+    if (await found.isHidden()) await page.locator(`main button[aria-controls="${await found.getAttribute('id') ?? ''}"]`).click({ timeout: 2000 })
     await expect(found.locator('.form').first()).toBeVisible({ timeout: 2000 })
   }).toPass({ timeout: 20_000 })
   return found
@@ -61,10 +61,10 @@ test('the LPO number on an order, the Charis TIN in Settings, and a receipt only
     await admin.field("Supermarket's order number (LPO)").fill('x'.repeat(61))
     await expect(admin.text('No more than 60 characters.')).toBeVisible()
     await admin.field("Supermarket's order number (LPO)").fill(` ${lpo} `)
-    await admin.field('Delivery charge (Charis\'s cost, not on the invoice)').fill('0')
+    await admin.field('Delivery charge (₦)').fill('0')
     await admin.confirm('Save and issue invoice', 'Yes, issue the invoice')
     await expect(admin.page).toHaveURL(/\/supermarkets\/orders\/[0-9a-f-]{36}$/)
-    await expect(admin.text(`LPO number: ${lpo}`)).toBeVisible()
+    await expect(admin.main.locator('dt:text-is("LPO number") + dd')).toHaveText(lpo)
   })
   const order = smDb.order(account)
   const invoiceNumber = sql(`select invoice_number from public.sm_orders where id = '${order}'`)
@@ -72,7 +72,7 @@ test('the LPO number on an order, the Charis TIN in Settings, and a receipt only
 
   await step('The order list shows the LPO number and finds the order by it', async () => {
     await admin.goto(`/supermarkets/orders?tab=all&q=${encodeURIComponent(lpo)}`)
-    const row = admin.main.getByRole('link').filter({ hasText: invoiceNumber })
+    const row = admin.main.locator('tr', { has: admin.page.getByRole('link', { name: invoiceNumber, exact: true }) })
     await expect(row).toHaveCount(1)
     await expect(row).toContainText(`LPO ${lpo}`)
     await expectNoSideScroll(admin.page)
@@ -80,7 +80,7 @@ test('the LPO number on an order, the Charis TIN in Settings, and a receipt only
 
   await step('No receipt is offered while the order is unpaid', async () => {
     await admin.goto(`/supermarkets/orders/${order}`)
-    await expect(admin.text(`LPO number: ${lpo}`)).toBeVisible()
+    await expect(admin.main.locator('dt:text-is("LPO number") + dd')).toHaveText(lpo)
     await expect(admin.page.getByRole('button', { name: 'Download receipt', exact: true })).toHaveCount(0)
   })
 
@@ -108,7 +108,7 @@ test('the LPO number on an order, the Charis TIN in Settings, and a receipt only
     await panel.getByLabel("Supermarket's order number (LPO)").fill(`${lpo}-B`)
     await panel.getByRole('button', { name: 'Save LPO number', exact: true }).click()
     await expect(admin.text('LPO number saved.')).toBeVisible()
-    await expect(admin.text(`LPO number: ${lpo}-B`)).toBeVisible()
+    await expect(admin.main.locator('dt:text-is("LPO number") + dd')).toHaveText(`${lpo}-B`)
     await expect(admin.page.getByRole('button', { name: 'Download receipt', exact: true })).toHaveCount(0)
     await expect(admin.text('Issue an updated copy first: the LPO number changed since this invoice was issued.')).toBeVisible()
     const copy = await openPanel(admin.page, 'Issue updated copy')

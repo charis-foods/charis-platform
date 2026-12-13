@@ -12,10 +12,10 @@ import { billToHeadOffice } from '../pages/admin/billing'
 
 const unique = (words: string): string => `${words} ${randomUUID().slice(0, 8)}`
 const openPanel = async (page: Page, name: string): Promise<Locator> => {
-  const found = page.locator('main details, main section.next-step', { has: page.locator('summary, h3', { hasText: new RegExp(`^(Next step: )?${name}$`) }) })
+  const found = page.locator('main section.sm-action-panel', { has: page.locator(':scope > h3, :scope > .panel-head > h3', { hasText: new RegExp(`^(Next step: )?${name}$`) }) })
   await expect(async () => {
     await expect(found).toHaveCount(1)
-    if (await found.evaluate((el) => el.tagName === 'DETAILS' && !el.hasAttribute('open'))) await found.locator('summary').click({ timeout: 2000 })
+    if (await found.isHidden()) await page.locator(`main button[aria-controls="${await found.getAttribute('id') ?? ''}"]`).click({ timeout: 2000 })
     await expect(found.locator('.form').first()).toBeVisible({ timeout: 2000 })
   }).toPass({ timeout: 20_000 })
   return found
@@ -45,7 +45,7 @@ test('a new order refuses a price changed after the screen was shown, sizes with
   await step('A price changed while the confirmation is open is refused; confirming again uses the new price (B01)', async () => {
     await admin.field('Product and size').selectOption(syrup)
     await admin.field('Quantity').fill('2')
-    await admin.field('Delivery charge (Charis\'s cost, not on the invoice)').fill('0')
+    await admin.field('Delivery charge (₦)').fill('0')
     await admin.button('Save and issue invoice').click()
     sql(`update public.variant_sm_prices set price_kobo = price_kobo + 100000 where variant_id = '${syrup}'`)
     await refetch(admin.page)
@@ -62,9 +62,9 @@ test('a new order refuses a price changed after the screen was shown, sizes with
 
   await step('The order tabs show how many orders each holds (S08)', async () => {
     await admin.goto(`/supermarkets/orders?q=${encodeURIComponent(account)}`)
-    await expect(admin.button('To deliver (2)', true)).toBeVisible()
-    await expect(admin.button('Delivered, not paid (0)', true)).toBeVisible()
-    await expect(admin.button('All (2)', true)).toBeVisible()
+    await expect(admin.page.getByRole('radio', { name: 'To deliver 2', exact: true })).toBeVisible()
+    await expect(admin.page.getByRole('radio', { name: 'Delivered, not paid 0', exact: true })).toBeVisible()
+    await expect(admin.page.getByRole('radio', { name: 'All 2', exact: true })).toBeVisible()
     await expectNoSideScroll(admin.page)
   })
 })
@@ -122,9 +122,9 @@ test('an old edit of an order\'s lines never overwrites newer lines, and an orde
     await back.getByLabel('Reason (staff only)').fill('Damaged')
     await admin.confirm('Record return', 'Yes, record it')
     await expect(admin.text('Return recorded.')).toBeVisible()
-    await expect(admin.main.getByText('Returned 1 × Premium Date Fruit Syrup, TEST 500 ml · Damaged', { exact: false })).toBeVisible()
+    await expect(admin.main.locator('tr', { hasText: 'Returned 1 × Premium Date Fruit Syrup, TEST 500 ml' })).toContainText('Damaged')
     await expect(admin.main.getByText('Return: line', { exact: false })).toHaveCount(0)
-    await expect(admin.main.locator('li.event strong', { hasText: 'Return recorded' }).first()).toBeVisible()
+    await expect(admin.main.locator('td strong', { hasText: 'Return recorded' }).first()).toBeVisible()
     await expectNoSideScroll(admin.page)
   })
 })
@@ -327,7 +327,7 @@ test('the account page asks for no orders of a branch with no distributor, and a
 
   await step('A branch with no distributor sends no request for an empty distributor (5)', async () => {
     await admin.goto(`/supermarkets/accounts/${id}`)
-    await expect(admin.main.getByText('Earns on orders: None', { exact: false })).toBeVisible()
+    await expect(admin.main.locator('tr', { hasText: 'Earns: None' }).first()).toBeAttached()
     expect(empty).toEqual([])
   })
 
@@ -376,7 +376,7 @@ test('a partial undo of a kept-money void shows staff "Voided: they kept part of
 
   await step('Staff see "Voided: they kept part of it"', async () => {
     await admin.goto(`/supermarkets/payouts/${who.distributorId}`)
-    const row = admin.main.locator('li.credit', { hasText: 'Recorded twice' })
+    const row = admin.main.locator('tr', { hasText: 'Recorded twice' })
     await expect(row.getByText('Voided: they kept part of it', { exact: true })).toBeVisible()
     await expect(row.getByText('some shares are still settled outside the site, the rest are due again', { exact: false })).toBeVisible()
     await expectNoSideScroll(admin.page)
@@ -402,7 +402,7 @@ test('Mark delivered tells staff when the lines change while it is open, and con
   await step('A change before the panel is opened is simply shown, with no "changed" message', async () => {
     sql(`begin; update public.sm_order_lines set qty_ordered = 3 where order_id = '${order}' and line_no = 1; update public.sm_orders set version = version + 1 where id = '${order}'; commit;`)
     await refetch(admin.page)
-    await expect(admin.main.getByText('ordered 3', { exact: false })).toBeVisible()
+    await expect(admin.main.locator('table', { has: admin.page.locator('caption', { hasText: 'Order lines' }) }).locator('tr', { hasText: 'Premium Date Fruit Syrup' }).locator('td').nth(1)).toHaveText('3')
   })
 
   const deliver = await openPanel(admin.page, 'Mark delivered')
