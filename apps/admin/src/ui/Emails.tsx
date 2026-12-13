@@ -107,10 +107,10 @@ export const Emails = ({ jobs, canResend = false, label = 'Emails' }: Readonly<{
   const limit = canResend ? jobs.length : more
   if (jobs.length === 0) return <p className="muted">Nothing here yet.</p>
   const table = (
-    <table className="table table-compact table-wide emails" aria-label={label}>
+    <div className="table-scope"><table className="table table-compact table-wide emails" aria-label={label}>
       <thead><tr><th scope="col">Email</th><th scope="col">Distributor and order</th><th scope="col">To</th><th scope="col">Status</th><th scope="col" className="row-actions"><span className="visually-hidden">Actions</span></th></tr></thead>
       <tbody>{jobs.slice(0, limit).map((job) => <Row key={job.id} job={job} canResend={canResend} who={job.distributor_id === null ? undefined : who.data?.get(job.distributor_id)} />)}</tbody>
-    </table>
+    </table></div>
   )
   return (
     <>

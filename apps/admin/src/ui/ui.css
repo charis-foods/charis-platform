@@ -198,7 +198,6 @@
 }
 @media (max-width: 649px) {
   .queue-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .table-compact .email-links { flex-direction: row; flex-wrap: wrap; gap: 0 12px; }
 }
 .home-supermarkets .tiles { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
 .home-supermarkets .tile { gap: 2px; padding: 12px 14px; border-radius: var(--radius-md); }

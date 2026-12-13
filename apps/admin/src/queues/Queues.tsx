@@ -48,7 +48,7 @@ export const OrderTable = ({ orders, queue, label }: Readonly<{ orders: readonly
   const extra = when[queue]
   const act = verb[queue]
   return (
-    <table className="table table-compact table-wide" aria-label={label}>
+    <div className="table-scope"><table className="table table-compact table-wide" aria-label={label}>
       <thead>
         <tr>
           <th scope="col">Order</th>
@@ -63,7 +63,7 @@ export const OrderTable = ({ orders, queue, label }: Readonly<{ orders: readonly
       <tbody>
         {orders.map((o) => (
           <tr key={o.id} className="order-row">
-            <td><Link className="name" to={`/orders/${o.id}`}>{o.order_number}</Link><span className="second-line">{o.invoice_number}</span></td>
+            <td><Link className="name nowrap" to={`/orders/${o.id}`}>{o.order_number}</Link><span className="second-line">{o.invoice_number}</span></td>
             <td className="cell-sum">{o.business_name}<span className="second-line cell-desktop">{o.dealer_ref} · {o.state}</span></td>
             <td className="num cell-sum">{money(review ? owed(o) : o.total_kobo)}</td>
             {review && <td className="num cell-sum">{o.reported_amount_kobo === null ? <span className="muted">None</span> : <><span className="cell-desktop">{money(o.reported_amount_kobo)}</span><span className="second-line">{reportedWords(o.reported_amount_kobo, owed(o))}</span></>}</td>}
@@ -73,7 +73,7 @@ export const OrderTable = ({ orders, queue, label }: Readonly<{ orders: readonly
           </tr>
         ))}
       </tbody>
-    </table>
+    </table></div>
   )
 }
 

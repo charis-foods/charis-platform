@@ -53,7 +53,7 @@ export const Distributors = (): ReactElement => {
                   {(q !== '' || state !== '' || sort !== 'new') && <button type="button" className="button-link" onClick={() => { setEntries({ text: '', state: '', sort: 'new' }); go({ q: '', state: '', sort: 'new' }) }}>Clear</button>}
                 </Filters>
                 {shown.length === 0 ? <p className="muted">Nothing here yet.</p> : (
-                  <table className="table table-compact table-wide" aria-label="Distributors">
+                  <div className="table-scope"><table className="table table-compact table-wide" aria-label="Distributors">
                     <thead><tr><th scope="col">Business and contact</th><th scope="col">Dealer reference</th><th scope="col">Phone</th><th scope="col">State · city</th><th scope="col">Applied</th><th scope="col">Status</th></tr></thead>
                     <tbody>
                       {shown.map((d) => (
@@ -67,7 +67,7 @@ export const Distributors = (): ReactElement => {
                         </tr>
                       ))}
                     </tbody>
-                  </table>
+                  </table></div>
                 )}
                 <div className="table-foot"><span>{shown.length === all.length ? `${String(all.length)} distributors` : `Showing ${String(shown.length)} of ${String(all.length)} distributors`}</span></div>
               </>
@@ -168,7 +168,7 @@ export const OrderRows = ({ orders, label = 'Orders' }: Readonly<{ orders: reado
     <tbody>
       {orders.map((o) => (
         <tr key={o.id}>
-          <td><Link className="name" to={`/orders/${o.id}`}>{o.order_number}</Link></td>
+          <td><Link className="name nowrap" to={`/orders/${o.id}`}>{o.order_number}</Link></td>
           <td className="nowrap cell-sum">{o.invoice_number}</td>
           <td className="num cell-sum">{money(o.total_kobo)}</td>
           <td className="cell-end"><span className="badges"><Badge {...statusBadge(o.status, o.closure_kind === 'refunded')} />{o.overdue && <Badge words="Overdue" look="overdue" />}</span></td>

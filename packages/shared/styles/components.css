@@ -346,9 +346,10 @@ legend { padding: 0; font-size: 14px; font-weight: 700; }
 }
 
 .table .nowrap { white-space: nowrap; }
+.table-scope { container: table-scope / inline-size; min-width: 0; }
 @media (max-width: 649px) {
   .table-compact, .table-compact tbody { display: block; width: 100%; }
-  .table-compact thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .table-compact thead { display: none; }
   .table-compact tr { display: block; padding: 12px 0; border-bottom: 1px solid var(--border); }
   .table-compact td { display: inline; padding: 0; border: 0; text-align: left; white-space: normal; }
   .table-compact td:first-child { display: block; margin-bottom: 2px; }
@@ -366,14 +367,16 @@ legend { padding: 0; font-size: 14px; font-weight: 700; }
   .table-compact .row-actions-list { display: inline-flex; justify-content: flex-start; vertical-align: middle; }
   .table-compact .row-actions-gap { display: none; }
   .table-compact .cell-desktop, .table-compact .cell-sum .cell-desktop { display: none; }
-  .table.table-compact .nowrap { white-space: normal; }
+  .table.table-compact :is(.nowrap, .num, .amount) { white-space: normal; }
+  .table-compact .email-links { display: inline; }
+  .table-compact .email-links > a + a { margin-left: 12px; }
   .table-compact .cell-end .badges { display: inline-flex; }
   .table-compact .cell-sum .cell-desktop + .second-line::before { content: none; }
   .table-compact .row-note > td { display: block; padding-top: 8px; }
 }
-@media (max-width: 1024px) {
+@container table-scope (max-width: 860px) {
   .table-wide, .table-wide tbody { display: block; width: 100%; }
-  .table-wide thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .table-wide thead { display: none; }
   .table-wide tr { display: block; padding: 12px 0; border-bottom: 1px solid var(--border); }
   .table-wide td { display: inline; padding: 0; border: 0; text-align: left; white-space: normal; }
   .table-wide td:first-child { display: block; margin-bottom: 2px; }
@@ -391,7 +394,9 @@ legend { padding: 0; font-size: 14px; font-weight: 700; }
   .table-wide .row-actions-list { display: inline-flex; justify-content: flex-start; vertical-align: middle; }
   .table-wide .row-actions-gap { display: none; }
   .table-wide .cell-desktop, .table-wide .cell-sum .cell-desktop { display: none; }
-  .table.table-wide .nowrap { white-space: normal; }
+  .table.table-wide :is(.nowrap, .num, .amount) { white-space: normal; }
+  .table-wide .email-links { display: inline; }
+  .table-wide .email-links > a + a { margin-left: 12px; }
   .table-wide .cell-end .badges { display: inline-flex; }
   .table-wide .cell-sum .cell-desktop + .second-line::before { content: none; }
   .table-wide .row-note > td { display: block; padding-top: 8px; }
