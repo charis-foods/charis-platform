@@ -68,7 +68,7 @@ export const Outlets = (): ReactElement => {
       </div>
     )}>
       <p className="lead">Shops shown on the website's Where To Buy page.</p>
-      <section className="work-panel" aria-label="Outlets">
+      <section className="work-panel table-scope" aria-label="Outlets">
         <Segmented label="Status" value={status ?? ''} change={(key) => { set('status', key) }}
           options={tabs.map(([key, words]) => {
             const n = countOf(all.data, key)
@@ -85,7 +85,7 @@ export const Outlets = (): ReactElement => {
         <Load query={list}>
           {(found) => found.length === 0 ? <p className="muted">{filtered || status !== undefined ? 'No outlet matches. Clear the search or filters to see all.' : 'Nothing here yet.'}</p> : (
             <>
-              <table className="table table-cards">
+              <table className="table table-cards table-wide">
                 <thead><tr><th>Outlet</th><th>Type</th><th>Town</th><th>Status</th><th>Last change</th><th className="row-actions"><span className="visually-hidden">Actions</span></th></tr></thead>
                 <tbody>{found.map((o) => <OutletRow key={o.id} outlet={o} />)}</tbody>
               </table>

@@ -35,7 +35,7 @@ const YearView = ({ year }: Readonly<{ year: number }>): ReactElement => {
         <>
           {started > 0 && <p className="muted">{monthWords(y.months[0]?.month ?? `${String(year)}-01`)} to {monthWords(y.months[started - 1]?.month ?? `${String(year)}-01`)}: no records yet.</p>}
           {shown.length === 0 ? <p className="muted">Nothing recorded for {year} yet.</p> : (
-            <table className="table table-cards">
+            <div className="table-scope"><table className="table table-cards table-wide">
               <thead><tr><th>Month</th><th className="amount">Income</th><th className="amount">Spending</th><th className="amount">Profit or loss</th><th className="amount">Year so far</th><th>Status</th></tr></thead>
               <tbody>{shown.map((m) => (
                 <tr key={m.month}>
@@ -47,7 +47,7 @@ const YearView = ({ year }: Readonly<{ year: number }>): ReactElement => {
                   <td className="card-status"><MonthBadge status={m.status} /></td>
                 </tr>
               ))}</tbody>
-            </table>
+            </table></div>
           )}
         </>
       )

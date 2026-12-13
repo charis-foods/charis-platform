@@ -54,8 +54,8 @@ export const Payouts = (): ReactElement => {
             const list = all.filter((r) => r.approval_status === 'approved')
             return list.length === 0 ? <p className="muted">No linked distributor has earned a share yet.</p> : (
               <>
-                <div className="table-scroll">
-                  <table className="table table-cards">
+                <div className="table-scroll table-scope">
+                  <table className="table table-cards table-wide">
                     <caption className="visually-hidden">Distributors to pay</caption>
                     <thead><tr><th scope="col">Distributor</th><th scope="col">Last payout</th><th scope="col" className="num">Due</th><th scope="col" className="num">Pending</th><th scope="col" className="num">Adjustments</th><th scope="col" className="num">Payable now</th><th scope="col">Changes</th></tr></thead>
                     <tbody>

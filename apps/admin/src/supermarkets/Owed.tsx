@@ -56,8 +56,8 @@ export const Owed = (): ReactElement => {
         </Filters>
         <Load query={owed}>
           {(rows) => rows.length === 0 ? <p className="muted">No supermarket owes money on a delivered order.</p> : (
-            <div className="table-scroll">
-              <table className="table table-cards">
+            <div className="table-scroll table-scope">
+              <table className="table table-cards table-wide">
                 <caption className="visually-hidden">Supermarkets that owe money</caption>
                 <thead><tr><th scope="col">Supermarket</th><th scope="col">State</th><th scope="col" className="num">Unpaid invoices</th><th scope="col">Oldest unpaid delivery</th><th scope="col" className="num">Owes</th><th scope="col" className="row-actions"><span className="visually-hidden">Actions</span></th></tr></thead>
                 <tbody>{rows.map((r) => <OwedRow key={r.account_id} r={r} />)}</tbody>

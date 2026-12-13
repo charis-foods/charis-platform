@@ -183,7 +183,8 @@
 .bar-figure { font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 @media (max-width: 1024px) {
-  .settings.records { grid-template-columns: minmax(0, 1fr); }
+  .settings { grid-template-columns: minmax(0, 1fr); }
+  .settings > .side { flex-direction: row; flex-wrap: wrap; }
   .records-side { display: none; }
   .records-pick { display: flex; }
 }

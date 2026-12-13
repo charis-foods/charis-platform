@@ -96,7 +96,7 @@ export const Applications = (): ReactElement => {
   return (
     <Page title="Applications" heading="Distributor applications">
       <p className="lead">Applicants have verified their email. They see products without prices until approved.</p>
-      <Segmented label="Show" value={status} change={(key) => { setSearch({ show: key }) }} options={tabs.map(([key, words]) => [key, <>{words}{key === status && list.data !== undefined ? <span className="count">{list.data.length}</span> : null}</>] as const)} />
+      <Segmented label="Show" value={status} change={(key) => { setSearch({ show: key }) }} options={tabs.map(([key, words]) => [key, <>{words}{key === status && list.data !== undefined ? <> <span className="count">{list.data.length}</span></> : null}</>] as const)} />
       <Load query={list}>
         {(all) => {
           const d = chosen === null ? all[0] : all.find(({ id }) => id === chosen) ?? (held?.id === chosen ? held : undefined)

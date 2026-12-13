@@ -33,8 +33,8 @@ export const Accounts = (): ReactElement => {
         <Load query={list}>
           {(accounts) => accounts.length === 0 ? <p className="muted">No supermarkets buy from Charis yet.</p> : (
             <>
-              <div className="table-scroll">
-                <table className="table table-cards">
+              <div className="table-scroll table-scope">
+                <table className="table table-cards table-wide">
                   <caption className="visually-hidden">Supermarkets</caption>
                   <thead><tr><th scope="col">Supermarket</th><th scope="col">Who pays</th><th scope="col">State</th><th scope="col">Last order</th><th scope="col" className="num">Owes</th><th scope="col">Status</th></tr></thead>
                   <tbody>
@@ -280,8 +280,8 @@ export const AccountPage = (): ReactElement => {
               <Work title="Shops billed here">
                 <p className="muted">To add a shop, change billing details or stop a shop buying from Charis, open the shop in Outlets.</p>
                 <Load query={branches}>{(list) => list.length === 0 ? <p className="muted">No shops yet.</p> : (
-                  <div className="table-scroll">
-                    <table className="table table-cards">
+                  <div className="table-scroll table-scope">
+                    <table className="table table-cards table-wide">
                       <caption className="visually-hidden">Shops billed here</caption>
                       <thead><tr><th scope="col">Shop</th><th scope="col">On Where To Buy</th><th scope="col" className="num">Orders</th><th scope="col" className="num">Owes</th><th scope="col">Earns on orders</th><th scope="col" className="row-actions"><span className="visually-hidden">Actions</span></th></tr></thead>
                       <tbody>{list.map((b) => <BranchRow key={b.outlet_id} branch={b} />)}</tbody>

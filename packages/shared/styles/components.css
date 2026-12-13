@@ -353,6 +353,8 @@ legend { padding: 0; font-size: 14px; font-weight: 700; }
 @media (max-width: 649px) {
   .table-cards, .table-cards > tbody { display: block; width: 100%; }
   .table-cards > thead { display: none; }
+  .table-cards > caption { display: block; }
+  .table-cards .badges:empty { display: none; }
   .table-cards > tbody > tr { display: block; padding: 12px 0; border-bottom: 1px solid var(--border-soft); }
   .table-cards > tbody > tr[hidden] { display: none; }
   .table-cards > tbody > tr:has(+ :is(.row-note, .row-editing, .row-form:not([hidden]))) { border-bottom: 0; }
@@ -368,7 +370,7 @@ legend { padding: 0; font-size: 14px; font-weight: 700; }
   .table-cards > tbody > tr:not(.table-group, .row-editing, .row-note, .row-form) > :not(:first-child, .card-name, .card-check, .card-status, .row-actions, .card-hide) { color: var(--text-body); font-size: 14px; line-height: 1.5; }
   .table-cards > tbody > tr:not(.table-group, .row-editing, .row-note, .row-form) > :not(:first-child, .card-name, .card-check, .card-status, .row-actions, .card-hide) .second-line { display: inline; margin: 0; }
   .table-cards > tbody > tr:not(.table-group, .row-editing, .row-note, .row-form) > :not(:first-child, .card-name, .card-check, .card-status, .row-actions, .card-hide) .second-line::before { content: ", "; white-space: pre; }
-  .table-cards > tbody > tr:not(.table-group, .row-editing, .row-note, .row-form) > :not(:first-child, .card-name, .card-check, .card-status, .row-actions, .card-hide) > :is(.card-hide, .muted:empty) + .second-line::before, .table-cards > tbody > tr:not(.table-group, .row-editing, .row-note, .row-form) > :not(:first-child, .card-name, .card-check, .card-status, .row-actions, .card-hide) > .second-line:first-child::before { content: none; }
+  .table-cards > tbody > tr:not(.table-group, .row-editing, .row-note, .row-form) > :not(:first-child, .card-name, .card-check, .card-status, .row-actions, .card-hide) > :is(.card-hide, .muted:empty) + .second-line::before { content: none; }
   .table-cards > tbody > tr:not(.table-group, .row-editing, .row-note, .row-form) > :not(:first-child, .card-name, .card-check, .card-status, .row-actions, .card-hide) ~ :not(:first-child, .card-name, .card-check, .card-status, .row-actions, .card-hide)::before { content: " · "; white-space: pre; }
   .table-cards td[data-unit]::after { content: "\00a0" attr(data-unit); }
   .table-cards > tbody > tr:not(.table-group, .row-editing, .row-note, .row-form) > :not(:first-child, .card-name, .card-check, .card-status, .row-actions, .card-hide) ~ :is(.card-status, .row-actions)::before { content: "\A"; white-space: pre; }
@@ -384,11 +386,14 @@ legend { padding: 0; font-size: 14px; font-weight: 700; }
   .table-cards > tbody > tr:is(.row-editing, .row-note, .row-form) > * { display: block; }
   .table-cards > tbody > tr.row-note > * { padding-top: 8px; }
   .table-cards > tbody > tr.row-form > * { padding: 12px; }
+  .table-cards > tbody > tr:not(.table-group, .row-editing, .row-note, .row-form):has(> * > .card-line) > :not(.card-hide) ~ :is(.card-status, .row-actions)::before { content: none; }
 }
 
 @container table-scope (max-width: 860px) {
   .table-cards.table-wide, .table-cards.table-wide > tbody { display: block; width: 100%; }
   .table-cards.table-wide > thead { display: none; }
+  .table-cards.table-wide > caption { display: block; }
+  .table-cards.table-wide .badges:empty { display: none; }
   .table-cards.table-wide > tbody > tr { display: block; padding: 12px 0; border-bottom: 1px solid var(--border-soft); }
   .table-cards.table-wide > tbody > tr[hidden] { display: none; }
   .table-cards.table-wide > tbody > tr:has(+ :is(.row-note, .row-editing, .row-form:not([hidden]))) { border-bottom: 0; }
@@ -404,7 +409,7 @@ legend { padding: 0; font-size: 14px; font-weight: 700; }
   .table-cards.table-wide > tbody > tr:not(.table-group, .row-editing, .row-note, .row-form) > :not(:first-child, .card-name, .card-check, .card-status, .row-actions, .card-hide) { color: var(--text-body); font-size: 14px; line-height: 1.5; }
   .table-cards.table-wide > tbody > tr:not(.table-group, .row-editing, .row-note, .row-form) > :not(:first-child, .card-name, .card-check, .card-status, .row-actions, .card-hide) .second-line { display: inline; margin: 0; }
   .table-cards.table-wide > tbody > tr:not(.table-group, .row-editing, .row-note, .row-form) > :not(:first-child, .card-name, .card-check, .card-status, .row-actions, .card-hide) .second-line::before { content: ", "; white-space: pre; }
-  .table-cards.table-wide > tbody > tr:not(.table-group, .row-editing, .row-note, .row-form) > :not(:first-child, .card-name, .card-check, .card-status, .row-actions, .card-hide) > :is(.card-hide, .muted:empty) + .second-line::before, .table-cards.table-wide > tbody > tr:not(.table-group, .row-editing, .row-note, .row-form) > :not(:first-child, .card-name, .card-check, .card-status, .row-actions, .card-hide) > .second-line:first-child::before { content: none; }
+  .table-cards.table-wide > tbody > tr:not(.table-group, .row-editing, .row-note, .row-form) > :not(:first-child, .card-name, .card-check, .card-status, .row-actions, .card-hide) > :is(.card-hide, .muted:empty) + .second-line::before { content: none; }
   .table-cards.table-wide > tbody > tr:not(.table-group, .row-editing, .row-note, .row-form) > :not(:first-child, .card-name, .card-check, .card-status, .row-actions, .card-hide) ~ :not(:first-child, .card-name, .card-check, .card-status, .row-actions, .card-hide)::before { content: " · "; white-space: pre; }
   .table-cards.table-wide td[data-unit]::after { content: "\00a0" attr(data-unit); }
   .table-cards.table-wide > tbody > tr:not(.table-group, .row-editing, .row-note, .row-form) > :not(:first-child, .card-name, .card-check, .card-status, .row-actions, .card-hide) ~ :is(.card-status, .row-actions)::before { content: "\A"; white-space: pre; }
@@ -420,4 +425,5 @@ legend { padding: 0; font-size: 14px; font-weight: 700; }
   .table-cards.table-wide > tbody > tr:is(.row-editing, .row-note, .row-form) > * { display: block; }
   .table-cards.table-wide > tbody > tr.row-note > * { padding-top: 8px; }
   .table-cards.table-wide > tbody > tr.row-form > * { padding: 12px; }
+  .table-cards.table-wide > tbody > tr:not(.table-group, .row-editing, .row-note, .row-form):has(> * > .card-line) > :not(.card-hide) ~ :is(.card-status, .row-actions)::before { content: none; }
 }

@@ -55,7 +55,7 @@ export const Posts = (): ReactElement => {
   return (
     <Page title="Blog posts" action={<div className="actions"><Link className="button-link" to="/blog/profile">My blog profile</Link><Link className="button" to="/blog/new">+ New post</Link></div>}>
       <p className="lead">Posts on foodsfromcharis.com/blog. Changes show on the website within about 10 minutes.</p>
-      <section className="work-panel" aria-label="Blog posts">
+      <section className="work-panel table-scope" aria-label="Blog posts">
         <Filters>
           <TextInput label="Search titles and summaries" type="search" value={text} change={setText} />
           <SelectInput label="Show" value={show} change={(v) => { set('show', v) }} options={shows} />
@@ -68,7 +68,7 @@ export const Posts = (): ReactElement => {
             return (
               <>
                 {found.length === 0 ? <p className="muted">No posts match. Change the search or the filters.</p> : (
-                  <table className="table table-cards blog-table">
+                  <table className="table table-cards table-wide blog-table">
                     <thead><tr><th scope="col" className="card-hide"><span className="visually-hidden">Cover</span></th><th scope="col">Title</th><th scope="col">Status</th><th scope="col" className="card-hide">Topic</th><th scope="col" className="card-hide">Author</th><th scope="col" className="card-hide">Last change</th></tr></thead>
                     <tbody>{found.map((p) => <PostRow key={p.id} post={p} />)}</tbody>
                   </table>
