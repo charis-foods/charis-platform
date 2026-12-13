@@ -3407,7 +3407,7 @@ flowchart LR
 
 `help_question_events` keeps every reply and close (`replied`, `closed`, with the text and who). It is deleted with its question.
 
-**Deletion (PRD FR-73):** answered and closed questions, with their events, are deleted when `replied_at <= private.clock_now() - interval '180 days'`, by `admin_help_questions()` when staff open the list and by `ask_help` (each deletes old rows first, reading the time once from `private.clock_now()`), as Phase 4 deletes old unanswered questions. There is no scheduled job.
+**Deletion (PRD FR-73):** answered and closed questions, with their events, are deleted when `replied_at <= private.clock_now() - interval '180 days'`, by `admin_help_questions()` when staff open the list (and when the admin home's Questions for the team tile calls it, which it does on load and every 60 seconds while staff are on the home page, so the deletion also runs then) and by `ask_help` (each deletes old rows first, reading the time once from `private.clock_now()`), as Phase 4 deletes old unanswered questions. There is no scheduled job.
 
 #### H3.3 Limits
 
