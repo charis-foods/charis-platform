@@ -1,12 +1,14 @@
 import type { ReactElement, ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 import { PageNotice } from './notice'
 
-type Props = Readonly<{ title: string; heading?: ReactNode; children: ReactNode }>
+type Props = Readonly<{ title: string; heading?: ReactNode; back?: Readonly<{ to: string; words: string }> | undefined; action?: ReactNode; status?: ReactNode; children: ReactNode }>
 
-export const Page = ({ title, heading = title, children }: Props): ReactElement => (
+export const Page = ({ title, heading = title, back, action, status, children }: Props): ReactElement => (
   <main className="page">
     <title>{`${title} | Charis staff admin`}</title>
-    <h1>{heading}</h1>
+    {back !== undefined && <Link className="back" to={back.to}>← {back.words}</Link>}
+    {action === undefined && status === undefined ? <h1>{heading}</h1> : <div className="title-row">{status === undefined ? <h1>{heading}</h1> : <div className="title-with"><h1>{heading}</h1>{status}</div>}{action}</div>}
     <PageNotice />
     {children}
   </main>

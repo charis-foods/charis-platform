@@ -1,4 +1,4 @@
-import { type Locator, type Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 import { type Screen, screen } from '../../components/screen'
 import { step } from '../../framework/step'
 import { adminUrl } from '../../framework/urls'
@@ -13,13 +13,13 @@ export type Dashboard = Screen & Readonly<{
 }>
 
 export const dashboard = (page: Page): Dashboard => {
-  const totals = page.locator('.totals')
+  const totals = page.locator('.totals').first()
   return {
     ...screen(page),
     open: (queue) => step(queue === undefined ? 'Open the staff dashboard' : `Open the "${queue}" queue`, async () => { await page.goto(queue === undefined ? adminUrl : `${adminUrl}/?queue=${queue}`) }),
     totals,
     totalsInKobo: async () => (await totals.locator('dd').allTextContents()).map((text) => Math.round(Number(text.replace(/[^\d.-]/g, '')) * 100)),
-    row: (text) => page.getByRole('listitem').filter({ hasText: text }),
+    row: (text) => page.getByRole('row').filter({ hasText: text }),
   }
 }
 
@@ -37,11 +37,15 @@ export const orderList = (page: Page): OrderList => {
   return {
     ...base,
     open,
-    rows: page.locator('.queue-row'),
+    rows: page.locator('tr.order-row'),
     nothing: base.text('Nothing here yet.'),
     search: (text) => step(`Search the orders for "${text}"`, async () => {
       await open()
-      await base.field('Dealer ref, invoice, order, business or payer').fill(text)
+      const field = base.field('Dealer ref, invoice, order, business or payer')
+      const toggle = page.getByRole('button', { name: 'Filters', exact: true })
+      await expect(field.or(toggle).first()).toBeVisible()
+      if (!(await field.isVisible())) await toggle.click()
+      await field.fill(text)
       await base.button('Search').click()
     }),
     badge: (text) => page.locator('.badge').filter({ hasText: text }).first(),

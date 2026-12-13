@@ -83,12 +83,12 @@ export const Register = (): ReactElement => {
         <h2 id="register-title">Apply to become a distributor</h2>
         <p className="hint">All fields are required.</p>
         <ApplicationFields entries={entries} errors={errors} disabled={apply.isPending} change={(changes) => { setEntries((now) => ({ ...now, ...changes })) }} email={(
-          <Field label="Email" error={emailError}>
+          <Field label="Email" size="m" error={emailError}>
             {(props) => <input {...props} type="email" autoComplete="email" disabled={apply.isPending} value={email} onChange={(event) => { setEmail(event.target.value) }} />}
           </Field>
         )} />
         {apply.isError && <div className="panel panel-error" role="alert">{tooManyTries(apply.error) ? tooMany : noConnection}</div>}
-        <button type="submit" className="button button-gold" disabled={apply.isPending}>Continue</button>
+        <button data-bottom-cta type="submit" className="button button-gold" disabled={apply.isPending}>Continue</button>
         <p className="hint">Next: we email you a link. Open it to set your password, agree to the terms and send your application to Charis.</p>
       </form>
     </Page>

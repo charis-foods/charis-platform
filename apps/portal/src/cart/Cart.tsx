@@ -58,7 +58,7 @@ const Row = ({ line: l, locked, report }: Readonly<{ line: Line; locked: boolean
         change={(value) => { const button = validQty(value, min, step) && Math.abs(Number(value) - Number(qty)) >= step && validQty(qty, min, step); setQty(value); if (button) save(value) }} commit={() => { save(qty) }} />}
       <div className="cart-end">
         {l.line_total_kobo !== null && <strong className="amount">{money(l.line_total_kobo)}</strong>}
-        <button type="button" className="link-button" aria-label={`Remove ${name}`} disabled={locked || change.isPending} onClick={() => { change.mutate({ variantId: l.variant_id, qty: 0 }) }}>Remove</button>
+        <button type="button" className="button-link" aria-label={`Remove ${name}`} disabled={locked || change.isPending} onClick={() => { change.mutate({ variantId: l.variant_id, qty: 0 }) }}>Remove</button>
       </div>
       {change.isError && (change.variables.qty === 0
         ? <span className="field-error" role="alert">This product was not removed. {noConnection}</span>

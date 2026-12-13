@@ -1,0 +1,22 @@
+.unit { display: flex; align-items: center; gap: 10px; }
+.field .unit input { width: var(--w-xs); max-width: 100%; }
+.unit span { color: var(--text-body); font-size: 15px; }
+.product-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.product-list > li { border-top: 1px solid var(--border-soft); }
+.product-list > li:last-child { border-bottom: 1px solid var(--border-soft); }
+.product-row > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 44px; padding: 10px 0; cursor: pointer; }
+.product-row[open] > summary { margin-bottom: 8px; }
+.product-row > .form { padding-bottom: 20px; }
+.variant > legend { float: left; width: 100%; margin-bottom: 4px; font-size: 16px; }
+.ticks { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 0 16px; }
+.ticks > legend { grid-column: 1 / -1; margin-bottom: 4px; }
+.zone-table .field { margin: 0; }
+.zone-table td .check { min-height: 44px; }
+@media (max-width: 649px) {
+  .zone-table td[data-label] { align-items: center; }
+  .zone-table td .field { flex: 0 1 var(--w-s); }
+}
+.price-table td, .price-table tbody th { vertical-align: top; }
+.price-table td[data-label="Margin"] { min-width: 9rem; }
+.price-table .price-margin > span:first-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.price-table .price-field .num { max-width: var(--w-s); }

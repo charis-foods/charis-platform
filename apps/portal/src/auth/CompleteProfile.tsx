@@ -72,7 +72,7 @@ export const CompleteProfile = ({ email, hasPassword, userId }: Props): ReactEle
       {!hasPassword && <p className="hint">Finish in this tab. If it closes before you submit, use Forgot password on the sign-in page with {email} to come back here.</p>}
       <form ref={form} className="form" noValidate onSubmit={submit}>
         <ApplicationFields entries={entries} errors={errors} disabled={send.isPending} change={(changes) => { setEntries((now) => ({ ...now, ...changes })) }} email={(
-          <Field label="Email" help="✓ Verified">{(props) => <input {...props} type="email" readOnly value={email} />}</Field>
+          <Field label="Email" size="m" help="✓ Verified">{(props) => <input {...props} type="email" readOnly value={email} />}</Field>
         )} />
         {hasPassword
           ? <div className="panel panel-neutral" role="status">Your password is saved.</div>
@@ -86,7 +86,7 @@ export const CompleteProfile = ({ email, hasPassword, userId }: Props): ReactEle
         </div>
         {termsRefused && <div className="panel panel-error" role="alert">The terms have changed. Reload this page and read them again.</div>}
         {shown !== null && <div className="panel panel-error" role="alert">{tooManyTries(shown) ? tooMany : noConnection}</div>}
-        <button type="submit" className="pill" disabled={send.isPending}><span className="pill-dot"><BiCheck size={24} aria-hidden /></span>Submit application</button>
+        <button data-bottom-cta type="submit" className="pill" disabled={send.isPending}><span className="pill-dot"><BiCheck size={24} aria-hidden /></span>Submit application</button>
         <p>Your permanent dealer reference is created when you submit.</p>
       </form>
     </Narrow>

@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { type Page } from '@playwright/test'
 import { expect, test } from '../framework/fixtures'
 import { afterTest } from '../framework/cleanup'
 import { expectNoSideScroll, isPhone } from '../framework/layout'
@@ -6,6 +7,7 @@ import { sql } from '../../auth/local'
 import { step } from '../framework/step'
 
 const token = (): string => randomUUID().slice(0, 8)
+const openFilters = async (page: Page): Promise<void> => { if (isPhone(page)) await page.getByRole('button', { name: 'Filters', exact: true }).click() }
 
 const forget = (word: string): void => {
   afterTest(() => {
@@ -48,6 +50,7 @@ test('add an answer, see the price and suggested refusals, edit it, switch it of
     await admin.button('Save').click()
     await expect(admin.page).toHaveURL(/\/website-answers$/)
     await expect(admin.main.getByText('Saved. Visitors see this within 10 minutes.')).toBeVisible()
+    await openFilters(admin.page)
     await admin.field('Search questions and answers').fill(word)
     await expect(admin.main.locator('.answer-row')).toHaveCount(1)
     await expect(admin.main.locator('.answer-row').getByText('Products')).toBeVisible()
@@ -58,6 +61,7 @@ test('add an answer, see the price and suggested refusals, edit it, switch it of
     await admin.page.getByRole('radio', { name: 'Off' }).check()
     await admin.button('Save').click()
     await expect(admin.page).toHaveURL(/\/website-answers$/)
+    await openFilters(admin.page)
     await admin.field('Show').selectOption({ label: 'Off' })
     await expect(admin.main.getByRole('link', { name: new RegExp(`gift boxes ${word}`) })).toBeVisible()
   })

@@ -9,7 +9,7 @@ test('staff sign in and out, and nothing is left behind', async ({ admin }) => {
   await admin.signIn.submit(staffOne)
   await admin.signIn.enterCode(staffOne.email)
   await admin.expectTitle('Orders')
-  await expect(admin.field('Status')).toHaveValue('delivered')
+  await expect(admin.page.getByRole('radio', { name: /^Delivered \/ Done/ })).toBeChecked()
   await expect(admin.text('Signed in as Test Staff · Admin')).toBeVisible()
   await admin.signOut()
   await admin.expectTitle('Staff sign in')

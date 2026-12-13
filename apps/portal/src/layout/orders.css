@@ -39,8 +39,6 @@
 .file-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 16px; border: 1px solid var(--border); border-radius: var(--radius-md); font-size: 15px; overflow-wrap: anywhere; }
 .file-name { flex: 1 1 160px; min-width: 0; }
 .file-state { font-weight: 700; color: var(--charis-brown); }
-.link-button { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--text-body); font-size: 14px; font-weight: 600; text-decoration: underline; cursor: pointer; }
-.link-button:disabled { text-decoration: none; cursor: default; }
 .split { display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start; }
 .split > * { flex: 1 1 300px; min-width: 0; }
 .split > .split-main { flex: 999 1 560px; }
@@ -134,3 +132,13 @@
   .table .amount { padding-left: 12px; }
 }
 .shop-filter button { max-width: 100%; text-align: left; overflow-wrap: anywhere; }
+.page .card.sm-card { padding: 12px 28px 20px; }
+.sm-orders .second-line { white-space: normal; }
+.sm-payouts details summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; font-weight: 700; color: var(--charis-brown); }
+.sm-payouts details ul { margin: 0; padding-left: 20px; }
+.page .card.row-list { display: flex; flex-direction: column; margin: 0; padding: 8px 28px; list-style: none; }
+.row-item { display: flex; flex-direction: column; gap: 4px; padding: 14px 0; border-bottom: 1px solid var(--border-soft); overflow-wrap: anywhere; }
+.row-item:last-child { border-bottom: 0; }
+@media (max-width: 649px) {
+  .page .card.sm-card, .page .card.row-list { padding: 8px 18px; }
+}

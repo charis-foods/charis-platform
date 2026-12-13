@@ -27,8 +27,8 @@ export const billToHeadOffice = async (admin: AdminApp, shop: string, account: s
 
 export const earnsFor = async (admin: AdminApp, account: string, shopName: string, distributorId: string): Promise<void> => {
   await admin.goto(`/supermarkets/accounts/${account}`)
-  const row = admin.main.locator('li.credit', { has: admin.page.getByRole('link', { name: shopName, exact: true }) })
-  await row.locator('summary', { hasText: 'Change' }).click()
+  await admin.button(`Change who earns on ${shopName}`, true).click()
+  const row = admin.main.locator('section.sm-action-panel', { has: admin.page.getByRole('heading', { name: 'Change', exact: true }) }).filter({ visible: true })
   await row.getByLabel('Earns on orders').selectOption(distributorId)
   await row.getByLabel('Reason').fill('Supplies this shop')
   await row.getByRole('button', { name: 'Change link' }).click()

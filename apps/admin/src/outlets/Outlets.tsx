@@ -1,34 +1,41 @@
 import { Badge } from '@charis/shared/components/Badge'
-import { lagosTime } from '@charis/shared/lib/dates'
-import { useState, type ReactElement, type SubmitEvent } from 'react'
+import { Filters, RowActions, Segmented } from '@charis/shared/components/Layout'
+import { lagosDay } from '@charis/shared/lib/dates'
+import { useState, type ReactElement } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { SelectInput, TextInput } from '../ui/Inputs'
 import { Load } from '../ui/Load'
-import { Page, Work } from '../ui/Page'
+import { Page } from '../ui/Page'
 import { outletStatus, problemShort, statusWords, useOutlets, useOutletTypes, useTowns, websiteWhere, type Outlet, type OutletStatus } from './data'
+import './outlets.css'
 
 const tabs: readonly (readonly [OutletStatus | '', string])[] = [['', 'All'], ['published', 'Published'], ['draft', 'Draft'], ['hidden', 'Hidden']]
 
-const counts = (all: readonly Outlet[]): string =>
-  `Published ${String(all.filter((o) => o.status === 'published').length)} · Draft ${String(all.filter((o) => o.status === 'draft').length)} · Hidden ${String(all.filter((o) => o.status === 'hidden').length)}`
+const countOf = (all: readonly Outlet[] | undefined, key: OutletStatus | ''): number | null =>
+  all === undefined ? null : key === '' ? all.length : all.filter((o) => o.status === key).length
 
 export const OutletRow = ({ outlet: o }: Readonly<{ outlet: Outlet }>): ReactElement => (
-  <li className="outlet-row">
-    <Link className="row-link" to={`/outlets/${o.id}`}>
-      <strong>{o.name ?? 'No name yet'}</strong>
-      <span className="muted">{o.branch_label ?? o.address ?? 'No address yet'}</span>
-      <span>{[o.type_name, o.area, o.town_name, o.state].filter((part) => part !== null).join(' · ')}</span>
+  <tr>
+    <td>
+      <Link className="name" to={`/outlets/${o.id}`}>{o.name ?? 'No name yet'}</Link>
+      <span className="second-line">{o.branch_label ?? o.address ?? 'No address yet'}</span>
+    </td>
+    <td data-label="Type">{o.type_name ?? <span className="muted">No type</span>}</td>
+    <td data-label="Town">{o.town_name ?? <span className="muted">No town</span>}<span className="second-line">{[o.area, o.state].filter((part) => part !== null).join(', ')}</span></td>
+    <td data-label="Status" className="card-status">
       <span className="badges">
         <Badge {...statusWords[o.status]} />
-        {o.linked_account_closed === true && <span className="badge">Linked account closed</span>}
+        {o.linked_account_closed === true && <span className="tag">Linked account closed</span>}
       </span>
-      {o.status !== 'published' && o.problems.map((p) => <span key={p} className="field-error">⚠ {problemShort[p]}</span>)}
-      {o.status === 'hidden' && o.hidden_reason !== null && <span className="muted">Hidden: {o.hidden_reason}</span>}
-      <span className="muted">Last change {o.last_changed_at === null ? '' : lagosTime(o.last_changed_at)}{o.last_changed_by === null ? '' : ` · ${o.last_changed_by}`}</span>
-    </Link>
-    {o.status === 'published' && o.state_slug !== null && o.town_slug !== null
-      && <a className="outlet-view" href={`${websiteWhere}?state=${o.state_slug}&town=${o.town_slug}`} target="_blank" rel="noreferrer">View on website ↗<span className="visually-hidden">: {o.name ?? 'outlet'} (opens in new tab)</span></a>}
-  </li>
+      {o.status !== 'published' && o.problems.map((p) => <span key={p} className="status-note field-error">⚠ {problemShort[p]}</span>)}
+      {o.status === 'hidden' && o.hidden_reason !== null && <span className="status-note muted">Hidden: {o.hidden_reason}</span>}
+    </td>
+    <td data-label="Last change" className="card-hide">{o.last_changed_at === null ? <span className="muted">None</span> : lagosDay(o.last_changed_at)}{o.last_changed_by !== null && <span className="second-line">{o.last_changed_by}</span>}</td>
+    <RowActions>
+      {o.status === 'published' && o.state_slug !== null && o.town_slug !== null
+        && <a className="button-link" href={`${websiteWhere}?state=${o.state_slug}&town=${o.town_slug}`} target="_blank" rel="noreferrer" aria-label={`View on website: ${o.name ?? 'outlet'} (opens in new tab)`}>View on website ↗</a>}
+    </RowActions>
+  </tr>
 )
 
 export const Outlets = (): ReactElement => {
@@ -49,33 +56,44 @@ export const Outlets = (): ReactElement => {
       return next
     })
   }
+  const clear = (): void => { setText(''); setSearch(status === undefined ? {} : { status }) }
+  const filtered = filter.text !== '' || filter.state !== '' || filter.town !== '' || filter.type !== ''
   const states = [...new Set((towns.data ?? []).map((t) => t.state))]
   return (
-    <Page title="Outlets">
-      <p className="muted">Shops shown on the website's Where To Buy page.</p>
+    <Page title="Outlets" action={(
       <div className="actions">
-        <Link className="button button-start" to="/outlets/new">+ Add outlet</Link>
-        <Link className="button button-secondary" to="/outlets/towns">Towns</Link>
-        <Link className="button button-secondary" to="/outlets/types">Outlet types</Link>
+        <Link className="button-link" to="/outlets/towns">Towns</Link>
+        <Link className="button-link" to="/outlets/types">Outlet types</Link>
+        <Link className="button" to="/outlets/new">+ Add outlet</Link>
       </div>
-      <Work>
-        <Load query={all}>{(every) => <p><strong>{counts(every)}</strong></p>}</Load>
-        <div className="tabs" role="group" aria-label="Status">
-          {tabs.map(([key, words]) => <button key={words} type="button" className="chip" aria-pressed={(status ?? '') === key} onClick={() => { set('status', key) }}>{words}</button>)}
-        </div>
-        <form className="search" role="search" onSubmit={(event: SubmitEvent) => { event.preventDefault(); set('q', text.trim()) }}>
+    )}>
+      <p className="lead">Shops shown on the website's Where To Buy page.</p>
+      <section className="work-panel table-scope" aria-label="Outlets">
+        <Segmented label="Status" value={status ?? ''} change={(key) => { set('status', key) }}
+          options={tabs.map(([key, words]) => {
+            const n = countOf(all.data, key)
+            return [key, n === null ? words : <>{words} <span className="count">{n}</span></>] as const
+          })} />
+        <Filters dense onSubmit={() => { set('q', text.trim()) }}>
           <TextInput label="Search name, phone, address" type="search" value={text} change={setText} />
-          <button type="submit" className="button button-secondary">Search</button>
-        </form>
-        <div className="search">
           <SelectInput label="State" value={filter.state} change={(v) => { set('state', v) }} options={[['', 'All states'], ...states.map((s) => [s, s] as const)]} />
           <SelectInput label="Town" value={filter.town} change={(v) => { set('town', v) }} options={[['', 'All towns'], ...(towns.data ?? []).map((t) => [t.id, `${t.name}, ${t.state}`] as const)]} />
           <SelectInput label="Type" value={filter.type} change={(v) => { set('type', v) }} options={[['', 'All types'], ...(types.data ?? []).map((t) => [t.id, t.name] as const)]} />
-        </div>
+          <button type="submit" className="button button-secondary">Search</button>
+          {(filtered || text !== '') && <button type="button" className="button-link" onClick={clear}>Clear</button>}
+        </Filters>
         <Load query={list}>
-          {(found) => found.length === 0 ? <p className="muted">{filter.text !== '' || filter.state !== '' || filter.town !== '' || filter.type !== '' || status !== undefined ? 'No outlet matches. Clear the search or filters to see all.' : 'Nothing here yet.'}</p> : <ul className="plain-list">{found.map((o) => <OutletRow key={o.id} outlet={o} />)}</ul>}
+          {(found) => found.length === 0 ? <p className="muted">{filtered || status !== undefined ? 'No outlet matches. Clear the search or filters to see all.' : 'Nothing here yet.'}</p> : (
+            <>
+              <table className="table table-cards table-wide">
+                <thead><tr><th>Outlet</th><th>Type</th><th>Town</th><th>Status</th><th>Last change</th><th className="row-actions"><span className="visually-hidden">Actions</span></th></tr></thead>
+                <tbody>{found.map((o) => <OutletRow key={o.id} outlet={o} />)}</tbody>
+              </table>
+              <div className="table-foot"><span>{found.length === 1 ? '1 outlet' : `${String(found.length)} outlets`}</span></div>
+            </>
+          )}
         </Load>
-      </Work>
+      </section>
     </Page>
   )
 }

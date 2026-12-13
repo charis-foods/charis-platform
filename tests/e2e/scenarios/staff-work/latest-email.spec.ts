@@ -16,11 +16,11 @@ test('sent emails are history and an email the order has moved past is not liste
   await expect(order.email('Payment confirmed')).toHaveCount(0)
   const submitted = order.email('Payment submitted').first()
   await expect(submitted).toContainText('Accepted by the email provider')
-  await expect(order.page.locator('li.email').getByRole('button', { name: /^Resend/ })).toHaveCount(0)
+  await expect(order.page.locator('tr.email-row').getByRole('button', { name: /^Resend/ })).toHaveCount(0)
   expect(db.emailsOfTemplate(id, 'payment_confirmed')).toBe('1')
   const notices = staff.notifications
   await notices.open()
-  await expect(notices.panel('Unsent emails').locator('li').filter({ hasText: db.emailRecipient(id, 'payment_confirmed') })).toHaveCount(0)
+  await expect(notices.panel('Unsent emails').locator('tr.email-row').filter({ hasText: db.emailRecipient(id, 'payment_confirmed') })).toHaveCount(0)
 })
 
 test('a newer email replaces an unsent one, which leaves the lists', async ({ admin }) => {
@@ -35,7 +35,7 @@ test('a newer email replaces an unsent one, which leaves the lists', async ({ ad
   db.failEmail(id, 'order_cancelled')
   const notices = admin.notifications
   await notices.open()
-  const unsent = notices.panel('Unsent emails').locator('li').filter({ hasText: who.email })
+  const unsent = notices.panel('Unsent emails').locator('tr.email-row').filter({ hasText: who.email })
   await expect(unsent).toContainText('Order cancelled')
   await expect(unsent.getByRole('button', { name: /^Resend/ })).toBeVisible()
   await order.open()
@@ -43,9 +43,9 @@ test('a newer email replaces an unsent one, which leaves the lists', async ({ ad
   await expect.poll(() => db.orderState(id)).toBe('awaiting_payment')
   await db.waitForEmailsSent(id)
   await notices.open()
-  await expect(notices.panel('Unsent emails').locator('li').filter({ hasText: who.email })).toHaveCount(0)
+  await expect(notices.panel('Unsent emails').locator('tr.email-row').filter({ hasText: who.email })).toHaveCount(0)
   await notices.open(who.email)
-  await expect(notices.panel('All emails').locator('li').filter({ hasText: 'Order cancelled' })).toHaveCount(0)
-  await expect(notices.panel('All emails').locator('li').filter({ hasText: 'Order reopened' })).toBeVisible()
+  await expect(notices.panel('All emails').locator('tr.email-row').filter({ hasText: 'Order cancelled' })).toHaveCount(0)
+  await expect(notices.panel('All emails').locator('tr.email-row').filter({ hasText: 'Order reopened' })).toBeVisible()
   await expect(notices.panel('All emails').getByRole('button', { name: /^Resend/ })).toHaveCount(0)
 })

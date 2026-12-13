@@ -1,7 +1,6 @@
 import { NotAllowed, Refused } from '@charis/shared/lib/call'
 import { useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
-import { Link } from 'react-router-dom'
 import { useAccount } from '../auth/account'
 import { AreaInput, TextInput } from '../ui/Inputs'
 import { Load } from '../ui/Load'
@@ -65,16 +64,16 @@ const Form = ({ author, slug }: Readonly<{ author: Author | null; slug: string |
           {problem.reload && <button type="button" className="button button-secondary" onClick={() => { leave.ask(() => { window.location.reload() }) }}>Reload</button>}
         </div>
       )}
-      <div className="columns">
+      <div className="layout-form-side">
         <Work>
           <TextInput label="Name readers see" help={`2 to 60 characters. Your name, role, photo and bio show on your posts and your author page, and stay on your posts if you leave Charis. ${String(cleanText(fields.name).length)} / 60`} value={fields.name} change={set('name')} error={err('name')} disabled={busy} />
-          <TextInput label="Role" help={'Up to 60 characters. For example, "Kitchen and products".'} value={fields.role_title} change={set('role_title')} error={err('role_title')} disabled={busy} />
+          <TextInput label="Role" size="m" help={'Up to 60 characters. For example, "Kitchen and products".'} value={fields.role_title} change={set('role_title')} error={err('role_title')} disabled={busy} />
           <div className="field">
             <span className="blog-label">Photo</span>
             <Face name={fields.name} photo={fields.photo_path === '' ? null : fields.photo_path} size="large" />
             <div className="actions">
               <PicturePicker label={fields.photo_path === '' ? 'Add photo' : 'Change photo'} disabled={photo.busy || busy} pick={(file) => photo.pick(file, (added) => { set('photo_path')(added.path) })} />
-              {fields.photo_path !== '' && <button type="button" className="button button-secondary" disabled={busy} onClick={() => { set('photo_path')('') }}>Remove photo</button>}
+              {fields.photo_path !== '' && <button type="button" className="button-link button-link-danger" disabled={busy} onClick={() => { set('photo_path')('') }}>Remove photo</button>}
             </div>
             <span className="field-help">A clear photo of your face. JPG, PNG or WebP. Shown in a circle.</span>
             {photo.busy && <span role="status" className="muted">Shrinking and uploading the photo…</span>}
@@ -82,7 +81,7 @@ const Form = ({ author, slug }: Readonly<{ author: Author | null; slug: string |
             {err('photo_path') !== undefined && <span className="field-error">{err('photo_path')}</span>}
           </div>
           <AreaInput label="Short bio" help={`Up to 300 characters. No prices, phone numbers, emails or @handles. ${String(cleanText(fields.bio).length)} / 300`} value={fields.bio} change={set('bio')} error={err('bio')} disabled={busy} />
-          <div className="actions"><button type="button" className="button button-start" disabled={busy || photo.busy} onClick={() => { void save() }}>Save profile</button></div>
+          <div className="actions"><button type="button" data-bottom-cta className="button" disabled={busy || photo.busy} onClick={() => { void save() }}>Save profile</button></div>
         </Work>
         <Work title="What readers will see">
           <AuthorBox name={fields.name} role={fields.role_title} bio={fields.bio} photo={fields.photo_path === '' ? null : fields.photo_path} />
@@ -97,9 +96,8 @@ const Form = ({ author, slug }: Readonly<{ author: Author | null; slug: string |
 export const Profile = (): ReactElement => {
   const mine = useMyAuthor()
   return (
-    <Page title="My blog profile">
-      <Link to="/blog">← Blog posts</Link>
-      <p className="muted">How readers see you on your posts and your author page.</p>
+    <Page title="My blog profile" back={{ to: '/blog', words: 'Blog posts' }}>
+      <p className="lead">How readers see you on your posts and your author page.</p>
       <Load query={mine}>{(author) => <Form author={author} slug={mine.data?.slug ?? null} />}</Load>
     </Page>
   )

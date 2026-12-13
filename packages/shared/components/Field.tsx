@@ -1,13 +1,17 @@
 import { useId, type ReactElement, type ReactNode } from 'react'
 
-type ControlProps = Readonly<{ id: string; 'aria-invalid': true | undefined; 'aria-describedby': string | undefined }>
-type Props = Readonly<{ label: string; error?: string | undefined; help?: string | undefined; side?: ReactNode; children: (props: ControlProps) => ReactElement }>
+export type FieldSize = 'xs' | 's' | 'm' | 'l' | 'full'
 
-export const Field = ({ label, error, help, side, children }: Props): ReactElement => {
+type ControlProps = Readonly<{ id: string; 'aria-invalid': true | undefined; 'aria-describedby': string | undefined }>
+type Props = Readonly<{ label: string; error?: string | undefined; help?: string | undefined; side?: ReactNode; size?: FieldSize | undefined; children: (props: ControlProps) => ReactElement }>
+
+export const fieldClass = (size: FieldSize | undefined): string => (size === undefined ? 'field' : `field field-${size}`)
+
+export const Field = ({ label, error, help, side, size, children }: Props): ReactElement => {
   const id = useId()
   const described = [help === undefined ? '' : `${id}-help`, error === undefined ? '' : `${id}-error`].join(' ').trim()
   return (
-    <div className="field">
+    <div className={fieldClass(size)}>
       <div className="field-top"><label htmlFor={id}>{label}</label>{side}</div>
       {children({ id, 'aria-invalid': error === undefined ? undefined : true, 'aria-describedby': described === '' ? undefined : described })}
       {help !== undefined && <span id={`${id}-help`} className="field-help">{help}</span>}

@@ -44,8 +44,8 @@ const Receipt = ({ id, type, size }: Readonly<{ id: string; type: string; size: 
   useEffect(() => () => { if (url !== undefined) URL.revokeObjectURL(url) }, [url])
   const label = `${fileName[type] ?? 'File'}, ${String(Math.max(1, Math.round(size / 1024)))} KB`
   return (
-    <div className="stack">
-      {url === undefined && <button type="button" className="button button-secondary button-start" disabled={open.isPending} onClick={() => { open.mutate() }}>Open receipt ({label})</button>}
+    <div className="receipt-box">
+      {url === undefined && <button type="button" className="button-link" disabled={open.isPending} onClick={() => { open.mutate() }}>Open receipt ({label})</button>}
       {open.isError && <div className="panel panel-error" role="alert">The receipt could not be opened. Accept nothing on a receipt you have not seen. Try again.</div>}
       {url !== undefined && (type === 'application/pdf' ? <iframe className="receipt" src={url} title={`Receipt, ${label}`} /> : <img className="receipt-image" src={url} alt={`Receipt, ${label}`} />)}
     </div>
@@ -73,18 +73,20 @@ export const PdfButton = ({ id, number, version }: Readonly<{ id: string; number
   const get = useMutation({ mutationFn: () => openFile('invoice-pdf', { id, action: 'download' }), onSuccess: (blob) => { saveBlob(blob, `${number}-v${String(version)}.pdf`) } })
   return (
     <>
-      <button type="button" className="button button-secondary" disabled={get.isPending} onClick={() => { get.mutate() }}>Download PDF, version {version}</button>
+      <button type="button" className="button-link" disabled={get.isPending} onClick={() => { get.mutate() }}>Download PDF, version {version}</button>
       {get.isError && <div className="panel panel-error" role="alert">{noConnection}</div>}
     </>
   )
 }
 
-export const OrderPage = ({ title, children }: Readonly<{ title: (order: Order) => string; children: (order: Order) => ReactNode }>): ReactElement => {
+type Back = Readonly<{ to: string; words: string }>
+
+export const OrderPage = ({ title, back, action, children }: Readonly<{ title: (order: Order) => string; back?: (order: Order) => Back; action?: (order: Order) => ReactNode; children: (order: Order) => ReactNode }>): ReactElement => {
   const id = useParams()['id'] ?? ''
   const order = useOrder(id)
   const o = order.data ?? null
   return (
-    <Page title={o === null ? 'Order' : title(o)}>
+    <Page title={o === null ? 'Order' : title(o)} back={o === null ? undefined : back?.(o)} status={o === null ? undefined : <OrderBadges order={o} />} action={o === null ? undefined : action?.(o)}>
       <Load query={order}>{(found) => found === null ? <Work><p>There is no such order.</p></Work> : children(found)}</Load>
     </Page>
   )

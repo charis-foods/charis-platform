@@ -44,7 +44,7 @@ export const UpdatePassword = (): ReactElement => {
       <form ref={form} className="form" noValidate onSubmit={submit}>
         <PasswordFields fresh={false} entries={entries} errors={errors} disabled={save.isPending} change={(changes) => { setEntries((now) => ({ ...now, ...changes })) }} />
         {save.isError && passwordError(save.error) === null && <div className="panel panel-error" role="alert">{tooManyTries(save.error) ? tooMany : noConnection}</div>}
-        <button type="submit" className="button button-large" disabled={save.isPending}>Save password</button>
+        <button data-bottom-cta type="submit" className="button button-large" disabled={save.isPending}>Save password</button>
       </form>
     </Narrow>
   )

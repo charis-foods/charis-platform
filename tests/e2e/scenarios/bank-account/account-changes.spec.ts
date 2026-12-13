@@ -26,7 +26,7 @@ test('the bank account changes: old account hidden, revised invoice, new account
   await expect(bank.text('Saved.', true)).toBeVisible()
   await bank.fits()
   await staff.dashboard.open('new_version')
-  await staff.link(`Open ${db.orderNumber(id)}`).click()
+  await staff.link(db.orderNumber(id), true).click()
   await staff.order(id).take('Issue revised invoice', 'Yes, issue it', { message: 'We have a new account' })
   await expect.poll(() => db.invoices(id)).toBe('2')
   const invoice = portal.invoice(id)

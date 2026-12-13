@@ -79,17 +79,26 @@ export const MySupermarkets = (): ReactElement => {
       <Load query={shares}>
         {(list) => {
           const shown = list.filter((s) => shop === '' || s.outlet_id === shop)
+          const delivery = (x: typeof shown[number]): string => x.delivered_on === null ? (x.delivery_status === 'cancelled' ? 'Cancelled' : x.delivery_date === null ? 'Not delivered yet' : `Delivery ${short(x.delivery_date)}`) : `Delivered ${short(x.delivered_on)}`
+          const paid = ({ unpaid: 'Unpaid', part_paid: 'Part paid', paid: 'Paid', written_off: 'Not paid', cancelled: 'Cancelled' } as const)
           return shown.length === 0 ? <p className="muted">No orders yet. Charis will show orders here when it delivers to a shop linked to you.</p> : (
-            <ul className="plain-list">
-              {shown.map((s) => (
-                <li key={s.order_id} className="card stack">
-                  <strong>{s.invoice_number} · {placeName(s.account_name, s.branch_name, s.branch_label)}</strong>
-                  <span>{s.delivered_on === null ? (s.delivery_status === 'cancelled' ? 'Cancelled' : s.delivery_date === null ? 'Not delivered yet' : `Delivery ${short(s.delivery_date)}`) : `Delivered ${short(s.delivered_on)}`} · {({ unpaid: 'Unpaid', part_paid: 'Part paid', paid: 'Paid', written_off: 'Not paid', cancelled: 'Cancelled' } as const)[s.payment_status]} · invoice {naira(s.invoice_total_kobo)}</span>
-                  <span>Margin {naira(s.margin_kobo)} · your part of delivery −{naira(s.delivery_part_kobo)}{s.part_limited ? ' (limited to your margin)' : ''} · <strong>your share {naira(s.share_kobo)}</strong></span>
-                  <span><strong>{shareWords(s)}</strong>{s.distributor_reason !== null && (s.share_status === 'adjusted' || s.share_status === 'pending' || s.share_status === 'due') ? ` · ${s.distributor_reason}` : ''}</span>
-                </li>
-              ))}
-            </ul>
+            <section className="card sm-card" aria-label="Orders">
+              <table className="table table-cards sm-orders">
+                <thead><tr><th scope="col">Order</th><th scope="col" className="card-hide">Delivery</th><th scope="col" className="card-hide">Payment</th><th scope="col" className="num card-hide">Invoice</th><th scope="col" className="num">Your share</th><th scope="col">Status</th></tr></thead>
+                <tbody>
+                  {shown.map((x) => (
+                    <tr key={x.order_id}>
+                      <td><strong>{x.invoice_number}</strong><span className="second-line">{placeName(x.account_name, x.branch_name, x.branch_label)}</span><span className="card-line">{delivery(x)} · {paid[x.payment_status]} · invoice {naira(x.invoice_total_kobo)} · your share {naira(x.share_kobo)}</span></td>
+                      <td className="card-hide">{delivery(x)}</td>
+                      <td className="card-hide">{paid[x.payment_status]}</td>
+                      <td className="num card-hide">{naira(x.invoice_total_kobo)}</td>
+                      <td className="num"><strong>{naira(x.share_kobo)}</strong><span className="second-line">Margin {naira(x.margin_kobo)} · your part of delivery −{naira(x.delivery_part_kobo)}{x.part_limited ? ' (limited to your margin)' : ''}</span></td>
+                      <td className="card-status"><strong>{shareWords(x)}</strong>{x.distributor_reason !== null && (x.share_status === 'adjusted' || x.share_status === 'pending' || x.share_status === 'due') ? <span className="second-line">{x.distributor_reason}</span> : null}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </section>
           )
         }}
       </Load>
@@ -110,28 +119,36 @@ export const MyPayouts = (): ReactElement => {
       <NoAccount />
       <Load query={payouts}>
         {(list) => list.length === 0 ? <p className="muted">No payouts yet.</p> : (
-          <ul className="plain-list">
-            {list.map((p) => (
-              <li key={p.id} className="card stack">
-                <strong>{naira(p.total_kobo)} · {short(p.paid_on)}</strong>
-                <span>{p.reference ?? 'No reference'} · {paidBy(p)}</span>
-                <details><summary>What this covered</summary>
-                  <Load query={lines}>
-                    {(all) => <ul>{all.filter((l) => l.payout_id === p.id).map((l) => <li key={l.order_id}>{l.invoice_number}{l.branch_name === null ? '' : ` (${l.branch_name})`}: {naira(l.amount_kobo)}{l.reason === null ? '' : ` · ${l.reason}`}</li>)}</ul>}
-                  </Load>
-                </details>
-              </li>
-            ))}
-          </ul>
+          <section className="card sm-card" aria-label="Payouts">
+            <table className="table table-cards sm-payouts">
+              <thead><tr><th scope="col">Paid on</th><th scope="col" className="num">Amount</th><th scope="col" className="card-hide">Reference</th><th scope="col"><span className="visually-hidden">What this covered</span></th></tr></thead>
+              <tbody>
+                {list.map((p) => (
+                  <tr key={p.id} className="payout-row">
+                    <td><strong>{short(p.paid_on)}</strong><span className="second-line">{paidBy(p)}</span><span className="card-line">{naira(p.total_kobo)} · {p.reference ?? 'No reference'}</span></td>
+                    <td className="num"><strong>{naira(p.total_kobo)}</strong></td>
+                    <td className="card-hide">{p.reference ?? 'No reference'}</td>
+                    <td className="card-status">
+                      <details><summary>What this covered</summary>
+                        <Load query={lines}>
+                          {(all) => <ul>{all.filter((l) => l.payout_id === p.id).map((l) => <li key={l.order_id}>{l.invoice_number}{l.branch_name === null ? '' : ` (${l.branch_name})`}: {naira(l.amount_kobo)}{l.reason === null ? '' : ` · ${l.reason}`}</li>)}</ul>}
+                        </Load>
+                      </details>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
         )}
       </Load>
       {settled.data === undefined && settled.isError && !settled.isFetching && <><h2>Settled outside the site</h2><Failed retry={() => { void settled.refetch() }} /></>}
       {(settled.data ?? []).length > 0 && <>
         <h2>Settled outside the site</h2>
         <p className="muted">Charis settled these with you another way. They are not due to you, and nothing comes off a payout for them.</p>
-        <ul className="plain-list">
+        <ul className="card row-list">
           {(settled.data ?? []).map((x) => (
-            <li key={x.id} className="card stack">
+            <li key={x.id} className="row-item">
               <strong>{x.amount_kobo > 0 ? `Share of ${naira(x.amount_kobo)}` : `Adjustment of ${naira(-x.amount_kobo)}`} · {x.invoice_number}{x.branch_name === null ? '' : ` (${x.branch_name})`}</strong>
               <span>Settled outside the site on {shortAt(x.settled_at)}{x.payout_paid_on === null ? '' : `. This was recorded as a payout dated ${short(x.payout_paid_on)}`}</span>
             </li>
@@ -142,9 +159,9 @@ export const MyPayouts = (): ReactElement => {
       {(voided.data ?? []).length > 0 && <>
         <h2>Voided payouts</h2>
         <p className="muted">Charis withdrew these payouts. The shares they covered are shown again under My supermarkets.</p>
-        <ul className="plain-list">
+        <ul className="card row-list">
           {(voided.data ?? []).map((p) => (
-            <li key={p.id} className="card stack">
+            <li key={p.id} className="row-item">
               <strong>{p.part_settled ? naira(p.total_kobo) : <s>{naira(p.total_kobo)}</s>} · {short(p.paid_on)} · <Badge words="Voided" look="cancelled" /></strong>
               <span>{p.reference ?? 'No reference'} · {paidBy(p)}</span>
               <span>Reason: {p.void_reason ?? 'Not given'}</span>
@@ -224,20 +241,20 @@ export const PayoutAccountCard = ({ email }: Readonly<{ email: string }>): React
       </Load>
       {account.data !== undefined && saved !== null && !changing && <button type="button" className="button button-secondary button-start" onClick={() => { save.reset(); setChanging(true) }}>Change payout account</button>}
       {account.data !== undefined && (saved === null || changing) && <form className="form" noValidate onSubmit={(event: SubmitEvent) => { event.preventDefault(); if (check()) setAsking(true) }}>
-        <Field label="Bank" error={errors['bank']}>{(props) => <select {...props} value={bank} onChange={(event) => { setBank(event.target.value) }}><option value="">Choose your bank</option>{banks.map((b) => <option key={b} value={b}>{b}</option>)}<option value="other">Another bank (type its name)</option></select>}</Field>
-        {bank === 'other' && <Field label="Bank name" error={errors['other']}>{(props) => <input {...props} autoComplete="off" value={otherBank} onChange={(event) => { setOtherBank(event.target.value) }} />}</Field>}
+        <Field label="Bank" size="m" error={errors['bank']}>{(props) => <select {...props} value={bank} onChange={(event) => { setBank(event.target.value) }}><option value="">Choose your bank</option>{banks.map((b) => <option key={b} value={b}>{b}</option>)}<option value="other">Another bank (type its name)</option></select>}</Field>
+        {bank === 'other' && <Field label="Bank name" size="m" error={errors['other']}>{(props) => <input {...props} autoComplete="off" value={otherBank} onChange={(event) => { setOtherBank(event.target.value) }} />}</Field>}
         <Field label="Account name" error={errors['name']}>{(props) => <input {...props} autoComplete="off" value={name} onChange={(event) => { setName(event.target.value) }} />}</Field>
-        <Field label="Account number (10 digits)" error={errors['number']}>{(props) => <input {...props} inputMode="numeric" autoComplete="off" value={number} onChange={(event) => { setNumber(event.target.value) }} />}</Field>
+        <Field label="Account number (10 digits)" size="s" error={errors['number']}>{(props) => <input {...props} inputMode="numeric" autoComplete="off" value={number} onChange={(event) => { setNumber(event.target.value) }} />}</Field>
         {kept !== null && <p className="panel panel-neutral" role="status">We kept the payout account you were typing on this device. Check it, then save it.</p>}
         <p className="muted">Charis will phone you to confirm this account before paying.</p>
-        {!asking && <button type="submit" className="button">{saved === null ? 'Save payout account' : 'Change payout account'}</button>}
+        {!asking && <button data-bottom-cta type="submit" className="button">{saved === null ? 'Save payout account' : 'Change payout account'}</button>}
         {asking && (
           <div className="confirm" role="group" aria-label="Confirm your payout account">
             <p>Save {bankName}, {name}, account number ending {number.replace(/\s/g, '').slice(-4)}? To protect your money, sign in again first.</p>
-            <p><button type="button" className="link-button" disabled={reset.isPending} onClick={() => { reset.mutate() }}>Forgot it? Email me a reset link</button></p>
+            <p><button type="button" className="button-link" disabled={reset.isPending} onClick={() => { reset.mutate() }}>Forgot it? Email me a reset link</button></p>
             {reset.isSuccess && <p className="panel panel-neutral" role="status">We've emailed a reset link to {email}. Open it on this device and set a new password: what you typed here is kept for up to 1 hour from when you started typing.</p>}
             {reset.isError && <p className="panel panel-error" role="alert">{tooManyTries(reset.error) ? tooMany : noConnection} What you typed is kept.</p>}
-            <Field label="Your password" error={errors['password']}>{(props) => <input {...props} type="password" autoComplete="current-password" value={password} onChange={(event) => { setPassword(event.target.value) }} />}</Field>
+            <Field label="Your password" size="m" error={errors['password']}>{(props) => <input {...props} type="password" autoComplete="current-password" value={password} onChange={(event) => { setPassword(event.target.value) }} />}</Field>
             <div className="actions">
               <button type="button" className="button" disabled={save.isPending || password === ''} onClick={() => { setErrors({}); save.mutate() }}>Yes, save</button>
               <button type="button" className="button button-secondary" disabled={save.isPending} onClick={() => { removePayoutDraft(email); setBank(''); setOtherBank(''); setName(''); setNumber(''); setAsking(false); setChanging(false) }}>Go back</button>

@@ -1,3 +1,4 @@
+import { Segmented } from '@charis/shared/components/Layout'
 import { lagosTime, shortDate } from '@charis/shared/lib/dates'
 import { money } from '@charis/shared/lib/money'
 import { useState, type ReactElement, type ReactNode } from 'react'
@@ -5,11 +6,11 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { Load } from '../ui/Load'
 import { SelectInput } from '../ui/Inputs'
 import { useMonth, usePayouts, useSales, type Changed, type MonthReport } from './data'
-import { downloadCsv, firstDay, isMonth, lastFullMonth, MonthBadge, monthOptions, RecordsPage, useFirstMonth, type Cell } from './parts'
+import { CardLine, downloadCsv, firstDay, isMonth, lastFullMonth, MonthBadge, monthOptions, RecordsPage, useFirstMonth, type Cell } from './parts'
 import { monthWords, reportError, resultWords } from './words'
 
 const ReportFailed = ({ retry }: Readonly<{ retry: () => void }>): ReactElement => (
-  <div className="panel panel-error" role="alert">{reportError} <button type="button" className="button button-secondary" onClick={retry}>Try again</button></div>
+  <div className="panel panel-error" role="alert">{reportError} <button type="button" className="button-link" onClick={retry}>Try again</button></div>
 )
 
 export const ChangedPanel = ({ month, changed }: Readonly<{ month: string; changed: Changed }>): ReactElement | null => {
@@ -58,8 +59,9 @@ const Tile = ({ label, children, tone, description }: Readonly<{ label: string; 
   <div className="tile"><span className="tile-label">{label}</span><span className={`tile-count${tone === 'good' ? ' tone-good' : tone === 'bad' ? ' tone-bad' : ''}`}>{children}</span><span className="tile-description">{description}</span></div>
 )
 
-const Body = ({ r }: Readonly<{ r: MonthReport }>): ReactElement => {
-  const [view, setView] = useState<'profit' | 'cash'>('profit')
+type View = 'profit' | 'cash'
+
+const Body = ({ r, view }: Readonly<{ r: MonthReport; view: View }>): ReactElement => {
   const locked = r.events.filter((e) => e.action === 'locked').at(-1)
   const reopened = r.events.filter((e) => e.action === 'reopened').at(-1)
   const result = view === 'profit' ? r.profit : r.net_cash
@@ -70,32 +72,27 @@ const Body = ({ r }: Readonly<{ r: MonthReport }>): ReactElement => {
       <div className="records-head">
         <MonthBadge status={r.status} />
         {locked !== undefined && r.status === 'locked' && <span className="muted">Locked by {locked.by}, {lagosTime(locked.at)}</span>}
-        <div className="tabs" role="group" aria-label="View">
-          <button type="button" className="chip" aria-pressed={view === 'profit'} onClick={() => { setView('profit') }}>Profit</button>
-          <button type="button" className="chip" aria-pressed={view === 'cash'} onClick={() => { setView('cash') }}>Cash in and out</button>
-        </div>
-        <button type="button" className="button button-secondary" onClick={() => { downloadCsv(`report-${r.month}.csv`, csv(r)) }}>Download CSV</button>
       </div>
       {reopened !== undefined && <p>Last reopened {lagosTime(reopened.at)} by {reopened.by}: “{reopened.reason}”. <Link to="/records/months">See Months</Link></p>}
       <ChangedPanel month={r.month} changed={r.changed} />
       {empty && <p>Nothing recorded for {monthWords(r.month)} yet.</p>}
-      <div className="tiles records-tiles">
+      <div className="tiles records-tiles records-width">
         {view === 'profit'
-          ? <><Tile label="Income">{money(r.income)}</Tile><Tile label="Spending (expenses, payouts and loan interest)">{money(r.spending)}</Tile><Tile label={r.profit < 0 ? 'Loss' : 'Profit'} tone={r.profit > 0 ? 'good' : r.profit < 0 ? 'bad' : undefined} description={r.profit === 0 ? 'Broke even' : r.profit > 0 ? 'Profit' : 'Loss'}>{money(Math.abs(r.profit))}</Tile></>
+          ? <><Tile label="Income">{money(r.income)}</Tile><Tile label="Spending" description="Expenses, payouts and loan interest">{money(r.spending)}</Tile><Tile label={r.profit < 0 ? 'Loss' : 'Profit'} tone={r.profit > 0 ? 'good' : r.profit < 0 ? 'bad' : undefined} description={r.profit === 0 ? 'Broke even' : r.profit > 0 ? 'Profit' : 'Loss'}>{money(Math.abs(r.profit))}</Tile></>
           : <><Tile label="Money in">{money(r.cash_in)}</Tile><Tile label="Money out">{money(r.cash_out)}</Tile><Tile label="Net" tone={r.net_cash > 0 ? 'good' : r.net_cash < 0 ? 'bad' : undefined} description={r.net_cash === 0 ? 'In equals out' : r.net_cash > 0 ? 'More in than out' : 'More out than in'}>{money(Math.abs(r.net_cash))}</Tile></>}
       </div>
       {view === 'profit' && bought > 0 && <p>Machinery bought this month: {money(bought)}, counted in full in spending. <Link to="/records/reports">See machinery</Link></p>}
-      <section className="work-panel">
-        <table className="table sm-table records-report">
+      <section className="work-panel records-width" aria-label={view === 'profit' ? 'Profit lines' : 'Cash lines'}>
+        <table className="table records-report">
           <thead><tr><th>Line</th><th className="amount">Amount</th></tr></thead>
           <tbody>
             {lines(r, view).map((l) => (
               <tr key={l.key} className={l.level === 2 ? 'sub' : undefined}>
-                <td data-label="Line"><Link to={l.to}>{l.strong === true ? <strong>{l.label}</strong> : l.label}</Link>{l.source !== undefined && <span className="source"> {l.source}</span>}</td>
-                <td data-label="Amount" className="amount">{money(l.amount)}</td>
+                <td><Link className={l.strong === true ? 'name' : 'report-link'} to={l.to}>{l.label}</Link>{l.source !== undefined && <span className="second-line source">{l.source}</span>}</td>
+                <td className="amount">{money(l.amount)}</td>
               </tr>
             ))}
-            <tr className="total"><td data-label="Result"><strong>{view === 'profit' ? 'Result' : 'Net'}</strong></td><td data-label="Amount" className={`amount ${result > 0 ? 'tone-good' : result < 0 ? 'tone-bad' : ''}`}><strong>{resultWords(result, view)}</strong></td></tr>
+            <tr className="total"><td><strong>{view === 'profit' ? 'Result' : 'Net'}</strong></td><td className={`amount ${result > 0 ? 'tone-good' : result < 0 ? 'tone-bad' : ''}`}><strong>{resultWords(result, view)}</strong></td></tr>
           </tbody>
         </table>
       </section>
@@ -108,15 +105,26 @@ export const MonthlyReport = (): ReactElement => {
   const month = isMonth(params.get('month')) ? params.get('month') ?? lastFullMonth() : lastFullMonth()
   const report = useMonth(firstDay(month))
   const first = useFirstMonth()
+  const [view, setView] = useState<View>('profit')
+  const ready = report.data
   return (
     <RecordsPage title="Monthly report">
-      <SelectInput label="Month" value={month} options={monthOptions(first, month)} change={(m) => { setParams({ month: m }, { replace: true }) }} />
-      {report.isError && !report.isFetching ? <ReportFailed retry={() => { void report.refetch() }} /> : <Load query={report}>{(r) => <Body r={r} />}</Load>}
+      <div className="records-toolbar records-width">
+        <SelectInput label="Month" size="s" value={month} options={monthOptions(first, month)} change={(m) => { setParams({ month: m }, { replace: true }) }} />
+        <Segmented label="View" value={view} change={setView} options={[['profit', 'Profit'], ['cash', 'Cash in and out']]} />
+        {ready !== undefined && <button type="button" className="button-link records-head-end" onClick={() => { downloadCsv(`report-${ready.month}.csv`, csv(ready)) }}>Download CSV</button>}
+      </div>
+      {report.isError && !report.isFetching ? <ReportFailed retry={() => { void report.refetch() }} /> : <Load query={report}>{(r) => <Body r={r} view={view} />}</Load>}
     </RecordsPage>
   )
 }
 
-const LinesTotal = ({ total }: Readonly<{ total: number }>): ReactElement => <dl className="sm-totals"><div><dt>Counted</dt><dd>{money(total)}</dd></div></dl>
+const LinesHead = ({ total, download }: Readonly<{ total: number; download: () => void }>): ReactElement => (
+  <div className="panel-head">
+    <dl className="totals"><div><dt>Counted</dt><dd>{money(total)}</dd></div></dl>
+    <button type="button" className="button-link" onClick={download}>Download CSV</button>
+  </div>
+)
 
 export const SalesLines = (): ReactElement => {
   const [params] = useSearchParams()
@@ -124,22 +132,20 @@ export const SalesLines = (): ReactElement => {
   const month = isMonth(params.get('month')) ? params.get('month') ?? lastFullMonth() : lastFullMonth()
   const sales = useSales(firstDay(month), kind)
   return (
-    <RecordsPage title={`${kind === 'distributor' ? 'Distributor' : 'Supermarket'} sales, ${monthWords(month)}`}>
-      <p><Link to={`/records?month=${month}`}>Back to the monthly report</Link></p>
+    <RecordsPage title={`${kind === 'distributor' ? 'Distributor' : 'Supermarket'} sales, ${monthWords(month)}`} back={{ to: `/records?month=${month}`, words: 'Monthly report' }}>
       {sales.isError && !sales.isFetching ? <ReportFailed retry={() => { void sales.refetch() }} /> : <Load query={sales}>{(s) => (
-        <section className="work-panel">
-          <LinesTotal total={s.totals.counted_kobo} />
-          <div className="actions"><button type="button" className="button button-secondary" onClick={() => { downloadCsv(`sales-${kind}-${month}.csv`, [['Date', 'Kind', 'Order', 'From', 'Counted'], ...s.rows.map((x) => [x.day, x.line_kind === 'refund' ? 'Refund' : 'Payment', x.order_ref, x.party, { amount: x.counted_kobo }])]) }}>Download CSV</button></div>
-          {s.rows.length === 0 ? <p>Nothing recorded for {monthWords(month)} yet.</p> : (
-            <table className="table sm-table">
-              <thead><tr><th>Date</th><th>Order</th><th>{kind === 'distributor' ? 'Distributor' : 'Account'}</th><th>Kind</th><th className="amount">Counted</th></tr></thead>
+        <section className="work-panel records-width">
+          <LinesHead total={s.totals.counted_kobo} download={() => { downloadCsv(`sales-${kind}-${month}.csv`, [['Date', 'Kind', 'Order', 'From', 'Counted'], ...s.rows.map((x) => [x.day, x.line_kind === 'refund' ? 'Refund' : 'Payment', x.order_ref, x.party, { amount: x.counted_kobo }])]) }} />
+          {s.rows.length === 0 ? <p className="muted">Nothing recorded for {monthWords(month)} yet.</p> : (
+            <table className="table table-cards">
+              <thead><tr><th>Order</th><th>Date</th><th>{kind === 'distributor' ? 'Distributor' : 'Account'}</th><th>Kind</th><th className="amount">Counted</th></tr></thead>
               <tbody>{s.rows.map((x) => (
                 <tr key={x.id}>
-                  <td data-label="Date">{shortDate(x.day)}</td>
-                  <td data-label="Order"><Link to={kind === 'distributor' ? `/orders/${x.order_id}` : `/supermarkets/orders/${x.order_id}`}>{x.order_ref}</Link></td>
-                  <td data-label={kind === 'distributor' ? 'Distributor' : 'Account'}>{x.party}</td>
-                  <td data-label="Kind">{x.line_kind === 'refund' ? 'Refund' : 'Payment'}</td>
-                  <td data-label="Counted" className="amount">{money(x.counted_kobo)}</td>
+                  <td><Link className="name" to={kind === 'distributor' ? `/orders/${x.order_id}` : `/supermarkets/orders/${x.order_id}`}>{x.order_ref}</Link><CardLine phone={[shortDate(x.day), x.party, x.line_kind === 'refund' ? 'Refund' : 'Payment']} /></td>
+                  <td className="card-hide">{shortDate(x.day)}</td>
+                  <td className="card-hide">{x.party}</td>
+                  <td className="card-hide">{x.line_kind === 'refund' ? 'Refund' : 'Payment'}</td>
+                  <td className="amount">{money(x.counted_kobo)}</td>
                 </tr>
               ))}</tbody>
             </table>
@@ -157,27 +163,25 @@ export const PayoutLines = (): ReactElement => {
   const month = isMonth(params.get('month')) ? params.get('month') ?? lastFullMonth() : lastFullMonth()
   const payouts = usePayouts(firstDay(month))
   return (
-    <RecordsPage title={`Distributor payouts, ${monthWords(month)}`}>
-      <p><Link to={`/records?month=${month}`}>Back to the monthly report</Link></p>
-      <p className="muted">Some money isn't counted here. A payout voided as 'did not get this money' that went to someone else, or a share settled outside the site that you paid: record it as an expense (Running the business, Other). Money you get back, or an adjustment a distributor paid back outside the site: record it as other income (Other).</p>
+    <RecordsPage title={`Distributor payouts, ${monthWords(month)}`} back={{ to: `/records?month=${month}`, words: 'Monthly report' }}>
+      <p className="lead">Some money isn't counted here. A payout voided as 'did not get this money' that went to someone else, or a share settled outside the site that you paid: record it as an expense (Running the business, Other). Money you get back, or an adjustment a distributor paid back outside the site: record it as other income (Other).</p>
       {payouts.isError && !payouts.isFetching ? <ReportFailed retry={() => { void payouts.refetch() }} /> : <Load query={payouts}>{(p) => (
-        <section className="work-panel">
-          <LinesTotal total={p.totals.counted_kobo} />
-          <div className="actions"><button type="button" className="button button-secondary" onClick={() => { downloadCsv(`payouts-${month}.csv`, [['Date', 'Distributor', 'Line', 'Counted'], ...p.rows.map((x) => [x.day, x.distributor, keptWords[x.line_kind], { amount: x.counted_kobo }])]) }}>Download CSV</button></div>
+        <section className="work-panel records-width">
+          <LinesHead total={p.totals.counted_kobo} download={() => { downloadCsv(`payouts-${month}.csv`, [['Date', 'Distributor', 'Line', 'Counted'], ...p.rows.map((x) => [x.day, x.distributor, keptWords[x.line_kind], { amount: x.counted_kobo }])]) }} />
           {p.kept_payouts.map((k) => (
             <div key={k.payout_id} className="panel panel-neutral">
               <p><strong>{k.distributor}, {shortDate(k.day)}: payout of {money(k.total_kobo)} voided as “got this money”</strong>{k.void_reason === null ? '' : `: “${k.void_reason}”`}. Counted: {money(k.counted_kobo)}.</p>
             </div>
           ))}
-          {p.rows.length === 0 ? <p>Nothing recorded for {monthWords(month)} yet.</p> : (
-            <table className="table sm-table">
-              <thead><tr><th>Date</th><th>Distributor</th><th>Line</th><th className="amount">Counted</th></tr></thead>
+          {p.rows.length === 0 ? <p className="muted">Nothing recorded for {monthWords(month)} yet.</p> : (
+            <table className="table table-cards">
+              <thead><tr><th>Distributor</th><th>Date</th><th>Line</th><th className="amount">Counted</th></tr></thead>
               <tbody>{p.rows.map((x) => (
                 <tr key={x.id + x.line_kind}>
-                  <td data-label="Date">{shortDate(x.day)}</td>
-                  <td data-label="Distributor">{x.distributor}</td>
-                  <td data-label="Line">{keptWords[x.line_kind]}</td>
-                  <td data-label="Counted" className="amount">{money(x.counted_kobo)}</td>
+                  <td><strong>{x.distributor}</strong><CardLine phone={[shortDate(x.day), keptWords[x.line_kind]]} /></td>
+                  <td className="card-hide">{shortDate(x.day)}</td>
+                  <td className="card-hide">{keptWords[x.line_kind]}</td>
+                  <td className="amount">{money(x.counted_kobo)}</td>
                 </tr>
               ))}</tbody>
             </table>

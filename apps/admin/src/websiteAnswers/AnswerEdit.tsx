@@ -1,4 +1,5 @@
 import { Confirm } from '@charis/shared/components/Confirm'
+import { FormRow } from '@charis/shared/components/Layout'
 import { lagosTime } from '@charis/shared/lib/dates'
 import { useEffect, useState, type ReactElement } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
@@ -86,7 +87,7 @@ const Form = ({ answer, fromKey, startText, onHistory }: Readonly<{ answer: Answ
   const err = (key: string): string | undefined => errorFor(action.errors, key)
   const ways = fields.other_ways.split('\n').filter((w) => w.trim() !== '').length
   return (
-    <div className="columns">
+    <div className="layout-form-side">
       <div className="stack">
         {stale === null && action.notice}
         {stale !== null && (
@@ -109,35 +110,37 @@ const Form = ({ answer, fromKey, startText, onHistory }: Readonly<{ answer: Answ
             )}
           </div>
         )}
-        <Work>
+        <section className="work-panel" aria-label="Form">
+          <div className="form">
           <TextInput label="Main question" help={`${String(fields.question.trim().length)} / 120`} value={fields.question} change={set('question')} disabled={busy} error={err('question')} />
           <AreaInput label="Other ways people ask" help={`Up to 10, one per line. For example, on two lines: become a distributor / how to join (${String(ways)} of 10)`} value={fields.other_ways} change={set('other_ways')} disabled={busy} error={err('other_ways')} />
           <AreaInput label="Answer" help={`${String(fields.answer.trim().length)} / 600. Plain text. No prices, no phone or bank numbers (write dates with the month as a word). Use the buttons below for links.`} value={fields.answer} change={set('answer')} disabled={busy} error={err('answer')} />
-          <div className="search">
-            <SelectInput label="Button 1" value={fields.button1} change={set('button1')} disabled={busy} options={[['none', 'None'], ...buttons]} error={err('buttons')} />
-            <SelectInput label="Button 2" value={fields.button2} change={set('button2')} disabled={busy} options={[['none', 'None'], ...buttons]} />
-          </div>
+          <FormRow>
+            <SelectInput label="Button 1" size="s" value={fields.button1} change={set('button1')} disabled={busy} options={[['none', 'None'], ...buttons]} error={err('buttons')} />
+            <SelectInput label="Button 2" size="s" value={fields.button2} change={set('button2')} disabled={busy} options={[['none', 'None'], ...buttons]} />
+          </FormRow>
           <SelectInput label="Topic" help="Up to 6 answers that are on can be Distributors. They show on the For distributors page." value={fields.topic} change={set('topic')} disabled={busy} options={[['', 'Choose a topic'], ...topics]} error={err('topic')} />
           <Tick checked={fields.suggested} change={set('suggested')} disabled={busy}>Show as a suggested question</Tick>
-          {fields.suggested && <TextInput label="Order" mode="numeric" help="Up to 6 suggested questions show when the box opens. When all six numbers are in use, untick another suggested answer first to free its number." value={fields.order} change={set('order')} disabled={busy} error={err('suggested_order')} />}
+          {fields.suggested && <div className="answer-order"><TextInput label="Order" mode="numeric" number size="full" help="Up to 6 suggested questions show when the box opens. When all six numbers are in use, untick another suggested answer first to free its number." value={fields.order} change={set('order')} disabled={busy} error={err('suggested_order')} /></div>}
           {!fields.suggested && err('suggested_order') !== undefined && <p className="field-error" role="alert">{err('suggested_order')}</p>}
           <fieldset className="field">
             <legend>Status</legend>
             <label className="check"><input type="radio" name="answer-status" checked={fields.active} disabled={busy} onChange={() => { set('active')(true) }} /><span>On</span></label>
             <label className="check"><input type="radio" name="answer-status" checked={!fields.active} disabled={busy} onChange={() => { set('active')(false) }} /><span>Off</span></label>
           </fieldset>
-        </Work>
-        <button type="button" className="button button-secondary answer-preview-button" aria-expanded={previewOpen} onClick={() => { setPreviewOpen(!previewOpen) }}>Preview</button>
-        <div className={previewOpen ? 'answer-side answer-side-open' : 'answer-side'}><Preview fields={fields} /></div>
-        <div className="actions answer-footer">
+          <button type="button" className="button-link answer-preview-button" aria-expanded={previewOpen} onClick={() => { setPreviewOpen(!previewOpen) }}>Preview</button>
+          <div className={previewOpen ? 'answer-side answer-side-open' : 'answer-side'}><Preview fields={fields} /></div>
+          <div className="actions">
           <button type="button" className="button" data-bottom-cta disabled={busy} onClick={save}>Save</button>
-          <Confirm action="Cancel" confirm="Yes, discard" destructive busy={busy} check={() => { if (!same(fields, opened)) return true; void navigate('/website-answers'); return false }} run={() => { void navigate('/website-answers') }}>
+          <Confirm action="Cancel" confirm="Yes, discard" destructive openerClass="button-link" busy={busy} check={() => { if (!same(fields, opened)) return true; void navigate('/website-answers'); return false }} run={() => { void navigate('/website-answers') }}>
             <p>Discard what you typed?</p>
           </Confirm>
-          {onHistory !== undefined && <button type="button" className="button button-secondary" onClick={onHistory}>History</button>}
-        </div>
+          {onHistory !== undefined && <button type="button" className="button-link actions-gap" onClick={onHistory}>History</button>}
+          </div>
+          </div>
+        </section>
       </div>
-      <div className="stack answer-wide-side"><Preview fields={fields} /></div>
+      <div className="answer-wide-side side-panel"><Preview fields={fields} /></div>
     </div>
   )
 }
@@ -158,8 +161,7 @@ const New = (): ReactElement => {
     return () => { live = false }
   }, [from, navigate])
   return (
-    <Page title="Add answer">
-      <Link to={from === null ? '/website-answers' : '/website-answers/unanswered'}>← {from === null ? 'All website answers' : 'Questions with no answer'}</Link>
+    <Page title="Add answer" back={from === null ? { to: '/website-answers', words: 'All website answers' } : { to: '/website-answers/unanswered', words: 'Questions with no answer' }}>
       {start === null ? <Work><p className="muted">Loading…</p></Work> : <Form answer={null} fromKey={from} startText={start} />}
     </Page>
   )
@@ -169,11 +171,10 @@ const Existing = ({ id }: Readonly<{ id: string }>): ReactElement => {
   const answer = useAnswer(id)
   const [tab, setTab] = useState<'details' | 'history'>('details')
   return (
-    <Page title="Website answer" heading={answer.data?.question ?? 'Website answer'}>
-      <Link to="/website-answers">← All website answers</Link>
+    <Page title="Website answer" heading={answer.data?.question ?? 'Website answer'} back={{ to: '/website-answers', words: 'All website answers' }}>
       {tab === 'history' && (
         <>
-          <button type="button" className="button button-secondary" onClick={() => { setTab('details') }}>Back to the answer</button>
+          <button type="button" className="button-link" onClick={() => { setTab('details') }}>Back to the answer</button>
           <History id={id} />
         </>
       )}

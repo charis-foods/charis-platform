@@ -36,7 +36,7 @@ export const review = (page: Page, id: string): Review => {
     await base.expectTitle(/^Review payment/)
   })
   const recordConfirmed = (): Promise<void> => confirm(page, 'Record payment', 'Yes, record payment')
-  const openFlag = (): Promise<void> => step('Press "Flag a problem"', async () => { await base.button('Flag a problem').click() })
+  const openFlag = (): Promise<void> => step('Press "Flag a problem"', async () => { await page.getByRole('radio', { name: 'Flag a problem' }).check() })
   const flagAs = (situation: Situation, message: string, note?: string): Promise<void> => step(`Flag the payment as "${situation}" with the message "${message}"`, async () => {
     await base.field('What is wrong?').selectOption({ label: situation })
     await messageToDistributor.fill(message)
