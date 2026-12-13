@@ -10,12 +10,12 @@ import { smDb } from '../framework/supermarkets'
 import { billShop, billToHeadOffice, earnsFor } from '../pages/admin/billing'
 
 const unique = (words: string): string => `${words} ${randomUUID().slice(0, 8)}`
-const panel = (page: Page, name: string): Locator => page.locator('main details, main section.next-step', { has: page.locator('summary, h3', { hasText: new RegExp(`^(Next step: )?${name}$`) }) })
+const panel = (page: Page, name: string): Locator => page.locator('main section.sm-action-panel', { has: page.locator(':scope > h3, :scope > .panel-head > h3', { hasText: new RegExp(`^(Next step: )?${name}$`) }) })
 const openPanel = async (page: Page, name: string): Promise<Locator> => {
   const found = panel(page, name)
   await expect(async () => {
     await expect(found).toHaveCount(1)
-    if (await found.evaluate((el) => el.tagName === 'DETAILS' && !el.hasAttribute('open'))) await found.locator('summary').click({ timeout: 2000 })
+    if (await found.isHidden()) await page.locator(`main button[aria-controls="${await found.getAttribute('id') ?? ''}"]`).click({ timeout: 2000 })
     await expect(found.locator(':scope > .form')).toBeVisible({ timeout: 2000 })
   }).toPass({ timeout: 20_000 })
   return found
@@ -60,7 +60,7 @@ test('a supermarket order goes from entry to a paid-out share, a return comes of
     await admin.field('Branch', true).selectOption(shop)
     await admin.field('Product and size').selectOption(syrup)
     await admin.field('Quantity').fill('10')
-    await admin.field('Delivery charge (Charis\'s cost, not on the invoice)').fill('6000')
+    await admin.field('Delivery charge (₦)').fill('6000')
     await admin.field('Distributor carries').fill('3000')
     await expect(admin.main.getByText('₦140,000.00').first()).toBeVisible()
     await expect(admin.main.getByText('₦37,000.00').first()).toBeVisible()
@@ -156,7 +156,7 @@ test('a supermarket order goes from entry to a paid-out share, a return comes of
     await admin.field('Branch', true).selectOption(shop)
     await admin.field('Product and size').selectOption(syrup)
     await admin.field('Quantity').fill('5')
-    await admin.field('Delivery charge (Charis\'s cost, not on the invoice)').fill('0')
+    await admin.field('Delivery charge (₦)').fill('0')
     await admin.field('Distributor carries').fill('0')
     await admin.confirm('Save and issue invoice', 'Yes, issue the invoice')
     await expect(admin.page).toHaveURL(/\/supermarkets\/orders\/[0-9a-f-]{36}$/)
@@ -174,7 +174,7 @@ test('a supermarket order goes from entry to a paid-out share, a return comes of
 
   await step('The next payout is the new share less the adjustment, with its reason', async () => {
     await admin.goto(`/supermarkets/payouts/${who.distributorId}`)
-    await expect(admin.text('Payout: ₦20,000.00 − ₦4,000.00 = ₦16,000.00', false)).toBeVisible()
+    await expect(admin.main.locator('dl.totals')).toContainText(['Shares₦20,000.00', 'Adjustments−₦4,000.00', 'Payout₦16,000.00'].join(''))
     await expect(admin.text(/Return of 1 damaged carton/).first()).toBeVisible()
     await pay('₦16,000.00')
     expect(smDb.payouts(who.distributorId)).toBe('2900000,1600000')
@@ -213,7 +213,7 @@ test('a supermarket order goes from entry to a paid-out share, a return comes of
     await expect(admin.text('No distributor. Charis keeps all the margin and carries the whole delivery charge.')).toBeVisible()
     await admin.field('Product and size').selectOption(syrup)
     await admin.field('Quantity').fill('1')
-    await admin.field('Delivery charge (Charis\'s cost, not on the invoice)').fill('2000')
+    await admin.field('Delivery charge (₦)').fill('2000')
     await admin.confirm('Save and issue invoice', 'Yes, issue the invoice')
     await expect(admin.page).toHaveURL(/\/supermarkets\/orders\/[0-9a-f-]{36}$/)
     await expect(admin.text('No distributor on this order.')).toBeVisible()
@@ -363,8 +363,7 @@ test("a shop's linked distributor earns on its orders once it buys from Charis, 
   await expect(admin.text('Saved. This shop now buys from Charis.')).toBeVisible()
   const account = sql(`select account_id from public.sm_branches where outlet_id = '${shop}'`)
   await admin.goto(`/supermarkets/accounts/${account}`)
-  const row = admin.main.locator('li.credit', { has: admin.page.getByRole('link', { name: shopName, exact: true }) })
-  await expect(row.getByText(`Earns on orders: ${business}`)).toBeVisible()
+  await expect(admin.main.locator('tr', { has: admin.page.getByRole('link', { name: shopName, exact: true }) })).toContainText(`Earns: ${business}`)
   await earnsFor(admin, account, shopName, second.distributorId)
   expect(sql(`select distributor_id from public.sm_branches where outlet_id = '${shop}'`)).toBe(second.distributorId)
 })

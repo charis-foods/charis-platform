@@ -1,43 +1,79 @@
 import { Badge } from '@charis/shared/components/Badge'
+import { Filters, FormRow, Segmented } from '@charis/shared/components/Layout'
 import { Confirm } from '@charis/shared/components/Confirm'
-import { shortDate } from '@charis/shared/lib/dates'
+import { lagosDay, shortDate } from '@charis/shared/lib/dates'
 import { money } from '@charis/shared/lib/money'
-import { useMemo, useState, type ReactElement, type SubmitEvent } from 'react'
+import { useMemo, useState, type ReactElement } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { kobo } from '../ui/check'
 import { DateInput, MoneyInput, SelectInput, TextInput } from '../ui/Inputs'
 import { Load } from '../ui/Load'
-import { Page, Work } from '../ui/Page'
+import { Page } from '../ui/Page'
 import { phoneShown, branchName, deliveryWords, forgetKey, keyFor, paymentWords, readBack, send, shareLabel, useApprovedDistributors, useSmAccounts, useSmBranches, useSmOrders, useSmPrices, useSmTabCounts, useStates, type OrderFilter, type SmOrder } from './data'
 import { fieldError, useRun } from './run'
+import './supermarkets.css'
 import { SmNav } from './SmNav'
 
 const tabs = [['deliver', 'To deliver'], ['unpaid', 'Delivered, not paid'], ['complete', 'Complete'], ['written_off', 'Written off'], ['cancelled', 'Cancelled'], ['all', 'All']] as const
 const queueTabs: Readonly<Record<string, string>> = { q_pdf: 'Invoices not ready', q_new_version: 'Invoices needing a new version', q_late: 'Delivery date passed', q_credit: 'Charis holds credit' }
 
-export const OrderRow = ({ order: o }: Readonly<{ order: SmOrder }>): ReactElement => (
-  <li>
-    <Link className="row-link" to={`/supermarkets/orders/${o.id}`}>
-      <span className="badges">
-        <Badge {...deliveryWords[o.status]} />
-        {o.late === true && <Badge words="Delivery date passed" look="overdue" />}
-        {o.status !== 'cancelled' && <Badge {...paymentWords[o.payment_status]} />}
-      </span>
-      <strong>{o.invoice_number} · {o.account_name}</strong>
-      {o.lpo_number !== null && <span>LPO {o.lpo_number}</span>}
-      <span>{branchName(o.branch_name, o.branch_label)}{o.distributor_name === null ? '' : ` · ${o.distributor_name}`}</span>
-      {o.status !== 'delivered' && o.status !== 'cancelled' && <span className="muted">{o.delivery_date === null ? 'No delivery date yet' : `Deliver ${shortDate(o.delivery_date)}`} · {o.branch_address ?? ''} · {phoneShown(o.branch_phone)}</span>}
-      {o.delivered_on !== null && <span className="muted">Delivered {shortDate(o.delivered_on)}{o.days_since_delivery !== null && !o.complete ? ` · ${String(o.days_since_delivery)} ${o.days_since_delivery === 1 ? 'day' : 'days'}` : ''}</span>}
-      <span>Invoice {money(o.invoice_total_kobo)}{o.payment_status === 'part_paid' ? ` · ${money(-o.balance_kobo)} to pay` : ''}{o.distributor_id === null ? '' : ` · Share ${money(o.share_kobo)} ${shareLabel(o).words}`}</span>
-    </Link>
-  </li>
-)
+const balanceShown = (k: number): ReactElement => (k < 0 ? <>{money(-k)}</> : k > 0 ? <>{money(k)} credit</> : <>{money(0)}</>)
 
-export const OrderList = ({ filter }: Readonly<{ filter: OrderFilter }>): ReactElement => {
+const deliveryShown = (o: SmOrder): Readonly<{ main: string; sub: string | null }> => {
+  if (o.status === 'cancelled') return { main: 'None', sub: null }
+  if (o.delivered_on !== null) return { main: `Delivered ${shortDate(o.delivered_on)}`, sub: o.days_since_delivery !== null && !o.complete ? `${String(o.days_since_delivery)} ${o.days_since_delivery === 1 ? 'day' : 'days'} ago` : null }
+  return { main: o.delivery_date === null ? 'No date yet' : shortDate(o.delivery_date), sub: o.branch_phone === null ? null : phoneShown(o.branch_phone) }
+}
+
+export const OrderRow = ({ order: o }: Readonly<{ order: SmOrder }>): ReactElement => {
+  const branch = branchName(o.branch_name, o.branch_label)
+  const delivery = deliveryShown(o)
+  const owes = o.balance_kobo < 0 ? `owes ${money(-o.balance_kobo)}` : o.balance_kobo > 0 ? `${money(o.balance_kobo)} credit` : 'nothing owed'
+  return (
+    <tr>
+      <td className="card-name">
+        <Link className="name" to={`/supermarkets/orders/${o.id}`}>{o.invoice_number}</Link>
+        <span className="second-line nowrap">Entered {lagosDay(o.created_at)}</span>
+        <span className="card-line">{o.account_name}{o.lpo_number === null ? '' : ` · LPO ${o.lpo_number}`} · {delivery.main} · {money(o.invoice_total_kobo)}, {owes}</span>
+      </td>
+      <td>{o.account_name}<span className="second-line">{branch}</span></td>
+      <td className="nowrap">{delivery.main}{delivery.sub !== null && <span className="second-line">{delivery.sub}</span>}</td>
+      <td className="nowrap">{o.lpo_number ?? <span className="muted">None</span>}</td>
+      <td>{o.distributor_name ?? <span className="muted">Nobody</span>}{o.distributor_id !== null && <span className="second-line"><span className="nowrap">Share {money(o.share_kobo)}</span>, {shareLabel(o).words}</span>}</td>
+      <td className="num">{money(o.invoice_total_kobo)}</td>
+      <td className="num">{balanceShown(o.balance_kobo)}</td>
+      <td className="card-status">
+        <span className="badges">
+          <Badge {...deliveryWords[o.status]} />
+          {o.late === true && <Badge words="Delivery date passed" look="overdue" />}
+          {o.status !== 'cancelled' && <Badge {...paymentWords[o.payment_status]} />}
+        </span>
+      </td>
+    </tr>
+  )
+}
+
+export const OrderTable = ({ orders, label = 'Orders' }: Readonly<{ orders: readonly SmOrder[]; label?: string }>): ReactElement => {
+  const owed = orders.reduce((sum, o) => sum + Math.max(-o.balance_kobo, 0), 0)
+  return (
+    <>
+      <div className="table-scroll">
+        <table className="table sm-cards sm-wide">
+          <caption className="visually-hidden">{label}</caption>
+          <thead><tr><th scope="col">Invoice</th><th scope="col">Supermarket and branch</th><th scope="col">Delivery</th><th scope="col">LPO</th><th scope="col">Earns on order</th><th scope="col" className="num">Invoice total</th><th scope="col" className="num">Balance</th><th scope="col">Status</th></tr></thead>
+          <tbody>{orders.map((o) => <OrderRow key={o.id} order={o} />)}</tbody>
+        </table>
+      </div>
+      <div className="table-foot"><span>{orders.length === 1 ? '1 order' : `${String(orders.length)} orders`} · Balance owed on these {money(owed)}</span></div>
+    </>
+  )
+}
+
+export const OrderList = ({ filter, label = 'Orders' }: Readonly<{ filter: OrderFilter; label?: string }>): ReactElement => {
   const list = useSmOrders(filter)
   return (
     <Load query={list}>
-      {(orders) => orders.length === 0 ? <p className="muted">No orders here.</p> : <>{orders.length === 500 && <p className="panel panel-waiting" role="status">Showing the latest 500. Narrow the search or the dates to see older orders.</p>}<ul className="plain-list">{orders.map((o) => <OrderRow key={o.id} order={o} />)}</ul></>}
+      {(orders) => orders.length === 0 ? <p className="muted">No orders here.</p> : <>{orders.length === 500 && <p className="panel panel-waiting" role="status">Showing the latest 500. Narrow the search or the dates to see older orders.</p>}<OrderTable orders={orders} label={label} /></>}
     </Load>
   )
 }
@@ -49,29 +85,28 @@ export const Orders = (): ReactElement => {
   const distributors = useApprovedDistributors()
   const filter: OrderFilter = { tab: search.get('tab') ?? 'deliver', text: search.get('q') ?? '', state: search.get('state') ?? '', distributor: search.get('distributor') ?? '', from: search.get('from') ?? '', to: search.get('to') ?? '' }
   const set = (key: string, value: string): void => { setSearch((was) => { const next = new URLSearchParams(was); if (value === '') next.delete(key); else next.set(key, value); return next }) }
+  const clear = (): void => { setText(''); setSearch((was) => { const next = new URLSearchParams(); const tab = was.get('tab'); if (tab !== null) next.set('tab', tab); return next }) }
   const counts = useSmTabCounts(filter)
+  const queue = queueTabs[filter.tab]
+  const views: (readonly [string, ReactElement])[] = tabs.map(([key, words]) => [key, <>{words}{counts.data?.[key] === undefined ? null : <> <span className="count">{counts.data[key]}</span></>}</>] as const)
+  if (queue !== undefined) views.push([filter.tab, <>{queue}</>])
   return (
-    <Page title="Supermarkets" heading="Supermarket orders">
+    <Page title="Supermarkets" heading="Supermarket orders" action={<Link className="button" to="/supermarkets/orders/new">+ New order</Link>}>
       <SmNav />
-      <div className="actions"><Link className="button button-start" to="/supermarkets/orders/new">+ New order</Link></div>
-      <Work>
-        <div className="tabs" role="group" aria-label="Orders">
-          {tabs.map(([key, words]) => <button key={key} type="button" className="chip" aria-pressed={filter.tab === key} onClick={() => { set('tab', key) }}>{words}{counts.data?.[key] === undefined ? '' : ` (${String(counts.data[key])})`}</button>)}
-          {queueTabs[filter.tab] !== undefined && <button type="button" className="chip" aria-pressed>{queueTabs[filter.tab]}</button>}
-        </div>
-        <form className="search" role="search" onSubmit={(event: SubmitEvent) => { event.preventDefault(); set('q', text.trim()) }}>
-          <TextInput label="Search account, branch, invoice, LPO" type="search" value={text} change={setText} />
-          <button type="submit" className="button button-secondary">Search</button>
-        </form>
-        <div className="search">
+      <section className="work-panel" aria-label="Orders">
+        <Segmented label="Show orders" value={filter.tab} change={(v) => { set('tab', v) }} options={views} />
+        <Filters dense onSubmit={() => { set('q', text.trim()) }}>
+          <TextInput label="Search" type="search" placeholder="Shop, invoice, reference or LPO" value={text} change={setText} />
           <DateInput label="Entered from" value={search.get('from') ?? ''} change={(v) => { set('from', v) }} />
           <DateInput label="Entered to" value={search.get('to') ?? ''} change={(v) => { set('to', v) }} />
-          <SelectInput label="State" value={filter.state} change={(v) => { set('state', v) }} options={[['', 'All states'], ...(states.data ?? []).map((s) => [s, s] as const)]} />
+          <SelectInput label="State" size="s" value={filter.state} change={(v) => { set('state', v) }} options={[['', 'All states'], ...(states.data ?? []).map((s) => [s, s] as const)]} />
           <SelectInput label="Distributor" value={filter.distributor} change={(v) => { set('distributor', v) }} options={[['', 'All distributors'], ...(distributors.data ?? []).map((d) => [d.id, d.business_name] as const)]} />
-        </div>
+          <button type="submit" className="button button-secondary">Search</button>
+          <button type="button" className="button-link" onClick={clear}>Clear</button>
+        </Filters>
         {filter.tab === 'q_new_version' && <p className="panel panel-neutral">These invoice copies have old payment or bank details while money is still owed, or an old LPO number. Open an order to see what changed, then issue an updated copy before sending it. Fully paid orders are left out unless their LPO number changed; a paid order's page still offers an updated copy when you need to send one.</p>}
         <OrderList filter={filter} />
-      </Work>
+      </section>
     </Page>
   )
 }
@@ -84,7 +119,7 @@ export const LineEditor = ({ lines, change, errors, fixed, showErrors = false }:
   const prices = useSmPrices()
   const priced = (prices.data ?? []).filter((p) => p.sm_kobo !== null)
   return (
-    <fieldset className="form">
+    <fieldset className="form sm-products">
       <legend>Products</legend>
       {lines.map((l, n) => {
         const price = fixed?.[l.variant] ?? priced.find((p) => p.id === l.variant)?.sm_kobo ?? null
@@ -93,16 +128,16 @@ export const LineEditor = ({ lines, change, errors, fixed, showErrors = false }:
         const qtyBad = showErrors && (!/^\d+$/.test(l.qty.trim()) || qty < 1)
         const productBad = showErrors && l.variant === ''
         return (
-          <div key={l.key} className="inline-add">
-            <SelectInput label="Product and size" value={l.variant} change={(v) => { change(lines.map((x) => (x.key === l.key ? { ...x, variant: v } : x))) }} error={productBad ? 'Choose a product, or remove this row.' : fieldError(errors, `lines.${String(sent)}.variant_id`)}
+          <FormRow key={l.key}>
+            <SelectInput label="Product and size" size="l" value={l.variant} change={(v) => { change(lines.map((x) => (x.key === l.key ? { ...x, variant: v } : x))) }} error={productBad ? 'Choose a product, or remove this row.' : fieldError(errors, `lines.${String(sent)}.variant_id`)}
               options={[['', 'Choose'], ...(prices.data ?? []).map((p) => [p.id, `${p.product}, ${p.label}${!p.unit_ok ? ' (no ordering unit or pack size: set it in Settings)' : p.sm_kobo === null ? ' (no supermarket price: set it in Settings)' : ''}`, p.sm_kobo === null || !p.unit_ok] as const)]} />
-            <TextInput label="Quantity" mode="numeric" value={l.qty} change={(v) => { change(lines.map((x) => (x.key === l.key ? { ...x, qty: v } : x))) }} error={qtyBad ? 'A whole number, at least 1.' : undefined} />
-            <span>{price === null ? '' : `${money(price)} each${fixed?.[l.variant] !== undefined ? ' (price on this order)' : ' (supermarket price list)'}`}{price !== null && Number.isInteger(qty) && qty > 0 ? ` · ${money(price * qty)}` : ''}</span>
-            <button type="button" className="button button-secondary" onClick={() => { change(lines.filter((x) => x.key !== l.key)) }}>Remove</button>
-          </div>
+            <TextInput label="Quantity" number mode="numeric" value={l.qty} change={(v) => { change(lines.map((x) => (x.key === l.key ? { ...x, qty: v } : x))) }} error={qtyBad ? 'A whole number, at least 1.' : undefined} />
+            <span className="muted">{price === null ? '' : `${money(price)} each${fixed?.[l.variant] !== undefined ? ' (price on this order)' : ' (supermarket price list)'}`}{price !== null && Number.isInteger(qty) && qty > 0 ? ` · ${money(price * qty)}` : ''}</span>
+            <button type="button" className="button-link button-link-danger" aria-label={`Remove product line ${String(n + 1)}`} onClick={() => { change(lines.filter((x) => x.key !== l.key)) }}>Remove</button>
+          </FormRow>
         )
       })}
-      <button type="button" className="button button-secondary" onClick={() => { change([...lines, { key: Date.now(), variant: '', qty: '' }]) }}>+ Add product</button>
+      <button type="button" className="button-link" onClick={() => { change([...lines, { key: Date.now(), variant: '', qty: '' }]) }}>+ Add product</button>
       {fieldError(errors, 'lines') !== undefined && <span className="field-error">{fieldError(errors, 'lines')}</span>}
     </fieldset>
   )
@@ -111,6 +146,9 @@ export const LineEditor = ({ lines, change, errors, fixed, showErrors = false }:
 export const linesFor = (lines: readonly Line[]): { variant_id: string; qty: number }[] =>
   lines.filter((l) => l.variant !== '').map((l) => ({ variant_id: l.variant, qty: /^\d+$/.test(l.qty.trim()) ? Number(l.qty) : -1 }))
 
+export const chargeLabel = 'Delivery charge (₦)'
+export const chargeHelp = "Charis's cost, not on the invoice."
+export const carriesLabel = 'Distributor carries (₦)'
 export const lpoLabel = "Supermarket's order number (LPO)"
 export const lpoHelp = 'Optional. As the supermarket wrote it, up to 60 characters. It prints on the invoice.'
 export const lpoError = (typed: string, refused: string | undefined): string | undefined =>
@@ -160,36 +198,55 @@ export const NewOrder = (): ReactElement => {
     return { request, shown_prices, shown_distributor: linked ? chosen.distributor_id : null, shown_branch_version: chosen.version, total: totals.total, margin: totals.margin }
   }
   return (
-    <Page title="New supermarket order">
-      <SmNav />
-      <div className="columns">
-        <Work>
-          <SelectInput label="Account" value={account} change={(v) => { setAccount(v); setBranch('') }} error={fieldError(run.errors, 'account_id')}
-            options={[['', 'Choose an account'], ...(accounts.data ?? []).filter((a) => a.status === 'active' && a.branch_count > 0).map((a) => [a.id, `${a.name} (${a.account_ref})`] as const)]} />
-          <SelectInput label="Branch" value={branch} change={setBranch} error={fieldError(run.errors, 'outlet_id')}
-            options={[['', 'Choose a branch'], ...(branches.data ?? []).map((b) => [b.outlet_id, `${branchName(b.name, b.branch_label)} · ${b.town ?? ''}${b.incomplete ? ' (needs a street address and phone in Outlets)' : ''}`, b.incomplete] as const)]} />
-          {chosen !== undefined && <p>{chosen.distributor_id === null ? 'No distributor. Charis keeps all the margin and carries the whole delivery charge.'
-            : linked ? <>Earns on orders: <strong>{chosen.distributor_name}</strong></>
-              : `${chosen.distributor_name ?? 'The distributor'}'s account is closed, so this order earns no share. Link another distributor or none on the account page.`}</p>}
-          <LineEditor lines={lines} change={setLines} errors={run.errors} showErrors={tried} />
-          <TextInput label={lpoLabel} value={lpo} change={setLpo} error={lpoError(lpo, fieldError(run.errors, 'lpo_number'))} help={lpoHelp} />
-          <MoneyInput label="Delivery charge (Charis's cost, not on the invoice)" value={charge} change={setCharge} error={chargeBad && charge.trim() !== '' ? 'Check this.' : chargeBad && tried ? 'Fill this in. Enter 0 if delivery costs Charis nothing.' : fieldError(run.errors, 'delivery_charge')} />
-          {linked && <MoneyInput label="Distributor carries" value={part} change={setPart} error={partBad ? 'Check this.' : fieldError(run.errors, 'distributor_part')}
-            help={`Leave empty for the suggested half, ${money(suggested)}. Up to ${money(chargeKobo)} (the charge) and no more than their margin, ${money(totals.margin)}.`} />}
-        </Work>
-        <Work title="Summary">
-          <div aria-live="polite">
-            <p>Invoice to: {account_?.name ?? 'not chosen yet'}{account_?.billing_mode === 'head_office' ? ' (head office)' : ''}</p>
-            <p>Deliver to: {chosen === undefined ? 'not chosen yet' : `${branchName(chosen.name, chosen.branch_label)}, ${chosen.town ?? ''}`}</p>
+    <Page title="New supermarket order" back={{ to: '/supermarkets/orders', words: 'Supermarket orders' }}>
+      <div className="layout-form-side">
+        <section className="work-panel">
+          <div className="form">
+            <FormRow>
+              <SelectInput label="Account" size="l" value={account} change={(v) => { setAccount(v); setBranch('') }} error={fieldError(run.errors, 'account_id')}
+                options={[['', 'Choose an account'], ...(accounts.data ?? []).filter((a) => a.status === 'active' && a.branch_count > 0).map((a) => [a.id, `${a.name} (${a.account_ref})`] as const)]} />
+              <SelectInput label="Branch" size="l" value={branch} change={setBranch} error={fieldError(run.errors, 'outlet_id')}
+                options={[['', 'Choose a branch'], ...(branches.data ?? []).map((b) => [b.outlet_id, `${branchName(b.name, b.branch_label)} · ${b.town ?? ''}${b.incomplete ? ' (needs a street address and phone in Outlets)' : ''}`, b.incomplete] as const)]} />
+            </FormRow>
+            {chosen !== undefined && <p className="muted">{chosen.distributor_id === null ? 'No distributor. Charis keeps all the margin and carries the whole delivery charge.'
+              : linked ? <>Earns on orders: <strong>{chosen.distributor_name}</strong></>
+                : `${chosen.distributor_name ?? 'The distributor'}'s account is closed, so this order earns no share. Link another distributor or none on the account page.`}</p>}
+            <div className="panel-section">
+              <LineEditor lines={lines} change={setLines} errors={run.errors} showErrors={tried} />
+            </div>
+            <div className="panel-section">
+              <TextInput label={lpoLabel} size="m" value={lpo} change={setLpo} error={lpoError(lpo, fieldError(run.errors, 'lpo_number'))} help={lpoHelp} />
+              <FormRow>
+                <MoneyInput label={chargeLabel} help={chargeHelp} value={charge} change={setCharge} error={chargeBad && charge.trim() !== '' ? 'Check this.' : chargeBad && tried ? 'Fill this in. Enter 0 if delivery costs Charis nothing.' : fieldError(run.errors, 'delivery_charge')} />
+                {linked && <MoneyInput label={carriesLabel} value={part} change={setPart} error={partBad ? 'Check this.' : fieldError(run.errors, 'distributor_part')}
+                  help={`Leave empty for the suggested half, ${money(suggested)}. Up to ${money(chargeKobo)} (the charge) and no more than their margin, ${money(totals.margin)}.`} />}
+              </FormRow>
+            </div>
+          </div>
+        </section>
+        <section className="work-panel side-panel sm-summary" aria-labelledby="sm-summary-title">
+          <h2 id="sm-summary-title">Summary</h2>
+          <div aria-live="polite" className="sm-summary">
             <dl className="facts">
-              <dt>Invoice total</dt><dd>{money(totals.total)}</dd>
-              {linked && <><dt>Distributor margin</dt><dd>{money(totals.margin)}</dd><dt>Their part of delivery</dt><dd>−{money(partKobo)}</dd><dt>Distributor share</dt><dd>{money(Math.max(0, totals.margin - partKobo))}</dd></>}
-              <dt>Charis carries of delivery</dt><dd>{money(chargeKobo - partKobo)}</dd>
+              <dt>Invoice to</dt><dd>{account_?.name ?? 'Not chosen yet'}{account_?.billing_mode === 'head_office' ? ' (head office)' : ''}</dd>
+              <dt>Deliver to</dt><dd>{chosen === undefined ? 'Not chosen yet' : `${branchName(chosen.name, chosen.branch_label)}, ${chosen.town ?? ''}`}</dd>
             </dl>
+            <table className="table">
+              <caption className="visually-hidden">Order figures</caption>
+              <tbody>
+                <tr className="total"><td>Invoice total</td><td className="num">{money(totals.total)}</td></tr>
+                {linked && <>
+                  <tr><td>Distributor margin</td><td className="num">{money(totals.margin)}</td></tr>
+                  <tr><td>Their part of delivery</td><td className="num">−{money(partKobo)}</td></tr>
+                  <tr><td>Distributor share</td><td className="num">{money(Math.max(0, totals.margin - partKobo))}</td></tr>
+                </>}
+                <tr><td>Charis carries of delivery</td><td className="num">{money(chargeKobo - partKobo)}</td></tr>
+              </tbody>
+            </table>
             <p className="muted">The figures are a preview; the database works them out again on save.</p>
           </div>
           {run.panel}
-          <Confirm action="Save and issue invoice" confirm="Yes, issue the invoice" busy={run.busy} check={() => { setTried(true); return account !== '' && branch !== '' && chosen !== undefined && !chargeBad && !partBad && lpo.trim().length <= 60 && linesOk(lines) }}
+          <Confirm action="Save and issue invoice" confirm="Yes, issue the invoice" bottomCta busy={run.busy} check={() => { setTried(true); return account !== '' && branch !== '' && chosen !== undefined && !chargeBad && !partBad && lpo.trim().length <= 60 && linesOk(lines) }}
             onOpen={(open) => { setSnap(open ? freeze() : null) }}
             run={() => {
               const sent = snap ?? freeze()
@@ -203,7 +260,7 @@ export const NewOrder = (): ReactElement => {
             }}>
             {snap !== null && <p>Invoice total {money(snap.total)}, delivery charge {money(snap.request.delivery_charge)}{snap.shown_distributor !== null ? `, distributor carries ${money(snap.request.distributor_part)}, distributor share ${money(Math.max(0, snap.margin - snap.request.distributor_part))}` : ''}.</p>}
           </Confirm>
-        </Work>
+        </section>
       </div>
     </Page>
   )
