@@ -14,7 +14,7 @@
 .help-cards {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 0;
 }
 
 .help-card {
@@ -22,11 +22,18 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 10px;
-  padding: 16px;
-  border: 1px solid var(--border);
-  border-radius: 20px;
-  background: var(--surface);
+  padding: 18px 0;
+  border-bottom: 1px solid var(--border-soft);
   overflow-wrap: anywhere;
+}
+
+.help-card:first-child {
+  padding-top: 0;
+}
+
+.help-card:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
 }
 
 .help-card > * {
@@ -52,14 +59,6 @@
   gap: 12px;
 }
 
-@media (max-width: 649px) {
-  .help-card-actions {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .help-card-actions .button,
-  .help-card-actions .link-button {
-    width: 100%;
-  }
+.help-card-actions {
+  align-items: center;
 }

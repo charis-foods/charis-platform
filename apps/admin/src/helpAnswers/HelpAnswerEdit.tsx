@@ -96,9 +96,9 @@ const Form = ({ answer, start, onHistory }: Readonly<{ answer: HelpAnswerRow | n
   const ways = fields.other_ways.split('\n').filter((w) => w.trim() !== '').length
   const questionError = err('question') ?? (start.cut && fields.question === opened.question ? 'Keep the main question to 3 to 120 characters. It was cut to fit: check it reads well.' : undefined)
   return (
-    <div className="columns">
+    <div className="layout-form-side">
       <div className="stack">
-        {start.fromQuestion !== null && <div className="panel panel-yellow" role="status">Take out anything that names this person or business before switching it on.</div>}
+        {start.fromQuestion !== null && <div className="panel panel-waiting" role="status">Take out anything that names this person or business before switching it on.</div>}
         {stale === null && action.notice}
         {stale !== null && (
           <div className="panel panel-waiting" role="alert">
@@ -110,7 +110,8 @@ const Form = ({ answer, start, onHistory }: Readonly<{ answer: HelpAnswerRow | n
             </div>
           </div>
         )}
-        <Work>
+        <section className="work-panel" aria-label="Answer">
+          <div className="form">
           <fieldset className="field">
             <legend>Audience</legend>
             {audiences.map(([key, words]) => (
@@ -121,9 +122,9 @@ const Form = ({ answer, start, onHistory }: Readonly<{ answer: HelpAnswerRow | n
           <TextInput label="Main question" help={`${String(fields.question.trim().length)} / 120`} value={fields.question} change={set('question')} disabled={busy} error={questionError} />
           <AreaInput label="Other ways people ask" help={`Up to 10, one per line, each 2 to 80 characters (${String(ways)} of 10)`} value={fields.other_ways} change={set('other_ways')} disabled={busy} error={err('other_ways')} />
           <AreaInput label="Answer" help={`${String(fields.answer.trim().length)} / 1,000. Plain text, line breaks kept. No prices, no phone or bank numbers (write dates with the month as a word).`} value={fields.answer} change={set('answer')} disabled={busy} error={err('answer')} />
-          <SelectInput label="Link" help={fields.audience === '' ? 'Choose the audience first.' : 'One page, shown as a button under the answer.'} value={fields.link} change={set('link')} disabled={busy || fields.audience === ''} options={[['', 'No link'], ...linkOptions(fields.audience)]} error={err('link')} />
+          <SelectInput label="Link" size="l" help={fields.audience === '' ? 'Choose the audience first.' : 'One page, shown as a button under the answer.'} value={fields.link} change={set('link')} disabled={busy || fields.audience === ''} options={[['', 'No link'], ...linkOptions(fields.audience)]} error={err('link')} />
           <Tick checked={fields.suggested} change={set('suggested')} disabled={busy}>Show as a suggested question</Tick>
-          {fields.suggested && <TextInput label="Order" mode="numeric" help="1 to 6. Up to 6 suggested questions for each audience show when the box opens." value={fields.order} change={set('order')} disabled={busy} error={err('suggested_order')} />}
+          {fields.suggested && <div className="answer-order"><TextInput label="Order" mode="numeric" number size="full" help="1 to 6. Up to 6 suggested questions for each audience show when the box opens." value={fields.order} change={set('order')} disabled={busy} error={err('suggested_order')} /></div>}
           {!fields.suggested && err('suggested_order') !== undefined && <p className="field-error" role="alert">{err('suggested_order')}</p>}
           <fieldset className="field">
             <legend>Status</legend>
@@ -131,18 +132,19 @@ const Form = ({ answer, start, onHistory }: Readonly<{ answer: HelpAnswerRow | n
             <label className="check"><input type="radio" name="help-status" checked={!fields.active} disabled={busy} onChange={() => { set('active')(false) }} /><span>Off</span></label>
             {forcedOff && <span id="help-status-off" className="field-help">Save it, then switch it on from the list.</span>}
           </fieldset>
-        </Work>
-        <button type="button" className="button button-secondary answer-preview-button" aria-expanded={previewOpen} onClick={() => { setPreviewOpen(!previewOpen) }}>Preview</button>
-        <div className={previewOpen ? 'answer-side answer-side-open' : 'answer-side'}><Preview fields={fields} /></div>
-        <div className="actions answer-footer">
+          <button type="button" className="button-link answer-preview-button" aria-expanded={previewOpen} onClick={() => { setPreviewOpen(!previewOpen) }}>Preview</button>
+          <div className={previewOpen ? 'answer-side answer-side-open' : 'answer-side'}><Preview fields={fields} /></div>
+          <div className="actions">
           <button type="button" className="button" data-bottom-cta disabled={busy} onClick={save}>Save</button>
-          <Confirm action="Cancel" confirm="Yes, discard" destructive busy={busy} check={() => { if (!same(fields, opened)) return true; void navigate('/help-answers'); return false }} run={() => { void navigate('/help-answers') }}>
+          <Confirm action="Cancel" confirm="Yes, discard" destructive openerClass="button-link" busy={busy} check={() => { if (!same(fields, opened)) return true; void navigate('/help-answers'); return false }} run={() => { void navigate('/help-answers') }}>
             <p>Discard what you typed?</p>
           </Confirm>
-          {onHistory !== undefined && <button type="button" className="button button-secondary" onClick={onHistory}>History</button>}
-        </div>
+          {onHistory !== undefined && <button type="button" className="button-link actions-gap" onClick={onHistory}>History</button>}
+          </div>
+          </div>
+        </section>
       </div>
-      <div className="stack answer-wide-side"><Preview fields={fields} /></div>
+      <div className="answer-wide-side side-panel"><Preview fields={fields} /></div>
     </div>
   )
 }
@@ -158,8 +160,7 @@ const New = (): ReactElement => {
     return { fields: { ...blankFields, audience: from.data.audience, question: q.question, answer: from.data.answer, active: false }, fromQuestion: from.data.from, cut: q.cut }
   })
   return (
-    <Page title="Add answer">
-      <Link to={start.fromQuestion === null ? '/help-answers' : '/help-answers/questions'}>← {start.fromQuestion === null ? 'All Help answers' : 'Questions for the team'}</Link>
+    <Page title="Add answer" back={start.fromQuestion === null ? { to: '/help-answers', words: 'All Help answers' } : { to: '/help-answers/questions', words: 'Questions for the team' }}>
       <Form answer={null} start={start} />
     </Page>
   )
@@ -169,11 +170,10 @@ const Existing = ({ id }: Readonly<{ id: string }>): ReactElement => {
   const answer = useHelpAnswer(id)
   const [tab, setTab] = useState<'details' | 'history'>('details')
   return (
-    <Page title="Help answer" heading={answer.data?.question ?? 'Help answer'}>
-      <Link to="/help-answers">← All Help answers</Link>
+    <Page title="Help answer" heading={answer.data?.question ?? 'Help answer'} back={{ to: '/help-answers', words: 'All Help answers' }}>
       {tab === 'history' && (
         <>
-          <button type="button" className="button button-secondary" onClick={() => { setTab('details') }}>Back to the answer</button>
+          <button type="button" className="button-link" onClick={() => { setTab('details') }}>Back to the answer</button>
           <History id={id} />
         </>
       )}

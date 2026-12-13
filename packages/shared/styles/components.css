@@ -344,3 +344,18 @@ legend { padding: 0; font-size: 14px; font-weight: 700; }
   .table-cards .row-actions-list { justify-content: flex-start; }
   .table-cards .row-actions-gap { display: none; }
 }
+
+.segmented-option .count { font-weight: 700; opacity: 0.75; }
+@media (max-width: 649px) {
+  .table-compact tr:not(.table-group, .row-editing, .row-note) { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 0; }
+  .table-compact tr:not(.table-group, .row-editing, .row-note)::after { content: ""; order: 2; flex-basis: 100%; }
+  .table-compact tr:not(.table-group, .row-editing, .row-note) > td { display: block; order: 1; text-align: left; }
+  .table-compact tr:not(.table-group, .row-editing, .row-note) > td:not([data-label], .row-actions) { order: 0; flex: 1 1 100%; }
+  .table-compact tr:not(.table-group, .row-editing, .row-note) > td[data-label] { color: var(--text-body); font-size: 14px; }
+  .table-compact td[data-label]::before { content: none; }
+  .table-compact td[data-label]:not(.card-status, .card-hide) ~ td[data-label]:not(.card-status, .card-hide)::before { content: "\00a0·\00a0"; font-weight: 400; }
+  .table-compact td[data-unit]::after { content: "\00a0" attr(data-unit); }
+  .table-compact .card-hide, .table-compact td .second-line { display: none; }
+  .table-compact tr:not(.table-group, .row-editing, .row-note) > td.card-status { order: 3; margin-right: 16px; }
+  .table-compact tr:not(.table-group, .row-editing, .row-note) > td.row-actions { order: 4; margin-left: auto; }
+}

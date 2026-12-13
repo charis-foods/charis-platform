@@ -84,7 +84,7 @@ export const Towns = (): ReactElement => {
                     <SelectInput label="Active" value={activeShown} change={setActiveShown} options={activeChoices} />
                   </Filters>
                   {shown.length === 0 ? <p className="muted">No towns match. Change the search or the filters.</p> : (
-                    <table className="table table-cards">
+                    <table className="table table-cards table-compact">
                       <thead><tr><th>Town</th><th>Other names</th><th className="num">Published</th><th className="num">Not published</th><th>Active</th><th className="row-actions"><span className="visually-hidden">Actions</span></th></tr></thead>
                       <tbody>
                         {groups.map((group) => [
@@ -92,10 +92,10 @@ export const Towns = (): ReactElement => {
                           ...shown.filter((t) => t.state === group).map((t) => (
                             <tr key={t.id}>
                               <td><Link className="name" to={`/outlets?town=${t.id}`}>{t.name}</Link></td>
-                              <td data-label="Other names">{t.aliases.length === 0 ? <span className="muted">None</span> : <span>{t.aliases.map((a) => <span key={a} className="tag">{a}</span>)}</span>}</td>
-                              <td className="num" data-label="Published">{t.published}</td>
-                              <td className="num" data-label="Not published">{t.not_published}</td>
-                              <td data-label="Active"><Badge words={t.active ? 'Active' : 'Inactive'} look={t.active ? 'confirmed' : 'awaiting'} /></td>
+                              <td data-label="Other names" className={t.aliases.length === 0 ? 'card-hide' : undefined}>{t.aliases.length === 0 ? <span className="muted">None</span> : <span>{t.aliases.map((a) => <span key={a} className="tag">{a}</span>)}</span>}</td>
+                              <td className="num" data-label="Published" data-unit="published">{t.published}</td>
+                              <td className="num" data-label="Not published" data-unit="not published">{t.not_published}</td>
+                              <td data-label="Active" className="card-status"><Badge words={t.active ? 'Active' : 'Inactive'} look={t.active ? 'confirmed' : 'awaiting'} /></td>
                               <RowActions><button type="button" className="button-link" aria-label={`Edit ${t.name}`} onClick={() => { open(t.id) }}>Edit</button></RowActions>
                             </tr>
                           )),
@@ -145,10 +145,10 @@ const TypeRow = ({ type, number, above, below }: Readonly<{ type: OutletType; nu
         </tr>
       ) : (
         <tr className={type.retired ? 'row-muted' : undefined}>
-          <td data-label="#">{number ?? ''}</td>
+          <td data-label="#" className="card-hide">{number ?? ''}</td>
           <td>{type.retired ? type.name : <strong>{type.name}</strong>}</td>
-          <td className="num" data-label="Published outlets">{type.published}</td>
-          <td data-label="Status"><Badge words={type.retired ? 'Retired' : 'In use'} look={type.retired ? 'awaiting' : 'confirmed'} /></td>
+          <td className="num" data-label="Published outlets" data-unit="published">{type.published}</td>
+          <td data-label="Status" className="card-status"><Badge words={type.retired ? 'Retired' : 'In use'} look={type.retired ? 'awaiting' : 'confirmed'} /></td>
           {type.retired
             ? <RowActions><button type="button" className="button-link" aria-label={`Bring back ${type.name}`} disabled={action.busy} onClick={() => { save(base.name, false) }}>Bring back</button></RowActions>
             : (
@@ -193,7 +193,7 @@ export const OutletTypes = (): ReactElement => {
               <>
                 <div className="panel-head"><h2 id="types-title">Types</h2><span className="muted">{String(inUse.length)} in use · {String(retired.length)} retired</span></div>
                 {list.length === 0 ? <p className="muted">No types yet. Add the first below.</p> : (
-                  <table className="table table-cards">
+                  <table className="table table-cards table-compact">
                     <thead><tr><th>#</th><th>Type</th><th className="num">Published outlets</th><th>Status</th><th className="row-actions"><span className="visually-hidden">Actions</span></th></tr></thead>
                     <tbody>
                       {inUse.map((t, i) => <TypeRow key={t.id} type={t} number={i + 1} above={inUse[i - 1]} below={inUse[i + 1]} />)}

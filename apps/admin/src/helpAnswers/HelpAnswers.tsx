@@ -1,12 +1,13 @@
 import { Badge } from '@charis/shared/components/Badge'
-import { lagosTime } from '@charis/shared/lib/dates'
+import { Filters } from '@charis/shared/components/Layout'
+import { lagosDay } from '@charis/shared/lib/dates'
 import { useEffect, useRef, useState, type ReactElement } from 'react'
 import { Link, NavLink, useLocation, useSearchParams } from 'react-router-dom'
 import { z } from 'zod'
 import { SelectInput, TextInput } from '../ui/Inputs'
 import { Load } from '../ui/Load'
 import { useNotice } from '../ui/notice'
-import { Page, Work } from '../ui/Page'
+import { Page } from '../ui/Page'
 import { audiences, audienceWords, useHelpAnswers, useTeamQuestions, type HelpAnswerRow } from './data'
 import '../websiteAnswers/answers.css'
 import './help.css'
@@ -29,17 +30,18 @@ const matches = (a: HelpAnswerRow, text: string): boolean => {
   return t === '' || [a.question, a.answer, ...a.other_ways].some((part) => part.toLowerCase().includes(t))
 }
 
-const AnswerRow = ({ answer: a }: Readonly<{ answer: HelpAnswerRow }>): ReactElement => (
-  <li className="answer-row">
-    <Link className="row-link" to={`/help-answers/${a.id}`}>
-      <strong className="answer-row-question">{a.question}</strong>
-      <span className="answer-row-cell"><span className="answer-row-label">Audience</span>{audienceWords[a.audience] ?? a.audience}</span>
-      <span className="answer-row-cell"><span className="answer-row-label">Suggested</span>{a.active && a.suggested_order !== null ? `Suggested ${String(a.suggested_order)}` : 'No'}</span>
-      <span className="answer-row-cell"><span className="answer-row-label">Status</span><Badge words={a.active ? 'On' : 'Off'} look={a.active ? 'confirmed' : 'awaiting'} /></span>
-      <span className="answer-row-cell muted"><span className="answer-row-label">Last changed</span>{lagosTime(a.last_changed_at ?? a.updated_at)}{a.last_changed_by === null || a.last_changed_by === undefined ? '' : ` · ${a.last_changed_by}`}</span>
-    </Link>
-  </li>
-)
+const AnswerRow = ({ answer: a }: Readonly<{ answer: HelpAnswerRow }>): ReactElement => {
+  const suggested = a.active && a.suggested_order !== null
+  return (
+    <tr className="answer-row">
+      <td><Link className="name" to={`/help-answers/${a.id}`}>{a.question}</Link></td>
+      <td data-label="Audience">{audienceWords[a.audience] ?? a.audience}</td>
+      <td data-label="Suggested" className={suggested ? undefined : 'card-hide'}>{suggested ? `Suggested ${String(a.suggested_order)}` : <span className="muted">No</span>}</td>
+      <td data-label="Status" className="card-status"><Badge words={a.active ? 'On' : 'Off'} look={a.active ? 'confirmed' : 'awaiting'} /></td>
+      <td data-label="Last changed" className="card-hide">{lagosDay(a.last_changed_at ?? a.updated_at)}{a.last_changed_by !== null && a.last_changed_by !== undefined && <span className="second-line">{a.last_changed_by}</span>}</td>
+    </tr>
+  )
+}
 
 const saidSchema = z.object({ said: z.string() })
 
@@ -63,31 +65,29 @@ export const HelpAnswers = (): ReactElement => {
     .filter((a) => matches(a, text))
     .toSorted((x, y) => x.question.localeCompare(y.question))
   return (
-    <Page title="Help answers">
-      <p className="muted">{intro}</p>
+    <Page title="Help answers" action={<Link className="button" to="/help-answers/new">+ Add answer</Link>}>
+      <p className="lead">{intro}</p>
       <HelpTabs />
-      <div className="actions">
-        <Link className="button button-start" to="/help-answers/new">Add answer</Link>
-      </div>
-      <Work>
-        <div className="search">
-          <SelectInput label="Audience" value={audience} change={(v) => { setSearch((was) => { const next = new URLSearchParams(was); if (v === '') next.delete('audience'); else next.set('audience', v); return next }) }} options={[['', 'All'], ...audiences]} />
-        </div>
-        <div className="search" role="search">
+      <section className="work-panel" aria-label="Help answers">
+        <Filters>
           <TextInput label="Search questions and answers" type="search" value={text} change={setText} />
-        </div>
+          <SelectInput label="Audience" value={audience} change={(v) => { setSearch((was) => { const next = new URLSearchParams(was); if (v === '') next.delete('audience'); else next.set('audience', v); return next }) }} options={[['', 'All'], ...audiences]} />
+        </Filters>
         <Load query={all}>
           {(list) => {
             const found = pick(list)
             return found.length === 0 ? <p className="muted">No answers match.</p> : (
               <>
-                <div className="answer-head" aria-hidden><span>Main question</span><span>Audience</span><span>Suggested</span><span>Status</span><span>Last changed</span></div>
-                <ul className="plain-list answer-list">{found.map((a) => <AnswerRow key={a.id} answer={a} />)}</ul>
+                <table className="table table-cards table-compact">
+                  <thead><tr><th>Main question</th><th>Audience</th><th>Suggested</th><th>Status</th><th>Last changed</th></tr></thead>
+                  <tbody>{found.map((a) => <AnswerRow key={a.id} answer={a} />)}</tbody>
+                </table>
+                <div className="table-foot"><span>{found.length === list.length ? `${String(list.length)} ${list.length === 1 ? 'answer' : 'answers'}` : `Showing ${String(found.length)} of ${String(list.length)} answers`}</span></div>
               </>
             )
           }}
         </Load>
-      </Work>
+      </section>
     </Page>
   )
 }

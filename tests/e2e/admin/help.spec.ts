@@ -206,6 +206,7 @@ test('Help answers: add a Staff answer with a link, see the price refusal, and f
   await admin.field('Answer').fill('Open Outlets, choose the shop and press Print labels.')
   await admin.button('Save').click()
   await expect(admin.page).toHaveURL(/\/help-answers$/)
+  if (isPhone(admin.page)) await admin.page.getByRole('button', { name: 'Filters', exact: true }).click()
   await admin.field('Audience').selectOption({ label: 'Staff' })
   await admin.field('Search questions and answers').fill(token)
   await expect(admin.main.locator('.answer-row')).toHaveCount(1)

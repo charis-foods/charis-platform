@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { type Locator, type Page } from '@playwright/test'
 import { expect, test } from '../framework/fixtures'
-import { expectNoSideScroll } from '../framework/layout'
+import { expectNoSideScroll, isPhone } from '../framework/layout'
 import { outletsDb, publicSearch } from '../framework/outlets'
 import { sql } from '../../auth/local'
 import { catalogue } from '../framework/catalogue'
@@ -12,6 +12,8 @@ const unique = (words: string): string => `${words} ${randomUUID().slice(0, 8)}`
 const townPanel = (page: Page): Locator => page.locator('section.side-panel')
 const typeRow = (page: Page, name: string): Locator => page.getByRole('row').filter({ has: page.getByRole('cell', { name, exact: true }) })
 const townRow = (page: Page, name: string): Locator => page.getByRole('row').filter({ has: page.getByRole('link', { name, exact: true }) })
+const openFilters = async (page: Page): Promise<void> => { if (isPhone(page)) await page.getByRole('button', { name: 'Filters', exact: true }).click() }
+const showTab = (page: Page, name: string): Locator => page.getByRole('radio', { name })
 
 test('add a town and an outlet, fix a map code, publish, and the website finds it', async ({ admin }) => {
   const [town, shop] = [unique('Testtown'), unique('Mama Shop')]
@@ -57,7 +59,7 @@ test('add a town and an outlet, fix a map code, publish, and the website finds i
     expect([found.outlets[0]?.phone, found.outlets[0]?.whatsapp, found.outlets[0]?.email, found.outlets[0]?.web_url]).toEqual([undefined, undefined, undefined, undefined])
   })
   await step('The history shows each step', async () => {
-    await admin.button('History').click()
+    await showTab(admin.page, 'History').check()
     await expect(admin.text('Created as draft')).toBeVisible()
     await expect(admin.main.locator('.event').getByText('Published', { exact: true })).toBeVisible()
     expect(outletsDb.events(shop)).toBe('created,edited,published')
@@ -180,7 +182,7 @@ test('hide with a reason, see it in the list, and publish it again', async ({ ad
     await expect.poll(() => outletsDb.status(shop)).toBe('hidden: Shop has closed')
   })
   await step('History shows the phone the way staff type it', async () => {
-    await admin.button('History').click()
+    await showTab(admin.page, 'History').check()
     await expect(admin.text(/Phone: \(empty\) → 0806 917 5834/)).toBeVisible()
   })
 })
@@ -196,7 +198,7 @@ test('a never-published draft can be deleted and its history stays', async ({ ad
   expect(outletsDb.count(shop)).toBe('0')
   await admin.goto(`/outlets/${id}`)
   await expect(admin.text('This outlet was deleted, or there is no such outlet.')).toBeVisible()
-  await admin.button('History').click()
+  await showTab(admin.page, 'History').check()
   await expect(admin.main.locator('.event').getByText('Deleted', { exact: true })).toBeVisible()
 })
 
@@ -288,8 +290,13 @@ test('the list counts, filters and flags outlets, and links published ones to th
   outletsDb.outlet(outletsDb.town('Lagos', unique('Othertown')), elsewhere)
   await admin.as()
   await admin.goto(`/outlets?town=${townId}`)
-  await expect(admin.text('Published 1 · Draft 1 · Hidden 1')).toBeVisible()
-  const row = (name: string) => admin.page.getByRole('listitem').filter({ hasText: name })
+  const counts = async (): Promise<void> => {
+    await expect(showTab(admin.page, 'Published 1')).toBeVisible()
+    await expect(showTab(admin.page, 'Draft 1')).toBeVisible()
+    await expect(showTab(admin.page, 'Hidden 1')).toBeVisible()
+  }
+  await counts()
+  const row = (name: string) => admin.page.getByRole('row').filter({ has: admin.page.getByRole('link', { name, exact: true }) })
   await expect(row(draft).getByText('⚠ Missing: address')).toBeVisible()
   await expect(row(live).getByText('⚠')).toHaveCount(0)
   await expect(row(hidden).getByText('Hidden: Details being checked')).toBeVisible()
@@ -306,11 +313,12 @@ test('the list counts, filters and flags outlets, and links published ones to th
     await expect(row(live).getByText('Linked account closed')).toHaveCount(0)
   })
   await step('Status, type and text filters narrow the list', async () => {
-    await admin.button('Draft', true).click()
+    await showTab(admin.page, 'Draft 1').check()
     await expect(row(draft)).toBeVisible()
     await expect(row(live)).toHaveCount(0)
-    await admin.button('All', true).click()
+    await showTab(admin.page, 'All 3').check()
     await expect(row(live)).toBeVisible()
+    await openFilters(admin.page)
     await admin.field('Type').selectOption({ label: 'Pharmacy' })
     await expect(admin.text('No outlet matches. Clear the search or filters to see all.')).toBeVisible()
     await admin.field('Type').selectOption({ label: 'All types' })
@@ -326,6 +334,7 @@ test('the list counts, filters and flags outlets, and links published ones to th
   })
   await step('The State and Town choices narrow the list', async () => {
     await admin.goto('/outlets')
+    await openFilters(admin.page)
     await admin.field('State').selectOption('Lagos')
     await expect(admin.page).toHaveURL(/state=Lagos/)
     await expect(row(live)).toHaveCount(0)
@@ -333,7 +342,7 @@ test('the list counts, filters and flags outlets, and links published ones to th
     await expect(admin.page).toHaveURL(/state=Rivers/)
     await admin.field('Town', true).selectOption({ label: `${town}, Rivers` })
     await expect(admin.page).toHaveURL(new RegExp(`town=${townId}`))
-    await expect(admin.text('Published 1 · Draft 1 · Hidden 1')).toBeVisible()
+    await counts()
     await expect(row(live)).toBeVisible()
     await expect(row(elsewhere)).toHaveCount(0)
   })
