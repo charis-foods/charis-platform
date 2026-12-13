@@ -7,6 +7,7 @@ import { useState, type ReactElement } from 'react'
 import { Link } from 'react-router-dom'
 import { resend, useEmailWho, type EmailWho, type Job, type Resent } from '../data'
 import { useNotice } from './notice'
+import { RowActions } from '@charis/shared/components/Layout'
 
 const templates: Readonly<Record<string, string>> = {
   new_application: 'New application', owner_notice: 'Owner notice', application_approved: 'Application approved', application_declined: 'Application declined', account_closed: 'Account closed', account_reopened: 'Account reopened', test: 'Test email',
@@ -16,6 +17,8 @@ const templates: Readonly<Record<string, string>> = {
   payout_recorded: 'Payout recorded', payout_voided: 'Payout voided', payout_corrected: 'Payout corrected', payout_account_changed: 'Payout account changed',
   phone_changed: 'Phone number changed', phone_trusted: 'Phone number trusted', branch_linked: 'Supermarket branch linked', share_due: 'Money due from supermarkets', help_reply: 'Ask Charis reply',
 }
+
+const page = 25
 
 const minutes = (iso: string | null): number => (iso === null ? 0 : (Date.now() - new Date(iso).getTime()) / 60_000)
 
@@ -40,6 +43,7 @@ const Row = ({ job, canResend, who }: Readonly<{ job: Job; canResend: boolean; w
   const client = useQueryClient()
   const { show } = useNotice()
   const [ask, setAsk] = useState(false)
+  const [reading, setReading] = useState(false)
   const again = useMutation({
     mutationFn: (sure: boolean) => resend(job.id, sure),
     onMutate: () => { show(null) },
@@ -51,46 +55,67 @@ const Row = ({ job, canResend, who }: Readonly<{ job: Job; canResend: boolean; w
     },
   })
   const name = templates[job.template] ?? job.template
+  const more = ask || again.isError
+  const body = job.payload.text !== undefined && job.payload.text !== ''
   return (
-    <li className="email">
-      <div className="email-words">
-        <strong>{name}</strong>
-        <span>{job.payload.subject}</span>
-        {(who !== undefined || job.order_id !== null) && (
-          <span>
-            {who !== undefined && <Link to={`/distributors/${who.id}`}>{who.business_name} ({who.dealer_ref})</Link>}
-            {who !== undefined && job.order_id !== null && ' · '}
-            {job.order_id !== null && <Link to={`/orders/${job.order_id}`}>Open the order</Link>}
-          </span>
-        )}
-        <span className="muted">{job.recipient === '' ? 'No recipient' : job.recipient} · {lagosTime(job.created_at)}</span>
-        <Badge {...state(job)} />
-        {job.last_error !== null && job.status !== 'sent' && <span className="muted">{job.last_error}</span>}
-        {job.payload.text !== undefined && job.payload.text !== '' && (
-          <details className="email-text">
-            <summary>Show the email</summary>
-            <p className="email-body">{job.payload.text}</p>
-          </details>
-        )}
-      </div>
-      {canResend && !ask && <button type="button" className="button button-secondary" aria-label={`Resend ${name} to ${job.recipient}`} disabled={again.isPending} onClick={() => { again.mutate(false) }}>Resend</button>}
-      {ask && (
-        <div className="confirm">
-          <p>The first email may have arrived. Send it again?</p>
-          <div className="actions">
-            <button type="button" className="button" disabled={again.isPending} onClick={() => { again.mutate(true) }}>Yes, send again</button>
-            <button type="button" className="button button-secondary" disabled={again.isPending} onClick={() => { setAsk(false); again.reset() }}>Go back</button>
-          </div>
-        </div>
+    <>
+      <tr className="email-row">
+        <td>
+          <strong>{name}</strong>
+          <span className="second-line">{job.payload.subject}</span>
+        </td>
+        <td className="cell-sum">
+          {who === undefined && job.order_id === null ? <span className="muted">None</span> : (
+            <span className="email-links">
+              {who !== undefined && <Link to={`/distributors/${who.id}`}>{who.business_name} ({who.dealer_ref})</Link>}
+              {job.order_id !== null && <Link to={`/orders/${job.order_id}`}>Open the order</Link>}
+            </span>
+          )}
+        </td>
+        <td className="cell-sum">{job.recipient === '' ? 'No recipient' : job.recipient}<span className="second-line">{lagosTime(job.created_at)}</span></td>
+        <td className="cell-end"><Badge {...state(job)} />{job.last_error !== null && job.status !== 'sent' && <span className="second-line">{job.last_error}</span>}</td>
+        <RowActions>
+          {body && <button type="button" className="button-link" aria-expanded={reading} onClick={() => { setReading(!reading) }}>{reading ? 'Hide the email' : 'Show the email'}</button>}
+          {canResend && !ask && <button type="button" className="button-link" aria-label={`Resend ${name} to ${job.recipient}`} disabled={again.isPending} onClick={() => { again.mutate(false) }}>Resend</button>}
+        </RowActions>
+      </tr>
+      {body && reading && <tr className="row-note"><td colSpan={5}><p className="email-body">{job.payload.text}</p></td></tr>}
+      {more && (
+        <tr className="row-note">
+          <td colSpan={5}>
+            {ask && (
+              <div className="confirm">
+                <p>The first email may have arrived. Send it again?</p>
+                <div className="actions">
+                  <button type="button" className="button" disabled={again.isPending} onClick={() => { again.mutate(true) }}>Yes, send again</button>
+                  <button type="button" className="button-link" disabled={again.isPending} onClick={() => { setAsk(false); again.reset() }}>Go back</button>
+                </div>
+              </div>
+            )}
+            {again.isError && <div className="panel panel-error" role="alert">{noConnection}</div>}
+          </td>
+        </tr>
       )}
-      {again.isError && <div className="panel panel-error" role="alert">{noConnection}</div>}
-    </li>
+    </>
   )
 }
 
-export const Emails = ({ jobs, canResend = false }: Readonly<{ jobs: readonly Job[]; canResend?: boolean }>): ReactElement => {
+export const Emails = ({ jobs, canResend = false, label = 'Emails' }: Readonly<{ jobs: readonly Job[]; canResend?: boolean; label?: string }>): ReactElement => {
   const ids = [...new Set(jobs.flatMap((j) => (j.distributor_id === null ? [] : [j.distributor_id])))]
   const who = useEmailWho(ids)
+  const [more, setMore] = useState(page)
+  const limit = canResend ? jobs.length : more
   if (jobs.length === 0) return <p className="muted">Nothing here yet.</p>
-  return <ul className="plain-list">{jobs.map((job) => <Row key={job.id} job={job} canResend={canResend} who={job.distributor_id === null ? undefined : who.data?.get(job.distributor_id)} />)}</ul>
+  const table = (
+    <table className="table table-compact table-wide emails" aria-label={label}>
+      <thead><tr><th scope="col">Email</th><th scope="col">Distributor and order</th><th scope="col">To</th><th scope="col">Status</th><th scope="col" className="row-actions"><span className="visually-hidden">Actions</span></th></tr></thead>
+      <tbody>{jobs.slice(0, limit).map((job) => <Row key={job.id} job={job} canResend={canResend} who={job.distributor_id === null ? undefined : who.data?.get(job.distributor_id)} />)}</tbody>
+    </table>
+  )
+  return (
+    <>
+      {table}
+      <div className="table-foot"><span>{jobs.length > limit ? `Showing ${String(limit)} of ${String(jobs.length)} emails` : jobs.length === 1 ? '1 email' : `${String(jobs.length)} emails`}</span>{jobs.length > limit && <button type="button" className="button-link" onClick={() => { setMore(limit + page) }}>Show {Math.min(page, jobs.length - limit)} more</button>}</div>
+    </>
+  )
 }

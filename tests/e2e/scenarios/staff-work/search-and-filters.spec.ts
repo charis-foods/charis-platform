@@ -12,7 +12,7 @@ test('search finds an order every way, and each filter narrows it', async ({ adm
   const list = admin.orders
   for (const text of [number, invoice, reference, payer]) {
     await list.search(text)
-    await expect(list.link(`Open ${number}`)).toBeVisible()
+    await expect(list.link(number, true)).toBeVisible()
     await expect(list.rows).toHaveCount(1)
   }
   await list.field('Who owes money').selectOption({ label: 'Charis owes' })

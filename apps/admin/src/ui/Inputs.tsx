@@ -14,9 +14,9 @@ export const TextInput = ({ label, value, change, error, help, disabled = false,
 
 export const MoneyInput = ({ size = 's', ...props }: Base): ReactElement => <TextInput {...props} size={size} mode="decimal" number />
 
-export const AreaInput = ({ label, value, change, error, help, disabled = false, size = 'full', placeholder }: Base): ReactElement => (
+export const AreaInput = ({ label, value, change, error, help, disabled = false, size = 'full', placeholder, bottomCta = false }: Base & Readonly<{ bottomCta?: boolean }>): ReactElement => (
   <Field label={label} error={error} help={help} size={size}>
-    {(props) => <textarea {...props} rows={2} placeholder={placeholder} disabled={disabled} value={value} onChange={(event) => { change(event.target.value) }} />}
+    {(props) => <textarea {...props} data-bottom-cta={bottomCta ? '' : undefined} rows={2} placeholder={placeholder} disabled={disabled} value={value} onChange={(event) => { change(event.target.value) }} />}
   </Field>
 )
 

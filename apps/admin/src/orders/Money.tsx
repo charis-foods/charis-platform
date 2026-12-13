@@ -1,9 +1,9 @@
 import { Confirm } from '@charis/shared/components/Confirm'
+import { FormRow, RowActions } from '@charis/shared/components/Layout'
 import type { Acted } from '@charis/shared/lib/call'
-import { today } from '@charis/shared/lib/dates'
+import { shortDate, today } from '@charis/shared/lib/dates'
 import { money } from '@charis/shared/lib/money'
 import { useState, type ReactElement } from 'react'
-import { Link } from 'react-router-dom'
 import type { Order } from '../data'
 import { kobo, needed } from '../ui/check'
 import { AreaInput, DateInput, MoneyInput, TextInput, Tick } from '../ui/Inputs'
@@ -48,24 +48,26 @@ const Credits = ({ rows, change, manual, errors, disabled, single = false }: Cre
   return (
     <>
       {rows.map((row, n) => (
-        <fieldset key={row.key} className="credit" disabled={disabled}>
+        <fieldset key={row.key} className="credit" data-bottom-cta disabled={disabled}>
           <legend>Bank credit {n + 1}</legend>
-          <div className="form-grid">
-            <TextInput label={manual ? 'Bank reference (empty if the bank gave none)' : 'Bank reference'} value={row.ref} change={(ref) => { set(row.key, { ref }) }} error={bad(n, 'bank_txn_ref', 'Enter the bank reference')} />
+          <FormRow>
+            <TextInput label="Bank reference" size="s" value={row.ref} change={(ref) => { set(row.key, { ref }) }} help={manual ? 'Empty if the bank gave none' : undefined} error={bad(n, 'bank_txn_ref', 'Enter the bank reference')} />
             <DateInput label="Credit date" max={today()} value={row.date} change={(date) => { set(row.key, { date }) }} error={bad(n, 'credit_date', 'Enter the date, not in the future')} />
-            <MoneyInput label="Whole credit on the statement (₦)" value={row.whole} change={(whole) => { set(row.key, { whole }) }} error={bad(n, 'bank_amount_kobo', 'Enter the amount in naira')} />
-            <MoneyInput label="Amount for this invoice (₦)" value={row.amount} change={(amount) => { set(row.key, { amount }) }} error={bad(n, 'amount_kobo', 'Enter an amount, not more than the whole credit')} />
-            {manual && row.ref.trim() === '' && (
-              <>
-                <TextInput label="Payer on the statement" value={row.payer} change={(payer) => { set(row.key, { payer }) }} error={bad(n, 'payer', 'Enter the payer')} />
-                <TextInput label="Statement line, exactly as shown" value={row.line} change={(line) => { set(row.key, { line }) }} error={bad(n, 'statement_line', 'Enter the statement line')} />
-              </>
-            )}
-          </div>
-          {rows.length > 1 && <button type="button" className="button button-secondary button-start" onClick={() => { change(rows.filter(({ key }) => key !== row.key)) }}>Remove credit {n + 1}</button>}
+          </FormRow>
+          <FormRow>
+            <MoneyInput label="Whole credit (₦)" help="Whole credit on the statement, as the bank shows it" value={row.whole} change={(whole) => { set(row.key, { whole }) }} error={bad(n, 'bank_amount_kobo', 'Enter the amount in naira')} />
+            <MoneyInput label="For this invoice (₦)" help="Amount for this invoice, not more than the whole credit" value={row.amount} change={(amount) => { set(row.key, { amount }) }} error={bad(n, 'amount_kobo', 'Enter an amount, not more than the whole credit')} />
+          </FormRow>
+          {manual && row.ref.trim() === '' && (
+            <>
+              <TextInput label="Payer on the statement" value={row.payer} change={(payer) => { set(row.key, { payer }) }} error={bad(n, 'payer', 'Enter the payer')} />
+              <TextInput label="Statement line, exactly as shown" size="full" value={row.line} change={(line) => { set(row.key, { line }) }} error={bad(n, 'statement_line', 'Enter the statement line')} />
+            </>
+          )}
+          {rows.length > 1 && <button type="button" className="button-link button-link-danger" onClick={() => { change(rows.filter(({ key }) => key !== row.key)) }}>Remove credit {n + 1}</button>}
         </fieldset>
       ))}
-      {!single && rows.length < 20 && <button type="button" className="button button-secondary button-start" disabled={disabled} onClick={() => { change([...rows, blank(Math.max(...rows.map(({ key }) => key)) + 1)]) }}>+ Add another credit</button>}
+      {!single && rows.length < 20 && <button type="button" className="button-link add-credit" disabled={disabled} onClick={() => { change([...rows, blank(Math.max(...rows.map(({ key }) => key)) + 1)]) }}>+ Add another credit</button>}
     </>
   )
 }
@@ -166,7 +168,7 @@ export const RecordPayment = ({ order: o, manual, action }: RecordProps): ReactE
     <div className="form">
       {!manual && o.status === 'payment_under_review' && net(o) > 0 && <Tick checked={nothingNew} change={(value) => { setNothingNew(value); setChecked(false) }} disabled={locked}>No new money: decide on the {money(net(o))} already recorded</Tick>}
       {!recorded && <Credits rows={rows} change={(value) => { setRows(value); setChecked(false) }} manual={manual} errors={errors} disabled={locked} />}
-      <p>Total for this invoice <strong>{money(total)}</strong>.{net(o) > 0 && (recorded ? ` Already recorded ${money(net(o))}.` : ` Received before this payment ${money(net(o))}.`)}</p>
+      <p className="decision-total">Total for this invoice <strong>{money(total)}</strong>.{net(o) > 0 && (recorded ? ` Already recorded ${money(net(o))}.` : ` Received before this payment ${money(net(o))}.`)}</p>
       {asks && (
         <fieldset disabled={locked}>
           <legend>Received {money(after)}{net(o) > 0 ? ' in all' : ''}. That is {money(Math.abs(total - after))} {less ? 'less' : 'more'} than the invoice. What should happen?</legend>
@@ -178,19 +180,19 @@ export const RecordPayment = ({ order: o, manual, action }: RecordProps): ReactE
         </fieldset>
       )}
       {chosen === 'new_invoice' && <TextInput label="Reason (printed on the new invoice, the distributor will see this)" value={adjustment} change={setAdjustment} disabled={locked} error={errors['adjustment_reason'] === undefined ? undefined : 'Write the reason'} />}
-      {chosen === 'wait' && <AreaInput label="Message to distributor (they will see this)" value={message} change={setMessage} disabled={locked} error={errors['customer_message'] === undefined ? undefined : 'Write a message for the distributor'} />}
-      {manual && <AreaInput label="Why are you sure this is the payment? (admin only)" value={manualReason} change={setManualReason} disabled={locked} error={errors['manual_reason'] === undefined ? undefined : 'Write why you are sure'} />}
-      <AreaInput label="Internal note (admin only)" value={note} change={setNote} disabled={locked} />
+      {chosen === 'wait' && <AreaInput bottomCta label="Message to distributor (they will see this)" value={message} change={setMessage} disabled={locked} error={errors['customer_message'] === undefined ? undefined : 'Write a message for the distributor'} />}
+      {manual && <AreaInput bottomCta label="Why are you sure this is the payment? (admin only)" value={manualReason} change={setManualReason} disabled={locked} error={errors['manual_reason'] === undefined ? undefined : 'Write why you are sure'} />}
+      <AreaInput bottomCta label="Internal note (admin only)" value={note} change={setNote} disabled={locked} />
       <Acknowledge result={action.result} ack={ack} change={setAck} disabled={locked} />
       <Tick bottomCta checked={checked} change={setChecked} disabled={locked} error={errors['bank_checked'] === undefined ? undefined : 'Tick this once you have checked the bank'}>I have checked {recorded ? 'the money already recorded' : rows.length === 1 ? 'this credit' : 'these credits'} in Charis's bank account.</Tick>
       {needsConfirm ? (
-        <Confirm action={button} confirm={`Yes, ${button.toLowerCase()}`} busy={action.busy} check={ready} run={save} onOpen={setAsking}>
+        <Confirm bottomCta action={button} confirm={`Yes, ${button.toLowerCase()}`} busy={action.busy} check={ready} run={save} onOpen={setAsking}>
           <p>{o.business_name}, {o.invoice_number}. {recorded ? `No new money, ${money(after)} already recorded` : net(o) > 0 ? `Recording ${money(sum)} now, ${money(after)} in all` : `Recording ${money(sum)}`}. Total for this invoice {money(total)}.</p>
           {chosen === 'new_invoice' && <p>A new invoice for {money(after)} replaces the old one, the payment is confirmed and the delivery lead time starts. The distributor is emailed.</p>}
           {chosen === 'wait' && <p>The distributor still owes {money(total - after)} and is emailed: “{message}”</p>}
           {chosen === 'refund_due' && <p>The payment is confirmed, the lead time starts, and Charis owes the customer {money(after - total)}. The distributor is emailed.</p>}
         </Confirm>
-      ) : <button type="button" data-bottom-cta className="button button-large button-start" disabled={action.busy} onClick={submit}>{button}</button>}
+      ) : <div className="actions"><button type="button" data-bottom-cta className="button" disabled={action.busy} onClick={submit}>{button}</button></div>}
       <p className="muted">Saved with your name and the time (WAT). That time starts the delivery lead time; the credit date does not.</p>
     </div>
   )
@@ -240,40 +242,46 @@ export const CorrectPayment = ({ order: o }: Readonly<{ order: Order }>): ReactE
   return (
     <Work title="Bank credits">
       {correct.notice}{withdraw.notice}
-      <ul className="plain-list">
-        {active.map((c) => (
-          <li key={c.id} className="queue-row">
-            <div className="email-words"><strong>{c.manual ? 'Manually reconciled' : c.bank_txn_ref}</strong><span>{money(c.amount_kobo)} of {money(c.bank_amount_kobo)}, {c.credit_date}</span></div>
-            <div className="actions">
-              <button type="button" className="button button-secondary" aria-label={`Correct ${c.bank_txn_ref ?? 'manual credit'}`} disabled={asking} onClick={() => { start(c.id, 'correct') }}>Correct</button>
-              {o.status !== 'delivered' && <button type="button" className="button button-destructive" aria-label={`Void ${c.bank_txn_ref ?? 'manual credit'}`} disabled={asking} onClick={() => { start(c.id, 'void') }}>Void</button>}
-            </div>
-          </li>
-        ))}
-      </ul>
+      <table className="table table-compact" aria-label="Bank credits">
+        <thead><tr><th scope="col">Bank reference</th><th scope="col" className="num">For this invoice</th><th scope="col" className="num">Whole credit</th><th scope="col">Credit date</th><th scope="col" className="row-actions"><span className="visually-hidden">Actions</span></th></tr></thead>
+        <tbody>
+          {active.map((c) => (
+            <tr key={c.id}>
+              <td><strong>{c.manual ? 'Manually reconciled' : c.bank_txn_ref}</strong></td>
+              <td className="num cell-sum">{money(c.amount_kobo)}</td>
+              <td className="num cell-sum">{money(c.bank_amount_kobo)}</td>
+              <td className="nowrap cell-sum">{shortDate(c.credit_date)}</td>
+              <RowActions>
+                <button type="button" className="button-link" aria-label={`Correct ${c.bank_txn_ref ?? 'manual credit'}`} disabled={asking} onClick={() => { start(c.id, 'correct') }}>Correct</button>
+                {o.status !== 'delivered' && <button type="button" className="button-link button-link-danger" aria-label={`Void ${c.bank_txn_ref ?? 'manual credit'}`} disabled={asking} onClick={() => { start(c.id, 'void') }}>Void</button>}
+              </RowActions>
+            </tr>
+          ))}
+        </tbody>
+      </table>
       {credit !== undefined && mode === 'correct' && (
         <div className="form">
           <h3>Correct {credit.manual ? 'the manual credit' : credit.bank_txn_ref}</h3>
           <p className="muted">For a typing mistake. The original is kept and the delivery clock does not move.</p>
           <Tick checked={manual} change={(value) => { setManual(value); setChecked(false) }} disabled={locked}>The bank gave no reference</Tick>
           <Credits rows={rows} change={(value) => { setRows(value); setChecked(false) }} manual={manual} errors={correct.errors} disabled={locked} single />
-          {manual && <AreaInput label="Why are you sure this is the payment? (admin only)" value={manualReason} change={setManualReason} disabled={locked} error={correct.errors['manual_reason'] === undefined ? undefined : 'Write why you are sure'} />}
-          <AreaInput label="Reason for the correction (admin only)" value={reason} change={setReason} disabled={locked} error={correct.errors['reason'] === undefined ? undefined : 'Write the reason'} />
-          {waiting && <AreaInput label="Message to distributor (they will see this)" value={message} change={setMessage} disabled={locked} error={correct.errors['customer_message'] === undefined ? undefined : 'Write a message for the distributor'} />}
+          {manual && <AreaInput bottomCta label="Why are you sure this is the payment? (admin only)" value={manualReason} change={setManualReason} disabled={locked} error={correct.errors['manual_reason'] === undefined ? undefined : 'Write why you are sure'} />}
+          <AreaInput bottomCta label="Reason for the correction (admin only)" value={reason} change={setReason} disabled={locked} error={correct.errors['reason'] === undefined ? undefined : 'Write the reason'} />
+          {waiting && <AreaInput bottomCta label="Message to distributor (they will see this)" value={message} change={setMessage} disabled={locked} error={correct.errors['customer_message'] === undefined ? undefined : 'Write a message for the distributor'} />}
           <Acknowledge result={correct.result} ack={ack} change={setAck} disabled={locked} />
           <Tick bottomCta checked={checked} change={setChecked} disabled={locked} error={correct.errors['bank_checked'] === undefined ? undefined : 'Tick this once you have checked the bank'}>I have checked this credit in Charis's bank account.</Tick>
           {waiting
             ? (
               <>
-                <Confirm action="Save correction" confirm="Yes, save the correction" busy={correct.busy} check={ready} onOpen={setAsking} run={save}>
+                <Confirm bottomCta action="Save correction" confirm="Yes, save the correction" busy={correct.busy} check={ready} onOpen={setAsking} run={save}>
                   <p>Change {money(credit.amount_kobo)} on {o.invoice_number}, {o.business_name}, to {money(corrected)}. {current - (net(o) - credit.amount_kobo + corrected) > 0
                     ? `The distributor will then owe ${money(current - (net(o) - credit.amount_kobo + corrected))}.`
                     : 'That covers the invoice, so the order goes back to Payments awaiting review, where you decide what happens.'} They are emailed: “{message}”</p>
                 </Confirm>
-                {!asking && <button type="button" className="button button-secondary button-start" onClick={() => { setChosen('') }}>Go back</button>}
+                {!asking && <button type="button" className="button-link" onClick={() => { setChosen('') }}>Go back</button>}
               </>
             )
-            : <div className="actions"><button type="button" className="button" disabled={correct.busy} onClick={() => { if (ready()) save() }}>Save correction</button><button type="button" className="button button-secondary" onClick={() => { setChosen('') }}>Go back</button></div>}
+            : <div className="actions"><button type="button" className="button" disabled={correct.busy} onClick={() => { if (ready()) save() }}>Save correction</button><button type="button" className="button-link" onClick={() => { setChosen('') }}>Go back</button></div>}
         </div>
       )}
       {credit !== undefined && mode === 'void' && (
@@ -282,15 +290,15 @@ export const CorrectPayment = ({ order: o }: Readonly<{ order: Order }>): ReactE
           <p className="muted">For money put on the wrong order. {waiting
             ? 'The order stays waiting on the distributor, and the portal shows what they now need to do.'
             : o.status === 'payment_under_review' ? 'The order stays in review.' : 'The order goes back to review and any delivery date is withdrawn.'}</p>
-          <AreaInput label="Message to distributor (they will see this)" value={message} change={setMessage} disabled={withdraw.busy || asking} error={withdraw.errors['customer_message'] === undefined ? undefined : 'Write a message for the distributor'} />
-          <AreaInput label="Reason (admin only)" value={reason} change={setReason} disabled={withdraw.busy || asking} error={withdraw.errors['reason'] === undefined ? undefined : 'Write the reason'} />
-          <Confirm action="Void this credit" confirm="Yes, void it" destructive busy={withdraw.busy} onOpen={setAsking} check={() => { const missing = needed({ customer_message: message, reason }); withdraw.setErrors(missing); return Object.keys(missing).length === 0 }}
+          <AreaInput bottomCta label="Message to distributor (they will see this)" value={message} change={setMessage} disabled={withdraw.busy || asking} error={withdraw.errors['customer_message'] === undefined ? undefined : 'Write a message for the distributor'} />
+          <AreaInput bottomCta label="Reason (admin only)" value={reason} change={setReason} disabled={withdraw.busy || asking} error={withdraw.errors['reason'] === undefined ? undefined : 'Write the reason'} />
+          <Confirm bottomCta action="Void this credit" confirm="Yes, void it" destructive busy={withdraw.busy} onOpen={setAsking} check={() => { const missing = needed({ customer_message: message, reason }); withdraw.setErrors(missing); return Object.keys(missing).length === 0 }}
             run={() => { withdraw.run(orderActs.void(credit.id, o.version, reason, message)) }}>
             <p>Take {money(credit.amount_kobo)} off {o.invoice_number}, {o.business_name}. They are emailed: “{message}”</p>
           </Confirm>
         </div>
       )}
-      <p><Link to={`/orders/${o.id}`}>Back to the order</Link></p>
+
     </Work>
   )
 }
