@@ -107,7 +107,7 @@ test('a supermarket order goes from entry to a paid-out share, a return comes of
     await otherPortal.signIn.as(who)
     await otherPortal.goto('/supermarkets')
     const invoice = sql(`select invoice_number from public.sm_orders where id = '${order}'`)
-    const row = otherPortal.page.locator('li.card', { hasText: invoice })
+    const row = otherPortal.page.locator('tr', { hasText: invoice })
     await expect(row).toContainText('your share ₦29,000.00')
     await expect(row).toContainText('Due to you')
     await expect(otherPortal.page.locator('section.card', { has: otherPortal.page.getByRole('heading', { name: 'Due to you' }) })).toContainText('₦29,000.00')
@@ -196,9 +196,9 @@ test('a supermarket order goes from entry to a paid-out share, a return comes of
 
   await step('The distributor sees both payouts and the adjustment reason', async () => {
     await otherPortal.goto('/supermarkets/payouts')
-    await expect(otherPortal.text('₦29,000.00', false).first()).toBeVisible()
-    await expect(otherPortal.text('₦16,000.00', false).first()).toBeVisible()
-    for (const summary of await otherPortal.page.getByText('What this covered').all()) await summary.click()
+    await expect(otherPortal.text('₦29,000.00', false).filter({ visible: true }).first()).toBeVisible()
+    await expect(otherPortal.text('₦16,000.00', false).filter({ visible: true }).first()).toBeVisible()
+    for (const summary of await otherPortal.page.locator('summary', { hasText: 'What this covered' }).all()) await summary.click()
     await expect(otherPortal.text(/Return of 1 damaged carton/).first()).toBeVisible()
   })
 

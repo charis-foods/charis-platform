@@ -260,7 +260,7 @@ const Form = ({ outlet, top, hidden = false }: Readonly<{ outlet: Outlet | null;
           {problems.length > 0 && (
             <div className="panel panel-error" role="alert">
               <p>{status === 'published' ? 'Nothing was saved. A live shop must meet these:' : status === 'hidden' ? 'Saved. It stays hidden and can\'t go on the website yet:' : 'Saved as a draft. It can\'t go on the website yet:'}</p>
-              <ul>{problems.map((p) => <li key={p}><button type="button" className="button-link" onClick={() => { focusField(problemField[p]) }}>{problemSaid(p)}</button></li>)}</ul>
+              <ul>{problems.map((p) => <li key={p}><button type="button" className="button-link button-link-text" onClick={() => { focusField(problemField[p]) }}>{problemSaid(p)}</button></li>)}</ul>
             </div>
           )}
           {duplicate !== null && (

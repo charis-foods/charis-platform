@@ -226,9 +226,13 @@ test('on a phone the Ask Charis button steps aside while a field is being typed 
   await admin.goto('/help-answers/new')
   const help = helpBox(admin.page)
   await expect(help.button).toBeVisible()
+  await expect(admin.page.getByLabel('Main question')).toBeEditable()
+  await admin.page.getByRole('group', { name: 'Audience' }).getByRole('radio').first().check()
+  await expect(admin.page.getByLabel('Link', { exact: true })).toBeEnabled()
   await step('A text field, a text area and a select each hide it while focused', async () => {
     for (const field of [admin.page.getByLabel('Main question'), admin.page.getByLabel('Answer', { exact: true }), admin.page.getByLabel('Link', { exact: true })]) {
       await field.focus()
+      await expect(field).toBeFocused()
       await expect(help.button).toBeHidden()
       await field.blur()
       await expect(help.button).toBeVisible()

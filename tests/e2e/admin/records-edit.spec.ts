@@ -10,10 +10,10 @@ import { smDb } from '../framework/supermarkets'
 
 const unique = (words: string): string => `${words} ${randomUUID().slice(0, 8)}`
 const openPanel = async (page: Page, name: string): Promise<Locator> => {
-  const found = page.locator('main details, main section.next-step', { has: page.locator('summary, h3', { hasText: new RegExp(`^(Next step: )?${name}$`) }) })
+  const found = page.locator('main section.sm-action-panel', { has: page.locator(':scope > h3, :scope > .panel-head > h3', { hasText: new RegExp(`^(Next step: )?${name}$`) }) })
   await expect(async () => {
     await expect(found).toHaveCount(1)
-    if (await found.evaluate((el) => el.tagName === 'DETAILS' && !el.hasAttribute('open'))) await found.locator('summary').click({ timeout: 2000 })
+    if (await found.isHidden()) await page.locator(`main button[aria-controls="${await found.getAttribute('id') ?? ''}"]`).click({ timeout: 2000 })
     await expect(found.locator('.form').first()).toBeVisible({ timeout: 2000 })
   }).toPass({ timeout: 20_000 })
   return found
@@ -50,7 +50,7 @@ test('staff settle a due share outside the site and undo it; the distributor nev
     await otherPortal.signIn.as(who)
     await otherPortal.goto('/supermarkets')
     await expect(otherPortal.page.getByText('Settled outside the site: ₦8,000.00')).toBeVisible()
-    await expect(otherPortal.page.locator('section.card', { hasText: 'Due to you' }).getByText('₦0.00')).toBeVisible()
+    await expect(otherPortal.page.locator('section.card', { has: otherPortal.page.getByRole('heading', { name: 'Due to you' }) }).getByText('₦0.00')).toBeVisible()
     await expect(otherPortal.page.getByText('Paid in cash at the depot')).toHaveCount(0)
     await otherPortal.goto('/supermarkets/payouts')
     await expect(otherPortal.page.getByRole('heading', { name: 'Settled outside the site' })).toBeVisible()
@@ -77,7 +77,7 @@ test('staff settle a due share outside the site and undo it; the distributor nev
   await step('The distributor sees the share due again', async () => {
     await otherPortal.goto('/supermarkets')
     await expect(otherPortal.page.getByText('Due to you', { exact: true }).last()).toBeVisible()
-    await expect(otherPortal.page.locator('section.card', { hasText: 'Due to you' }).getByText('₦8,000.00', { exact: true })).toBeVisible()
+    await expect(otherPortal.page.locator('section.card', { has: otherPortal.page.getByRole('heading', { name: 'Due to you' }) }).getByText('₦8,000.00', { exact: true })).toBeVisible()
     await expect(otherPortal.page.getByText('Settled outside the site: ₦8,000.00')).toHaveCount(0)
   })
 })
@@ -109,7 +109,7 @@ test('staff void a payout record the distributor did receive; its shares stay se
   })
 
   await step('Staff see it voided as kept money', async () => {
-    const row = admin.main.locator('li.credit', { hasText: 'Recorded twice' })
+    const row = admin.main.locator('tr', { hasText: 'Recorded twice' })
     await expect(row.getByText('Voided: they kept the money', { exact: true })).toBeVisible()
   })
 
@@ -136,11 +136,11 @@ test('staff void a payout record the distributor did receive; its shares stay se
 
   await step('After the undo, the payout reads as an ordinary voided payout', async () => {
     await admin.goto(`/supermarkets/payouts/${who.distributorId}`)
-    const row = admin.main.locator('li.credit', { hasText: 'Recorded twice' })
+    const row = admin.main.locator('tr', { hasText: 'Recorded twice' })
     await expect(row.getByText('Voided', { exact: true })).toBeVisible()
     await expect(row.getByText('Voided: they kept the money', { exact: true })).toHaveCount(0)
     await otherPortal.goto('/supermarkets/payouts')
-    await expect(otherPortal.page.locator('li.card', { hasText: 'Reason: Recorded twice' }).getByText('Voided', { exact: true })).toBeVisible()
+    await expect(otherPortal.page.locator('li.row-item', { hasText: 'Reason: Recorded twice' }).getByText('Voided', { exact: true })).toBeVisible()
   })
 })
 
@@ -169,9 +169,9 @@ test('staff void a payout the distributor did not get; the share is due to them 
   await step('The distributor sees the share due again and the payout voided', async () => {
     await otherPortal.signIn.as(who)
     await otherPortal.goto('/supermarkets')
-    await expect(otherPortal.page.locator('section.card', { hasText: 'Due to you' }).getByText('₦8,000.00', { exact: true })).toBeVisible()
+    await expect(otherPortal.page.locator('section.card', { has: otherPortal.page.getByRole('heading', { name: 'Due to you' }) }).getByText('₦8,000.00', { exact: true })).toBeVisible()
     await otherPortal.goto('/supermarkets/payouts')
-    await expect(otherPortal.page.locator('li.card', { hasText: 'Reason: The transfer bounced' }).getByText('Voided', { exact: true })).toBeVisible()
+    await expect(otherPortal.page.locator('li.row-item', { hasText: 'Reason: The transfer bounced' }).getByText('Voided', { exact: true })).toBeVisible()
     await expectNoSideScroll(otherPortal.page)
   })
 })

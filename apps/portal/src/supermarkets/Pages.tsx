@@ -125,7 +125,7 @@ export const MyPayouts = (): ReactElement => {
               <tbody>
                 {list.map((p) => (
                   <tr key={p.id} className="payout-row">
-                    <td><strong>{short(p.paid_on)}</strong><span className="second-line">{paidBy(p)}</span><span className="card-line">{p.reference ?? 'No reference'}</span></td>
+                    <td><strong>{short(p.paid_on)}</strong><span className="second-line">{paidBy(p)}</span><span className="card-line">{naira(p.total_kobo)} · {p.reference ?? 'No reference'}</span></td>
                     <td className="num"><strong>{naira(p.total_kobo)}</strong></td>
                     <td className="card-hide">{p.reference ?? 'No reference'}</td>
                     <td className="card-status">

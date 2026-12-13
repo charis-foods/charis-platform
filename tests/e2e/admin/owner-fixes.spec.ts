@@ -67,7 +67,7 @@ test('a correction that leaves no share points staff to Void; staff void the pay
     await otherPortal.signIn.as(who)
     await otherPortal.goto('/supermarkets/payouts')
     await expect(otherPortal.page.getByRole('heading', { name: 'Voided payouts' })).toBeVisible()
-    const card = otherPortal.page.locator('li.card', { hasText: 'Reason: Never sent from the bank' })
+    const card = otherPortal.page.locator('li.row-item', { hasText: 'Reason: Never sent from the bank' })
     await expect(card.getByText('Voided', { exact: true })).toBeVisible()
     await expect(card.getByText('Cash', { exact: false })).toBeVisible()
     await expect(otherPortal.page.getByText('No payouts yet.')).toBeVisible()
