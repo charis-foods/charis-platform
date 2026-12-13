@@ -230,7 +230,7 @@ export const PayoutAccountCard = ({ email }: Readonly<{ email: string }>): React
         <Field label="Account number (10 digits)" error={errors['number']}>{(props) => <input {...props} inputMode="numeric" autoComplete="off" value={number} onChange={(event) => { setNumber(event.target.value) }} />}</Field>
         {kept !== null && <p className="panel panel-neutral" role="status">We kept the payout account you were typing on this device. Check it, then save it.</p>}
         <p className="muted">Charis will phone you to confirm this account before paying.</p>
-        {!asking && <button type="submit" className="button">{saved === null ? 'Save payout account' : 'Change payout account'}</button>}
+        {!asking && <button data-bottom-cta type="submit" className="button">{saved === null ? 'Save payout account' : 'Change payout account'}</button>}
         {asking && (
           <div className="confirm" role="group" aria-label="Confirm your payout account">
             <p>Save {bankName}, {name}, account number ending {number.replace(/\s/g, '').slice(-4)}? To protect your money, sign in again first.</p>

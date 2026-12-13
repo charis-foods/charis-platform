@@ -110,7 +110,7 @@ const SheetForm = ({ sheet, month, setMonth, paidOn, setPaidOn, method, setMetho
       <p><strong>{salaryCount(ticked.length)}, total {money(total)}</strong></p>
       {errors['lines'] !== undefined && <span className="field-error">{errors['lines']}</span>}
       <div className="actions">
-        <button type="submit" className="button" disabled={sender.busy || ticked.length === 0 || lockedMonth !== null}>Save {salaryCount(ticked.length)}</button>
+        <button data-bottom-cta type="submit" className="button" disabled={sender.busy || ticked.length === 0 || lockedMonth !== null}>Save {salaryCount(ticked.length)}</button>
         {ticked.length === 0 && <span className="field-help">Tick who was paid</span>}
       </div>
     </form>
@@ -164,7 +164,7 @@ const StaffForm = ({ person, done }: Readonly<{ person: Staff | null; done: () =
       {payChanged && <TextInput label="Why change the pay? (needed)" value={why} change={setWhy} error={errors['reason']} />}
       <ReplyPanel sender={sender} context={{ locked: 'entry' }} />
       <div className="actions">
-        <button type="submit" className="button" disabled={sender.busy}>{person === null ? 'Add to the pay list' : 'Save'}</button>
+        <button data-bottom-cta type="submit" className="button" disabled={sender.busy}>{person === null ? 'Add to the pay list' : 'Save'}</button>
         <button type="button" className="button button-secondary" onClick={done}>Cancel</button>
       </div>
     </form>

@@ -82,7 +82,7 @@ const Form = ({ author, slug }: Readonly<{ author: Author | null; slug: string |
             {err('photo_path') !== undefined && <span className="field-error">{err('photo_path')}</span>}
           </div>
           <AreaInput label="Short bio" help={`Up to 300 characters. No prices, phone numbers, emails or @handles. ${String(cleanText(fields.bio).length)} / 300`} value={fields.bio} change={set('bio')} error={err('bio')} disabled={busy} />
-          <div className="actions"><button type="button" className="button button-start" disabled={busy || photo.busy} onClick={() => { void save() }}>Save profile</button></div>
+          <div className="actions"><button type="button" data-bottom-cta className="button button-start" disabled={busy || photo.busy} onClick={() => { void save() }}>Save profile</button></div>
         </Work>
         <Work title="What readers will see">
           <AuthorBox name={fields.name} role={fields.role_title} bio={fields.bio} photo={fields.photo_path === '' ? null : fields.photo_path} />

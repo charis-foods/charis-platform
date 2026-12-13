@@ -17,7 +17,7 @@ const failed = "We couldn't sign you in. Check your email and password, or conta
 const problem = (error: unknown): string => (tooManyTries(error) ? tooMany : refused(error) ? failed : noConnection)
 
 const Pill = ({ busy, children }: Readonly<{ busy: boolean; children: ReactNode }>): ReactElement => (
-  <button type="submit" className="pill" disabled={busy}><span className="pill-dot"><BiRightArrowAlt size={24} aria-hidden /></span>{children}</button>
+  <button data-bottom-cta type="submit" className="pill" disabled={busy}><span className="pill-dot"><BiRightArrowAlt size={24} aria-hidden /></span>{children}</button>
 )
 
 export const SignIn = (): ReactElement => {

@@ -96,7 +96,7 @@ const Acknowledge = ({ result, ack, change, disabled }: Readonly<{ result: Acted
         <div className="panel panel-error" role="alert">
           <p>{result.orders.map((o) => o.invoice_number).join(', ')} has a credit with the same date and amount. Nothing was saved.</p>
           <div className="plain form">
-            <Tick checked={ids.every((id) => ack.similar.includes(id))} disabled={disabled} change={(on) => { change({ ...ack, similar: on ? ids : [] }) }}>I have checked: this is a different credit.</Tick>
+            <Tick bottomCta checked={ids.every((id) => ack.similar.includes(id))} disabled={disabled} change={(on) => { change({ ...ack, similar: on ? ids : [] }) }}>I have checked: this is a different credit.</Tick>
             <TextInput label="Reason it is different (admin only)" value={ack.similarReason} disabled={disabled} change={(similarReason) => { change({ ...ack, similarReason }) }} />
           </div>
         </div>
@@ -182,7 +182,7 @@ export const RecordPayment = ({ order: o, manual, action }: RecordProps): ReactE
       {manual && <AreaInput label="Why are you sure this is the payment? (admin only)" value={manualReason} change={setManualReason} disabled={locked} error={errors['manual_reason'] === undefined ? undefined : 'Write why you are sure'} />}
       <AreaInput label="Internal note (admin only)" value={note} change={setNote} disabled={locked} />
       <Acknowledge result={action.result} ack={ack} change={setAck} disabled={locked} />
-      <Tick checked={checked} change={setChecked} disabled={locked} error={errors['bank_checked'] === undefined ? undefined : 'Tick this once you have checked the bank'}>I have checked {recorded ? 'the money already recorded' : rows.length === 1 ? 'this credit' : 'these credits'} in Charis's bank account.</Tick>
+      <Tick bottomCta checked={checked} change={setChecked} disabled={locked} error={errors['bank_checked'] === undefined ? undefined : 'Tick this once you have checked the bank'}>I have checked {recorded ? 'the money already recorded' : rows.length === 1 ? 'this credit' : 'these credits'} in Charis's bank account.</Tick>
       {needsConfirm ? (
         <Confirm action={button} confirm={`Yes, ${button.toLowerCase()}`} busy={action.busy} check={ready} run={save} onOpen={setAsking}>
           <p>{o.business_name}, {o.invoice_number}. {recorded ? `No new money, ${money(after)} already recorded` : net(o) > 0 ? `Recording ${money(sum)} now, ${money(after)} in all` : `Recording ${money(sum)}`}. Total for this invoice {money(total)}.</p>
@@ -261,7 +261,7 @@ export const CorrectPayment = ({ order: o }: Readonly<{ order: Order }>): ReactE
           <AreaInput label="Reason for the correction (admin only)" value={reason} change={setReason} disabled={locked} error={correct.errors['reason'] === undefined ? undefined : 'Write the reason'} />
           {waiting && <AreaInput label="Message to distributor (they will see this)" value={message} change={setMessage} disabled={locked} error={correct.errors['customer_message'] === undefined ? undefined : 'Write a message for the distributor'} />}
           <Acknowledge result={correct.result} ack={ack} change={setAck} disabled={locked} />
-          <Tick checked={checked} change={setChecked} disabled={locked} error={correct.errors['bank_checked'] === undefined ? undefined : 'Tick this once you have checked the bank'}>I have checked this credit in Charis's bank account.</Tick>
+          <Tick bottomCta checked={checked} change={setChecked} disabled={locked} error={correct.errors['bank_checked'] === undefined ? undefined : 'Tick this once you have checked the bank'}>I have checked this credit in Charis's bank account.</Tick>
           {waiting
             ? (
               <>

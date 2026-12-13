@@ -75,7 +75,7 @@ const DetailsForm = ({ saved }: Readonly<{ saved: Saved }>): ReactElement => {
       {save.isSuccess && <div className="panel panel-success" role="status">Saved. New orders will use these details.{phoneChanged ? ' Charis will keep calling your previous number until our team has checked this new one. We\'ll email you when it\'s confirmed.' : ''}</div>}
       {save.isError && save.error instanceof NotAllowed && <div className="panel panel-waiting" role="status">{wrong ? 'That is not your password. ' : ''}To change your phone number, sign in again: enter your password and save. What you typed is kept. <ResetLink email={saved.email} /><Field label="Your password">{(props) => <input {...props} type="password" autoComplete="current-password" value={password} onChange={(event) => { setPassword(event.target.value) }} />}</Field></div>}
       {save.isError && !(save.error instanceof Refused) && !(save.error instanceof NotAllowed) && <div className="panel panel-error" role="alert">{tooManyTries(save.error) ? tooMany : isAuthApiError(save.error) ? 'We couldn\'t sign you in just now. Try again in a few minutes, or reset your password.' : noConnection}</div>}
-      <div className="actions"><button type="submit" className="button" disabled={save.isPending}>Save changes</button><button type="button" className="button button-secondary" disabled={save.isPending} onClick={() => { setEntries(start); setErrors({}); save.reset() }}>Cancel</button></div>
+      <div className="actions"><button data-bottom-cta type="submit" className="button" disabled={save.isPending}>Save changes</button><button type="button" className="button button-secondary" disabled={save.isPending} onClick={() => { setEntries(start); setErrors({}); save.reset() }}>Cancel</button></div>
     </form>
   )
 }
@@ -113,7 +113,7 @@ const PasswordForm = (): ReactElement => {
       <PasswordFields fresh={false} entries={entries} errors={errors} disabled={save.isPending} change={(changes) => { setEntries((now) => ({ ...now, ...changes })) }} />
       {save.isSuccess && <div className="panel panel-success" role="status">Saved. Your password is changed.</div>}
       {save.isError && !known && <div className="panel panel-error" role="alert">{tooManyTries(save.error) ? tooMany : noConnection}</div>}
-      <button type="submit" className="button button-start" disabled={save.isPending}>Change password</button>
+      <button data-bottom-cta type="submit" className="button button-start" disabled={save.isPending}>Change password</button>
     </form>
   )
 }
@@ -141,7 +141,7 @@ const EmailForm = ({ now }: Readonly<{ now: string }>): ReactElement => {
       <Field label="New email" error={error} help="Changing your email sends a link to the old and new addresses. Both must be opened.">{(props) => <input {...props} type="email" autoComplete="email" disabled={save.isPending} value={email} onChange={(event) => { setEmail(event.target.value) }} />}</Field>
       {save.isSuccess && <div className="panel panel-neutral" role="status">If that address can be used, links are on their way. Open the one in each mailbox.</div>}
       {save.isError && <div className="panel panel-error" role="alert">{tooManyTries(save.error) ? tooMany : noConnection}</div>}
-      <button type="submit" className="button button-start" disabled={save.isPending}>Change email</button>
+      <button data-bottom-cta type="submit" className="button button-start" disabled={save.isPending}>Change email</button>
     </form>
   )
 }

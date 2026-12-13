@@ -88,7 +88,7 @@ export const Register = (): ReactElement => {
           </Field>
         )} />
         {apply.isError && <div className="panel panel-error" role="alert">{tooManyTries(apply.error) ? tooMany : noConnection}</div>}
-        <button type="submit" className="button button-gold" disabled={apply.isPending}>Continue</button>
+        <button data-bottom-cta type="submit" className="button button-gold" disabled={apply.isPending}>Continue</button>
         <p className="hint">Next: we email you a link. Open it to set your password, agree to the terms and send your application to Charis.</p>
       </form>
     </Page>

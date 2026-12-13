@@ -125,7 +125,7 @@ const LoanForm = ({ editing, lenders, staffNames, firstRepayment, onDone, hold =
       {editing !== null && <Reason label="Why are you changing it? (needed)" value={v.reason} change={(reason) => { set({ reason }) }} error={errors['reason']} />}
       <ReplyPanel sender={sender} context={{ locked: editing === null ? 'new' : 'loan' }} />
       <div className="actions">
-        <button type="submit" className="button" disabled={sender.busy || stale || hold || lockedMonth !== null || block !== undefined}>{editing === null ? 'Save loan' : 'Save changes'}</button>
+        <button data-bottom-cta type="submit" className="button" disabled={sender.busy || stale || hold || lockedMonth !== null || block !== undefined}>{editing === null ? 'Save loan' : 'Save changes'}</button>
         {hold && !stale && <span className="field-help">Wait for the change above to finish, or reload the page. What you typed is kept.</span>}
         {stale && <span className="field-help">Reload the page to see the change, then edit again.</span>}
         {block !== undefined && <span className="field-help">{block}</span>}

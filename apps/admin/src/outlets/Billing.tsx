@@ -63,8 +63,8 @@ const Start = ({ outlet }: Readonly<{ outlet: Outlet }>): ReactElement => {
           {outlet.distributor_id !== null && <p className="muted">{outlet.distributor_name ?? 'Its linked distributor'} will earn on this shop's orders if their account is approved. You can change who earns on its supermarket page.</p>}
           {run.panel}
           <div className="actions">
-            {duplicate ? <button type="button" className="button button-start" disabled={run.busy} onClick={() => { save(true) }}>It is a different business: save</button>
-              : <button type="submit" className="button button-start" disabled={run.busy}>Save</button>}
+            {duplicate ? <button type="button" data-bottom-cta className="button button-start" disabled={run.busy} onClick={() => { save(true) }}>It is a different business: save</button>
+              : <button data-bottom-cta type="submit" className="button button-start" disabled={run.busy}>Save</button>}
           </div>
         </form>
       )}
@@ -95,8 +95,8 @@ const Billed = ({ outlet, account: a, branchVersion }: Readonly<{ outlet: Outlet
         <BillingFields f={f} set={set} errors={run.errors} />
         {run.panel}
         <div className="actions">
-          {duplicate ? <button type="button" className="button button-start" disabled={run.busy} onClick={() => { save(true) }}>It is a different business: save</button>
-            : <button type="submit" className="button button-start" disabled={run.busy}>Save billing details</button>}
+          {duplicate ? <button type="button" data-bottom-cta className="button button-start" disabled={run.busy} onClick={() => { save(true) }}>It is a different business: save</button>
+            : <button data-bottom-cta type="submit" className="button button-start" disabled={run.busy}>Save billing details</button>}
         </div>
       </form>
       <details className="action">

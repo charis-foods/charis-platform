@@ -71,7 +71,7 @@ export const SignIn = (): ReactElement => {
           {(props) => <input {...props} type="password" autoComplete="current-password" disabled={enter.isPending} value={password} onChange={(event) => { setPassword(event.target.value) }} />}
         </Field>
         <label className="check"><input type="checkbox" checked={keep} onChange={(event) => { setKeep(event.target.checked) }} />Keep me signed in on this device</label>
-        <button type="submit" className="button button-large" disabled={enter.isPending}>Sign in</button>
+        <button data-bottom-cta type="submit" className="button button-large" disabled={enter.isPending}>Sign in</button>
         <p className="small centre">New to Charis? <Link to="/register">Become a distributor</Link></p>
       </form>
     </Page>

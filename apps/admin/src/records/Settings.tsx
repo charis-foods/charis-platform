@@ -53,7 +53,7 @@ const CategoryRow = ({ c }: Readonly<{ c: Category }>): ReactElement => {
       {renaming && (
         <form className="inline-add" noValidate onSubmit={(event: SubmitEvent<HTMLFormElement>) => { event.preventDefault(); const e = nameError(name, 80); setError(e); if (e === undefined) save({ name: name.trim() }) }}>
           <TextInput label="New name" value={name} change={setName} error={error} />
-          <button type="submit" className="button" disabled={sender.busy}>Save name</button>
+          <button data-bottom-cta type="submit" className="button" disabled={sender.busy}>Save name</button>
         </form>
       )}
       {history && <History table="br_categories" id={c.id} />}
@@ -124,7 +124,7 @@ const PayeeRow = ({ p }: Readonly<{ p: Payee }>): ReactElement => {
         {renaming && (
           <form className="inline-add" noValidate onSubmit={(event: SubmitEvent<HTMLFormElement>) => { event.preventDefault(); const e = nameError(name, 120); setError(e); if (e === undefined) save({ name: name.trim() }) }}>
             <TextInput label="New name" value={name} change={setName} error={error} />
-            <button type="submit" className="button" disabled={sender.busy}>Save name</button>
+            <button data-bottom-cta type="submit" className="button" disabled={sender.busy}>Save name</button>
           </form>
         )}
         {history && <History table="br_payees" id={p.id} />}

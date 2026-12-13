@@ -86,7 +86,7 @@ export const CompleteProfile = ({ email, hasPassword, userId }: Props): ReactEle
         </div>
         {termsRefused && <div className="panel panel-error" role="alert">The terms have changed. Reload this page and read them again.</div>}
         {shown !== null && <div className="panel panel-error" role="alert">{tooManyTries(shown) ? tooMany : noConnection}</div>}
-        <button type="submit" className="pill" disabled={send.isPending}><span className="pill-dot"><BiCheck size={24} aria-hidden /></span>Submit application</button>
+        <button data-bottom-cta type="submit" className="pill" disabled={send.isPending}><span className="pill-dot"><BiCheck size={24} aria-hidden /></span>Submit application</button>
         <p>Your permanent dealer reference is created when you submit.</p>
       </form>
     </Narrow>

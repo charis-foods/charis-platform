@@ -78,7 +78,7 @@ const Card = ({ q }: Readonly<{ q: TeamQuestion }>): ReactElement => {
           <AreaInput label={`Reply to ${who}`} help={`They see this in Ask Charis. Distributors also get an email saying you replied. ${String(reply.trim().length)} / 1,000`} value={reply} change={(v) => { setReply(v); setBlank(false) }} disabled={busy} error={replyError} />
           <Tick checked={save} change={setSave} disabled={busy}>Also save as a Help answer</Tick>
           <div className="actions help-card-actions">
-            <button type="button" className="button" disabled={busy} onClick={send}>Send reply</button>
+            <button type="button" data-bottom-cta className="button" disabled={busy} onClick={send}>Send reply</button>
             {q.status === 'waiting' && (
               <Confirm action="Close without a reply" confirm="Yes, close it" busy={busy} check={() => true} run={() => { action.run(helpActs.close(q.id, q.version)) }}>
                 <p>Close this question without a reply? They will see it as closed.</p>

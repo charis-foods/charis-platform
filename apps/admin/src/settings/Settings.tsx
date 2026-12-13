@@ -74,7 +74,7 @@ const Bank = ({ saved }: Readonly<{ saved: Saved }>): ReactElement => {
         <TextInput label="Bank" value={bank} change={setBank} error={say(action.errors, 'bank', 'Enter the bank')} />
         <TextInput label="Account name" value={name} change={setName} error={say(action.errors, 'name', 'Enter the account name')} />
         <TextInput label="Account number" mode="numeric" value={number} change={setNumber} error={say(action.errors, 'number', 'Enter the 10 digits')} />
-        <button type="button" className="button button-start" disabled={action.busy} onClick={save}>Save account</button>
+        <button type="button" data-bottom-cta className="button button-start" disabled={action.busy} onClick={save}>Save account</button>
         <p className="muted">Only the lead developer can approve a different account. Every attempt is recorded.</p>
       </div>
     </Work>
@@ -127,7 +127,7 @@ const VariantForm = ({ productId, variant, zones, done }: Readonly<{ productId: 
         <TextInput label="Step" mode="numeric" value={v.step} change={(step) => { set({ step }) }} error={say(e, 'qty_increment', 'Enter a whole number')} />
       </div>
       {variant !== null && <Tick checked={v.available} change={(available) => { set({ available }) }} error={say(e, 'price_kobo', 'Set a distributor price first')}>Available to order</Tick>}
-      <button type="button" className="button button-start" disabled={action.busy} onClick={save}>{variant === null ? 'Add variant' : `Save ordering rules for ${variant.label}`}</button>
+      <button type="button" data-bottom-cta className="button button-start" disabled={action.busy} onClick={save}>{variant === null ? 'Add variant' : `Save ordering rules for ${variant.label}`}</button>
       {variant !== null && (
         <>
           <p className="muted">The distributor and supermarket prices are set in <Link to="/settings/prices">Prices</Link>.</p>
@@ -176,7 +176,7 @@ const ProductForm = ({ product, zones, done }: Readonly<{ product: Product | nul
       {upload.isSuccess && <p role="status">Uploaded. Press Save to use it.</p>}
       {upload.isError && <div className="panel panel-error" role="alert">The image was not uploaded. Use a JPG or PNG up to 10 MB.</div>}
       {product !== null && <Tick checked={v.active} change={(active) => { set({ active }) }}>Shown to distributors</Tick>}
-      <button type="button" className="button button-start" disabled={action.busy || upload.isPending} onClick={save}>{product === null ? 'Add product' : 'Save product'}</button>
+      <button type="button" data-bottom-cta className="button button-start" disabled={action.busy || upload.isPending} onClick={save}>{product === null ? 'Add product' : 'Save product'}</button>
       {product !== null && [...product.product_variants].sort((a, b) => a.label.localeCompare(b.label)).map((variant) => <VariantForm key={variant.id} productId={product.id} variant={variant} zones={zones} />)}
       {product !== null && <VariantForm key={`new-${String(product.product_variants.length)}`} productId={product.id} variant={null} zones={zones} />}
     </div>
@@ -244,7 +244,7 @@ const Zones = (): ReactElement => {
         <SelectInput label="State or FCT" options={[['', 'Choose'], ...states.map((s) => [s, s] as const)]} value={state} change={(next) => { setState(next); setPlace('') }} error={say(action.errors, 'state', action.errors['state'] === 'taken' ? 'That zone is already here' : 'Choose a state')} />
         <SelectInput label="City / LGA" options={[['', 'Whole state'], ...(places.data ?? []).filter((p) => p.state === state).map((p) => [String(p.id), p.city_lga] as const)]} value={place} change={setPlace} />
         <MoneyInput label="Delivery charge (₦)" value={charge} change={setCharge} error={say(action.errors, 'charge_kobo', 'Enter the charge in naira')} />
-        <button type="button" className="button button-start" disabled={action.busy} onClick={add}>Add zone</button>
+        <button type="button" data-bottom-cta className="button button-start" disabled={action.busy} onClick={add}>Add zone</button>
       </div>
     </Work>
   )
@@ -262,7 +262,7 @@ const Places = (): ReactElement => {
         {action.notice}
         <SelectInput label="State or FCT" options={[['', 'Choose'], ...states.map((s) => [s, s] as const)]} value={state} change={setState} error={say(action.errors, 'state', 'Choose a state')} />
         <TextInput label="City / LGA" value={city} change={setCity} error={say(action.errors, 'city_lga', action.errors['city_lga'] === 'taken' ? 'That place is already listed' : 'Enter the place')} />
-        <button type="button" className="button button-start" disabled={action.busy} onClick={() => { const bad = needed({ state, city_lga: city }); action.setErrors(bad); if (Object.keys(bad).length === 0) action.run((client) => call(client, actedSchema, 'create_location', { state, city_lga: city })) }}>Add place</button>
+        <button type="button" data-bottom-cta className="button button-start" disabled={action.busy} onClick={() => { const bad = needed({ state, city_lga: city }); action.setErrors(bad); if (Object.keys(bad).length === 0) action.run((client) => call(client, actedSchema, 'create_location', { state, city_lga: city })) }}>Add place</button>
       </div>
     </Work>
   )

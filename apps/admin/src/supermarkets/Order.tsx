@@ -216,8 +216,8 @@ const RecordPayment = ({ o }: Readonly<{ o: SmOrder }>): ReactElement => {
       {stale && amount > 0 && <div className="panel panel-waiting" role="status">You typed {money(amount)}. The order now owes {money(Math.max(-o.balance_kobo, 0))}. If a colleague has just recorded this same payment, do not record it again.</div>}
       {run.panel}
       {draft === null && ((amount === -o.balance_kobo && o.balance_kobo < 0) || amount === 0)
-        ? <button type="button" className="button button-start" disabled={run.busy} onClick={() => { record(review()) }}>Record payment</button>
-        : <Confirm action="Record payment" confirm="Yes, record it" busy={run.busy} disabled={run.busy} check={() => true}
+        ? <button type="button" data-bottom-cta className="button button-start" disabled={run.busy} onClick={() => { record(review()) }}>Record payment</button>
+        : <Confirm action="Record payment" confirm="Yes, record it" bottomCta busy={run.busy} disabled={run.busy} check={() => true}
           onOpen={(open) => { setDraft(open ? review() : null) }}
           run={() => { if (draft !== null) record(draft) }}><p>{draft?.summary}</p></Confirm>}
     </Panel>
