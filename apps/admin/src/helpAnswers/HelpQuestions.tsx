@@ -1,10 +1,11 @@
 import { Badge } from '@charis/shared/components/Badge'
 import { Confirm } from '@charis/shared/components/Confirm'
 import { lagosTime } from '@charis/shared/lib/dates'
-import { useId, useState, type ReactElement } from 'react'
+import { useEffect, useId, useState, type ReactElement } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { AreaInput, Tick } from '../ui/Inputs'
 import { Load } from '../ui/Load'
+import { useNotice } from '../ui/notice'
 import { Page, Work } from '../ui/Page'
 import { useAction } from '../ui/useAction'
 import { HelpTabs, intro } from './HelpAnswers'
@@ -47,6 +48,9 @@ const Card = ({ q }: Readonly<{ q: TeamQuestion }>): ReactElement => {
     if (save) void navigate('/help-answers/new', { state: { from: q.id, question: q.text, answer: reply.trim(), audience: q.asker_kind === 'distributor' ? 'distributors' : 'staff' } })
   })
   const busy = action.busy
+  const lost = action.result?.result === 'stale' && q.status === 'answered'
+  const { show } = useNotice()
+  useEffect(() => { if (lost) show(null) }, [lost, show])
   const send = (): void => {
     if (reply.trim() === '') { setBlank(true); return }
     setBlank(false)
@@ -64,12 +68,13 @@ const Card = ({ q }: Readonly<{ q: TeamQuestion }>): ReactElement => {
         <>
           <p className="answer-bubble">{q.reply}</p>
           <p className="muted help-card-meta">{q.replied_by ?? 'Charis team'}{q.replied_at === null ? '' : `, ${lagosTime(q.replied_at)}`}</p>
-          {!editing && <div className="actions"><button type="button" className="button button-secondary" onClick={() => { setReply(q.reply ?? ''); setEditing(true) }}>Change reply</button></div>}
+          {!editing && !lost && <div className="actions"><button type="button" className="button button-secondary" onClick={() => { setReply(q.reply ?? ''); setEditing(true) }}>Change reply</button></div>}
         </>
       )}
       {q.status === 'closed' && <p className="muted">Closed without a reply{q.replied_at === null ? '' : `, ${lagosTime(q.replied_at)}`}</p>}
-      {(editing || q.status !== 'answered') && (
+      {(editing || lost || q.status !== 'answered') && (
         <div className="help-card-reply">
+          {lost && <div className="panel panel-waiting" role="alert">Someone else replied first. Your text is kept here; check their reply before you send.</div>}
           <AreaInput label={`Reply to ${who}`} help={`They see this in Ask Charis. Distributors also get an email saying you replied. ${String(reply.trim().length)} / 1,000`} value={reply} change={(v) => { setReply(v); setBlank(false) }} disabled={busy} error={replyError} />
           <Tick checked={save} change={setSave} disabled={busy}>Also save as a Help answer</Tick>
           <div className="actions help-card-actions">
