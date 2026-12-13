@@ -1,13 +1,14 @@
 import { shortDate, today } from '@charis/shared/lib/dates'
 import { money, parseNaira } from '@charis/shared/lib/money'
 import { Badge } from '@charis/shared/components/Badge'
+import { FormRow, RowActions } from '@charis/shared/components/Layout'
 import { useState, type ReactElement, type SubmitEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { Load } from '../ui/Load'
 import { DateInput, MoneyInput, SelectInput, TextInput } from '../ui/Inputs'
 import { useSheet, useStaff, type Method, type Reply, type Sheet, type Staff } from './data'
 import { useLocked } from './EntryForm'
-import { firstDay, HistoryList, historyRows, monthOptions, useFirstMonth, useNames, Pills, RecordsPage, ReplyPanel, SendAgain, thisMonth } from './parts'
+import { CardLine, firstDay, HistoryList, historyRows, monthOptions, useFirstMonth, useNames, Pills, RecordsPage, ReplyPanel, RowNote, SendAgain, thisMonth } from './parts'
 import { useSender } from './requests'
 import { futureDate, lockedWords, methodWords, monthWords, pickDate, pickMethod, salariesSaved, salaryCount, sayWhy, tooLong, typeAmount, typeName } from './words'
 
@@ -74,40 +75,56 @@ const SheetForm = ({ sheet, month, setMonth, paidOn, setPaidOn, method, setMetho
   const people: Paid = sender.reply?.result === 'already_paid' ? sender.reply.people : []
   const asked = sheet.rows.find((r) => r.staff_id === asking)
   return (
-    <form className="stack" noValidate onSubmit={submit}>
+    <form className="form salary-form" noValidate onSubmit={submit}>
       {saved !== null && <div className="panel panel-success" role="status">{salariesSaved(saved.n, saved.total)} <Link to={`/records/entries?kind=salary&salary_month=${month}`}>See them in Entries</Link></div>}
-      <SelectInput label="Salary month" value={month} options={monthOptions(first)} change={(m) => { setMonth(m); setLines({}); setSaved(null) }} />
-      <DateInput label="Date paid" value={paidOn} max={today()} change={(d) => { setPaidOn(d); setErrors({}) }} error={errors['paid_on']} />
+      <FormRow>
+        <SelectInput label="Salary month" size="s" value={month} options={monthOptions(first)} change={(m) => { setMonth(m); setLines({}); setSaved(null) }} />
+        <DateInput label="Date paid" value={paidOn} max={today()} change={(d) => { setPaidOn(d); setErrors({}) }} error={errors['paid_on']} />
+      </FormRow>
       {lockedMonth !== null && <div className="panel panel-waiting" role="status">{lockedWords(lockedMonth, 'salary')} <Link to="/records/months">Go to Months</Link></div>}
       <Pills label="How was it paid?" options={methodOptions} value={method} change={(m) => { setMethod(m); setErrors({}) }} error={errors['method']} />
-      {sheet.rows.length === 0 ? <p>Nobody is on the pay list for {monthWords(month)}. Add people below.</p> : (
-        <ul className="plain-list">
+      {sheet.rows.length === 0 ? <p className="muted">Nobody is on the pay list for {monthWords(month)}. Add people below.</p> : (
+        <table className="table table-compact salary-sheet">
+          <thead><tr><th>Who was paid</th><th className="amount">Usual pay</th><th>This month</th></tr></thead>
           {sheet.rows.map((r) => {
             const l = line(r.staff_id, r.usual_pay_kobo)
+            const already = r.paid.map((p) => `Already paid ${money(p.amount_kobo)} on ${shortDate(p.paid_on)}`)
             return (
-              <li key={r.staff_id} className="work-panel salary-row">
-                <label className="check"><input type="checkbox" checked={l.ticked} onChange={(event) => { tick(r, event.target.checked) }} /><span><strong>{r.name}</strong>{r.role_title === null ? '' : `, ${r.role_title}`}</span></label>
-                <span className="muted">Usual pay {money(r.usual_pay_kobo)}</span>
-                {r.paid.map((p) => <span key={p.entry_id} className="muted">Already paid {money(p.amount_kobo)} on {shortDate(p.paid_on)}</span>)}
+              <tbody key={r.staff_id}>
+                <tr className={l.ticked ? 'row-editing' : undefined}>
+                  <td><label className="check"><input type="checkbox" checked={l.ticked} onChange={(event) => { tick(r, event.target.checked) }} /><span><strong>{r.name}</strong>{r.role_title === null ? '' : `, ${r.role_title}`}</span></label><CardLine phone={[`Usual pay ${money(r.usual_pay_kobo)}`, ...already]} /></td>
+                  <td className="amount card-hide">{money(r.usual_pay_kobo)}</td>
+                  <td className="card-hide">{already.length === 0 ? <span className="muted">Not yet</span> : already.map((words, n) => <span key={`${words}-${String(n)}`} className="already">{words}</span>)}</td>
+                </tr>
                 {asking === r.staff_id && (
-                  <div className="confirm" role="group" aria-label="Record another salary">
-                    <p>{r.name} already has a salary for {monthWords(month)} ({r.paid.map((p) => `${money(p.amount_kobo)} on ${shortDate(p.paid_on)}`).join(', ')}). Record another?</p>
-                    <div className="actions">
-                      <button type="button" className="button" onClick={() => { setLine(r.staff_id, r.usual_pay_kobo, { ticked: true, second: true }); setAsking(null) }}>Yes, record another</button>
-                      <button type="button" className="button button-secondary" onClick={() => { setLine(r.staff_id, r.usual_pay_kobo, { ticked: false, second: false }); setAsking(null) }}>No, untick</button>
+                  <RowNote span={3}>
+                    <div className="confirm" role="group" aria-label="Record another salary">
+                      <p>{r.name} already has a salary for {monthWords(month)} ({r.paid.map((p) => `${money(p.amount_kobo)} on ${shortDate(p.paid_on)}`).join(', ')}). Record another?</p>
+                      <div className="actions">
+                        <button type="button" className="button" onClick={() => { setLine(r.staff_id, r.usual_pay_kobo, { ticked: true, second: true }); setAsking(null) }}>Yes, record another</button>
+                        <button type="button" className="button-link" onClick={() => { setLine(r.staff_id, r.usual_pay_kobo, { ticked: false, second: false }); setAsking(null) }}>No, untick</button>
+                      </div>
                     </div>
-                  </div>
+                  </RowNote>
                 )}
-                {l.ticked && <MoneyInput label={`Amount paid to ${r.name} (₦)`} value={l.amount} change={(amount) => { setLine(r.staff_id, r.usual_pay_kobo, { amount }) }} error={errors[`line:${r.staff_id}`]} />}
-                {l.ticked && <TextInput label="Note" value={l.note} change={(note) => { setLine(r.staff_id, r.usual_pay_kobo, { note }) }} error={errors[`note:${r.staff_id}`]} />}
-              </li>
+                {l.ticked && (
+                  <tr className="row-editing">
+                    <td colSpan={3}>
+                      <FormRow>
+                        <MoneyInput label={`Amount paid to ${r.name} (₦)`} value={l.amount} change={(amount) => { setLine(r.staff_id, r.usual_pay_kobo, { amount }) }} error={errors[`line:${r.staff_id}`]} />
+                        <TextInput label="Note" size="m" value={l.note} change={(note) => { setLine(r.staff_id, r.usual_pay_kobo, { note }) }} error={errors[`note:${r.staff_id}`]} />
+                      </FormRow>
+                    </td>
+                  </tr>
+                )}
+              </tbody>
             )
           })}
-        </ul>
+        </table>
       )}
       {people.length > 0 && asked === undefined && <div className="panel panel-waiting" role="status">{people.map((p) => p.name).join(', ')} already paid for {monthWords(month)}.</div>}
       <ReplyPanel sender={sender} context={{ locked: 'salary' }} />
-      <p><strong>{salaryCount(ticked.length)}, total {money(total)}</strong></p>
+      <dl className="totals"><div><dt>Ticked</dt><dd>{salaryCount(ticked.length)}</dd></div><div><dt>Total</dt><dd>{money(total)}</dd></div></dl>
       {errors['lines'] !== undefined && <span className="field-error">{errors['lines']}</span>}
       <div className="actions">
         <button data-bottom-cta type="submit" className="button" disabled={sender.busy || ticked.length === 0 || lockedMonth !== null}>Save {salaryCount(ticked.length)}</button>
@@ -155,17 +172,21 @@ const StaffForm = ({ person, done }: Readonly<{ person: Staff | null; done: () =
     return <SendAgain sender={sender} onAnswer={(r) => { if (r?.result === 'done') done() }} words={<p>{typeof pendingName === 'string' ? pendingName : name}</p>} />
   }
   return (
-    <form className="stack" noValidate onSubmit={submit}>
+    <form className="form" noValidate onSubmit={submit}>
       <TextInput label="Name" value={name} change={setName} error={errors['name']} />
-      <TextInput label="Role" value={role} change={setRole} error={errors['role_title']} />
-      <MoneyInput label="Usual monthly pay (₦)" value={pay} change={setPay} error={errors['usual_pay_kobo']} />
-      <SelectInput label="Started (month)" value={started} options={months} change={setStarted} error={errors['started_on']} />
-      <SelectInput label="Left (month, empty if still working)" value={left} options={[['', 'Still working'], ...months]} change={setLeft} error={errors['left_on']} />
+      <FormRow>
+        <TextInput label="Role" size="m" value={role} change={setRole} error={errors['role_title']} />
+        <MoneyInput label="Usual monthly pay (₦)" value={pay} change={setPay} error={errors['usual_pay_kobo']} />
+      </FormRow>
+      <FormRow>
+        <SelectInput label="Started (month)" size="s" value={started} options={months} change={setStarted} error={errors['started_on']} />
+        <SelectInput label="Left (month)" size="s" value={left} options={[['', 'Still working'], ...months]} change={setLeft} error={errors['left_on']} help="Still working if they have not left." />
+      </FormRow>
       {payChanged && <TextInput label="Why change the pay? (needed)" value={why} change={setWhy} error={errors['reason']} />}
       <ReplyPanel sender={sender} context={{ locked: 'entry' }} />
       <div className="actions">
         <button data-bottom-cta type="submit" className="button" disabled={sender.busy}>{person === null ? 'Add to the pay list' : 'Save'}</button>
-        <button type="button" className="button button-secondary" onClick={done}>Cancel</button>
+        <button type="button" className="button-link" onClick={done}>Cancel</button>
       </div>
     </form>
   )
@@ -176,33 +197,36 @@ const PayList = ({ staff }: Readonly<{ staff: readonly Staff[] }>): ReactElement
   const [editing, setEditing] = useState<string | null>(null)
   const [history, setHistory] = useState<string | null>(null)
   return (
-    <section className="work-panel">
-      <h2>Pay list</h2>
-      {editing === 'new' ? <StaffForm person={null} done={() => { setEditing(null) }} /> : <div className="actions"><button type="button" className="button button-secondary" onClick={() => { setEditing('new') }}>+ Add a person</button></div>}
-      <table className="table sm-table">
-        <thead><tr><th>Person</th><th>Role</th><th>Started</th><th className="amount">Usual pay</th><th>Status</th><th><span className="visually-hidden">Actions</span></th></tr></thead>
-        <tbody>
-          {staff.map((s) => [
-            <tr key={s.id}>
-              <td data-label="Person">{s.name}</td>
-              <td data-label="Role">{s.role_title ?? 'None'}</td>
-              <td data-label="Started">{monthWords(s.started_on)}</td>
-              <td data-label="Usual pay" className="amount">{money(s.usual_pay_kobo)}</td>
-              <td data-label="Status">{s.left_on === null ? <Badge words="On the pay list" look="confirmed" /> : <Badge words={`Left, ${monthWords(s.left_on)}`} look="awaiting" />}</td>
-              <td data-label="Actions">
-                <button type="button" className="button button-secondary" onClick={() => { setEditing(s.id) }}>Edit</button>{' '}
-                <button type="button" className="link-button" onClick={() => { setHistory(history === s.id ? null : s.id) }}>History</button>
-              </td>
-            </tr>,
-            ...(editing === s.id || history === s.id ? [
-              <tr key={`${s.id}-more`} className="wide-row"><td colSpan={6} className="wide">
-                {editing === s.id && <StaffForm person={s} done={() => { setEditing(null) }} />}
-                {history === s.id && <HistoryList rows={historyRows(s.history, names)} />}
-              </td></tr>,
-            ] : []),
-          ])}
-        </tbody>
-      </table>
+    <section className="work-panel records-width" aria-labelledby="pay-list">
+      <div className="panel-head">
+        <h2 id="pay-list">Pay list</h2>
+        <button type="button" className="button button-secondary" aria-expanded={editing === 'new'} onClick={() => { setEditing(editing === 'new' ? null : 'new') }}>+ Add a person</button>
+      </div>
+      {editing === 'new' && <div className="panel-section"><h3>Add a person</h3><StaffForm person={null} done={() => { setEditing(null) }} /></div>}
+      {staff.length === 0 ? <p className="muted">Nobody on the pay list yet.</p> : (
+        <table className="table table-compact">
+          <thead><tr><th>Person</th><th>Started</th><th className="amount">Usual pay</th><th>Status</th><th className="row-actions"><span className="visually-hidden">Actions</span></th></tr></thead>
+          <tbody>
+            {staff.map((s) => [
+              editing === s.id
+                ? <tr key={s.id} className="row-editing"><td colSpan={5}><h3 className="row-title">Edit {s.name}</h3><StaffForm person={s} done={() => { setEditing(null) }} /></td></tr>
+                : (
+                  <tr key={s.id} className={s.left_on === null ? undefined : 'row-muted'}>
+                    <td><strong>{s.name}</strong><CardLine shown={s.role_title ?? 'No role'} phone={[`Since ${monthWords(s.started_on)}`, money(s.usual_pay_kobo)]} /></td>
+                    <td className="card-hide">{monthWords(s.started_on)}</td>
+                    <td className="amount card-hide">{money(s.usual_pay_kobo)}</td>
+                    <td>{s.left_on === null ? <Badge words="On the pay list" look="confirmed" /> : <Badge words={`Left, ${monthWords(s.left_on)}`} look="awaiting" />}</td>
+                    <RowActions>
+                      <button type="button" className="button-link" aria-label={`Edit ${s.name}`} onClick={() => { setEditing(s.id) }}>Edit</button>
+                      <button type="button" className="button-link" aria-expanded={history === s.id} aria-label={`History for ${s.name}`} onClick={() => { setHistory(history === s.id ? null : s.id) }}>History</button>
+                    </RowActions>
+                  </tr>
+                ),
+              ...(history === s.id ? [<RowNote key={`${s.id}-history`} span={5}><HistoryList inline rows={historyRows(s.history, names)} /></RowNote>] : []),
+            ])}
+          </tbody>
+        </table>
+      )}
     </section>
   )
 }
@@ -218,7 +242,7 @@ export const Salaries = (): ReactElement => {
   const sheet = useSheet(firstDay(month))
   return (
     <RecordsPage title="Salaries">
-      <section className="work-panel">
+      <section className="work-panel records-width">
         <h2>Record salaries paid</h2>
         <Load query={sheet}>{(s) => <SheetForm key={month} sheet={s} month={month} setMonth={setMonth} paidOn={paidOn} setPaidOn={setPaidOn} method={method} setMethod={setMethod} first={first} />}</Load>
       </section>
