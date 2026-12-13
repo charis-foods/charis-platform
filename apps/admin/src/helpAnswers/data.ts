@@ -111,6 +111,7 @@ export const errorFor = (errors: Readonly<Record<string, string>>, field: string
 }
 
 export const savedWords = 'Saved. People see this the next time they open Ask Charis.'
+export const savedOffWords = "Saved and switched off. People don't see it yet."
 
 export const cutQuestion = (text: string): Readonly<{ question: string; cut: boolean }> => {
   const t = text.trim()

@@ -1,7 +1,7 @@
 import { Confirm } from '@charis/shared/components/Confirm'
 import { lagosTime } from '@charis/shared/lib/dates'
 import { helpLinks } from '@charis/shared/lib/help/links'
-import { useEffect, useState, type ReactElement } from 'react'
+import { useEffect, useRef, useState, type ReactElement } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { z } from 'zod'
 import { AreaInput, SelectInput, TextInput, Tick } from '../ui/Inputs'
@@ -10,7 +10,7 @@ import { useNotice } from '../ui/notice'
 import { Page, Work } from '../ui/Page'
 import { useAction } from '../ui/useAction'
 import {
-  audiences, audienceWords, blankFields, cutQuestion, errorFor, fieldsOf, helpActs, linkOptions, savedWords, useHelpAnswer, useHelpAnswerEvents,
+  audiences, audienceWords, blankFields, cutQuestion, errorFor, fieldsOf, helpActs, linkOptions, savedOffWords, savedWords, useHelpAnswer, useHelpAnswerEvents,
   type HelpAnswerEvent, type HelpAnswerRow, type HelpFields,
 } from './data'
 import '../websiteAnswers/answers.css'
@@ -73,14 +73,19 @@ const Form = ({ answer, start, onHistory }: Readonly<{ answer: HelpAnswerRow | n
   const [version, setVersion] = useState<number | null>(answer?.version ?? null)
   const [previewOpen, setPreviewOpen] = useState(false)
   const latest = useHelpAnswer(id)
-  const action = useAction((done) => { if (done.id !== undefined) void navigate('/help-answers', { state: { said: savedWords } }) })
+  const forcedOff = answer === null && start.fromQuestion !== null
+  const savedOn = useRef(false)
+  const action = useAction((done) => { if (done.id !== undefined) void navigate('/help-answers', { state: { said: savedOn.current ? savedWords : savedOffWords } }) })
   const busy = action.busy
   const set = <K extends keyof HelpFields>(key: K) => (value: HelpFields[K]): void => { setFields((was) => ({ ...was, [key]: value })) }
   const stale = action.result?.result === 'stale' ? action.result : null
   const { show } = useNotice()
   useEffect(() => { if (stale !== null) show(null) }, [stale, show])
   const theirVersion = latest.data ?? null
-  const save = (): void => { action.run(helpActs.save(id, fields, version, start.fromQuestion)) }
+  const save = (): void => {
+    savedOn.current = !forcedOff && fields.active
+    action.run(helpActs.save(id, fields, version, start.fromQuestion))
+  }
   const takeTheirs = (): void => {
     if (theirVersion === null) return
     setFields(fieldsOf(theirVersion))
@@ -122,8 +127,9 @@ const Form = ({ answer, start, onHistory }: Readonly<{ answer: HelpAnswerRow | n
           {!fields.suggested && err('suggested_order') !== undefined && <p className="field-error" role="alert">{err('suggested_order')}</p>}
           <fieldset className="field">
             <legend>Status</legend>
-            <label className="check"><input type="radio" name="help-status" checked={fields.active} disabled={busy} onChange={() => { set('active')(true) }} /><span>On</span></label>
+            <label className="check"><input type="radio" name="help-status" checked={fields.active} disabled={busy || forcedOff} aria-describedby={forcedOff ? 'help-status-off' : undefined} onChange={() => { set('active')(true) }} /><span>On</span></label>
             <label className="check"><input type="radio" name="help-status" checked={!fields.active} disabled={busy} onChange={() => { set('active')(false) }} /><span>Off</span></label>
+            {forcedOff && <span id="help-status-off" className="field-help">Save it, then switch it on from the list.</span>}
           </fieldset>
         </Work>
         <button type="button" className="button button-secondary answer-preview-button" aria-expanded={previewOpen} onClick={() => { setPreviewOpen(!previewOpen) }}>Preview</button>
