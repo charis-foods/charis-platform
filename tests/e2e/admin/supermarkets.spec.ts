@@ -175,7 +175,7 @@ test('a supermarket order goes from entry to a paid-out share, a return comes of
   await step('The next payout is the new share less the adjustment, with its reason', async () => {
     await admin.goto(`/supermarkets/payouts/${who.distributorId}`)
     await expect(admin.main.locator('dl.totals')).toContainText(['Shares₦20,000.00', 'Adjustments−₦4,000.00', 'Payout₦16,000.00'].join(''))
-    await expect(admin.text(/Return of 1 damaged carton/).first()).toBeVisible()
+    await expect(admin.text(/Return of 1 damaged carton/).filter({ visible: true }).first()).toBeVisible()
     await pay('₦16,000.00')
     expect(smDb.payouts(who.distributorId)).toBe('2900000,1600000')
   })

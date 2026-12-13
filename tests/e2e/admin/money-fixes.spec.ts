@@ -402,7 +402,7 @@ test('Mark delivered tells staff when the lines change while it is open, and con
   await step('A change before the panel is opened is simply shown, with no "changed" message', async () => {
     sql(`begin; update public.sm_order_lines set qty_ordered = 3 where order_id = '${order}' and line_no = 1; update public.sm_orders set version = version + 1 where id = '${order}'; commit;`)
     await refetch(admin.page)
-    await expect(admin.main.locator('tr', { hasText: 'Premium Date Fruit Syrup' }).first().locator('td').nth(1)).toHaveText('3')
+    await expect(admin.main.locator('table', { has: admin.page.locator('caption', { hasText: 'Order lines' }) }).locator('tr', { hasText: 'Premium Date Fruit Syrup' }).locator('td').nth(1)).toHaveText('3')
   })
 
   const deliver = await openPanel(admin.page, 'Mark delivered')
