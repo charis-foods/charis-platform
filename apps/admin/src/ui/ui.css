@@ -166,3 +166,6 @@
   .records-tiles { grid-template-columns: minmax(0, 1fr); grid-auto-rows: 1fr; }
   .records-tiles .tile-label { min-height: 0; }
 }
+
+.email-text summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
+.email-body { white-space: pre-wrap; max-width: 40rem; margin: 4px 0 0; }
