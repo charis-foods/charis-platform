@@ -49,7 +49,7 @@ const LpoAction = ({ o }: Readonly<{ o: SmOrder }>): ReactElement => {
       <TextInput label={lpoLabel} value={lpo} change={setLpo} error={lpoError(lpo, fieldError(run.errors, 'lpo_number'))} help={lpoHelp} />
       <p className="muted">The invoice copy already issued does not change. After saving, issue an updated copy below before sending it.</p>
       {run.panel}
-      <button type="button" className="button button-start" disabled={run.busy || typed === o.lpo_number || lpo.trim().length > 60}
+      <button type="button" className="button button-start" data-bottom-cta disabled={run.busy || typed === o.lpo_number || lpo.trim().length > 60}
         onClick={() => { run.go(() => send('set_sm_lpo_number', { id: o.id, expected_version: o.version, lpo_number: typed })) }}>Save LPO number</button>
     </Panel>
   )

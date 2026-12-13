@@ -199,13 +199,13 @@ const Editor = ({ post, mine, choices }: EditorProps): ReactElement => {
   const publishLabel = status === 'unpublished' ? 'Publish again' : 'Publish'
   const main = (
     <>
-      {status === 'draft' && <button type="button" className="button button-secondary" disabled={busy} onClick={save}>Save draft</button>}
+      {status === 'draft' && <button type="button" className="button button-secondary" data-bottom-cta disabled={busy} onClick={save}>Save draft</button>}
       {live && (
-        <Confirm action="Save changes" confirm="Update" cancel="Not yet" busy={busy} check={() => !unchanged()} run={save}>
+        <Confirm action="Save changes" confirm="Update" cancel="Not yet" bottomCta busy={busy} check={() => !unchanged()} run={save}>
           <p>Update the live post? Readers will see your changes within about 10 minutes.</p>
         </Confirm>
       )}
-      {status === 'unpublished' && <button type="button" className="button" disabled={busy} onClick={save}>Save changes</button>}
+      {status === 'unpublished' && <button type="button" className="button" data-bottom-cta disabled={busy} onClick={save}>Save changes</button>}
       {status !== 'published' && !asking && <button ref={focusPublish} type="button" className={status === 'draft' ? 'button button-start' : 'button button-secondary'} disabled={busy} onClick={startPublish}>{publishLabel}</button>}
       {asking && (
         <div className="confirm" role="group" aria-label={`Confirm: ${publishLabel}`} tabIndex={-1} ref={focusAsk} onKeyDown={(event) => { if (event.key === 'Escape' && !busy) closePublish() }}>

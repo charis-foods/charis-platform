@@ -47,7 +47,7 @@ const General = ({ saved }: Readonly<{ saved: Saved }>): ReactElement => {
         <TextInput label="Contact phone" type="tel" value={v.contact_phone} change={(contact_phone) => { set({ contact_phone }) }} error={say(e, 'contact_phone', 'This cannot be empty')} />
         <TextInput label="Contact email" type="email" value={v.contact_email} change={(contact_email) => { set({ contact_email }) }} error={say(e, 'contact_email', 'This cannot be empty')} />
         <AreaInput label="Notification recipients, one per line" value={v.recipients} change={(next) => { set({ recipients: next }) }} error={say(e, 'notification_recipients', 'Enter at least one email address, and check each one')} />
-        <button type="button" className="button button-start" disabled={action.busy} onClick={save}>Save</button>
+        <button type="button" className="button button-start" data-bottom-cta disabled={action.busy} onClick={save}>Save</button>
       </div>
     </Work>
   )

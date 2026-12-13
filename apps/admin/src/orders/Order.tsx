@@ -193,7 +193,7 @@ const Accounts = ({ order: o }: Readonly<{ order: Order }>): ReactElement => {
 const Actions = ({ order: o }: Readonly<{ order: Order }>): ReactElement => {
   const unpaid = o.received_kobo === 0
   const list: ReactNode[] = []
-  if (o.status === 'payment_under_review') list.push(<Link key="review" className="button button-start" to={`/orders/${o.id}/review`}>Review payment</Link>)
+  if (o.status === 'payment_under_review') list.push(<Link key="review" className="button button-start" data-bottom-cta to={`/orders/${o.id}/review`}>Review payment</Link>)
   if (o.status === 'payment_needs_attention') list.push(<Link key="record" className="button button-start" to={`/orders/${o.id}/review`}>Record money found</Link>)
   if (['payment_confirmed', 'ready_for_delivery', 'delivered'].includes(o.status)) list.push(<Link key="more" className="button button-secondary button-start" to={`/orders/${o.id}/review`}>Record more money</Link>)
   if (o.status === 'payment_confirmed') list.push(<Link key="schedule" className="button button-start" to={`/orders/${o.id}/schedule`}>Schedule delivery</Link>)
