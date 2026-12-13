@@ -13,7 +13,7 @@ begin
   if jsonb_typeof(fields) is distinct from 'object' then perform private.refuse('fields', 'invalid'); end if;
   select * into o from public.outlets x where x.id = save_outlet_billing.outlet_id for update;
   if o.id is null then perform private.refuse('outlet_id', 'not_found'); end if;
-  select d.id into earner from public.distributors d where d.id = o.distributor_id and d.approval_status = 'approved';
+  select d.id into earner from public.distributors d where d.id = o.distributor_id and d.approval_status = 'approved' for share;
   select * into b from public.sm_branches x where x.outlet_id = o.id for update;
   if b.outlet_id is not null then
     select * into a from public.sm_accounts x where x.id = b.account_id;
@@ -44,9 +44,12 @@ begin
 end
 $$;
 
-do $$
+create function private.fill_branch_earners() returns int
+language plpgsql security definer set search_path = ''
+as $$
 declare
   b record;
+  n int := 0;
   now_at timestamptz := private.clock_now();
 begin
   for b in
@@ -54,12 +57,19 @@ begin
     join public.outlets o on o.id = x.outlet_id
     join public.distributors d on d.id = o.distributor_id and d.approval_status = 'approved'
     where x.distributor_id is null
+      and not exists (select 1 from public.sm_events e where e.outlet_id = x.outlet_id and e.type = 'branch_link_changed')
     order by x.outlet_id
+    for update of x
   loop
     perform private.sm_event(b.account_id, null, b.outlet_id, null, null, 'branch_link_changed', 'internal',
       jsonb_build_object('from', null, 'to', b.distributor_id, 'reason', 'Copied from the shop''s linked distributor account (owner, 13 December 2026)', 'forfeited', 0, 'forfeited_kobo', 0), now_at);
     update public.sm_branches x set distributor_id = b.distributor_id, linked_since = now_at, version = x.version + 1, updated_at = now_at
     where x.outlet_id = b.outlet_id;
+    n := n + 1;
   end loop;
+  return n;
 end
 $$;
+revoke all on function private.fill_branch_earners() from public, anon, authenticated, service_role;
+
+select private.fill_branch_earners();
