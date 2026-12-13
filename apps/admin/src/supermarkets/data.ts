@@ -86,8 +86,6 @@ export type SmPrice = z.infer<typeof priceSchema>
 const statementSchema = z.object({ opening_kobo: z.number().nullable(), closing_kobo: z.number(), rows: z.array(z.object({ at: when, invoice_number: z.string(), branch: z.string().nullable(), branch_label: z.string().nullable(), what: z.string(), reference: z.string().nullable(), charge_kobo: z.number(), payment_kobo: z.number(), balance_kobo: z.number() })) })
 export type SmStatement = z.infer<typeof statementSchema>
 const checkSchema = z.object({ id: z.number(), period_from: day, period_to: day, matched: z.number(), note: z.string().nullable(), done_at: when })
-const outletSchema = z.object({ id: z.uuid(), name: z.string().nullable(), branch_label: z.string().nullable(), address: z.string().nullable(), town_name: z.string().nullable(), phone_e164: z.string().nullable() })
-export type OutletChoice = z.infer<typeof outletSchema>
 const distributorChoiceSchema = z.object({ id: z.uuid(), business_name: z.string(), dealer_ref: z.string() })
 
 export type OrderFilter = Readonly<{ tab: string; text: string; state: string; distributor: string; account?: string; from?: string; to?: string }>
@@ -207,13 +205,6 @@ export const useSmPrices = (): UseQueryResult<readonly SmPrice[]> =>
     return z.array(priceSchema).parse(raw.map((v) => ({ id: v.id, label: v.label, product: v.products.name, dist_kobo: v.variant_prices?.price_kobo ?? null, sm_kobo: v.variant_sm_prices?.price_kobo ?? null, sm_version: v.variant_sm_prices?.version ?? null,
       unit_ok: v.ordering_unit !== null && v.ordering_unit.trim() !== '' && v.units_per_ordering_unit !== null }))
       .sort((a, b) => a.product.localeCompare(b.product) || a.label.localeCompare(b.label)))
-  })
-export const useOutletChoices = (text: string, pick = ''): UseQueryResult<readonly OutletChoice[]> =>
-  useRead(['sm-outlet-choices', text, pick], async () => {
-    let q = db.from('admin_sm_outlet_choices').select('id, name, branch_label, address, town_name, phone_e164').order('name').limit(20)
-    if (text.trim() !== '') q = q.or(['name', 'branch_label', 'address'].map((c) => `${c}.ilike."${pattern(text)}"`).join(','))
-    else if (pick !== '') q = q.eq('id', pick)
-    return rows(outletSchema, await q.throwOnError())
   })
 export const useApprovedDistributors = (): UseQueryResult<readonly z.infer<typeof distributorChoiceSchema>[]> =>
   useRead(['sm-approved'], async () => rows(distributorChoiceSchema, await db.from('distributors').select('id, business_name, dealer_ref').eq('approval_status', 'approved').order('business_name').throwOnError()))

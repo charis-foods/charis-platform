@@ -14,7 +14,8 @@ import { Load } from '../ui/Load'
 import { useNotice } from '../ui/notice'
 import { Page, Work } from '../ui/Page'
 import { useAction } from '../ui/useAction'
-import { outletActs, parseProblems, phoneShown, problemField, problemWords, statusWords, useOutlet, useOutletAccount, type Problem, useOutletEvents, useOutletTypes, useTowns, type Outlet, type OutletEvent, type OutletFields } from './data'
+import { Billing } from './Billing'
+import { outletActs, parseProblems, phoneShown, problemField, problemWords, statusWords, useOutlet, type Problem, useOutletEvents, useOutletTypes, useTowns, type Outlet, type OutletEvent, type OutletFields } from './data'
 
 const hideReasons = ['No longer stocks Charis', 'Shop has closed', 'Details being checked', 'Other'] as const
 
@@ -130,10 +131,9 @@ const Linker = ({ value, name, change, disabled }: Readonly<{ value: string; nam
   )
 }
 
-const useForAccount = (): string | null => {
+const usePresetType = (): string | null => {
   const [search] = useSearchParams()
-  const account = search.get('account')
-  return account !== null && z.uuid().safeParse(account).success ? account : null
+  return search.get('type') === 'supermarket' ? 'supermarket' : null
 }
 
 const arrivedSchema = z.object({ problems: z.array(z.string()).optional(), typed: z.object({ fields: z.record(z.string(), z.string()), products: z.array(z.string()) }).optional(), said: z.string().optional() })
@@ -145,7 +145,7 @@ const Form = ({ outlet }: Readonly<{ outlet: Outlet | null }>): ReactElement => 
   const [sent, setSent] = useState<OutletFields>(opened)
   const [openedProducts, setOpenedProducts] = useState<readonly string[]>(outlet?.product_ids ?? [])
   const location = useLocation()
-  const forAccount = useForAccount()
+  const preset = usePresetType()
   const arrived = arrivedSchema.safeParse(location.state).data
   const [first] = useState(arrived)
   const typedArrived = first?.typed !== undefined
@@ -180,7 +180,11 @@ const Form = ({ outlet }: Readonly<{ outlet: Outlet | null }>): ReactElement => 
   const carry = action.failure?.code === 'publish_blocked' ? { problems: action.failure.detail.problems }
     : action.result?.result === 'stale' ? { typed: { fields, products } }
     : action.result?.result === 'done' ? { said: action.result.status === 'published' ? 'Published.' : 'Saved.' } : null
-  useEffect(() => { if (created) void navigate(`/outlets/${id}${forAccount === null ? '' : `?account=${forAccount}`}`, { replace: true, state: carry }) }, [created, carry, id, navigate, forAccount])
+  useEffect(() => { if (created) void navigate(`/outlets/${id}`, { replace: true, state: carry }) }, [created, carry, id, navigate])
+  useEffect(() => {
+    const type = outlet === null && preset !== null ? types.data?.find((t) => t.slug === preset && !t.retired) : undefined
+    if (type !== undefined) setFields((was) => (was.type_id === '' ? { ...was, type_id: type.id } : was))
+  }, [outlet, preset, types.data])
   const duplicate = action.failure?.code === 'duplicate' ? action.failure.detail : null
   const stateTowns = (towns.data ?? []).filter((t) => t.state === state)
   const typeName = (types.data ?? []).find((t) => t.id === fields.type_id)?.name ?? ''
@@ -344,33 +348,19 @@ const Form = ({ outlet }: Readonly<{ outlet: Outlet | null }>): ReactElement => 
   )
 }
 
-const SupermarketAccount = ({ id }: Readonly<{ id: string }>): ReactElement => {
-  const account = useOutletAccount(id)
-  if (account.isPending || (account.isFetching && account.data === null)) return <></>
-  return (
-    <Load query={account}>
-      {(found) => found === null
-        ? <div className="panel panel-neutral"><p>No supermarket account yet.</p><p><Link className="button button-secondary" to={`/supermarkets/accounts/new?outlet=${id}`}>Create a supermarket account for this shop</Link></p></div>
-        : <div className="panel panel-neutral"><p>This shop is a branch of a supermarket account. <Link to={`/supermarkets/accounts/${found}`}>Open the account</Link></p></div>}
-    </Load>
-  )
-}
-
 const Existing = ({ id }: Readonly<{ id: string }>): ReactElement => {
   const outlet = useOutlet(id)
-  const supermarket = useOutletTypes().data?.find((t) => t.slug === 'supermarket')?.id
-  const forAccount = useForAccount()
   const [tab, setTab] = useState<'details' | 'history'>('details')
   return (
     <Page title="Outlet" heading={outlet.data?.name ?? 'Outlet'}>
-      {forAccount === null ? <Link to="/outlets">← All outlets</Link> : <Link to={`/supermarkets/accounts/${forAccount}?add=${id}`}>← Back to the supermarket account to add this shop as a branch</Link>}
+      <Link to="/outlets">← All outlets</Link>
       <div className="tabs" role="group" aria-label="Show">
         <button type="button" className="chip" aria-pressed={tab === 'details'} onClick={() => { setTab('details') }}>Details</button>
         <button type="button" className="chip" aria-pressed={tab === 'history'} onClick={() => { setTab('history') }}>History</button>
       </div>
       {tab === 'history' && <History id={id} />}
       <div hidden={tab === 'history'}>
-        <Load query={outlet}>{(o) => o === null ? <Work><p>This outlet was deleted, or there is no such outlet. <Link to="/outlets">Back to all outlets</Link></p></Work> : <>{supermarket !== undefined && o.type_id === supermarket && forAccount === null && <SupermarketAccount id={o.id} />}<Form key={o.id} outlet={o} /></>}</Load>
+        <Load query={outlet}>{(o) => o === null ? <Work><p>This outlet was deleted, or there is no such outlet. <Link to="/outlets">Back to all outlets</Link></p></Work> : <><Billing outlet={o} /><Form key={o.id} outlet={o} /></>}</Load>
       </div>
     </Page>
   )
@@ -378,7 +368,6 @@ const Existing = ({ id }: Readonly<{ id: string }>): ReactElement => {
 
 export const OutletEdit = (): ReactElement => {
   const id = useParams()['id']
-  const forAccount = useForAccount()
-  if (id === undefined) return <Page title="Add outlet">{forAccount === null ? <Link to="/outlets">← All outlets</Link> : <Link to={`/supermarkets/accounts/${forAccount}`}>← Back to the supermarket account</Link>}<Form outlet={null} /></Page>
+  if (id === undefined) return <Page title="Add outlet"><Link to="/outlets">← All outlets</Link><Form outlet={null} /></Page>
   return <Existing key={id} id={id} />
 }
