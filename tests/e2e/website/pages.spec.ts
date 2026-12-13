@@ -722,7 +722,7 @@ test('the header, footer, logo and product cards are real links the keyboard can
   await expect(footer.getByRole('link', { name: 'Blog', exact: true })).not.toHaveAttribute('target', /.+/)
   await expect(footer.getByRole('link', { name: 'Distributor sign in' })).toHaveCount(0)
   await expect(footer.getByRole('link', { name: 'Charis Foods home' })).toHaveAttribute('href', '/')
-  for (const social of ['Instagram', 'Facebook', 'Twitter']) await expect(footer.getByRole('link', { name: `Charis Foods on ${social}` })).toBeVisible()
+  for (const social of ['Instagram', 'Facebook', 'Twitter', 'LinkedIn']) await expect(footer.getByRole('link', { name: `Charis Foods on ${social}` })).toBeVisible()
   const year = new Intl.DateTimeFormat('en-NG', { year: 'numeric', timeZone: 'Africa/Lagos' }).format(new Date())
   await expect(footer.getByText(`Charis Foods © ${year}. All rights reserved.`, { exact: true })).toBeVisible()
   await expect(footer.getByText('Touchcore')).toHaveCount(0)
