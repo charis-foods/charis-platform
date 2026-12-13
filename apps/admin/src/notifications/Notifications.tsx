@@ -1,6 +1,6 @@
 import { lagosTime } from '@charis/shared/lib/dates'
-import { useState, type ReactElement, type SubmitEvent } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useEffect, useState, type ReactElement, type SubmitEvent } from 'react'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { markRead, sendTest, useAlerts, useJobs, useUnsent } from '../data'
 import { Emails } from '../ui/Emails'
 import { TextInput } from '../ui/Inputs'
@@ -16,6 +16,14 @@ export const Notifications = (): ReactElement => {
   const jobs = useJobs({ text: search.get('q') ?? '' })
   const test = useAction()
   const seen = useAction()
+  const { hash } = useLocation()
+  const unsentReady = unsent.isSuccess
+  useEffect(() => {
+    if (hash !== '#unsent' || !unsentReady) return
+    const target = document.getElementById('unsent')
+    target?.scrollIntoView({ block: 'start' })
+    target?.focus({ preventScroll: true })
+  }, [hash, unsentReady])
   return (
     <Page title="Notifications">
       <button type="button" className="button button-secondary button-start" disabled={test.busy} onClick={() => { test.run(sendTest) }}>Send test email</button>
@@ -37,7 +45,7 @@ export const Notifications = (): ReactElement => {
           )}
         </Load>
       </Work>
-      <Work title="Unsent emails"><Load query={unsent}>{(list) => <Emails jobs={list} canResend />}</Load></Work>
+      <Work title="Unsent emails" id="unsent"><Load query={unsent}>{(list) => <Emails jobs={list} canResend />}</Load></Work>
       <Work title="All emails">
         <form className="search" role="search" onSubmit={(event: SubmitEvent) => { event.preventDefault(); setSearch(text.trim() === '' ? {} : { q: text.trim() }) }}>
           <TextInput label="Search recipient, order or distributor" type="search" value={text} change={setText} />
