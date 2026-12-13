@@ -13,7 +13,7 @@ export type Dashboard = Screen & Readonly<{
 }>
 
 export const dashboard = (page: Page): Dashboard => {
-  const totals = page.locator('.totals')
+  const totals = page.locator('.totals').first()
   return {
     ...screen(page),
     open: (queue) => step(queue === undefined ? 'Open the staff dashboard' : `Open the "${queue}" queue`, async () => { await page.goto(queue === undefined ? adminUrl : `${adminUrl}/?queue=${queue}`) }),
@@ -41,9 +41,9 @@ export const orderList = (page: Page): OrderList => {
     nothing: base.text('Nothing here yet.'),
     search: (text) => step(`Search the orders for "${text}"`, async () => {
       await open()
-      const toggle = page.getByRole('button', { name: 'Filters', exact: true })
-      if (await toggle.isVisible() && await toggle.getAttribute('aria-expanded') === 'false') await toggle.click()
-      await base.field('Dealer ref, invoice, order, business or payer').fill(text)
+      const field = base.field('Dealer ref, invoice, order, business or payer')
+      if (!(await field.isVisible())) await page.getByRole('button', { name: 'Filters', exact: true }).click()
+      await field.fill(text)
       await base.button('Search').click()
     }),
     badge: (text) => page.locator('.badge').filter({ hasText: text }).first(),
