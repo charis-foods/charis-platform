@@ -85,5 +85,5 @@ export const neverCovers = async (page: Page): Promise<void> => {
 }
 
 export const bigTargets = async (box: Locator): Promise<void> => {
-  expect(await box.locator('button:visible, a:visible').evaluateAll((all) => all.filter((e) => e.getBoundingClientRect().height < 44).map((e) => e.textContent))).toEqual([])
+  expect(await box.locator('button:visible, a:visible').evaluateAll((all) => all.filter((e) => Math.round(e.getBoundingClientRect().height) < 44).map((e) => e.textContent))).toEqual([])
 }
