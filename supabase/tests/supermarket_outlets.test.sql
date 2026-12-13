@@ -59,5 +59,46 @@ select is((select count(*) from public.sm_accounts where name = 'Brand New Mart'
 select is(pg_temp.billing('00000000-0000-4000-8000-0000000000f2', 'x', (select id from public.sm_accounts where name = 'Corner Grocer'), null, true) ->> 'result', 'done', 'confirmed, the shop joins');
 select is((select billing_mode from public.sm_accounts where name = 'Corner Grocer'), 'head_office', 'and the supermarket switches to head office billing');
 
+insert into public.outlets (id, name, town_id, address, phone_e164, type_id, status, distributor_id, created_at, updated_at) values
+  ('00000000-0000-4000-8000-0000000000f4', 'Linked Mart', '00000000-0000-4000-8000-0000000000e1', '4 Market Road', '+2348010000004', (select id from public.outlet_types where slug = 'supermarket'), 'draft',
+    (select id from public.distributors where business_name = 'approved Foods'), now(), now()),
+  ('00000000-0000-4000-8000-0000000000f5', 'Pending Mart', '00000000-0000-4000-8000-0000000000e1', '5 Market Road', '+2348010000005', (select id from public.outlet_types where slug = 'supermarket'), 'draft',
+    (select id from public.distributors where business_name = 'pending Foods'), now(), now());
+select is(pg_temp.billing('00000000-0000-4000-8000-0000000000f4', 'Linked Mart', null, null, true) ->> 'result', 'done', 'a shop with a linked distributor starts buying from Charis');
+select is((select distributor_id from public.sm_branches where outlet_id = '00000000-0000-4000-8000-0000000000f4'), (select id from public.distributors where business_name = 'approved Foods'),
+  'its linked distributor earns on its orders (owner, 13 December 2026)');
+select is(pg_temp.billing('00000000-0000-4000-8000-0000000000f5', 'ignored', (pg_temp.acct('00000000-0000-4000-8000-0000000000f4')).id, null, true) ->> 'result', 'done', 'a shop linked to a pending distributor joins a head office');
+select is((select distributor_id from public.sm_branches where outlet_id = '00000000-0000-4000-8000-0000000000f5'), null, 'a distributor not yet approved is not made the earner');
+
+insert into public.outlets (id, name, town_id, address, phone_e164, type_id, status, distributor_id, created_at, updated_at) values
+  ('00000000-0000-4000-8000-0000000000f6', 'Joining Mart', '00000000-0000-4000-8000-0000000000e1', '6 Market Road', '+2348010000006', (select id from public.outlet_types where slug = 'supermarket'), 'draft',
+    (select id from public.distributors where business_name = 'other Foods'), now(), now()),
+  ('00000000-0000-4000-8000-0000000000f7', 'Closed Mart', '00000000-0000-4000-8000-0000000000e1', '7 Market Road', '+2348010000007', (select id from public.outlet_types where slug = 'supermarket'), 'draft',
+    (select id from public.distributors where business_name = 'closed Foods'), now(), now());
+select is(pg_temp.billing('00000000-0000-4000-8000-0000000000f6', 'ignored', (pg_temp.acct('00000000-0000-4000-8000-0000000000f4')).id, null, true) ->> 'result', 'done', 'a shop with an approved linked distributor joins a head office');
+select is((select distributor_id from public.sm_branches where outlet_id = '00000000-0000-4000-8000-0000000000f6'), (select id from public.distributors where business_name = 'other Foods'), 'and its linked distributor earns on its orders');
+select isnt((select linked_since from public.sm_branches where outlet_id = '00000000-0000-4000-8000-0000000000f6'), null, 'from the moment it joined');
+select is(pg_temp.billing('00000000-0000-4000-8000-0000000000f7', 'ignored', (pg_temp.acct('00000000-0000-4000-8000-0000000000f4')).id, null, true) ->> 'result', 'done', 'a shop linked to a closed distributor joins');
+select is((select distributor_id from public.sm_branches where outlet_id = '00000000-0000-4000-8000-0000000000f7'), null, 'a closed distributor is not made the earner');
+
+update public.sm_branches set distributor_id = null, linked_since = null where outlet_id in ('00000000-0000-4000-8000-0000000000f4', '00000000-0000-4000-8000-0000000000f6');
+update public.sm_branches set distributor_id = (select id from public.distributors where business_name = 'gone Foods') where outlet_id = '00000000-0000-4000-8000-0000000000f1';
+update public.outlets set distributor_id = (select id from public.distributors where business_name = 'approved Foods') where id = '00000000-0000-4000-8000-0000000000f1';
+update public.outlets set distributor_id = (select id from public.distributors where business_name = 'other Foods') where id = '00000000-0000-4000-8000-0000000000f3';
+update public.sm_branches set distributor_id = null where outlet_id = '00000000-0000-4000-8000-0000000000f3';
+insert into public.sm_events (account_id, outlet_id, type, at, visibility, data)
+select account_id, outlet_id, 'branch_link_changed', now(), 'internal', '{"to": null, "reason": "Staff chose None"}' from public.sm_branches where outlet_id = '00000000-0000-4000-8000-0000000000f3';
+create temp table before_fill as select outlet_id, distributor_id, version from public.sm_branches;
+select is(private.fill_branch_earners(), 2, 'the one-time fill finds only branches with no earner whose shop has an approved linked distributor');
+select is((select distributor_id from public.sm_branches where outlet_id = '00000000-0000-4000-8000-0000000000f4'), (select id from public.distributors where business_name = 'approved Foods'), 'a branch with no earner takes its shop''s approved distributor');
+select is((select version from public.sm_branches where outlet_id = '00000000-0000-4000-8000-0000000000f4'), (select version + 1 from before_fill where outlet_id = '00000000-0000-4000-8000-0000000000f4'), 'with a new version');
+select is((select count(*) from public.sm_events where outlet_id = '00000000-0000-4000-8000-0000000000f4' and type = 'branch_link_changed')::int, 1, 'and one recorded change');
+select is((select distributor_id from public.sm_branches where outlet_id = '00000000-0000-4000-8000-0000000000f6'), (select id from public.distributors where business_name = 'other Foods'), 'each branch takes its own shop''s distributor');
+select is((select distributor_id from public.sm_branches where outlet_id = '00000000-0000-4000-8000-0000000000f5'), null, 'a shop linked to a pending distributor stays with no earner');
+select is((select distributor_id from public.sm_branches where outlet_id = '00000000-0000-4000-8000-0000000000f1'), (select id from public.distributors where business_name = 'gone Foods'), 'a branch that already has an earner is left alone');
+select is((select distributor_id from public.sm_branches where outlet_id = '00000000-0000-4000-8000-0000000000f2'), null, 'a shop with no linked distributor stays with no earner');
+select is((select distributor_id from public.sm_branches where outlet_id = '00000000-0000-4000-8000-0000000000f3'), null, 'a branch whose earner staff set to None is left alone');
+select is(private.fill_branch_earners(), 0, 'running it again changes nothing');
+
 select * from finish();
 rollback;

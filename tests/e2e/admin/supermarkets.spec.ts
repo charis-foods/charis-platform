@@ -4,7 +4,7 @@ import { sql } from '../../auth/local'
 import { expect, test } from '../framework/fixtures'
 import { expectNoSideScroll } from '../framework/layout'
 import { outletsDb } from '../framework/outlets'
-import { people } from '../framework/people'
+import { people, renameDistributor } from '../framework/people'
 import { step } from '../framework/step'
 import { smDb } from '../framework/supermarkets'
 import { billShop, billToHeadOffice, earnsFor } from '../pages/admin/billing'
@@ -339,4 +339,32 @@ test('any outlet type can buy from Charis (owner, 12 December 2026)', async ({ a
   await admin.button('Save', true).click()
   await expect(admin.text('Saved. This shop now buys from Charis.')).toBeVisible()
   await expect(admin.text(/^This shop buys from Charis and pays its own invoices\./)).toBeVisible()
+})
+
+test("a shop's linked distributor earns on its orders once it buys from Charis, and staff can change it (owner, 13 December 2026)", async ({ admin }) => {
+  const town = outletsDb.town('Rivers', unique('Earntown'))
+  const shopName = unique('E2E Linked Shop')
+  const who = await people.distributor()
+  const business = unique('E2E Earner Foods')
+  renameDistributor(who, { business })
+  const second = await people.distributor()
+  const shop = outletsDb.outlet(town, shopName, 'draft', who.distributorId)
+  smDb.forget(shopName)
+  await admin.as()
+  await admin.goto(`/outlets/${shop}`)
+  await admin.field('This shop buys from Charis').check()
+  await admin.field('It is a new supermarket and pays its own invoices').check()
+  await expect(admin.text(`${business} will earn on this shop's orders if their account is approved. You can change who earns on its supermarket page.`)).toBeVisible()
+  await admin.field('Billing contact').fill('Mr Obi')
+  await admin.field('Billing phone').fill(`080${String(Math.floor(10000000 + Math.random() * 89999999))}`)
+  await admin.field('Billing address').fill('5 Aba Road')
+  await admin.field('Billing state').selectOption('Rivers')
+  await admin.button('Save', true).click()
+  await expect(admin.text('Saved. This shop now buys from Charis.')).toBeVisible()
+  const account = sql(`select account_id from public.sm_branches where outlet_id = '${shop}'`)
+  await admin.goto(`/supermarkets/accounts/${account}`)
+  const row = admin.main.locator('li.credit', { has: admin.page.getByRole('link', { name: shopName, exact: true }) })
+  await expect(row.getByText(`Earns on orders: ${business}`)).toBeVisible()
+  await earnsFor(admin, account, shopName, second.distributorId)
+  expect(sql(`select distributor_id from public.sm_branches where outlet_id = '${shop}'`)).toBe(second.distributorId)
 })
