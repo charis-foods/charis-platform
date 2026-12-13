@@ -475,6 +475,7 @@ Everything below is an extension: the website does not have it. DES-03 needs eac
 | 23 | Phase 3: the two-step confirmation extended to the supermarket and payout money actions (§S1) | new | Approved by the owner, 5 December 2026 |
 | 24 | Phase 5 Business records: the two-step confirmation for void an entry or loan, remove a receipt, lock (and Lock again) and reopen a month, and "Yes, record another" / "No, untick" for a second salary; the row highlight in `--charis-cream`; the "Always on" label on system categories; the Counted column on lists opened from a report figure; profit and loss shown as words with `--success` and `--error` text | §R1 | Approved under the owner's build mandate, 6 December 2026 |
 | 25 | Phase 6 Blog: topic buttons and tag pills, the reading column and the quote's yellow bar, share links with yellow icon circles, the author box, grey loading shapes, the admin Live, Draft and Taken down badges, the History Before and After boxes, the Distributors and supermarkets reminder panel | §B5 | Pending |
+| 26 | Phase 7 Help: the Ask Charis box and button in the admin and portal, the Ask and Your questions tabs, the new-reply dot, the unseen reply bar, the Your questions cards and the Questions for the team cards (§H1 to §H5) | new | Pending the owner's approval with PR #82 |
 
 ### Before launch, as part of the Design gate (ARCHITECTURE 11.1)
 
@@ -1681,22 +1682,22 @@ Covers the Help button and box on every signed-in admin and portal page, and the
 
 ### H1. Look (owner, 13 December 2026: "the same type on the website")
 
-The Help box is the website's Ask Charis box (§F3), the same in the admin and the portal: the same pill button, panel, header, bubbles, pills, typing area, phone full screen, states, behaviour and motion, with the same sizes and colours. Only the words, the tabs (§H3), the link pill and the states in §H4 differ. It uses the shared CSS variables (§7), which hold the website's values, so no new colour, size or radius is added. The panel's 150ms fade and rise is left out when reduced motion is preferred.
+The Help box is the website's Ask Charis box (§F3), the same in the admin and the portal: the same pill button, panel, header, bubbles, pills, typing area, phone full screen, states, behaviour and motion, with the same sizes and colours, and the same name, **Ask Charis** (owner, 13 December 2026, showing the website button: "like this"). Only the words, the tabs (§H3), the link pill and the states in §H4 differ. It uses the shared CSS variables (§7), which hold the website's values, so no new colour, size or radius is added. The panel's 150ms fade and rise is left out when reduced motion is preferred.
 
 ### H2. The button
 
-- The Ask Charis button exactly (§F3.1): the brown pill with the 48px `--charis-yellow` circle and brown speech-bubble icon, white Nunito 700 16px words, fixed bottom right 28px from the edges with the site's soft shadow, icon only on phones (under 650px) 16px from the edges above `env(safe-area-inset-bottom)`. The words are "Help".
-- Accessible name "Help, open questions"; with an unseen reply, "Help, 1 new reply" (or "{n} new replies") and a 12px `--error` dot with a 2px white ring at the circle's top right.
+- The Ask Charis button exactly (§F3.1): the brown pill with the 48px `--charis-yellow` circle and brown speech-bubble icon, white Nunito 700 16px words, fixed bottom right 28px from the edges with the site's soft shadow, icon only on phones (under 650px) 16px from the edges above `env(safe-area-inset-bottom)`. The words are "Ask Charis", as on the website.
+- Accessible name "Ask Charis, open questions"; with an unseen reply, "Ask Charis, 1 new reply" (or "{n} new replies") and a 12px `--error` dot with a 2px white ring at the circle's top right.
 - It never covers a page's main button on a phone: the same `data-bottom-cta` rule as §F3.1, on the portal's checkout, pay and upload buttons and the admin's review, record payment and save buttons.
 
 ### H3. The box
 
-- **Header:** as §F3.2, "Help" for the title, close button "Close Help". Under the header, two tabs as the admin's existing tab style: **Ask** and **Your questions** (with the new-reply dot when unseen).
+- **Header:** as §F3.2, "Ask Charis" for the title, close button "Close Ask Charis". Under the header, two tabs as the admin's existing tab style: **Ask** and **Your questions** (with the new-reply dot when unseen).
 - **Ask tab:** as §F3.2 and §F3.4, with these words:
   - Greeting: "Hi, ask how to do something or what something means."
   - Heading over the suggestions: "Common questions".
   - Placeholder: admin "e.g. How do I make a shop a branch?", portal "e.g. How do I pay for an order?".
-  - Small line: "Answers are written by the Charis team. Help is not a person. Don't type passwords or bank details."
+  - Small line: "Answers are written by the Charis team. Help is not a person. Questions you send are read by Charis staff and kept for up to 180 days after the reply. Don't type passwords or bank details."
   - An answer's link shows as one brown pill with the yellow arrow circle, "Open {page}". It goes to that page in the same tab and closes the box (the conversation is kept). A pending distributor sees no link to approved-only pages (PRD §H4).
   - The text field has `maxlength="300"`.
 - **Your questions tab:** a list, newest first. Each item is a white card (1px `--border`, 20px radius, 16px padding): the question in 16px `--text-strong`, the date asked in 13px `--text-body`, and a status badge in the main status styles (text plus colour): **Waiting for a reply** (waiting), **Answered** (success), **Closed** (neutral). An answered item shows the reply in a `--charis-cream` bubble under it, with "{name or Charis team}, {date}" in 13px. An unseen reply has a 4px `--charis-yellow` left bar until the tab has been open once. Empty state: "You haven't sent any questions."
@@ -1710,8 +1711,10 @@ The Help box is the website's Ask Charis box (§F3), the same in the admin and t
 | Sending | **Send to the Charis team** shows "Sending…" and is disabled |
 | Sent | "Sent. The Charis team will reply here." with **See your questions** |
 | Numbers or email | "Take out numbers and email addresses, then send it again. Don't send bank details here." (the question stays in the field) |
-| Too many waiting | "You have 5 questions waiting. The team will reply soon." with **See your questions** |
-| Can't send | "Couldn't send your question. Try again." with **Try again** |
+| Too many waiting | "You have 5 questions waiting. The team will reply soon." with **See your questions**; the text stays in the field |
+| Can't send | "Couldn't send your question. Try again." with **Try again**, which resends the same question; the text stays in the field |
+| Too short | "Type a little more, at least 3 letters." (1 or 2 characters; nothing is sent) |
+| Answer switched off | An answer shown earlier in the conversation that staff have switched off is replaced by "That answer isn't available any more." |
 | Can't load | "Help isn't available right now." with **Try again** |
 
 There is no price state, shop state or product list.
@@ -1733,7 +1736,7 @@ As §F4.2 with: Audience (two radio buttons, Staff or Distributors, required, fi
 - A list of cards, waiting first, oldest first, then answered and closed. Each card: the question (16px `--text-strong`), "{asker} · Admin" or "{business name} ({reference}) · Portal" with the business name linking to the distributor, the date, and its status badge.
 - A waiting card has a **Reply** field (label "Reply to {first name or business name}", help text "They see this in Help. Distributors also get an email saying you replied."), a tick **Also save as a Help answer**, **Send reply** (brown button) and **Close without a reply** (a plain link button, with a Confirm: "Close this question without a reply? They will see it as closed.").
 - An answered card shows the reply and who sent it, with **Change reply** (opens the field again with the reply filled in).
-- After Send reply with the tick, the add-answer form opens filled in; leaving it unsaved keeps the reply sent.
+- After Send reply with the tick, the add-answer form opens filled in and set to Off, with the notice "Take out anything that names this person or business before switching it on."; leaving it unsaved keeps the reply sent.
 - Phone: one column, buttons full width.
 
 #### H5.4 Admin home tile
