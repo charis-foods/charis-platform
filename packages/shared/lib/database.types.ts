@@ -737,6 +737,68 @@ isOneToOne: false
       referencedColumns: ["version"]
     }
                   ]
+                },"help_answer_events": {
+                  Row: {
+                    "actor_id": string | null,"answer_id": string,"at": string,"changes": Json,"id": number,"type": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_id"?: string | null,"answer_id": string,"at": string,"changes"?: Json,"id"?: number,"type": string
+                  }
+                  Update: {
+                    "actor_id"?: string | null,"answer_id"?: string,"at"?: string,"changes"?: Json,"id"?: number,"type"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"help_answers": {
+                  Row: {
+                    "active": boolean,"answer": string,"audience": string,"created_at": string,"created_by": string | null,"id": string,"link": string | null,"other_ways": (string)[],"question": string,"suggested_order": number | null,"updated_at": string,"updated_by": string | null,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"answer": string,"audience": string,"created_at": string,"created_by"?: string | null,"id": string,"link"?: string | null,"other_ways"?: (string)[],"question": string,"suggested_order"?: number | null,"updated_at": string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Update: {
+                    "active"?: boolean,"answer"?: string,"audience"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"link"?: string | null,"other_ways"?: (string)[],"question"?: string,"suggested_order"?: number | null,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"help_question_events": {
+                  Row: {
+                    "actor_id": string | null,"at": string,"id": number,"question_id": string,"reply": string | null,"type": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_id"?: string | null,"at": string,"id"?: number,"question_id": string,"reply"?: string | null,"type": string
+                  }
+                  Update: {
+                    "actor_id"?: string | null,"at"?: string,"id"?: number,"question_id"?: string,"reply"?: string | null,"type"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "help_question_events_question_id_fkey"
+      columns: ["question_id"]
+isOneToOne: false
+      referencedRelation: "help_questions"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"help_questions": {
+                  Row: {
+                    "asker_id": string,"asker_kind": string,"created_at": string,"id": string,"replied_at": string | null,"replied_by": string | null,"reply": string | null,"reply_seen_at": string | null,"status": string,"text": string,"text_key": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "asker_id": string,"asker_kind": string,"created_at": string,"id": string,"replied_at"?: string | null,"replied_by"?: string | null,"reply"?: string | null,"reply_seen_at"?: string | null,"status": string,"text": string,"text_key": string,"version"?: number
+                  }
+                  Update: {
+                    "asker_id"?: string,"asker_kind"?: string,"created_at"?: string,"id"?: string,"replied_at"?: string | null,"replied_by"?: string | null,"reply"?: string | null,"reply_seen_at"?: string | null,"status"?: string,"text"?: string,"text_key"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"invoices": {
                   Row: {
                     "adjustment_kobo": number,"adjustment_reason": string | null,"bank_snapshot": NonNullable<Json>,"id": string,"issued_at": string,"issued_by": string | null,"order_id": string,"pdf_ready_at": string | null,"pdf_sha256": string | null,"pdf_status": string,"reason": string | null,"received_at_issue_kobo": number,"superseded_at": string | null,"total_kobo": number,"version_no": number
@@ -2620,6 +2682,22 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"admin_help_answer_events": {
+                  Row: {
+                    "actor_id": string | null,"actor_name": string | null,"answer_id": string | null,"at": string | null,"changes": Json | null,"id": number | null,"type": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                },"admin_help_answers": {
+                  Row: {
+                    "active": boolean | null,"answer": string | null,"audience": string | null,"created_at": string | null,"id": string | null,"last_changed_at": string | null,"last_changed_by": string | null,"link": string | null,"other_ways": (string)[] | null,"question": string | null,"suggested_order": number | null,"updated_at": string | null,"version": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
                 },"admin_money_totals": {
                   Row: {
                     "cancelled_kobo": number | null,"confirmed_kobo": number | null,"placed_kobo": number | null,"refunded_kobo": number | null
@@ -4205,6 +4283,30 @@ isOneToOne: false
                            },
 "website_answers":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"admin_help_questions":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"ask_help":
+{ Args: { "id": string,"text": string }; Returns: Json
+                           },
+"close_help_question":
+{ Args: { "expected_version": number,"id": string }; Returns: Json
+                           },
+"help_answers":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"my_help_questions":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"reply_help_question":
+{ Args: { "expected_version": number,"id": string,"reply": string }; Returns: Json
+                           },
+"save_help_answer":
+{ Args: { "expected_version": number | null,"fields": Json,"from_question_id"?: string | null,"id": string }; Returns: Json
+                           },
+"seen_help_replies":
+{ Args: { "shown": Json }; Returns: Json
                            }
           }
           Enums: {

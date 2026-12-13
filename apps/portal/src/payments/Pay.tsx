@@ -181,7 +181,7 @@ const Form = ({ order: o, userId, saved, wasSent }: Readonly<{ order: FullOrder;
       {showError && <div className="panel panel-error" role="alert">{noConnection} Nothing is shown as submitted until Charis has it.</div>}
       {send.data?.result === 'not_now' && <div className="panel panel-waiting" role="status">This order changed, so no receipt is needed now. <Link to={`/orders/${o.id}`}>View order</Link></div>}
       <div className="pill-row">
-        <button type="submit" className="pill pill-big" disabled={busy || waiting}><span className="pill-dot"><BiCheck size={28} aria-hidden /></span>Submit payment</button>
+        <button data-bottom-cta type="submit" className="pill pill-big" disabled={busy || waiting}><span className="pill-dot"><BiCheck size={28} aria-hidden /></span>Submit payment</button>
         <Link to={`/orders/${o.id}/invoice`}>Cancel</Link>
       </div>
       {waiting && <span className="muted">Wait until every file is uploaded.</span>}

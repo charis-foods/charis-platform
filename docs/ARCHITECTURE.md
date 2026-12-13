@@ -3346,7 +3346,7 @@ Covers the Help box on every signed-in admin and portal page, the admin's Help a
 - **Questions for the team** are sent with `ask_help`, read back with `my_help_questions()` and marked seen with `seen_help_replies()`.
 - **Staff** keep answers and reply in a new admin section, **Help answers** (`/help-answers`, `/help-answers/new`, `/help-answers/:id`, `/help-answers/questions`), through `save_help_answer`, `reply_help_question` and `close_help_question`.
 - **The reply email** is one new notification template, `help_reply`, queued by `reply_help_question` in the same transaction and sent by the existing `send-notifications` (core §9).
-- No AI service, no new library, no background job. New: two tables, two history tables, eight functions and two private helpers, two views and one email template.
+- No AI service, no new library, no background job. New: two tables, two history tables, eight functions and private helpers, two views and one email template.
 
 ```mermaid
 flowchart LR
@@ -3362,7 +3362,7 @@ flowchart LR
 
 | Place | Change | PR |
 |---|---|---|
-| `supabase/migrations/202612xx_help.sql` | tables, RLS, functions, views, grants, the `help_reply` template, the starting answers (PRD §H8) | 1 |
+| `supabase/migrations/20261213000200_help.sql` | tables, RLS, functions, views, grants, the `help_reply` template, the starting answers (PRD §H8) | 1 |
 | `private.job_still_true` and the `notification_jobs` checks | the `help` branch and the about and template checks (§H7); `send-notifications` needs no change, because the text is in the payload | 1 |
 | Core §5.3, §6.1, §7 function table, §9, §11.1, §12, §13, §14 | done in this docs change: Phase 7 rows and pointers to this part (§H10) | docs |
 | Core §7 Removing personal data | the Phase 7 step (§H3.5), done in this docs change | docs |
@@ -3407,7 +3407,7 @@ flowchart LR
 
 `help_question_events` keeps every reply and close (`replied`, `closed`, with the text and who). It is deleted with its question.
 
-**Deletion (PRD FR-73):** answered and closed questions, with their events, are deleted when `replied_at <= private.clock_now() - interval '180 days'`, by `admin_help_questions()` when staff open the list and by `ask_help` (each deletes old rows first, reading the time once from `private.clock_now()`), as Phase 4 deletes old unanswered questions. There is no scheduled job.
+**Deletion (PRD FR-73):** answered and closed questions, with their events, are deleted when `replied_at <= private.clock_now() - interval '180 days'`, by `admin_help_questions()` when staff open the list (and when the admin home's Questions for the team tile calls it, which it does on load and every 60 seconds while staff are on the home page, so the deletion also runs then) and by `ask_help` (each deletes old rows first, reading the time once from `private.clock_now()`), as Phase 4 deletes old unanswered questions. There is no scheduled job.
 
 #### H3.3 Limits
 
@@ -3516,7 +3516,7 @@ Each PR is reviewed and merged only when the owner asks. Release follows core §
 ### H10. Changes to the core sections
 
 Made in this docs change, so the core lists name Phase 7:
-- **§5.3:** `help_answers`, `help_answer_events`, `help_questions`, `help_question_events`: no grant to pending or approved distributors; admins read through `admin_help_answers`, `admin_help_answer_events` and `admin_help_questions()`; everyone signed in reaches their own rows only through the §H4 functions.
+- **§5.3:** `help_answers`, `help_answer_events`, `help_questions`, `help_question_events`: distributors get zero rows (select is granted to `authenticated` on the answers tables and views with admin-only RLS; the question tables have no grant, §H4); admins read through `admin_help_answers`, `admin_help_answer_events` and `admin_help_questions()`; everyone signed in reaches their own rows only through the §H4 functions.
 - **§6.1:** the four tables (§H3).
 - **§7:** the eight functions (§H5) and the Phase 7 personal-data step (§H3.5).
 - **§9:** `help_reply` among the distributor emails (§H7).

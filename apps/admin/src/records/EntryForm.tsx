@@ -178,7 +178,7 @@ const Form = ({ settings, loans, locked, editing, start }: Readonly<{ settings: 
       {editing !== null && <TextInput label="Why are you changing it? (needed)" value={v.reason} change={(reason) => { set({ reason }) }} error={errors['reason']} />}
       <ReplyPanel sender={sender} context={{ locked: editing === null ? 'new' : 'entry' }} />
       <div className="actions">
-        <button type="submit" className="button" disabled={sender.busy || stale || lockedMonth !== null || oldMonth !== null || blocked !== undefined || (matches.length > 0 && !different)}>{editing === null ? 'Save entry' : 'Save changes'}</button>
+        <button type="submit" className="button" data-bottom-cta disabled={sender.busy || stale || lockedMonth !== null || oldMonth !== null || blocked !== undefined || (matches.length > 0 && !different)}>{editing === null ? 'Save entry' : 'Save changes'}</button>
         {stale && <span className="field-help">Reload the page to see the change, then edit again.</span>}
         {blocked !== undefined && <span className="field-help">{blocked}</span>}
         <Link className="button button-secondary" to={editing === null ? '/records/entries' : `/records/entries/${editing.id}`}>Cancel</Link>

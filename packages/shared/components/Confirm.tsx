@@ -5,6 +5,7 @@ type Props = Readonly<{
   confirm: string
   cancel?: string
   destructive?: boolean
+  bottomCta?: boolean
   busy: boolean
   disabled?: boolean
   check: () => boolean
@@ -14,7 +15,7 @@ type Props = Readonly<{
   children: ReactNode
 }>
 
-export const Confirm = ({ action, confirm, cancel = 'Go back', destructive = false, busy, disabled = false, check, run, refuse, onOpen, children }: Props): ReactElement => {
+export const Confirm = ({ action, confirm, cancel = 'Go back', destructive = false, bottomCta = false, busy, disabled = false, check, run, refuse, onOpen, children }: Props): ReactElement => {
   const [open, setOpen] = useState(false)
   const panel = useRef<HTMLDivElement>(null)
   const opener = useRef<HTMLButtonElement>(null)
@@ -29,7 +30,7 @@ export const Confirm = ({ action, confirm, cancel = 'Go back', destructive = fal
     else if (returning.current) opener.current?.focus()
   }, [open])
   const look = destructive ? 'button button-destructive button-start' : 'button button-start'
-  if (!open) return <button ref={opener} type="button" className={look} disabled={disabled} onClick={() => { if (check()) change(true) }}>{action}</button>
+  if (!open) return <button ref={opener} type="button" className={look} data-bottom-cta={bottomCta ? '' : undefined} disabled={disabled} onClick={() => { if (check()) change(true) }}>{action}</button>
   return (
     <div ref={panel} className="confirm" role="group" aria-label={`Confirm: ${action}`} tabIndex={-1} onKeyDown={(event) => { if (event.key === 'Escape') change(false) }}>
       {children}

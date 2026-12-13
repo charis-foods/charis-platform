@@ -2271,7 +2271,7 @@ A new admin section, **Help answers** (menu item after Website answers), with tw
 - **AC-73.2:** A 6th waiting question is refused, also when two are sent at once; the same text twice while waiting is kept once; a repeated send of a saved question (same id) is `done`, never refused.
 - **AC-73.3:** A reply with 8 or more digits in a row is refused with the §H5 words.
 - **AC-73.4:** Only admins can reply or close.
-- **AC-73.5:** A question with 8 or more digits counted as in §H5 or an email address is refused: "0803 123 4567" and "06/12/2026" are refused, "0803 123 45" (7 digits) is not.
+- **AC-73.5:** A question with 8 or more digits counted as in §H5 or an email address is refused: "0803 123 4567" and "06/12/2026" are refused, "0803 123" (7 digits) is not.
 - **AC-73.8:** An answer saved from a distributor's question is refused when its main question, other ways or answer contains that distributor's business name (at least 4 characters) or reference, ignoring case and extra spaces; an answer saved from a staff member's question has no such check.
 - **AC-73.6:** A reply to a closed question makes it Answered; close of an answered or closed question, and a stale reply or close, are refused; a second reply keeps both in the history and queues a new email (FR-74).
 - **AC-73.7:** The limits are tested one under and one over: question 2/3 and 300/301 characters, reply 1,000/1,001, main question 120/121, other ways 10/11 and each 1/2 and 80/81, 7 and 8 digits, the 6th and 7th suggested; switching an answer back on when its suggested place has been taken is refused with "Another answer has this place. Choose another."

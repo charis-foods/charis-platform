@@ -136,7 +136,7 @@ const Checkout = ({ quote: q, userId, edits }: Readonly<{ quote: Quote; userId: 
       {saveFirst.isSuccess && pending.length === 0 && place.isIdle && <div className="panel panel-waiting" role="status">Your new quantity is saved. Check the total, then press Place order.</div>}
       {saveFirst.isError && <div className="panel panel-error" role="alert">Your new quantity was not saved, so nothing was ordered. {noConnection}</div>}
       {invalid && q.blocks.length === 0 && <p className="muted" role="status">Fix the quantity marked above before you place the order.</p>}
-      <button type="button" className="pill pill-big" disabled={blocked || place.isPending || saveFirst.isPending} onClick={press}><span className="pill-dot"><BiRightArrowAlt size={28} aria-hidden /></span>Place order</button>
+      <button data-bottom-cta type="button" className="pill pill-big" disabled={blocked || place.isPending || saveFirst.isPending} onClick={press}><span className="pill-dot"><BiRightArrowAlt size={28} aria-hidden /></span>Place order</button>
     </>
   )
 }

@@ -130,7 +130,7 @@ const Form = ({ answer, fromKey, startText, onHistory }: Readonly<{ answer: Answ
         <button type="button" className="button button-secondary answer-preview-button" aria-expanded={previewOpen} onClick={() => { setPreviewOpen(!previewOpen) }}>Preview</button>
         <div className={previewOpen ? 'answer-side answer-side-open' : 'answer-side'}><Preview fields={fields} /></div>
         <div className="actions answer-footer">
-          <button type="button" className="button" disabled={busy} onClick={save}>Save</button>
+          <button type="button" className="button" data-bottom-cta disabled={busy} onClick={save}>Save</button>
           <Confirm action="Cancel" confirm="Yes, discard" destructive busy={busy} check={() => { if (!same(fields, opened)) return true; void navigate('/website-answers'); return false }} run={() => { void navigate('/website-answers') }}>
             <p>Discard what you typed?</p>
           </Confirm>
