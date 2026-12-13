@@ -88,10 +88,10 @@ export const staffOrder = (page: Page, id: string): StaffOrder => {
       if (message === undefined) await base.button('Save correction').click()
       else await confirm(page, 'Save correction', 'Yes, save the correction')
     }),
-    email: (name) => page.locator('li.email').filter({ has: page.getByText(name, { exact: true }) }),
+    email: (name) => page.locator('tr.email-row').filter({ has: page.getByText(name, { exact: true }) }),
     openCorrection,
     fillCorrection,
-    correctionLocked: correction.getByLabel('Amount for this invoice (₦)'),
+    correctionLocked: correction.getByLabel('For this invoice (₦)'),
     voidCredit: (message, reason) => step(`Void the credit, telling the distributor "${message}"`, async () => {
       await base.button(/^Void (?!this credit)/).click()
       await base.field('Message to distributor (they will see this)').last().fill(message)

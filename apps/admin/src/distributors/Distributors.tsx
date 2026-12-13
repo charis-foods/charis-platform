@@ -1,39 +1,80 @@
 import { Badge } from '@charis/shared/components/Badge'
 import { Confirm } from '@charis/shared/components/Confirm'
-import { lagosTime } from '@charis/shared/lib/dates'
+import { lagosDay, lagosTime } from '@charis/shared/lib/dates'
+import { Filters, Segmented } from '@charis/shared/components/Layout'
 import { money } from '@charis/shared/lib/money'
 import { statusBadge } from '@charis/shared/lib/status'
-import { useEffect, useState, type ReactElement, type ReactNode, type SubmitEvent } from 'react'
+import { useEffect, useState, type ReactElement, type ReactNode } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { accountBadge, DistributorFacts, Matches } from '../applications/Applications'
-import { acts, useDistributor, useDistributors, useJobs, useNames, useOrders, useReviews, type Distributor, type ListedOrder } from '../data'
+import { acts, type AccountStatus, useDistributor, useDistributors, useJobs, useNames, useOrders, useReviews, type Distributor, type ListedOrder } from '../data'
 import { outletActs, problemWords, useLinks, type Links } from '../outlets/data'
 import { needed, say } from '../ui/check'
 import { Emails } from '../ui/Emails'
-import { AreaInput, Facts, TextInput } from '../ui/Inputs'
+import { AreaInput, SelectInput, TextInput } from '../ui/Inputs'
 import { Load } from '../ui/Load'
 import { useForfeitPreview } from '../supermarkets/data'
 import { DistributorSupermarkets } from '../supermarkets/Payouts'
 import { Page, Work } from '../ui/Page'
 import { useAction } from '../ui/useAction'
 
+const views: readonly (readonly ['' | AccountStatus, string])[] = [['', 'All'], ['approved', 'Approved'], ['pending', 'Pending'], ['closed', 'Closed'], ['declined', 'Declined']]
+const sorts = [['new', 'Newest first'], ['old', 'Oldest first'], ['name', 'Name A to Z']] as const
+
 export const Distributors = (): ReactElement => {
   const [search, setSearch] = useSearchParams()
-  const [text, setText] = useState(search.get('q') ?? '')
-  const list = useDistributors({ text: search.get('q') ?? '' })
+  const q = search.get('q') ?? ''
+  const show = views.find(([key]) => key !== '' && key === search.get('show'))?.[0] ?? ''
+  const state = search.get('state') ?? ''
+  const sort = sorts.find(([key]) => key === search.get('sort'))?.[0] ?? 'new'
+  const [entries, setEntries] = useState<Readonly<{ text: string; state: string; sort: string }>>({ text: q, state, sort })
+  const list = useDistributors({ text: q })
+  const go = (next: Readonly<{ q?: string; show?: string; state?: string; sort?: string }>): void => {
+    const all = { q, show, state, sort, ...next }
+    setSearch(Object.fromEntries(Object.entries(all).filter(([key, value]) => value !== '' && !(key === 'sort' && value === 'new'))))
+  }
   return (
     <Page title="Distributors">
-      <Work>
-        <form className="search" role="search" onSubmit={(event: SubmitEvent) => { event.preventDefault(); setSearch(text.trim() === '' ? {} : { q: text.trim() }) }}>
-          <TextInput label="Search name, phone, email or dealer reference" type="search" value={text} change={setText} />
-          <button type="submit" className="button button-secondary">Search</button>
-        </form>
+      <section className="work-panel" aria-label="Distributors">
         <Load query={list}>
-          {(all) => all.length === 0 ? <p className="muted">Nothing here yet.</p> : (
-            <ul className="plain-list">{all.map((d) => <li key={d.id}><Link className="row-link" to={`/distributors/${d.id}`}><strong>{d.business_name}</strong><span className="muted">{d.dealer_ref} · {d.contact_name} · {d.locations.state}, {d.locations.city_lga}</span><Badge {...accountBadge[d.approval_status]} /></Link></li>)}</ul>
-          )}
+          {(all) => {
+            const states = [...new Set(all.map((d) => d.locations.state))].sort()
+            const inState = all.filter((d) => state === '' || d.locations.state === state)
+            const shown = inState.filter((d) => show === '' || d.approval_status === show)
+              .toSorted((x, y) => (sort === 'name' ? x.business_name.localeCompare(y.business_name) : sort === 'old' ? x.created_at.localeCompare(y.created_at) : y.created_at.localeCompare(x.created_at)))
+            return (
+              <>
+                <Segmented label="Show" value={show} change={(next) => { go({ show: next }) }} options={views.map(([key, words]) => [key, <>{words} <span className="count">{inState.filter((d) => key === '' || d.approval_status === key).length}</span></>] as const)} />
+                <Filters onSubmit={() => { go({ q: entries.text.trim(), state: entries.state, sort: entries.sort }) }}>
+                  <TextInput label="Search" type="search" placeholder="Name, phone, email or dealer reference" value={entries.text} change={(text) => { setEntries((now) => ({ ...now, text })) }} />
+                  <SelectInput label="State" options={[['', 'All states'], ...states.map((one) => [one, one] as const)]} value={entries.state} change={(next) => { setEntries((now) => ({ ...now, state: next })) }} />
+                  <SelectInput label="Sort by" options={sorts} value={entries.sort} change={(next) => { setEntries((now) => ({ ...now, sort: next })) }} />
+                  <button type="submit" className="button button-secondary">Search</button>
+                  {(q !== '' || state !== '' || sort !== 'new') && <button type="button" className="button-link" onClick={() => { setEntries({ text: '', state: '', sort: 'new' }); go({ q: '', state: '', sort: 'new' }) }}>Clear</button>}
+                </Filters>
+                {shown.length === 0 ? <p className="muted">Nothing here yet.</p> : (
+                  <div className="table-scope"><table className="table table-compact table-wide" aria-label="Distributors">
+                    <thead><tr><th scope="col">Business and contact</th><th scope="col">Dealer reference</th><th scope="col">Phone</th><th scope="col">State · city</th><th scope="col">Applied</th><th scope="col">Status</th></tr></thead>
+                    <tbody>
+                      {shown.map((d) => (
+                        <tr key={d.id}>
+                          <td><Link className="name" to={`/distributors/${d.id}`}>{d.business_name}</Link><span className="second-line">{d.contact_name}</span></td>
+                          <td className="nowrap cell-sum">{d.dealer_ref}</td>
+                          <td className="nowrap cell-sum cell-desktop">{d.phone}</td>
+                          <td className="cell-sum">{d.locations.state} · {d.locations.city_lga}</td>
+                          <td className="nowrap cell-sum">{lagosDay(d.created_at)}</td>
+                          <td className="cell-end"><Badge {...accountBadge[d.approval_status]} /></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table></div>
+                )}
+                <div className="table-foot"><span>{shown.length === all.length ? `${String(all.length)} distributors` : `Showing ${String(shown.length)} of ${String(all.length)} distributors`}</span></div>
+              </>
+            )
+          }}
         </Load>
-      </Work>
+      </section>
     </Page>
   )
 }
@@ -66,8 +107,8 @@ const Account = ({ distributor: d, open }: Readonly<{ distributor: Distributor; 
   const action = useAction(() => { setMessage(''); setNote(''); setShops('') })
   const changed = action.result?.result === 'outlets_changed'
   useEffect(() => { if (changed) setShops('') }, [changed])
-  if (d.approval_status === 'pending') return <Work title="Account">{action.notice}<Link className="button button-start" to={`/applications?show=pending&id=${d.id}`}>Open application</Link></Work>
-  if (d.approval_status === 'declined') return <Work title="Account">{action.notice}<Link className="button button-start" to={`/applications?show=declined&id=${d.id}`}>Open application</Link></Work>
+  if (d.approval_status === 'pending') return <Work title="Account">{action.notice}<Link className="button" to={`/applications?show=pending&id=${d.id}`}>Open application</Link></Work>
+  if (d.approval_status === 'declined') return <Work title="Account">{action.notice}<Link className="button" to={`/applications?show=declined&id=${d.id}`}>Open application</Link></Work>
   const closing = d.approval_status === 'approved'
   const ready = !closing || (links.isSuccess && forfeit.isSuccess)
   const linked = links.data?.published ?? []
@@ -82,8 +123,8 @@ const Account = ({ distributor: d, open }: Readonly<{ distributor: Distributor; 
     <Work title={confirmClose ? 'Close account' : 'Reopen account'}>
       {action.notice}
       <p className="muted">{confirmClose ? 'Closing stops sign-in at once. Orders and history are kept.' : 'They cannot sign in, see prices or open invoices. Reopening clears every old way in; they use “Forgot password”.'}</p>
-      <AreaInput label="Message to distributor (they will see this)" value={message} change={setMessage} disabled={action.busy || asking} error={say(action.errors, 'customer_message', 'Write a message for the distributor')} />
-      <AreaInput label="Reason (admin only)" value={note} change={setNote} disabled={action.busy || asking} error={say(action.errors, 'internal_note', 'Write the reason')} />
+      <AreaInput bottomCta label="Message to distributor (they will see this)" value={message} change={setMessage} disabled={action.busy || asking} error={say(action.errors, 'customer_message', 'Write a message for the distributor')} />
+      <AreaInput bottomCta label="Reason (admin only)" value={note} change={setNote} disabled={action.busy || asking} error={say(action.errors, 'internal_note', 'Write the reason')} />
       {closing && linked.length > 0 && (
         <fieldset className="field">
           <legend>Shops on Where To Buy linked to this account: {linked.map((o) => [o.name, o.area].filter((part) => part !== null).join(' (') + (o.area === null ? '' : ')')).join(', ')}</legend>
@@ -94,10 +135,10 @@ const Account = ({ distributor: d, open }: Readonly<{ distributor: Distributor; 
       )}
       {closing && links.isPending && <p className="muted">Checking for shops on Where To Buy linked to this account…</p>}
       {closing && forfeit.isPending && <p className="muted" role="status">Checking the supermarket shares that closing would forfeit…</p>}
-      {closing && links.isError && <p className="panel panel-error" role="alert">The shops linked to this account could not be loaded, so the account cannot be closed yet. <button type="button" className="button button-secondary" onClick={() => { void links.refetch() }}>Try again</button></p>}
-      {closing && forfeit.isError && <p className="panel panel-error" role="alert">The supermarket shares that closing would forfeit could not be loaded, so the account cannot be closed yet. <button type="button" className="button button-secondary" onClick={() => { void forfeit.refetch() }}>Try again</button></p>}
+      {closing && links.isError && <p className="panel panel-error" role="alert">The shops linked to this account could not be loaded, so the account cannot be closed yet. <button type="button" className="button-link" onClick={() => { void links.refetch() }}>Try again</button></p>}
+      {closing && forfeit.isError && <p className="panel panel-error" role="alert">The supermarket shares that closing would forfeit could not be loaded, so the account cannot be closed yet. <button type="button" className="button-link" onClick={() => { void forfeit.refetch() }}>Try again</button></p>}
       {!closing && links.data !== undefined && <HiddenShops links={links.data} />}
-      <Confirm action={confirmClose ? 'Close account' : 'Reopen account'} confirm={confirmClose ? 'Yes, close account' : 'Yes, reopen account'} destructive={confirmClose} busy={action.busy} disabled={!ready} check={check}
+      <Confirm bottomCta action={confirmClose ? 'Close account' : 'Reopen account'} confirm={confirmClose ? 'Yes, close account' : 'Yes, reopen account'} destructive={confirmClose} busy={action.busy} disabled={!ready} check={check}
         onOpen={(show) => {
           if (!show) { setDraft(null); return }
           const submit = closing
@@ -121,10 +162,20 @@ const reviewWords: Readonly<Record<'approved' | 'declined' | 'closed' | 'reopene
 
 const isOpen = (order: ListedOrder): boolean => order.status !== 'delivered' && order.status !== 'cancelled'
 
-export const OrderRows = ({ orders }: Readonly<{ orders: readonly ListedOrder[] }>): ReactElement => (orders.length === 0 ? <p className="muted">Nothing here yet.</p> : (
-  <ul className="plain-list">
-    {orders.map((o) => <li key={o.id}><Link className="row-link" to={`/orders/${o.id}`}><strong>{o.order_number} · {o.invoice_number}</strong><span>{money(o.total_kobo)}</span><span className="badges"><Badge {...statusBadge(o.status, o.closure_kind === 'refunded')} />{o.overdue && <Badge words="Overdue" look="overdue" />}</span></Link></li>)}
-  </ul>
+export const OrderRows = ({ orders, label = 'Orders' }: Readonly<{ orders: readonly ListedOrder[]; label?: string }>): ReactElement => (orders.length === 0 ? <p className="muted">Nothing here yet.</p> : (
+  <table className="table table-compact" aria-label={label}>
+    <thead><tr><th scope="col">Order</th><th scope="col">Invoice</th><th scope="col" className="num">Invoice total</th><th scope="col">Status</th></tr></thead>
+    <tbody>
+      {orders.map((o) => (
+        <tr key={o.id}>
+          <td><Link className="name nowrap" to={`/orders/${o.id}`}>{o.order_number}</Link></td>
+          <td className="nowrap cell-sum">{o.invoice_number}</td>
+          <td className="num cell-sum">{money(o.total_kobo)}</td>
+          <td className="cell-end"><span className="badges"><Badge {...statusBadge(o.status, o.closure_kind === 'refunded')} />{o.overdue && <Badge words="Overdue" look="overdue" />}</span></td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
 ))
 
 export const DistributorPage = (): ReactElement => {
@@ -135,13 +186,12 @@ export const DistributorPage = (): ReactElement => {
   const reviews = useReviews(id)
   const name = useNames()
   return (
-    <Page title="Distributor" heading={distributor.data?.business_name ?? 'Distributor'}>
-      <Link to="/distributors">← Distributors</Link>
+    <Page title="Distributor" heading={distributor.data?.business_name ?? 'Distributor'} back={{ to: '/distributors', words: 'Distributors' }} status={distributor.data === undefined || distributor.data === null ? undefined : <Badge {...accountBadge[distributor.data.approval_status]} />}>
       <Load query={distributor}>
         {(d) => d === null ? <Work><p>There is no such distributor.</p></Work> : (
-          <div key={d.id} className="columns">
+          <div key={d.id} className="layout-halves">
             <div className="stack">
-              <Work title="Details"><Badge {...accountBadge[d.approval_status]} /><DistributorFacts distributor={d} /><Facts rows={[['Trusted number for payouts', d.trusted_phone === null ? 'None yet' : `${d.trusted_phone}, set ${lagosTime(d.trusted_phone_set_at ?? d.updated_at)} WAT (${d.trusted_phone_reason ?? 'no reason saved'})`]]} />{d.trusted_phone !== null && d.trusted_phone !== d.phone && <p>Their phone on file is now {d.phone}. Charis still calls {d.trusted_phone} before paying them.</p>}{d.status_message !== null && <p>They are told: “{d.status_message}”</p>}<Matches id={d.id} /></Work>
+              <Work title="Details"><DistributorFacts distributor={d} more={[['Trusted number for payouts', d.trusted_phone === null ? 'None yet' : `${d.trusted_phone}, set ${lagosTime(d.trusted_phone_set_at ?? d.updated_at)} WAT (${d.trusted_phone_reason ?? 'no reason saved'})`]]} />{d.trusted_phone !== null && d.trusted_phone !== d.phone && <p>Their phone on file is now {d.phone}. Charis still calls {d.trusted_phone} before paying them.</p>}{d.status_message !== null && <p>They are told: “{d.status_message}”</p>}<Matches id={d.id} /></Work>
               <Work title="Orders"><Load query={orders}>{(list) => <OrderRows orders={list} />}</Load></Work>
               <Work title="Emails"><Load query={jobs}>{(list) => <Emails jobs={list} />}</Load></Work>
               <DistributorSupermarkets distributor={d.id} open={d.approval_status === 'approved'} />
@@ -150,7 +200,7 @@ export const DistributorPage = (): ReactElement => {
               <Account distributor={d} open={orders.isSuccess ? orders.data.filter(isOpen) : null} />
               <Work title="Decisions">
                 <Load query={reviews}>
-                  {(list) => list.length === 0 ? <p className="muted">Nothing here yet.</p> : <ul className="plain-list">{list.map((r) => <li key={r.id} className="event"><strong>{reviewWords[r.outcome]}</strong><span className="muted">{name(r.by)} · {lagosTime(r.at)}</span>{r.customer_message !== null && <span>Distributor sees: {r.customer_message}</span>}{r.internal_note !== null && <span>Admin only: {r.internal_note}</span>}</li>)}</ul>}
+                  {(list) => list.length === 0 ? <p className="muted">Nothing here yet.</p> : <ul className="plain-list events">{list.map((r) => <li key={r.id} className="event"><strong>{reviewWords[r.outcome]}</strong><span className="muted">{name(r.by)} · {lagosTime(r.at)}</span>{r.customer_message !== null && <span>Distributor sees: {r.customer_message}</span>}{r.internal_note !== null && <span>Admin only: {r.internal_note}</span>}</li>)}</ul>}
                 </Load>
               </Work>
             </div>

@@ -1,7 +1,7 @@
 import { noConnection } from '@charis/shared/auth/messages'
 import { Badge } from '@charis/shared/components/Badge'
 import { Confirm } from '@charis/shared/components/Confirm'
-import { dateWords, lagosTime, today } from '@charis/shared/lib/dates'
+import { dateWords, lagosTime, shortDate, today } from '@charis/shared/lib/dates'
 import { money } from '@charis/shared/lib/money'
 import { submittedBefore, Timeline } from '@charis/shared/components/Timeline'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -18,7 +18,7 @@ import { Work } from '../ui/Page'
 import { useAction } from '../ui/useAction'
 import { orderActs } from './acts'
 import { CorrectPayment } from './Money'
-import { due, net, OrderBadges, OrderFacts, OrderPage, PdfButton, Submissions } from './parts'
+import { due, net, OrderFacts, OrderPage, PdfButton, Submissions } from './parts'
 
 const titles: Readonly<Record<string, string>> = {
   order_placed: 'Order placed', invoice_ready: 'Invoice ready', payment_submitted: 'Payment submitted', payment_confirmed: 'Payment confirmed', payment_flagged: 'Flagged as needing attention', balance_pending: 'Balance pending', money_recorded: 'Money recorded', more_money: 'More money recorded',
@@ -71,9 +71,9 @@ const TwoTextAction = ({ title, about, confirm, destructive = false, act, summar
       <div className="form">
         {action.notice}
         <div className="muted">{about}</div>
-        <AreaInput label="Message to distributor (they will see this)" value={message} change={setMessage} disabled={locked} error={say(action.errors, 'customer_message', 'Write a message for the distributor')} />
-        <AreaInput label="Reason (admin only)" value={reason} change={setReason} disabled={locked} error={say(action.errors, 'reason', 'Write the reason')} />
-        <Confirm action={title} confirm={confirm} destructive={destructive} busy={action.busy} check={check} onOpen={setAsking} run={() => { action.run(act(reason, message)) }}>{summary(message)}</Confirm>
+        <AreaInput bottomCta label="Message to distributor (they will see this)" value={message} change={setMessage} disabled={locked} error={say(action.errors, 'customer_message', 'Write a message for the distributor')} />
+        <AreaInput bottomCta label="Reason (admin only)" value={reason} change={setReason} disabled={locked} error={say(action.errors, 'reason', 'Write the reason')} />
+        <Confirm bottomCta action={title} confirm={confirm} destructive={destructive} busy={action.busy} check={check} onOpen={setAsking} run={() => { action.run(act(reason, message)) }}>{summary(message)}</Confirm>
       </div>
     </details>
   )
@@ -108,9 +108,9 @@ const Refund = ({ order: o }: Readonly<{ order: Order }>): ReactElement => {
         <DateInput label="Refund date" max={today()} value={date} change={setDate} disabled={locked} error={say(action.errors, 'refund_date', 'Enter the date, not in the future')} />
         <TextInput label="How it was sent (admin only)" value={note} change={setNote} disabled={locked} error={say(action.errors, 'note', 'Write how it was sent')} />
         {mayClose && <Tick checked={close} change={setClose} disabled={locked}>Close the order as refunded. This is final.</Tick>}
-        <AreaInput label="Message to distributor (they will see this)" value={message} change={setMessage} disabled={locked} error={say(action.errors, 'customer_message', 'Write a message for the distributor')} />
-        <AreaInput label="Reason (admin only)" value={reason} change={setReason} disabled={locked} error={say(action.errors, 'reason', 'Write the reason')} />
-        <Confirm action="Record refund" confirm={confirmClose ? 'Yes, refund and close' : 'Yes, record refund'} destructive={confirmClose} busy={action.busy} check={check}
+        <AreaInput bottomCta label="Message to distributor (they will see this)" value={message} change={setMessage} disabled={locked} error={say(action.errors, 'customer_message', 'Write a message for the distributor')} />
+        <AreaInput bottomCta label="Reason (admin only)" value={reason} change={setReason} disabled={locked} error={say(action.errors, 'reason', 'Write the reason')} />
+        <Confirm bottomCta action="Record refund" confirm={confirmClose ? 'Yes, refund and close' : 'Yes, record refund'} destructive={confirmClose} busy={action.busy} check={check}
           onOpen={(open) => {
             if (!open || value === null) { setDraft(null); return }
             const submit = orderActs.refund(o.id, o.version, value, date, note, closeOrder, reason, message)
@@ -130,7 +130,7 @@ const CanPay = ({ order: o }: Readonly<{ order: Order }>): ReactElement => {
   return (
     <div className="stack">
       {action.notice}
-      <Confirm action="Tell distributor they can pay" confirm="Yes, send the email" busy={action.busy} check={() => true} run={() => { action.run(orderActs.canPay(o.id, o.version)) }}>
+      <Confirm bottomCta action="Tell distributor they can pay" confirm="Yes, send the email" busy={action.busy} check={() => true} run={() => { action.run(orderActs.canPay(o.id, o.version)) }}>
         <p>{o.business_name}, {o.invoice_number}. They get a new “invoice ready” email.</p>
       </Confirm>
     </div>
@@ -144,8 +144,8 @@ const Note = ({ order: o }: Readonly<{ order: Order }>): ReactElement => {
   return (
     <div className="form">
       {action.notice}
-      <AreaInput label="Add an internal note (admin only)" value={note} change={setNote} disabled={action.busy} error={say(action.errors, 'note', 'Write the note')} />
-      <button type="button" className="button button-secondary button-start" disabled={action.busy} onClick={() => { const missing = needed({ note }); action.setErrors(missing); if (Object.keys(missing).length === 0) action.run(orderActs.note(id, o.id, note)) }}>Save note</button>
+      <AreaInput bottomCta label="Add an internal note (admin only)" value={note} change={setNote} disabled={action.busy} error={say(action.errors, 'note', 'Write the note')} />
+      <button type="button" className="button button-secondary" disabled={action.busy} onClick={() => { const missing = needed({ note }); action.setErrors(missing); if (Object.keys(missing).length === 0) action.run(orderActs.note(id, o.id, note)) }}>Save note</button>
     </div>
   )
 }
@@ -158,7 +158,7 @@ const Seen = ({ order: o }: Readonly<{ order: Order }>): ReactElement | null => 
   return (
     <div className="panel panel-waiting" role="status">
       <p>Cancelled, receipt received. The order stays cancelled until you decide.</p>
-      <button type="button" className="button button-secondary" disabled={action.busy} onClick={() => { action.run(markRead(found.id)) }}>Mark receipt seen</button>
+      <button type="button" className="button-link" disabled={action.busy} onClick={() => { action.run(markRead(found.id)) }}>Mark receipt seen</button>
     </div>
   )
 }
@@ -176,7 +176,7 @@ const Invoices = ({ order: o }: Readonly<{ order: Order }>): ReactElement => {
             <span className="muted">{lagosTime(i.issued_at)} · {i.bank_snapshot.bank_name} · {i.bank_snapshot.account_name}</span>
             {i.adjustment_reason !== null && <span>Agreed adjustment: {i.adjustment_reason}</span>}
             {i.reason !== null && <span>Admin only: {i.reason}</span>}
-            {i.pdf_status === 'ready' ? <PdfButton id={i.id} number={o.invoice_number} version={i.version_no} /> : <button type="button" className="button button-secondary button-start" disabled={retry.isPending} onClick={() => { retry.mutate(i.id) }}>Retry</button>}
+            {i.pdf_status === 'ready' ? <PdfButton id={i.id} number={o.invoice_number} version={i.version_no} /> : <button type="button" className="button-link" disabled={retry.isPending} onClick={() => { retry.mutate(i.id) }}>Retry</button>}
           </li>
         ))}
       </ul>
@@ -193,11 +193,11 @@ const Accounts = ({ order: o }: Readonly<{ order: Order }>): ReactElement => {
 const Actions = ({ order: o }: Readonly<{ order: Order }>): ReactElement => {
   const unpaid = o.received_kobo === 0
   const list: ReactNode[] = []
-  if (o.status === 'payment_under_review') list.push(<Link key="review" className="button button-start" data-bottom-cta to={`/orders/${o.id}/review`}>Review payment</Link>)
-  if (o.status === 'payment_needs_attention') list.push(<Link key="record" className="button button-start" to={`/orders/${o.id}/review`}>Record money found</Link>)
-  if (['payment_confirmed', 'ready_for_delivery', 'delivered'].includes(o.status)) list.push(<Link key="more" className="button button-secondary button-start" to={`/orders/${o.id}/review`}>Record more money</Link>)
-  if (o.status === 'payment_confirmed') list.push(<Link key="schedule" className="button button-start" to={`/orders/${o.id}/schedule`}>Schedule delivery</Link>)
-  if (o.status === 'ready_for_delivery') list.push(<Link key="complete" className="button button-start" to={`/orders/${o.id}/complete`}>Record delivery or reschedule</Link>)
+  if (o.status === 'payment_under_review') list.push(<Link key="review" className="button" data-bottom-cta to={`/orders/${o.id}/review`}>Review payment</Link>)
+  if (o.status === 'payment_needs_attention') list.push(<Link key="record" className="button" to={`/orders/${o.id}/review`}>Record money found</Link>)
+  if (['payment_confirmed', 'ready_for_delivery', 'delivered'].includes(o.status)) list.push(<Link key="more" className="button button-secondary" to={`/orders/${o.id}/review`}>Record more money</Link>)
+  if (o.status === 'payment_confirmed') list.push(<Link key="schedule" className="button" to={`/orders/${o.id}/schedule`}>Schedule delivery</Link>)
+  if (o.status === 'ready_for_delivery') list.push(<Link key="complete" className="button" to={`/orders/${o.id}/complete`}>Record delivery or reschedule</Link>)
   if (o.payable && o.account_allowed && o.pdf_status === 'ready') list.push(<CanPay key="pay" order={o} />)
   if (o.payable && !o.account_allowed) list.push(
     <TwoTextAction key="revise" title="Issue revised invoice" confirm="Yes, issue it" about={<Accounts order={o} />} act={(reason, message) => orderActs.revise(o.id, o.version, reason, message)}
@@ -221,16 +221,14 @@ const Actions = ({ order: o }: Readonly<{ order: Order }>): ReactElement => {
 const closedAt = (o: Order): string | null => o.status === 'cancelled' ? o.order_events.filter((e) => e.type === 'cancelled' || e.type === 'cancelled_refunded').map((e) => e.at).sort((a, b) => Date.parse(b) - Date.parse(a))[0] ?? null : null
 
 export const OrderDetail = (): ReactElement => (
-  <OrderPage title={(o) => `${o.order_number} · ${o.business_name}`}>
+  <OrderPage title={(o) => `${o.order_number} · ${o.business_name}`} back={() => ({ to: '/orders', words: 'Orders' })}>
     {(o) => (
       <>
-        <Link to="/orders">← Orders</Link>
-        <OrderBadges order={o} />
         <Seen order={o} />
         {o.attention_message !== null && <div className="panel panel-waiting" role="status">The distributor is told: “{o.attention_message}”</div>}
         {o.delivery_date !== null && <p>Delivery date <strong>{dateWords(o.delivery_date)}</strong></p>}
         <Timeline status={o.status} submitted={submittedBefore(o.payment_submissions.map((x) => x.submitted_at), closedAt(o))} confirmed={o.payment_confirmations.some((c) => c.voided_at === null)} />
-        <div className="columns">
+        <div className="layout-halves">
           <div className="stack">
             <Work title="Order"><OrderFacts order={o} /></Work>
             <Work title="Invoice versions"><Invoices order={o} /></Work>
@@ -240,7 +238,7 @@ export const OrderDetail = (): ReactElement => (
           <div className="stack">
             <Actions key={o.version} order={o} />
             <CorrectPayment key={`c${String(o.version)}`} order={o} />
-            {o.refunds.length > 0 && <Work title="Refunds"><ul className="plain-list">{o.refunds.map((r) => <li key={r.id} className="event"><strong>{money(r.amount_kobo)}</strong><span className="muted">{r.refund_date} · {r.note}</span></li>)}</ul></Work>}
+            {o.refunds.length > 0 && <Work title="Refunds"><ul className="plain-list">{o.refunds.map((r) => <li key={r.id} className="event"><strong>{money(r.amount_kobo)}</strong><span className="muted">{shortDate(r.refund_date)} · {r.note}</span></li>)}</ul></Work>}
             <Work title="Timeline and notes"><Note order={o} /><Events order={o} /></Work>
           </div>
         </div>

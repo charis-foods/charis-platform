@@ -19,7 +19,7 @@ export const dashboard = (page: Page): Dashboard => {
     open: (queue) => step(queue === undefined ? 'Open the staff dashboard' : `Open the "${queue}" queue`, async () => { await page.goto(queue === undefined ? adminUrl : `${adminUrl}/?queue=${queue}`) }),
     totals,
     totalsInKobo: async () => (await totals.locator('dd').allTextContents()).map((text) => Math.round(Number(text.replace(/[^\d.-]/g, '')) * 100)),
-    row: (text) => page.getByRole('listitem').filter({ hasText: text }),
+    row: (text) => page.getByRole('row').filter({ hasText: text }),
   }
 }
 
@@ -37,10 +37,12 @@ export const orderList = (page: Page): OrderList => {
   return {
     ...base,
     open,
-    rows: page.locator('.queue-row'),
+    rows: page.locator('tr.order-row'),
     nothing: base.text('Nothing here yet.'),
     search: (text) => step(`Search the orders for "${text}"`, async () => {
       await open()
+      const toggle = page.getByRole('button', { name: 'Filters', exact: true })
+      if (await toggle.isVisible() && await toggle.getAttribute('aria-expanded') === 'false') await toggle.click()
       await base.field('Dealer ref, invoice, order, business or payer').fill(text)
       await base.button('Search').click()
     }),

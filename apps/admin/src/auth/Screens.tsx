@@ -51,7 +51,7 @@ export const SignIn = (): ReactElement => {
         <Field label="Email" error={errors.email}>{(props) => <input {...props} type="email" autoComplete="username" disabled={enter.isPending} value={email} onChange={(event) => { setEmail(event.target.value) }} />}</Field>
         <Field label="Password" error={errors.password}>{(props) => <input {...props} type="password" autoComplete="current-password" disabled={enter.isPending} value={password} onChange={(event) => { setPassword(event.target.value) }} />}</Field>
         <Pill busy={enter.isPending}>Sign in</Pill>
-        <Link className="button button-secondary button-start" to="/reset-password">Forgot password?</Link>
+        <Link className="button-link" to="/reset-password">Forgot password?</Link>
       </form>
     </Narrow>
   )
@@ -247,7 +247,7 @@ const Waiting = (): ReactElement => {
   return (
     <Narrow title="Waiting for access">
       <p>Your second code is on. The lead developer will speak to you, then turn on your access.</p>
-      <button type="button" className="button button-secondary button-start" onClick={signOut}>Sign out</button>
+      <button type="button" className="button button-secondary" onClick={signOut}>Sign out</button>
     </Narrow>
   )
 }
@@ -257,7 +257,7 @@ export const Loading = (): ReactElement => <main className="page"><title>Loading
 export const ScreenFailed = (): ReactElement => (
   <Narrow title="Something went wrong">
     <div className="panel panel-error" role="alert">{noConnection}</div>
-    <button type="button" className="button button-secondary button-start" onClick={() => { window.location.reload() }}>Try again</button>
+    <button type="button" className="button button-secondary" onClick={() => { window.location.reload() }}>Try again</button>
   </Narrow>
 )
 
@@ -266,7 +266,7 @@ const Failed = ({ retry }: Readonly<{ retry?: () => void }>): ReactElement => {
   return (
     <Narrow title="Something went wrong">
       <div className="panel panel-error" role="alert">{noConnection}</div>
-      <button type="button" className="button button-secondary button-start" onClick={retry ?? account.retry}>Try again</button>
+      <button type="button" className="button button-secondary" onClick={retry ?? account.retry}>Try again</button>
     </Narrow>
   )
 }
@@ -274,7 +274,7 @@ const Failed = ({ retry }: Readonly<{ retry?: () => void }>): ReactElement => {
 const BadLink = (): ReactElement => (
   <Narrow title="This link no longer works">
     <p>It has expired or has already been used. Links work once, for 1 hour.</p>
-    <Link className="button button-start" to="/reset-password">Send a new link</Link>
+    <Link className="button" to="/reset-password">Send a new link</Link>
   </Narrow>
 )
 
