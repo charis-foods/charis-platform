@@ -7,7 +7,7 @@ import { step } from '../framework/step'
 test('a distributor asks, sends a question, staff reply, an email job is queued, and the distributor sees the reply', async ({ portal, staff }) => {
   const token = word()
   forgetHelp(token)
-  const question = `can I collect my order from the factory ${token}`
+  const question = `is there parking at the warehouse ${token}`
   const who = await portal.asNewDistributor()
   const help = helpBox(portal.page)
   await step('An answer with its link', async () => {

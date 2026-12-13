@@ -32,7 +32,7 @@ const eventSchema = z.object({
 export type HelpAnswerEvent = z.infer<typeof eventSchema>
 
 const questionSchema = z.object({
-  id: z.uuid(), asker_kind: z.enum(['admin', 'distributor']), asker_id: z.uuid(), asker_name: z.string().nullish(), business_name: z.string().nullish(), dealer_ref: z.string().nullish(),
+  id: z.uuid(), asker_kind: z.enum(['admin', 'distributor']), asker_id: z.uuid().nullish(), asker_name: z.string().nullish(), business_name: z.string().nullish(), dealer_ref: z.string().nullish(),
   distributor_id: z.uuid().nullish(), text: z.string(), status: z.enum(['waiting', 'answered', 'closed']), reply: z.string().nullable(), replied_by: z.string().nullish(),
   replied_by_name: z.string().nullish(), replied_at: when.nullable(), version: z.number(), created_at: when,
 })

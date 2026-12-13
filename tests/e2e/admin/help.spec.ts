@@ -21,8 +21,8 @@ test('staff ask, follow an answer link, and the box keeps the conversation', asy
   await step('A near miss offers Did you mean', async () => {
     await help.ask('payment')
     await expect(help.log.getByText('Did you mean:')).toBeVisible()
-    await expect(help.log.getByRole('button', { name: 'How do I confirm a payment?' })).toBeVisible()
-    await help.log.getByRole('button', { name: 'How do I confirm a payment?' }).click()
+    await expect(help.log.getByRole('button', { name: 'How do I confirm a payment?' }).last()).toBeVisible()
+    await help.log.getByRole('button', { name: 'How do I confirm a payment?' }).last().click()
     await expect(help.log.getByText(/open Payments awaiting review/)).toBeVisible()
   })
   await step('Empty and too short sends add nothing', async () => {
@@ -42,7 +42,7 @@ test('staff ask, follow an answer link, and the box keeps the conversation', asy
     await expect(admin.page).toHaveURL(/\/outlets$/)
     await expect(help.box).toBeHidden()
     await help.open()
-    await expect(help.log.getByText('How do I make a shop a branch of a head office?')).toBeVisible()
+    await expect(help.log.locator('.helpBox__bubble--person').filter({ hasText: 'How do I make a shop a branch of a head office?' })).toBeVisible()
     await help.close()
   })
   await step('Escape closes and returns focus to the button', async () => {
