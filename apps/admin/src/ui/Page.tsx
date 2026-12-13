@@ -19,6 +19,6 @@ export const Narrow = ({ title, children }: Readonly<{ title: string; children: 
   </main>
 )
 
-export const Work = ({ title, children }: Readonly<{ title?: string; children: ReactNode }>): ReactElement => (
-  <section className="work-panel">{title !== undefined && <h2>{title}</h2>}{children}</section>
+export const Work = ({ title, children, id }: Readonly<{ title?: string; children: ReactNode; id?: string }>): ReactElement => (
+  <section className="work-panel" id={id} tabIndex={id === undefined ? undefined : -1}>{title !== undefined && <h2>{title}</h2>}{children}</section>
 )
