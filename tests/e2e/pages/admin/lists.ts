@@ -1,4 +1,4 @@
-import { type Locator, type Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 import { type Screen, screen } from '../../components/screen'
 import { step } from '../../framework/step'
 import { adminUrl } from '../../framework/urls'
@@ -42,7 +42,9 @@ export const orderList = (page: Page): OrderList => {
     search: (text) => step(`Search the orders for "${text}"`, async () => {
       await open()
       const field = base.field('Dealer ref, invoice, order, business or payer')
-      if (!(await field.isVisible())) await page.getByRole('button', { name: 'Filters', exact: true }).click()
+      const toggle = page.getByRole('button', { name: 'Filters', exact: true })
+      await expect(field.or(toggle).first()).toBeVisible()
+      if (!(await field.isVisible())) await toggle.click()
       await field.fill(text)
       await base.button('Search').click()
     }),
