@@ -3362,7 +3362,7 @@ flowchart LR
 
 | Place | Change | PR |
 |---|---|---|
-| `supabase/migrations/202612xx_help.sql` | tables, RLS, functions, views, grants, the `help_reply` template, the starting answers (PRD §H8) | 1 |
+| `supabase/migrations/20261213000200_help.sql` | tables, RLS, functions, views, grants, the `help_reply` template, the starting answers (PRD §H8) | 1 |
 | `private.job_still_true` and the `notification_jobs` checks | the `help` branch and the about and template checks (§H7); `send-notifications` needs no change, because the text is in the payload | 1 |
 | Core §5.3, §6.1, §7 function table, §9, §11.1, §12, §13, §14 | done in this docs change: Phase 7 rows and pointers to this part (§H10) | docs |
 | Core §7 Removing personal data | the Phase 7 step (§H3.5), done in this docs change | docs |
