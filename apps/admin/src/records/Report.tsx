@@ -137,7 +137,7 @@ export const SalesLines = (): ReactElement => {
         <section className="work-panel records-width">
           <LinesHead total={s.totals.counted_kobo} download={() => { downloadCsv(`sales-${kind}-${month}.csv`, [['Date', 'Kind', 'Order', 'From', 'Counted'], ...s.rows.map((x) => [x.day, x.line_kind === 'refund' ? 'Refund' : 'Payment', x.order_ref, x.party, { amount: x.counted_kobo }])]) }} />
           {s.rows.length === 0 ? <p className="muted">Nothing recorded for {monthWords(month)} yet.</p> : (
-            <table className="table table-compact">
+            <table className="table table-cards">
               <thead><tr><th>Order</th><th>Date</th><th>{kind === 'distributor' ? 'Distributor' : 'Account'}</th><th>Kind</th><th className="amount">Counted</th></tr></thead>
               <tbody>{s.rows.map((x) => (
                 <tr key={x.id}>
@@ -174,7 +174,7 @@ export const PayoutLines = (): ReactElement => {
             </div>
           ))}
           {p.rows.length === 0 ? <p className="muted">Nothing recorded for {monthWords(month)} yet.</p> : (
-            <table className="table table-compact">
+            <table className="table table-cards">
               <thead><tr><th>Distributor</th><th>Date</th><th>Line</th><th className="amount">Counted</th></tr></thead>
               <tbody>{p.rows.map((x) => (
                 <tr key={x.id + x.line_kind}>

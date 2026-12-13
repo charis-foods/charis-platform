@@ -22,17 +22,17 @@ export const SupermarketHome = (): ReactElement => {
   return (
     <Work title="Supermarkets">
       <Load query={totals}>
-        {(t) => t === null ? null : <dl className="sm-totals">{([['Owed by supermarkets', money(t.owed_by_supermarkets_kobo)], ['Owed to distributors (due)', money(t.owed_to_distributors_kobo)], ['To deliver this week', String(t.to_deliver_this_week)]] as const).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}
+        {(t) => t === null ? null : <dl className="totals">{([['Owed by supermarkets', money(t.owed_by_supermarkets_kobo)], ['Owed to distributors (due)', money(t.owed_to_distributors_kobo)], ['To deliver this week', String(t.to_deliver_this_week)]] as const).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}
       </Load>
       <Load query={queues}>
         {(all) => (
-          <nav className="tiles" aria-label="Supermarket queues">
+          <div className="queue-tiles"><nav className="tiles" aria-label="Supermarket queues">
             {tiles.map(([key, label, to]) => {
               const found = all.find((q) => q.queue === key)
               const old = found === undefined || found.oldest === null || found.n === 0 || key === 'payout_check_overdue' || key === 'sm_new_version' ? null : age(found.oldest)
               return <Link key={key} className="tile" to={to}><span className="tile-label">{label}</span><span className="tile-count">{found?.n ?? 0}</span>{key === 'sm_new_version' && <span className="tile-age">Money still owed with old payment or bank details, or an LPO change (paid or not). Update the copy before sending.</span>}{old !== null && <span className={old.late ? 'tile-age tile-late' : 'tile-age'}>Oldest {old.words}{old.late ? ', over 24 hours' : ''}</span>}</Link>
             })}
-          </nav>
+          </nav></div>
         )}
       </Load>
     </Work>

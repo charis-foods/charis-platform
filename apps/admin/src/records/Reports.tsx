@@ -35,16 +35,16 @@ const YearView = ({ year }: Readonly<{ year: number }>): ReactElement => {
         <>
           {started > 0 && <p className="muted">{monthWords(y.months[0]?.month ?? `${String(year)}-01`)} to {monthWords(y.months[started - 1]?.month ?? `${String(year)}-01`)}: no records yet.</p>}
           {shown.length === 0 ? <p className="muted">Nothing recorded for {year} yet.</p> : (
-            <table className="table table-compact">
-              <thead><tr><th>Month</th><th className="amount">Income</th><th className="amount">Spending</th><th className="amount">Profit or loss</th><th className="amount tablet-hide">Year so far</th><th>Status</th></tr></thead>
+            <table className="table table-cards">
+              <thead><tr><th>Month</th><th className="amount">Income</th><th className="amount">Spending</th><th className="amount">Profit or loss</th><th className="amount">Year so far</th><th>Status</th></tr></thead>
               <tbody>{shown.map((m) => (
                 <tr key={m.month}>
                   <td><Link className="name" to={`/records?month=${m.month}`}>{monthWords(m.month)}</Link><CardLine phone={[`Income ${money(m.income)}`, `Spending ${money(m.spending)}`]} /></td>
                   <td className="amount card-hide">{money(m.income)}</td>
                   <td className="amount card-hide">{money(m.spending)}</td>
                   <td className={`amount ${m.profit > 0 ? 'tone-good' : m.profit < 0 ? 'tone-bad' : ''}`}>{resultWords(m.profit, 'profit')}</td>
-                  <td className="amount card-hide tablet-hide">{resultWords(m.year_to_date, 'profit')}</td>
-                  <td className="card-first"><MonthBadge status={m.status} /></td>
+                  <td className="amount card-hide">{resultWords(m.year_to_date, 'profit')}</td>
+                  <td className="card-status"><MonthBadge status={m.status} /></td>
                 </tr>
               ))}</tbody>
             </table>
@@ -98,7 +98,7 @@ const MachineryView = ({ year }: Readonly<{ year: number }>): ReactElement => {
       <>
         <dl className="totals"><div><dt>Total</dt><dd>{money(m.total_kobo)}</dd></div></dl>
         {m.rows.length === 0 ? <p className="muted">No machinery bought in {year}.</p> : (
-          <table className="table table-compact">
+          <table className="table table-cards">
             <thead><tr><th>What</th><th>Date</th><th>Category</th><th>Bought from</th><th className="amount">Cost</th></tr></thead>
             <tbody>{m.rows.map((e) => (
               <tr key={e.id}>

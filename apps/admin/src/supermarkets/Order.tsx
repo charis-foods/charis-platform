@@ -244,7 +244,7 @@ const PaymentRow = ({ o, p }: Readonly<{ o: SmOrder; p: SmPayment }>): ReactElem
       <tr className={p.voided_at === null ? undefined : 'row-muted'}>
         <td className="card-name">
           <strong>{methodWords[p.method]}</strong>
-          <span className="second-line">{ref === '' ? 'No reference' : ref}{p.voided_at !== null ? ` · Removed: ${p.void_reason ?? ''}` : ''}</span>
+          <span className="second-line card-hide">{ref === '' ? 'No reference' : ref}{p.voided_at !== null ? ` · Removed: ${p.void_reason ?? ''}` : ''}</span>
           <span className="card-line">{money(p.amount_kobo)} · {shortDate(p.received_on)}{ref === '' ? '' : ` · ${ref}`}{p.voided_at !== null ? ` · Removed: ${p.void_reason ?? ''}` : ''}</span>
         </td>
         <td className="nowrap">{shortDate(p.received_on)}</td>
@@ -278,7 +278,7 @@ const RefundRow = ({ o, r }: Readonly<{ o: SmOrder; r: SmOrderDetail['refunds'][
   return (
     <>
       <tr className={r.voided_at === null ? undefined : 'row-muted'}>
-        <td className="card-name"><strong>Refund</strong>{r.voided_at !== null && <span className="second-line">Removed</span>}<span className="card-line">{money(r.amount_kobo)} · {shortDate(r.refunded_on)}{r.voided_at === null ? '' : ' · Removed'}</span></td>
+        <td className="card-name"><strong>Refund</strong>{r.voided_at !== null && <span className="second-line card-hide">Removed</span>}<span className="card-line">{money(r.amount_kobo)} · {shortDate(r.refunded_on)}{r.voided_at === null ? '' : ' · Removed'}</span></td>
         <td className="nowrap">{shortDate(r.refunded_on)}</td>
         <td>{r.note ?? ''}</td>
         <td className="num">{money(r.amount_kobo)}</td>
@@ -596,11 +596,11 @@ const InvoicePanel = ({ o, d }: Readonly<{ o: SmOrder; d: SmOrderDetail }>): Rea
       </Actions>
       {d.invoices.length > 1 && <div className="panel-section">
         <h3>Earlier versions ({d.invoices.length - 1})</h3>
-        <table className="table sm-cards">
+        <table className="table table-cards">
           <caption className="visually-hidden">Earlier invoice versions</caption>
           <thead><tr><th scope="col">Version</th><th scope="col">Issued</th><th scope="col">Why</th><th scope="col" className="num">Total</th></tr></thead>
           <tbody>{d.invoices.filter((i) => i.superseded_at !== null).map((i) => <tr key={i.id}>
-            <td className="card-name"><strong>v{i.version_no}</strong><span className="second-line">Replaced, not downloadable</span><span className="card-line">{money(i.total_kobo)} · {lagosDay(i.issued_at)} · {i.reason ?? 'First version'} · Replaced, not downloadable</span></td>
+            <td className="card-name"><strong>v{i.version_no}</strong><span className="second-line card-hide">Replaced, not downloadable</span><span className="card-line">{money(i.total_kobo)} · {lagosDay(i.issued_at)} · {i.reason ?? 'First version'} · Replaced, not downloadable</span></td>
             <td className="nowrap">{lagosDay(i.issued_at)}</td><td>{i.reason ?? 'First version'}</td><td className="num">{money(i.total_kobo)}</td>
           </tr>)}</tbody>
         </table>
@@ -620,7 +620,7 @@ const MoveRow = ({ o, m, others }: Readonly<{ o: SmOrder; m: SmOrderDetail['move
   return (
     <>
       <tr className={m.voided_at === null ? undefined : 'row-muted'}>
-        <td className="card-name"><strong>{words}</strong>{m.voided_at !== null && <span className="second-line">Undone</span>}<span className="card-line">{money(m.amount_kobo)}{m.voided_at === null ? '' : ' · Undone'}</span></td>
+        <td className="card-name"><strong>{words}</strong>{m.voided_at !== null && <span className="second-line card-hide">Undone</span>}<span className="card-line">{money(m.amount_kobo)}{m.voided_at === null ? '' : ' · Undone'}</span></td>
         <td className="nowrap">{lagosDay(m.at)}</td>
         <td>{m.reason}</td>
         <td className="num">{money(m.amount_kobo)}</td>
@@ -702,18 +702,18 @@ const Body = ({ o, d }: Readonly<{ o: SmOrder; d: SmOrderDetail }>): ReactElemen
       )}
       <div className="layout-halves">
         <Work title="Lines">
-          <table className="table sm-cards">
+          <table className="table table-cards">
             <caption className="visually-hidden">Order lines</caption>
             <thead><tr><th scope="col">Product</th><th scope="col" className="num">Ordered</th><th scope="col" className="num">Delivered</th><th scope="col" className="num">Returned</th><th scope="col" className="num">Unit price</th></tr></thead>
             <tbody>{live.map((l) => <tr key={l.line_no}>
-              <td className="card-name"><strong>{l.product_name}</strong><span className="second-line">{l.variant_label}</span>
+              <td className="card-name"><strong>{l.product_name}</strong><span className="second-line card-hide">{l.variant_label}</span>
                 <span className="card-line">{l.variant_label} · ordered {l.qty_ordered}{l.qty_delivered === null ? '' : ` · delivered ${String(l.qty_delivered)}`}{l.qty_returned > 0 ? ` · returned ${String(l.qty_returned)}` : ''} · {money(l.sm_unit_price_kobo)} each</span></td>
               <td className="num">{l.qty_ordered}</td><td className="num">{l.qty_delivered ?? <span className="muted">Not yet</span>}</td><td className="num">{l.qty_returned}</td><td className="num">{money(l.sm_unit_price_kobo)}</td>
             </tr>)}</tbody>
           </table>
           {d.returns.length > 0 && <div className="panel-section">
             <h3>Returns</h3>
-            <table className="table sm-cards">
+            <table className="table table-cards">
               <caption className="visually-hidden">Returns</caption>
               <thead><tr><th scope="col">Return</th><th scope="col">Reason</th><th scope="col" className="row-actions"><span className="visually-hidden">Actions</span></th></tr></thead>
               <tbody>{d.returns.map((r) => <ReturnRow key={r.id} o={o} d={d} r={r} settled={settled} />)}</tbody>
@@ -722,7 +722,7 @@ const Body = ({ o, d }: Readonly<{ o: SmOrder; d: SmOrderDetail }>): ReactElemen
         </Work>
         <Work title="Money">
           {d.payments.length + d.refunds.length + d.moves.length === 0 ? <p className="muted">No money recorded yet.</p> : (
-            <table className="table sm-cards">
+            <table className="table table-cards">
               <caption className="visually-hidden">Payments, refunds and credit moves</caption>
               <thead><tr><th scope="col">What</th><th scope="col">Date</th><th scope="col">Detail</th><th scope="col" className="num">Amount</th><th scope="col" className="row-actions"><span className="visually-hidden">Actions</span></th></tr></thead>
               <tbody>
@@ -767,7 +767,7 @@ const Body = ({ o, d }: Readonly<{ o: SmOrder; d: SmOrderDetail }>): ReactElemen
         </Work>
       </div>
       <Work title="History">
-        <table className="table sm-cards">
+        <table className="table table-cards">
           <caption className="visually-hidden">History</caption>
           <thead><tr><th scope="col">What</th><th scope="col">When</th><th scope="col">Who</th><th scope="col">Reason</th></tr></thead>
           <tbody>{d.events.map((e) => {
@@ -791,7 +791,7 @@ const ReturnRow = ({ o, d, r, settled }: Readonly<{ o: SmOrder; d: SmOrderDetail
   return (
     <>
       <tr className={r.voided_at === null ? undefined : 'row-muted'}>
-        <td className="card-name"><strong>{words}</strong>{r.voided_at !== null && <span className="second-line">Undone</span>}<span className="card-line">{r.reason}{r.distributor_reason === null ? '' : ` · shown to distributor: ${r.distributor_reason}`}{r.voided_at === null ? '' : ' · Undone'}</span></td>
+        <td className="card-name"><strong>{words}</strong>{r.voided_at !== null && <span className="second-line card-hide">Undone</span>}<span className="card-line">{r.reason}{r.distributor_reason === null ? '' : ` · shown to distributor: ${r.distributor_reason}`}{r.voided_at === null ? '' : ' · Undone'}</span></td>
         <td>{r.reason}{r.distributor_reason !== null && <span className="second-line">Shown to distributor: {r.distributor_reason}</span>}</td>
         {live && !settled ? <RowActions>{voiding.trigger}</RowActions> : <td className="row-actions" />}
       </tr>

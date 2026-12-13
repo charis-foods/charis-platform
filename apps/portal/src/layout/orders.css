@@ -39,8 +39,6 @@
 .file-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 16px; border: 1px solid var(--border); border-radius: var(--radius-md); font-size: 15px; overflow-wrap: anywhere; }
 .file-name { flex: 1 1 160px; min-width: 0; }
 .file-state { font-weight: 700; color: var(--charis-brown); }
-.link-button { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--text-body); font-size: 14px; font-weight: 600; text-decoration: underline; cursor: pointer; }
-.link-button:disabled { text-decoration: none; cursor: default; }
 .split { display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start; }
 .split > * { flex: 1 1 300px; min-width: 0; }
 .split > .split-main { flex: 999 1 560px; }
@@ -143,5 +141,4 @@
 .row-item:last-child { border-bottom: 0; }
 @media (max-width: 649px) {
   .page .card.sm-card, .page .card.row-list { padding: 8px 18px; }
-  .sm-payouts td:last-child { flex: 1 1 100%; }
 }

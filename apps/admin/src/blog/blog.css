@@ -11,7 +11,6 @@
 .blog-cover-preview { display: block; width: 100%; max-width: 480px; aspect-ratio: 16 / 10; border-radius: var(--radius-lg); object-fit: contain; background: var(--charis-cream); }
 .blog-pick { position: relative; align-self: flex-start; }
 .blog-pick:focus-within { outline: 2px solid var(--charis-brown); outline-offset: 3px; }
-.blog-tight { gap: 6px; }
 .blog-reminder p { margin: 0 0 8px; }
 .blog-reminder p:last-child { margin: 0; }
 .blog-reminder a { color: var(--charis-brown); font-weight: 700; }
@@ -100,6 +99,3 @@
 .blog-table .name { overflow-wrap: anywhere; }
 .blog-change { max-width: 46rem; }
 .blog-side .facts { grid-template-columns: 96px minmax(0, 1fr); }
-@media (max-width: 649px) {
-  .blog-table td:first-of-type.wide-only + td { flex: 1 1 100%; }
-}

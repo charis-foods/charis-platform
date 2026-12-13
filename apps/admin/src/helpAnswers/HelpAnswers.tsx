@@ -78,7 +78,7 @@ export const HelpAnswers = (): ReactElement => {
             const found = pick(list)
             return found.length === 0 ? <p className="muted">No answers match.</p> : (
               <>
-                <table className="table table-cards table-compact">
+                <table className="table table-cards">
                   <thead><tr><th>Main question</th><th>Audience</th><th>Suggested</th><th>Status</th><th>Last changed</th></tr></thead>
                   <tbody>{found.map((a) => <AnswerRow key={a.id} answer={a} />)}</tbody>
                 </table>

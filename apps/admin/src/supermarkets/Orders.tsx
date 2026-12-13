@@ -33,7 +33,7 @@ export const OrderRow = ({ order: o }: Readonly<{ order: SmOrder }>): ReactEleme
     <tr>
       <td className="card-name">
         <Link className="name" to={`/supermarkets/orders/${o.id}`}>{o.invoice_number}</Link>
-        <span className="second-line nowrap">Entered {lagosDay(o.created_at)}</span>
+        <span className="second-line nowrap card-hide">Entered {lagosDay(o.created_at)}</span>
         <span className="card-line">{o.account_name}{o.lpo_number === null ? '' : ` · LPO ${o.lpo_number}`} · {delivery.main} · {money(o.invoice_total_kobo)}, {owes}</span>
       </td>
       <td>{o.account_name}<span className="second-line">{branch}</span></td>
@@ -57,8 +57,8 @@ export const OrderTable = ({ orders, label = 'Orders' }: Readonly<{ orders: read
   const owed = orders.reduce((sum, o) => sum + Math.max(-o.balance_kobo, 0), 0)
   return (
     <>
-      <div className="table-scroll">
-        <table className="table sm-cards sm-wide">
+      <div className="table-scroll table-scope">
+        <table className="table table-cards table-wide">
           <caption className="visually-hidden">{label}</caption>
           <thead><tr><th scope="col">Invoice</th><th scope="col">Supermarket and branch</th><th scope="col">Delivery</th><th scope="col">LPO</th><th scope="col">Earns on order</th><th scope="col" className="num">Invoice total</th><th scope="col" className="num">Balance</th><th scope="col">Status</th></tr></thead>
           <tbody>{orders.map((o) => <OrderRow key={o.id} order={o} />)}</tbody>

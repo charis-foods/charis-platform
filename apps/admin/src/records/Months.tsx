@@ -52,7 +52,7 @@ const MonthRows = ({ row }: Readonly<{ row: MonthRow }>): ReactElement => {
     <tbody className="month-rows">
       <tr>
         <td><strong className="name">{name}</strong>{row.locked_by !== null && row.locked_at !== null && <span className="second-line">Last locked by {row.locked_by}, {lagosTime(row.locked_at)}</span>}</td>
-        <td className="card-first"><MonthBadge status={row.status} /></td>
+        <td className="card-status"><MonthBadge status={row.status} /></td>
         <RowActions>
           {!waiting && (row.status === 'locked'
             ? <button type="button" className="button-link" aria-expanded={open === 'reopen'} aria-label={`Reopen ${name}`} disabled={base.stale} onClick={(event) => { toggle('reopen', event.currentTarget) }}>Reopen</button>
@@ -110,7 +110,7 @@ export const Months = (): ReactElement => {
                   r.changed === null ? '' : { amount: r.changed.sales_distributor }, r.changed === null ? '' : { amount: r.changed.sales_supermarket }, r.changed === null ? '' : { amount: r.changed.payouts }])])
             }}>Download CSV</button>
           </div>
-          <table className="table table-compact">
+          <table className="table table-cards">
             <thead><tr><th>Month</th><th>Status</th><th className="row-actions"><span className="visually-hidden">Actions</span></th></tr></thead>
             {m.rows.map((r) => <MonthRows key={r.month} row={r} />)}
           </table>

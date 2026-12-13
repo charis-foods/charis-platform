@@ -64,7 +64,7 @@ export const Unanswered = (): ReactElement => {
               </div>
             )}
             {(found.rows ?? []).length === 0 ? <p className="muted">No questions waiting.</p> : (
-              <table className="table table-cards table-compact">
+              <table className="table table-cards">
                 <thead><tr><th>What visitors typed</th><th className="num">Times asked</th><th>Last asked</th><th className="row-actions"><span className="visually-hidden">Actions</span></th></tr></thead>
                 <tbody>
                   {(found.rows ?? []).map((row) => (

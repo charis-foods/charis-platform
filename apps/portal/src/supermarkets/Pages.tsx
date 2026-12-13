@@ -83,17 +83,17 @@ export const MySupermarkets = (): ReactElement => {
           const paid = ({ unpaid: 'Unpaid', part_paid: 'Part paid', paid: 'Paid', written_off: 'Not paid', cancelled: 'Cancelled' } as const)
           return shown.length === 0 ? <p className="muted">No orders yet. Charis will show orders here when it delivers to a shop linked to you.</p> : (
             <section className="card sm-card" aria-label="Orders">
-              <table className="table table-cards table-compact sm-orders">
-                <thead><tr><th scope="col">Order</th><th scope="col" className="wide-only">Delivery</th><th scope="col" className="wide-only">Payment</th><th scope="col" className="num wide-only">Invoice</th><th scope="col" className="num">Your share</th><th scope="col">Status</th></tr></thead>
+              <table className="table table-cards sm-orders">
+                <thead><tr><th scope="col">Order</th><th scope="col" className="card-hide">Delivery</th><th scope="col" className="card-hide">Payment</th><th scope="col" className="num card-hide">Invoice</th><th scope="col" className="num">Your share</th><th scope="col">Status</th></tr></thead>
                 <tbody>
                   {shown.map((x) => (
                     <tr key={x.order_id}>
-                      <td><strong>{x.invoice_number}</strong><span className="second-line">{placeName(x.account_name, x.branch_name, x.branch_label)}</span><span className="second-line phone-only">{delivery(x)} · {paid[x.payment_status]} · invoice {naira(x.invoice_total_kobo)}</span></td>
-                      <td className="wide-only">{delivery(x)}</td>
-                      <td className="wide-only">{paid[x.payment_status]}</td>
-                      <td className="num wide-only">{naira(x.invoice_total_kobo)}</td>
+                      <td><strong>{x.invoice_number}</strong><span className="second-line">{placeName(x.account_name, x.branch_name, x.branch_label)}</span><span className="card-line">{delivery(x)} · {paid[x.payment_status]} · invoice {naira(x.invoice_total_kobo)} · your share {naira(x.share_kobo)}</span></td>
+                      <td className="card-hide">{delivery(x)}</td>
+                      <td className="card-hide">{paid[x.payment_status]}</td>
+                      <td className="num card-hide">{naira(x.invoice_total_kobo)}</td>
                       <td className="num"><strong>{naira(x.share_kobo)}</strong><span className="second-line">Margin {naira(x.margin_kobo)} · your part of delivery −{naira(x.delivery_part_kobo)}{x.part_limited ? ' (limited to your margin)' : ''}</span></td>
-                      <td><strong>{shareWords(x)}</strong>{x.distributor_reason !== null && (x.share_status === 'adjusted' || x.share_status === 'pending' || x.share_status === 'due') ? <span className="second-line">{x.distributor_reason}</span> : null}</td>
+                      <td className="card-status"><strong>{shareWords(x)}</strong>{x.distributor_reason !== null && (x.share_status === 'adjusted' || x.share_status === 'pending' || x.share_status === 'due') ? <span className="second-line">{x.distributor_reason}</span> : null}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -120,15 +120,15 @@ export const MyPayouts = (): ReactElement => {
       <Load query={payouts}>
         {(list) => list.length === 0 ? <p className="muted">No payouts yet.</p> : (
           <section className="card sm-card" aria-label="Payouts">
-            <table className="table table-cards table-compact sm-payouts">
-              <thead><tr><th scope="col">Paid on</th><th scope="col" className="num">Amount</th><th scope="col" className="wide-only">Reference</th><th scope="col"><span className="visually-hidden">What this covered</span></th></tr></thead>
+            <table className="table table-cards sm-payouts">
+              <thead><tr><th scope="col">Paid on</th><th scope="col" className="num">Amount</th><th scope="col" className="card-hide">Reference</th><th scope="col"><span className="visually-hidden">What this covered</span></th></tr></thead>
               <tbody>
                 {list.map((p) => (
                   <tr key={p.id} className="payout-row">
-                    <td><strong>{short(p.paid_on)}</strong><span className="second-line">{paidBy(p)}</span><span className="second-line phone-only">{p.reference ?? 'No reference'}</span></td>
+                    <td><strong>{short(p.paid_on)}</strong><span className="second-line">{paidBy(p)}</span><span className="card-line">{p.reference ?? 'No reference'}</span></td>
                     <td className="num"><strong>{naira(p.total_kobo)}</strong></td>
-                    <td className="wide-only">{p.reference ?? 'No reference'}</td>
-                    <td>
+                    <td className="card-hide">{p.reference ?? 'No reference'}</td>
+                    <td className="card-status">
                       <details><summary>What this covered</summary>
                         <Load query={lines}>
                           {(all) => <ul>{all.filter((l) => l.payout_id === p.id).map((l) => <li key={l.order_id}>{l.invoice_number}{l.branch_name === null ? '' : ` (${l.branch_name})`}: {naira(l.amount_kobo)}{l.reason === null ? '' : ` · ${l.reason}`}</li>)}</ul>}

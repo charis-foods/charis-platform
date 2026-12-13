@@ -221,7 +221,6 @@ legend { padding: 0; font-size: 14px; font-weight: 700; }
 .page p.centre { text-align: center; }
 .form { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
 .form h2, .narrow h2 { font-size: 30px; font-weight: 700; line-height: 1.25; }
-.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
 .page .hint { font-size: 14px; color: var(--text-strong); }
 .narrow { display: flex; flex-direction: column; gap: 18px; width: 100%; max-width: 640px; margin: 0 auto; }
 .narrow-wide { max-width: 820px; }
@@ -233,7 +232,6 @@ legend { padding: 0; font-size: 14px; font-weight: 700; }
 
 @media (max-width: 649px) {
   .page .narrow h1 { font-size: 34px; }
-  .form-grid { grid-template-columns: minmax(0, 1fr); }
   .form h2, .narrow h2 { font-size: 24px; }
 }
 
@@ -254,13 +252,13 @@ legend { padding: 0; font-size: 14px; font-weight: 700; }
 .form-row > .field > .field-top { align-self: end; }
 .form-row > :not(.field) { grid-row: 2; align-self: center; }
 
-.filters, .search { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; }
-:is(.filters, .search) > .field { flex: 0 1 13rem; width: auto; max-width: none; }
-:is(.filters, .search) > .field-xs { flex-basis: var(--w-xs); }
-:is(.filters, .search) > .field-s { flex-basis: 10rem; }
-:is(.filters, .search) > .field-l { flex-basis: var(--w-l); }
+.filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; }
+.filters > .field { flex: 0 1 13rem; width: auto; max-width: none; }
+.filters > .field-xs { flex-basis: var(--w-xs); }
+.filters > .field-s { flex-basis: 10rem; }
+.filters > .field-l { flex-basis: var(--w-l); }
 .filters-dense > .field-l { flex-basis: 18rem; }
-:is(.filters, .search) > :is(.button, .button-link) { flex: none; }
+.filters > :is(.button, .button-link) { flex: none; }
 .filters-toggle { display: none; }
 
 .button { justify-self: start; }
@@ -329,99 +327,96 @@ legend { padding: 0; font-size: 14px; font-weight: 700; }
   .form-row > .field > .field-top, .form-row > :not(.field) { align-self: flex-start; }
   .filters-toggle { display: inline-flex; }
   .filters[data-open="false"] > :not(.filters-toggle) { display: none; }
-  :is(.filters, .search) > .field { flex: 1 1 100%; }
+  .filters > .field { flex: 1 1 100%; }
   .sticky-bar { padding-right: 96px; }
   .sheet-on-phone, .work-panel.sheet-on-phone { position: fixed; inset: 0; z-index: 1100; overflow-y: auto; border: 0; border-radius: 0; padding: 24px 20px 120px; }
-  .table-cards, .table-cards tbody { display: block; width: 100%; }
-  .table-cards thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  .table-cards tr { display: flex; flex-direction: column; gap: 6px; padding: 12px 0; border-bottom: 1px solid var(--border); }
-  .table-cards td { display: flex; justify-content: space-between; gap: 12px; padding: 0; border: 0; text-align: right; }
-  .table-cards td[data-label]::before { content: attr(data-label); color: var(--text-body); font-size: 14px; font-weight: 700; text-align: left; }
-  .table-cards td:not([data-label]) { display: block; text-align: left; }
-  .table-cards .table-group { padding: 16px 0 4px; }
-  .table-cards .table-group > * { padding: 0; border: 0; }
-  .table-cards .row-actions { white-space: normal; }
-  .table-cards .row-actions-list { justify-content: flex-start; }
-  .table-cards .row-actions-gap { display: none; }
+  .table-fields, .table-fields tbody { display: block; width: 100%; }
+  .table-fields thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .table-fields tr { display: flex; flex-direction: column; gap: 6px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .table-fields td { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 0; border: 0; text-align: right; }
+  .table-fields td[data-label]::before { content: attr(data-label); color: var(--text-body); font-size: 14px; font-weight: 700; text-align: left; }
+  .table-fields td:not([data-label]) { display: block; text-align: left; }
+  .table-fields .row-actions { white-space: normal; }
+  .table-fields .row-actions-list { justify-content: flex-start; }
+  .table-fields .row-actions-gap { display: none; }
 }
 
+.segmented-option .count { font-weight: 700; font-variant-numeric: tabular-nums; opacity: 0.8; }
+
 .table .nowrap { white-space: nowrap; }
+.table .badges { gap: 6px; }
+.table tr[hidden] { display: none; }
+.table .card-line, .table .card-only { display: none; }
 .table-scope { container: table-scope / inline-size; min-width: 0; }
+
 @media (max-width: 649px) {
-  .table-compact, .table-compact tbody { display: block; width: 100%; }
-  .table-compact thead { display: none; }
-  .table-compact tr { display: block; padding: 12px 0; border-bottom: 1px solid var(--border); }
-  .table-compact td { display: inline; padding: 0; border: 0; text-align: left; white-space: normal; }
-  .table-compact td:first-child { display: block; margin-bottom: 2px; }
-  .table-compact td:first-child > .second-line { display: inline; }
-  .table-compact td:first-child > .second-line::before { content: " · "; white-space: pre; }
-  .table-compact .cell-sum { color: var(--text-body); font-size: 14px; line-height: 1.5; }
-  .table-compact .cell-sum .second-line { display: inline; margin: 0; }
-  .table-compact .cell-sum .second-line::before { content: ", "; white-space: pre; }
-  .table-compact .cell-sum + .cell-sum::before { content: " · "; white-space: pre; }
-  .table-compact :is(td:first-child, .cell-sum) + :is(.cell-end, .row-actions)::before { content: "\A"; white-space: pre; }
-  .table-compact .cell-end > * { margin-top: 8px; vertical-align: middle; }
-  .table-compact .cell-end .second-line { display: block; margin-top: 4px; }
-  .table-compact .row-actions { margin-left: 12px; }
-  .table-compact .cell-end + .row-actions { margin-left: 16px; }
-  .table-compact .row-actions-list { display: inline-flex; justify-content: flex-start; vertical-align: middle; }
-  .table-compact .row-actions-gap { display: none; }
-  .table-compact .cell-desktop, .table-compact .cell-sum .cell-desktop { display: none; }
-  .table.table-compact :is(.nowrap, .num, .amount) { white-space: normal; }
-  .table-compact .email-links { display: inline; }
-  .table-compact .email-links > a + a { margin-left: 12px; }
-  .table-compact .cell-end .badges { display: inline-flex; }
-  .table-compact .cell-sum .cell-desktop + .second-line::before { content: none; }
-  .table-compact .row-note > td { display: block; padding-top: 8px; }
+  .table-cards, .table-cards > tbody { display: block; width: 100%; }
+  .table-cards > thead { display: none; }
+  .table-cards > tbody > tr { display: block; padding: 12px 0; border-bottom: 1px solid var(--border-soft); }
+  .table-cards > tbody > tr[hidden] { display: none; }
+  .table-cards > tbody > tr:has(+ :is(.row-note, .row-editing, .row-form:not([hidden]))) { border-bottom: 0; }
+  .table-cards > tbody > tr > * { display: inline; padding: 0; border: 0; text-align: left; white-space: normal; }
+  .table-cards > tbody > tr > :where(:first-child:not(.card-check), .card-name) { display: block; margin-bottom: 2px; }
+  .table-cards > tbody > tr > :where(:first-child:not(.card-check), .card-name) > .second-line { display: inline; margin: 0; }
+  .table-cards > tbody > tr > :where(:first-child:not(.card-check), .card-name) > .second-line::before { content: " · "; white-space: pre; }
+  .table-cards .card-line { display: block; margin-top: 2px; color: var(--text-body); font-size: 14px; line-height: 1.5; }
+  .table-cards .card-only { display: inline; }
+  .table-cards .card-hide { display: none !important; }
+  .table-cards > tbody > tr:has(> * > .card-line) > :not(:first-child, .card-name, .card-check, .card-status, .row-actions, .card-hide) { display: none; }
+  .table-cards > tbody > tr > .card-check { float: left; margin: -10px 8px 0 0; }
+  .table-cards > tbody > tr:not(.table-group, .row-editing, .row-note, .row-form) > :not(:first-child, .card-name, .card-check, .card-status, .row-actions, .card-hide) { color: var(--text-body); font-size: 14px; line-height: 1.5; }
+  .table-cards > tbody > tr:not(.table-group, .row-editing, .row-note, .row-form) > :not(:first-child, .card-name, .card-check, .card-status, .row-actions, .card-hide) .second-line { display: inline; margin: 0; }
+  .table-cards > tbody > tr:not(.table-group, .row-editing, .row-note, .row-form) > :not(:first-child, .card-name, .card-check, .card-status, .row-actions, .card-hide) .second-line::before { content: ", "; white-space: pre; }
+  .table-cards > tbody > tr:not(.table-group, .row-editing, .row-note, .row-form) > :not(:first-child, .card-name, .card-check, .card-status, .row-actions, .card-hide) > :is(.card-hide, .muted:empty) + .second-line::before, .table-cards > tbody > tr:not(.table-group, .row-editing, .row-note, .row-form) > :not(:first-child, .card-name, .card-check, .card-status, .row-actions, .card-hide) > .second-line:first-child::before { content: none; }
+  .table-cards > tbody > tr:not(.table-group, .row-editing, .row-note, .row-form) > :not(:first-child, .card-name, .card-check, .card-status, .row-actions, .card-hide) ~ :not(:first-child, .card-name, .card-check, .card-status, .row-actions, .card-hide)::before { content: " · "; white-space: pre; }
+  .table-cards td[data-unit]::after { content: "\00a0" attr(data-unit); }
+  .table-cards > tbody > tr:not(.table-group, .row-editing, .row-note, .row-form) > :not(:first-child, .card-name, .card-check, .card-status, .row-actions, .card-hide) ~ :is(.card-status, .row-actions)::before { content: "\A"; white-space: pre; }
+  .table-cards > tbody > tr > .card-status:not(.card-hide) ~ .row-actions::before, .table-cards > tbody > tr:has(.card-line) > :is(.card-status, .row-actions)::before { content: none; }
+  .table-cards .card-status > * { margin-top: 8px; vertical-align: middle; }
+  .table-cards .card-status :is(.second-line, .status-note) { display: block; margin-top: 4px; }
+  .table-cards .card-status .badges { display: inline-flex; }
+  .table-cards .card-status { margin-right: 16px; }
+  .table-cards .row-actions-list { display: inline-flex; flex-wrap: wrap; justify-content: flex-start; gap: 0 16px; margin-top: 8px; vertical-align: middle; }
+  .table-cards .row-actions-gap { display: none; }
+  .table-cards :is(.nowrap, .num, .amount, .row-actions) { white-space: normal; }
+  .table-cards > tbody > tr.table-group > * { display: block; padding: 16px 0 4px; border: 0; }
+  .table-cards > tbody > tr:is(.row-editing, .row-note, .row-form) > * { display: block; }
+  .table-cards > tbody > tr.row-note > * { padding-top: 8px; }
+  .table-cards > tbody > tr.row-form > * { padding: 12px; }
 }
+
 @container table-scope (max-width: 860px) {
-  .table-wide, .table-wide tbody { display: block; width: 100%; }
-  .table-wide thead { display: none; }
-  .table-wide tr { display: block; padding: 12px 0; border-bottom: 1px solid var(--border); }
-  .table-wide td { display: inline; padding: 0; border: 0; text-align: left; white-space: normal; }
-  .table-wide td:first-child { display: block; margin-bottom: 2px; }
-  .table-wide td:first-child > .second-line { display: inline; }
-  .table-wide td:first-child > .second-line::before { content: " · "; white-space: pre; }
-  .table-wide .cell-sum { color: var(--text-body); font-size: 14px; line-height: 1.5; }
-  .table-wide .cell-sum .second-line { display: inline; margin: 0; }
-  .table-wide .cell-sum .second-line::before { content: ", "; white-space: pre; }
-  .table-wide .cell-sum + .cell-sum::before { content: " · "; white-space: pre; }
-  .table-wide :is(td:first-child, .cell-sum) + :is(.cell-end, .row-actions)::before { content: "\A"; white-space: pre; }
-  .table-wide .cell-end > * { margin-top: 8px; vertical-align: middle; }
-  .table-wide .cell-end .second-line { display: block; margin-top: 4px; }
-  .table-wide .row-actions { margin-left: 12px; }
-  .table-wide .cell-end + .row-actions { margin-left: 16px; }
-  .table-wide .row-actions-list { display: inline-flex; justify-content: flex-start; vertical-align: middle; }
-  .table-wide .row-actions-gap { display: none; }
-  .table-wide .cell-desktop, .table-wide .cell-sum .cell-desktop { display: none; }
-  .table.table-wide :is(.nowrap, .num, .amount) { white-space: normal; }
-  .table-wide .email-links { display: inline; }
-  .table-wide .email-links > a + a { margin-left: 12px; }
-  .table-wide .cell-end .badges { display: inline-flex; }
-  .table-wide .cell-sum .cell-desktop + .second-line::before { content: none; }
-  .table-wide .row-note > td { display: block; padding-top: 8px; }
-}
-.segmented-option .count { font-weight: 700; opacity: 0.75; }
-@media (max-width: 649px) {
-  .table-compact tr:not(.table-group, .row-editing, .row-note) { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 0; }
-  .table-compact tr:not(.table-group, .row-editing, .row-note)::after { content: ""; order: 2; flex-basis: 100%; }
-  .table-compact tr:not(.table-group, .row-editing, .row-note) > td { display: block; order: 1; text-align: left; }
-  .table-compact tr:not(.table-group, .row-editing, .row-note) > td:not([data-label], .row-actions) { order: 0; flex: 1 1 100%; }
-  .table-compact tr:not(.table-group, .row-editing, .row-note) > td[data-label] { color: var(--text-body); font-size: 14px; }
-  .table-compact td[data-label]::before { content: none; }
-  .table-compact td[data-label]:not(.card-status, .card-hide) ~ td[data-label]:not(.card-status, .card-hide)::before { content: "\00a0·\00a0"; font-weight: 400; }
-  .table-compact td[data-unit]::after { content: "\00a0" attr(data-unit); }
-  .table-compact .card-hide, .table-compact td .second-line { display: none; }
-  .table-compact tr:not(.table-group, .row-editing, .row-note) > td.card-status { order: 3; margin-right: 16px; }
-  .table-compact tr:not(.table-group, .row-editing, .row-note) > td.row-actions { order: 4; margin-left: auto; }
-}
-.phone-only, .table .phone-only { display: none; }
-@media (max-width: 649px) {
-  .phone-only, .table .phone-only { display: block; }
-  .table-cards :is(td, th).wide-only { display: none; }
-  .table-compact tr { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
-  .table-compact td { flex: 0 1 auto; }
-  .table-compact td:first-child { flex: 1 1 100%; }
-  .table-compact .row-actions { margin-left: auto; }
-  .table-compact .row-note td, .table-compact .row-note td:first-child { flex: 1 1 100%; }
+  .table-cards.table-wide, .table-cards.table-wide > tbody { display: block; width: 100%; }
+  .table-cards.table-wide > thead { display: none; }
+  .table-cards.table-wide > tbody > tr { display: block; padding: 12px 0; border-bottom: 1px solid var(--border-soft); }
+  .table-cards.table-wide > tbody > tr[hidden] { display: none; }
+  .table-cards.table-wide > tbody > tr:has(+ :is(.row-note, .row-editing, .row-form:not([hidden]))) { border-bottom: 0; }
+  .table-cards.table-wide > tbody > tr > * { display: inline; padding: 0; border: 0; text-align: left; white-space: normal; }
+  .table-cards.table-wide > tbody > tr > :where(:first-child:not(.card-check), .card-name) { display: block; margin-bottom: 2px; }
+  .table-cards.table-wide > tbody > tr > :where(:first-child:not(.card-check), .card-name) > .second-line { display: inline; margin: 0; }
+  .table-cards.table-wide > tbody > tr > :where(:first-child:not(.card-check), .card-name) > .second-line::before { content: " · "; white-space: pre; }
+  .table-cards.table-wide .card-line { display: block; margin-top: 2px; color: var(--text-body); font-size: 14px; line-height: 1.5; }
+  .table-cards.table-wide .card-only { display: inline; }
+  .table-cards.table-wide .card-hide { display: none !important; }
+  .table-cards.table-wide > tbody > tr:has(> * > .card-line) > :not(:first-child, .card-name, .card-check, .card-status, .row-actions, .card-hide) { display: none; }
+  .table-cards.table-wide > tbody > tr > .card-check { float: left; margin: -10px 8px 0 0; }
+  .table-cards.table-wide > tbody > tr:not(.table-group, .row-editing, .row-note, .row-form) > :not(:first-child, .card-name, .card-check, .card-status, .row-actions, .card-hide) { color: var(--text-body); font-size: 14px; line-height: 1.5; }
+  .table-cards.table-wide > tbody > tr:not(.table-group, .row-editing, .row-note, .row-form) > :not(:first-child, .card-name, .card-check, .card-status, .row-actions, .card-hide) .second-line { display: inline; margin: 0; }
+  .table-cards.table-wide > tbody > tr:not(.table-group, .row-editing, .row-note, .row-form) > :not(:first-child, .card-name, .card-check, .card-status, .row-actions, .card-hide) .second-line::before { content: ", "; white-space: pre; }
+  .table-cards.table-wide > tbody > tr:not(.table-group, .row-editing, .row-note, .row-form) > :not(:first-child, .card-name, .card-check, .card-status, .row-actions, .card-hide) > :is(.card-hide, .muted:empty) + .second-line::before, .table-cards.table-wide > tbody > tr:not(.table-group, .row-editing, .row-note, .row-form) > :not(:first-child, .card-name, .card-check, .card-status, .row-actions, .card-hide) > .second-line:first-child::before { content: none; }
+  .table-cards.table-wide > tbody > tr:not(.table-group, .row-editing, .row-note, .row-form) > :not(:first-child, .card-name, .card-check, .card-status, .row-actions, .card-hide) ~ :not(:first-child, .card-name, .card-check, .card-status, .row-actions, .card-hide)::before { content: " · "; white-space: pre; }
+  .table-cards.table-wide td[data-unit]::after { content: "\00a0" attr(data-unit); }
+  .table-cards.table-wide > tbody > tr:not(.table-group, .row-editing, .row-note, .row-form) > :not(:first-child, .card-name, .card-check, .card-status, .row-actions, .card-hide) ~ :is(.card-status, .row-actions)::before { content: "\A"; white-space: pre; }
+  .table-cards.table-wide > tbody > tr > .card-status:not(.card-hide) ~ .row-actions::before, .table-cards.table-wide > tbody > tr:has(.card-line) > :is(.card-status, .row-actions)::before { content: none; }
+  .table-cards.table-wide .card-status > * { margin-top: 8px; vertical-align: middle; }
+  .table-cards.table-wide .card-status :is(.second-line, .status-note) { display: block; margin-top: 4px; }
+  .table-cards.table-wide .card-status .badges { display: inline-flex; }
+  .table-cards.table-wide .card-status { margin-right: 16px; }
+  .table-cards.table-wide .row-actions-list { display: inline-flex; flex-wrap: wrap; justify-content: flex-start; gap: 0 16px; margin-top: 8px; vertical-align: middle; }
+  .table-cards.table-wide .row-actions-gap { display: none; }
+  .table-cards.table-wide :is(.nowrap, .num, .amount, .row-actions) { white-space: normal; }
+  .table-cards.table-wide > tbody > tr.table-group > * { display: block; padding: 16px 0 4px; border: 0; }
+  .table-cards.table-wide > tbody > tr:is(.row-editing, .row-note, .row-form) > * { display: block; }
+  .table-cards.table-wide > tbody > tr.row-note > * { padding-top: 8px; }
+  .table-cards.table-wide > tbody > tr.row-form > * { padding: 12px; }
 }

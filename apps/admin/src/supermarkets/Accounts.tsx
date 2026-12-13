@@ -34,7 +34,7 @@ export const Accounts = (): ReactElement => {
           {(accounts) => accounts.length === 0 ? <p className="muted">No supermarkets buy from Charis yet.</p> : (
             <>
               <div className="table-scroll">
-                <table className="table sm-cards">
+                <table className="table table-cards">
                   <caption className="visually-hidden">Supermarkets</caption>
                   <thead><tr><th scope="col">Supermarket</th><th scope="col">Who pays</th><th scope="col">State</th><th scope="col">Last order</th><th scope="col" className="num">Owes</th><th scope="col">Status</th></tr></thead>
                   <tbody>
@@ -44,7 +44,7 @@ export const Accounts = (): ReactElement => {
                         <tr key={a.id}>
                           <td className="card-name">
                             <Link className="name" to={`/supermarkets/accounts/${a.id}`}>{a.name}</Link>
-                            <span className="second-line">{a.account_ref}</span>
+                            <span className="second-line card-hide">{a.account_ref}</span>
                             <span className="card-line">{a.account_ref} · {pays} · Owes {money(a.owed_kobo)}</span>
                           </td>
                           <td>{pays}</td>
@@ -101,7 +101,7 @@ const BranchRow = ({ branch: b }: Readonly<{ branch: SmBranch }>): ReactElement 
       <tr>
         <td className="card-name">
           <Link className="name" to={`/outlets/${b.outlet_id}`}>{shop}</Link>
-          <span className="second-line">{b.town ?? ''}</span>
+          <span className="second-line card-hide">{b.town ?? ''}</span>
           <span className="card-line">{b.town ?? ''} · Earns: {earns} · Owes {money(b.owed_kobo)}</span>
           {b.incomplete && <span className="field-error">The shop needs a name, town, street address and phone before it can take orders.</span>}
         </td>
@@ -138,7 +138,7 @@ const UnlinkRow = ({ u }: Readonly<{ u: SmUnlink }>): ReactElement => {
   return (
     <>
       <tr>
-        <td className="card-name"><strong>{u.distributor_name}</strong><span className="second-line">Unlinked {lagosDay(u.at)}</span><span className="card-line">Unlinked {lagosDay(u.at)}: {String(u.forfeited_count)} shares, {money(u.forfeited_kobo)}, forfeited.</span></td>
+        <td className="card-name"><strong>{u.distributor_name}</strong><span className="second-line card-hide">Unlinked {lagosDay(u.at)}</span><span className="card-line">Unlinked {lagosDay(u.at)}: {String(u.forfeited_count)} shares, {money(u.forfeited_kobo)}, forfeited.</span></td>
         <td className="nowrap">{lagosDay(u.at)}</td>
         <td className="num">{u.forfeited_count}</td>
         <td className="num">{money(u.forfeited_kobo)}</td>
@@ -162,7 +162,7 @@ const Unlinks = ({ account }: Readonly<{ account: string }>): ReactElement | nul
   if (list.length === 0) return null
   return (
     <Work title="Past unlinks">
-      <table className="table sm-cards">
+      <table className="table table-cards">
         <caption className="visually-hidden">Past unlinks</caption>
         <thead><tr><th scope="col">Unlinked from</th><th scope="col">Date</th><th scope="col" className="num">Shares forfeited</th><th scope="col" className="num">Amount</th><th scope="col" className="row-actions"><span className="visually-hidden">Actions</span></th></tr></thead>
         <tbody>{list.map((u) => <UnlinkRow key={u.event_id} u={u} />)}</tbody>
@@ -202,8 +202,8 @@ const Statement = ({ account: a }: Readonly<{ account: SmAccount }>): ReactEleme
               <h2>Statement for {a.name}</h2>
               <p>Account reference {a.account_ref} · {period} · Printed {shortDate(today())}</p>
             </div>
-            <div className="table-scroll" tabIndex={0} role="region" aria-label="Statement table">
-              <table className="table sm-cards sm-wide">
+            <div className="table-scroll table-scope" tabIndex={0} role="region" aria-label="Statement table">
+              <table className="table table-cards table-wide">
                 <caption className="visually-hidden">Account statement</caption>
                 <thead><tr><th scope="col">Date</th><th scope="col">What</th><th scope="col">Invoice</th><th scope="col">Branch</th><th scope="col">Reference</th><th scope="col" className="num">Charge</th><th scope="col" className="num">Payment</th><th scope="col" className="num">Balance</th></tr></thead>
                 <tbody>
@@ -213,7 +213,7 @@ const Statement = ({ account: a }: Readonly<{ account: SmAccount }>): ReactEleme
                     const paid = r.payment_kobo === 0 ? '' : money(r.payment_kobo)
                     return (
                       <tr key={`${r.at}-${String(n)}`}>
-                        <td className="nowrap" data-label="Date">{lagosDay(r.at)}</td>
+                        <td className="nowrap card-hide" data-label="Date">{lagosDay(r.at)}</td>
                         <td className="card-name" data-label="What"><strong>{r.what}</strong><span className="card-line">{lagosDay(r.at)} · {r.invoice_number}{r.reference === null ? '' : ` · ${r.reference}`}{charge === '' ? '' : ` · Charge ${charge}`}{paid === '' ? '' : ` · Paid ${paid}`} · Balance {balanceWords(r.balance_kobo)}</span></td>
                         <td className="nowrap" data-label="Invoice">{r.invoice_number}</td>
                         <td data-label="Branch">{r.branch_label ?? r.branch ?? ''}</td>
@@ -281,7 +281,7 @@ export const AccountPage = (): ReactElement => {
                 <p className="muted">To add a shop, change billing details or stop a shop buying from Charis, open the shop in Outlets.</p>
                 <Load query={branches}>{(list) => list.length === 0 ? <p className="muted">No shops yet.</p> : (
                   <div className="table-scroll">
-                    <table className="table sm-cards">
+                    <table className="table table-cards">
                       <caption className="visually-hidden">Shops billed here</caption>
                       <thead><tr><th scope="col">Shop</th><th scope="col">On Where To Buy</th><th scope="col" className="num">Orders</th><th scope="col" className="num">Owes</th><th scope="col">Earns on orders</th><th scope="col" className="row-actions"><span className="visually-hidden">Actions</span></th></tr></thead>
                       <tbody>{list.map((b) => <BranchRow key={b.outlet_id} branch={b} />)}</tbody>

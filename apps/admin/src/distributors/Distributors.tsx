@@ -53,17 +53,17 @@ export const Distributors = (): ReactElement => {
                   {(q !== '' || state !== '' || sort !== 'new') && <button type="button" className="button-link" onClick={() => { setEntries({ text: '', state: '', sort: 'new' }); go({ q: '', state: '', sort: 'new' }) }}>Clear</button>}
                 </Filters>
                 {shown.length === 0 ? <p className="muted">Nothing here yet.</p> : (
-                  <div className="table-scope"><table className="table table-compact table-wide" aria-label="Distributors">
+                  <div className="table-scope"><table className="table table-cards table-wide" aria-label="Distributors">
                     <thead><tr><th scope="col">Business and contact</th><th scope="col">Dealer reference</th><th scope="col">Phone</th><th scope="col">State · city</th><th scope="col">Applied</th><th scope="col">Status</th></tr></thead>
                     <tbody>
                       {shown.map((d) => (
                         <tr key={d.id}>
                           <td><Link className="name" to={`/distributors/${d.id}`}>{d.business_name}</Link><span className="second-line">{d.contact_name}</span></td>
-                          <td className="nowrap cell-sum">{d.dealer_ref}</td>
-                          <td className="nowrap cell-sum cell-desktop">{d.phone}</td>
-                          <td className="cell-sum">{d.locations.state} · {d.locations.city_lga}</td>
-                          <td className="nowrap cell-sum">{lagosDay(d.created_at)}</td>
-                          <td className="cell-end"><Badge {...accountBadge[d.approval_status]} /></td>
+                          <td className="nowrap">{d.dealer_ref}</td>
+                          <td className="nowrap card-hide">{d.phone}</td>
+                          <td>{d.locations.state} · {d.locations.city_lga}</td>
+                          <td className="nowrap">{lagosDay(d.created_at)}</td>
+                          <td className="card-status"><Badge {...accountBadge[d.approval_status]} /></td>
                         </tr>
                       ))}
                     </tbody>
@@ -163,15 +163,15 @@ const reviewWords: Readonly<Record<'approved' | 'declined' | 'closed' | 'reopene
 const isOpen = (order: ListedOrder): boolean => order.status !== 'delivered' && order.status !== 'cancelled'
 
 export const OrderRows = ({ orders, label = 'Orders' }: Readonly<{ orders: readonly ListedOrder[]; label?: string }>): ReactElement => (orders.length === 0 ? <p className="muted">Nothing here yet.</p> : (
-  <table className="table table-compact" aria-label={label}>
+  <table className="table table-cards" aria-label={label}>
     <thead><tr><th scope="col">Order</th><th scope="col">Invoice</th><th scope="col" className="num">Invoice total</th><th scope="col">Status</th></tr></thead>
     <tbody>
       {orders.map((o) => (
         <tr key={o.id}>
           <td><Link className="name nowrap" to={`/orders/${o.id}`}>{o.order_number}</Link></td>
-          <td className="nowrap cell-sum">{o.invoice_number}</td>
-          <td className="num cell-sum">{money(o.total_kobo)}</td>
-          <td className="cell-end"><span className="badges"><Badge {...statusBadge(o.status, o.closure_kind === 'refunded')} />{o.overdue && <Badge words="Overdue" look="overdue" />}</span></td>
+          <td className="nowrap">{o.invoice_number}</td>
+          <td className="num">{money(o.total_kobo)}</td>
+          <td className="card-status"><span className="badges"><Badge {...statusBadge(o.status, o.closure_kind === 'refunded')} />{o.overdue && <Badge words="Overdue" look="overdue" />}</span></td>
         </tr>
       ))}
     </tbody>

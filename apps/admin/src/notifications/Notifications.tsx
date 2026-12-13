@@ -36,7 +36,7 @@ export const Notifications = (): ReactElement => {
         {seen.notice}
         <Load query={alerts}>
           {(list) => list.length === 0 ? <p className="muted">Nothing here yet.</p> : (
-            <table className="table table-compact" aria-label="Dashboard alerts">
+            <table className="table table-cards" aria-label="Dashboard alerts">
               <thead><tr><th scope="col">Alert</th><th scope="col">When</th><th scope="col" className="row-actions"><span className="visually-hidden">Actions</span></th></tr></thead>
               <tbody>
                 {list.map((a) => {
@@ -44,7 +44,7 @@ export const Notifications = (): ReactElement => {
                   return (
                     <tr key={a.id}>
                       <td>{to === null ? <strong>{a.title}</strong> : <Link className="name" to={to}>{a.title}</Link>}{a.order_id !== null && a.distributor_id !== null && <Link className="second-line" to={`/distributors/${a.distributor_id}`}>Open the distributor</Link>}</td>
-                      <td className="nowrap cell-sum">{lagosTime(a.created_at)}</td>
+                      <td className="nowrap">{lagosTime(a.created_at)}</td>
                       <RowActions><button type="button" className="button-link" aria-label={`Mark seen: ${a.title}`} disabled={seen.busy} onClick={() => { seen.run(markRead(a.id)) }}>Mark seen</button></RowActions>
                     </tr>
                   )

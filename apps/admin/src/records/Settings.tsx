@@ -57,7 +57,7 @@ const CategoryRow = ({ c }: Readonly<{ c: Category }>): ReactElement => {
         <tr className={c.active ? undefined : 'row-muted'}>
           <td><strong>{c.name}</strong><CardLine phone={[entries]} /></td>
           <td className="num card-hide">{c.entries}</td>
-          <td className="card-first">{c.system === null ? <OnBadge on={c.active} /> : <span className="muted">Always on</span>}</td>
+          <td className="card-status">{c.system === null ? <OnBadge on={c.active} /> : <span className="muted">Always on</span>}</td>
           <RowActions>
             <button type="button" className="button-link" aria-label={`Rename ${c.name}`} onClick={() => { setRenaming(true) }}>Rename</button>
             {c.system === null
@@ -122,7 +122,7 @@ const Categories = ({ groups }: Readonly<{ groups: readonly Group[] }>): ReactEl
   return (
     <section className="work-panel panel-fit panel-m" aria-labelledby="categories-title">
       <div className="panel-head"><h2 id="categories-title">Categories</h2><span className="muted">{count} in {groups.length} groups</span></div>
-      <table className="table table-compact">
+      <table className="table table-cards">
         <thead><tr><th>Category</th><th className="num">Entries</th><th>Status</th><th className="row-actions"><span className="visually-hidden">Actions</span></th></tr></thead>
         {groups.map((g) => (
           <tbody key={g.id} aria-label={g.name}>
@@ -188,7 +188,7 @@ const PayeeRow = ({ p }: Readonly<{ p: Payee }>): ReactElement => {
           <td className="num card-hide">{p.entries}</td>
           <td className="amount card-hide">{money(p.out_this_year_kobo)}</td>
           <td className="amount card-hide">{money(p.in_this_year_kobo)}</td>
-          <td className="card-first">{staff ? <span className="muted">Managed on Salaries</span> : <OnBadge on={p.active} />}</td>
+          <td className="card-status">{staff ? <span className="muted">Managed on Salaries</span> : <OnBadge on={p.active} />}</td>
           <RowActions>
             {staff ? <><RowActionGap words="Edit" /><RowActionGap words="Switch off" /></> : (
               <>
@@ -229,10 +229,10 @@ const Payees = ({ payees }: Readonly<{ payees: readonly Payee[] }>): ReactElemen
     })
   }
   return (
-    <section className="work-panel" aria-labelledby="payees-title">
+    <section className="work-panel table-scope" aria-labelledby="payees-title">
       <div className="panel-head"><h2 id="payees-title">Payees</h2><span className="muted">{payees.length} {payees.length === 1 ? 'payee' : 'payees'}</span></div>
       {payees.length === 0 ? <p className="muted">No payees yet. Add the first below.</p> : (
-        <table className="table table-compact cards-tablet">
+        <table className="table table-cards table-wide">
           <thead><tr><th>Payee</th><th>Kind</th><th className="num">Entries</th><th className="amount">Out this year</th><th className="amount">In this year</th><th>Status</th><th className="row-actions"><span className="visually-hidden">Actions</span></th></tr></thead>
           <tbody>{payees.map((p) => <PayeeRow key={p.id} p={p} />)}</tbody>
         </table>

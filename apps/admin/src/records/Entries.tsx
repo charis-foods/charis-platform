@@ -82,8 +82,8 @@ export const Entries = (): ReactElement => {
               <button type="button" className="button-link" onClick={() => { void allEntries(filters, figure).then((all) => { downloadCsv(`entries-${month === '' ? 'all' : month}.csv`, csvRows(all.rows, figure !== null)) }) }}>Download CSV</button>
             </div>
             {data.rows.length === 0 ? <p className="muted">{month !== '' && figure === null && search === '' && kind === undefined && category === '' ? `Nothing recorded for ${monthWords(month)} yet.` : nothingMatches}</p> : (
-              <table className="table table-compact">
-                <thead><tr><th>What</th><th>Date</th><th>Paid to or from</th><th className="tablet-hide">Method</th><th className="num tablet-hide">Files</th><th className="amount">Out</th><th className="amount">In</th>{figure !== null && <th className="amount">Counted</th>}</tr></thead>
+              <table className="table table-cards">
+                <thead><tr><th>What</th><th>Date</th><th>Paid to or from</th><th>Method</th><th className="num">Files</th><th className="amount">Out</th><th className="amount">In</th>{figure !== null && <th className="amount">Counted</th>}</tr></thead>
                 <tbody>
                   {data.rows.map((e) => (
                     <tr key={e.id} className={e.voided ? 'row-muted' : undefined}>
@@ -93,8 +93,8 @@ export const Entries = (): ReactElement => {
                       </td>
                       <td className="card-hide">{shortDate(e.paid_on)}</td>
                       <td className="card-hide">{e.payee ?? 'None'}</td>
-                      <td className="card-hide tablet-hide">{methodWords[e.method]}</td>
-                      <td className="num card-hide tablet-hide">{e.files}</td>
+                      <td className="card-hide">{methodWords[e.method]}</td>
+                      <td className="num card-hide">{e.files}</td>
                       <td className={e.direction === 'out' ? 'amount' : 'amount card-hide'}>{e.direction === 'out' && <>{e.voided && <VoidedBadge />} <Amount kobo={e.amount_kobo} voided={e.voided} /></>}</td>
                       <td className={e.direction === 'in' ? 'amount' : 'amount card-hide'}>{e.direction === 'in' && <>{e.voided && <VoidedBadge />} <Amount kobo={e.amount_kobo} voided={e.voided} /></>}</td>
                       {figure !== null && <td className="amount card-hide">{money(e.counted_kobo)}</td>}

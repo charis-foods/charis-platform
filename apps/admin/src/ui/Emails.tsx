@@ -64,7 +64,7 @@ const Row = ({ job, canResend, who }: Readonly<{ job: Job; canResend: boolean; w
           <strong>{name}</strong>
           <span className="second-line">{job.payload.subject}</span>
         </td>
-        <td className="cell-sum">
+        <td>
           {who === undefined && job.order_id === null ? <span className="muted">None</span> : (
             <span className="email-links">
               {who !== undefined && <Link to={`/distributors/${who.id}`}>{who.business_name} ({who.dealer_ref})</Link>}
@@ -72,8 +72,8 @@ const Row = ({ job, canResend, who }: Readonly<{ job: Job; canResend: boolean; w
             </span>
           )}
         </td>
-        <td className="cell-sum">{job.recipient === '' ? 'No recipient' : job.recipient}<span className="second-line">{lagosTime(job.created_at)}</span></td>
-        <td className="cell-end"><Badge {...state(job)} />{job.last_error !== null && job.status !== 'sent' && <span className="second-line">{job.last_error}</span>}</td>
+        <td>{job.recipient === '' ? 'No recipient' : job.recipient}<span className="second-line">{lagosTime(job.created_at)}</span></td>
+        <td className="card-status"><Badge {...state(job)} />{job.last_error !== null && job.status !== 'sent' && <span className="second-line">{job.last_error}</span>}</td>
         <RowActions>
           {body && <button type="button" className="button-link" aria-expanded={reading} onClick={() => { setReading(!reading) }}>{reading ? 'Hide the email' : 'Show the email'}</button>}
           {canResend && !ask && <button type="button" className="button-link" aria-label={`Resend ${name} to ${job.recipient}`} disabled={again.isPending} onClick={() => { again.mutate(false) }}>Resend</button>}
@@ -107,7 +107,7 @@ export const Emails = ({ jobs, canResend = false, label = 'Emails' }: Readonly<{
   const limit = canResend ? jobs.length : more
   if (jobs.length === 0) return <p className="muted">Nothing here yet.</p>
   const table = (
-    <div className="table-scope"><table className="table table-compact table-wide emails" aria-label={label}>
+    <div className="table-scope"><table className="table table-cards table-wide emails" aria-label={label}>
       <thead><tr><th scope="col">Email</th><th scope="col">Distributor and order</th><th scope="col">To</th><th scope="col">Status</th><th scope="col" className="row-actions"><span className="visually-hidden">Actions</span></th></tr></thead>
       <tbody>{jobs.slice(0, limit).map((job) => <Row key={job.id} job={job} canResend={canResend} who={job.distributor_id === null ? undefined : who.data?.get(job.distributor_id)} />)}</tbody>
     </table></div>

@@ -7,7 +7,7 @@ import { money } from '@charis/shared/lib/money'
 import { useId, useState, type ReactElement } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { kobo } from '../ui/check'
-import { DateInput, MoneyInput, SelectInput, TextInput, Tick } from '../ui/Inputs'
+import { DateInput, Facts, MoneyInput, SelectInput, TextInput, Tick } from '../ui/Inputs'
 import { Load } from '../ui/Load'
 import { Page, Work } from '../ui/Page'
 import { branchName, causeWords, forgetKey, keyFor, readBack, send, shareLabel, useSmChecks, useSmCloses, useSmDistributorBranches, useSmDistributorOrders, useSmPayoutAccount, useSmPayoutRow, useSmPayoutRows, useSmPayouts, useSmRestoreCandidates, useSmUnassigned, type SmClose, type SmOrder, type SmPayout, type SmPayoutRow , type SmPayoutAccount} from './data'
@@ -55,7 +55,7 @@ export const Payouts = (): ReactElement => {
             return list.length === 0 ? <p className="muted">No linked distributor has earned a share yet.</p> : (
               <>
                 <div className="table-scroll">
-                  <table className="table sm-cards">
+                  <table className="table table-cards">
                     <caption className="visually-hidden">Distributors to pay</caption>
                     <thead><tr><th scope="col">Distributor</th><th scope="col">Last payout</th><th scope="col" className="num">Due</th><th scope="col" className="num">Pending</th><th scope="col" className="num">Adjustments</th><th scope="col" className="num">Payable now</th><th scope="col">Changes</th></tr></thead>
                     <tbody>
@@ -63,7 +63,7 @@ export const Payouts = (): ReactElement => {
                         <tr key={r.distributor_id}>
                           <td className="card-name">
                             <Link className="name" to={`/supermarkets/payouts/${r.distributor_id}`}>{r.business_name}</Link>
-                            <span className="second-line">{r.dealer_ref}</span>
+                            <span className="second-line card-hide">{r.dealer_ref}</span>
                             <span className="card-line">Payable now {money(r.payable_kobo)} · Due {money(r.due_kobo)} · {r.last_paid_on === null ? 'No payout yet' : `Last ${shortDate(r.last_paid_on)}`}</span>
                           </td>
                           <td className="nowrap">{r.last_paid_on === null ? <span className="muted">No payout yet</span> : shortDate(r.last_paid_on)}</td>
@@ -186,13 +186,13 @@ export const RecordPayout = ({ distributor, row, orders, closed = false }: Reado
       </Work>
       <Work title="Shares due">
         {due.length === 0 ? <p className="muted">Nothing is due.</p> : (
-          <table className="table sm-cards">
+          <table className="table table-cards">
             <caption className="visually-hidden">Shares due</caption>
             <thead><tr><th scope="col">Pay</th><th scope="col">Invoice</th><th scope="col" className="num">Invoice total</th><th scope="col" className="num">Share</th></tr></thead>
             <tbody>{due.map((o) => (
               <tr key={o.id}>
                 <td className="card-check"><label className="check"><input type="checkbox" checked={picked[o.id] !== false} onChange={(event) => { setPicked({ ...picked, [o.id]: event.target.checked }) }} /><span className="visually-hidden">Pay the share on {o.invoice_number}</span></label></td>
-                <td className="card-name"><strong>{o.invoice_number}</strong><span className="second-line">{o.account_name}</span><span className="card-line">{o.account_name} · invoice {money(o.invoice_total_kobo)} · share {money(unpaid(o, closed))}</span></td>
+                <td className="card-name"><strong>{o.invoice_number}</strong><span className="second-line card-hide">{o.account_name}</span><span className="card-line">{o.account_name} · invoice {money(o.invoice_total_kobo)} · share {money(unpaid(o, closed))}</span></td>
                 <td className="num">{money(o.invoice_total_kobo)}</td>
                 <td className="num">{money(unpaid(o, closed))}</td>
               </tr>
@@ -203,13 +203,13 @@ export const RecordPayout = ({ distributor, row, orders, closed = false }: Reado
           <h3>Adjustments (come off this payout)</h3>
           {tooBig && <p className="panel panel-waiting" role="status">The adjustments are larger than the shares due, so nothing is paid until more shares are due.</p>}
           <p className="muted">Untick an adjustment only if the money was already sent without it. It then waits for a later payout.</p>
-          <table className="table sm-cards">
+          <table className="table table-cards">
             <caption className="visually-hidden">Adjustments</caption>
             <thead><tr><th scope="col">Take off</th><th scope="col">Invoice</th><th scope="col" className="num">Amount</th></tr></thead>
             <tbody>{allAdjustments.map((o) => (
               <tr key={o.id}>
                 <td className="card-check"><label className="check"><input type="checkbox" checked={held[o.id] !== true} onChange={(event) => { setHeld({ ...held, [o.id]: !event.target.checked }) }} /><span className="visually-hidden">Take off {o.invoice_number}</span></label></td>
-                <td className="card-name"><strong>{o.invoice_number}</strong>{o.distributor_reason !== null && <span className="second-line">{o.distributor_reason}</span>}<span className="card-line">{money(o.share_owed_kobo)}{o.distributor_reason === null ? '' : ` · ${o.distributor_reason}`}</span></td>
+                <td className="card-name"><strong>{o.invoice_number}</strong>{o.distributor_reason !== null && <span className="second-line card-hide">{o.distributor_reason}</span>}<span className="card-line">{money(o.share_owed_kobo)}{o.distributor_reason === null ? '' : ` · ${o.distributor_reason}`}</span></td>
                 <td className="num">{money(o.share_owed_kobo)}</td>
               </tr>
             ))}</tbody>
@@ -306,7 +306,7 @@ const PayoutRow = ({ p, orders, correction, name }: Readonly<{ p: SmPayout; orde
       <tr className={p.voided_at === null ? undefined : 'row-muted'}>
         <td className="card-name">
           <strong>{methodWords(p)}</strong>{p.corrects !== null && <> <Badge words="Correction" look="awaiting" /></>}
-          <span className="second-line">{p.reference ?? 'No reference'} · {detail}</span>
+          <span className="second-line card-hide">{p.reference ?? 'No reference'} · {detail}</span>
           <span className="card-line">{money(p.total_kobo)} · {shortDate(p.paid_on)} · {p.reference ?? 'No reference'}</span>
         </td>
         <td className="nowrap">{shortDate(p.paid_on)}</td>
@@ -359,7 +359,7 @@ export const PayoutHistory = ({ distributor, orders, name }: Readonly<{ distribu
     <Work title="Earlier payouts">
       <Load query={payouts}>{(list) => list.length === 0 ? <p className="muted">No payouts yet.</p> : (
         <div className="table-scroll">
-          <table className="table sm-cards">
+          <table className="table table-cards">
             <caption className="visually-hidden">Earlier payouts</caption>
             <thead><tr><th scope="col">Payout</th><th scope="col">Paid on</th><th scope="col" className="num">Amount</th><th scope="col">Status</th><th scope="col" className="row-actions"><span className="visually-hidden">Actions</span></th></tr></thead>
             <tbody>{list.map((p) => <PayoutRow key={p.id} p={p} orders={orders} correction={list.find((x) => x.corrects === p.id)} name={name} />)}</tbody>
@@ -402,20 +402,23 @@ const CloseRestore = ({ distributor, close }: Readonly<{ distributor: string; cl
   const zero = (text: string): boolean => /^[\s₦]*0+(?:\.0+)?\s*$/.test(text)
   const partBad = (o: SmOrder): boolean => partOf(o).trim() === '' || (!zero(partOf(o)) && kobo(partOf(o)) === null)
   return (
-    <div className="credit">
-      <p>Shares forfeited when this account closed on {lagosDay(close.at)}: {close.forfeited_count}, {money(close.forfeited_kobo)}; and {close.orders_meanwhile} orders entered while it was closed.</p>
+    <section className="panel-section restore-close" aria-labelledby={`restore-${String(close.event_id)}`}>
+      <h3 id={`restore-${String(close.event_id)}`}>Account closed {lagosDay(close.at)}</h3>
+      <Facts rows={[['Shares forfeited', `${String(close.forfeited_count)}, ${money(close.forfeited_kobo)}`], ['Orders while closed', String(close.orders_meanwhile)]]} />
       {!ready && <p className="muted" role="status">Loading the orders entered while it was closed…</p>}
       {missing && <p className="panel panel-waiting" role="status">The orders entered while it was closed are changing. Reload the page before restoring.</p>}
-      {meanwhile.map((o) => <MoneyInput key={o.id} label={`Their part of delivery: ${o.invoice_number}`} value={partOf(o)} change={(v) => { setParts({ ...parts, [o.id]: v }) }} help={`Charge ${money(o.delivery_charge_kobo)}; margin ${money(o.margin_kobo)}. Enter 0 if they carry none.`}
-        error={tried && partBad(o) ? 'Enter their part in naira, for example 5000, or 0.' : fieldError(run.errors, `parts.${o.id}`)} />)}
-      <TextInput label="Reason" value={reason} change={setReason} error={fieldError(run.errors, 'reason')} />
-      {run.panel}
-      <Confirm action="Restore shares" confirm="Yes, restore" busy={run.busy} disabled={!ready || missing} check={() => { setTried(true); return ready && !missing && !meanwhile.some(partBad) }}
-        onOpen={(open) => { setDraft(open ? { reason, orders: meanwhile.map((o) => ({ id: o.id, invoice: o.invoice_number, part: zero(partOf(o)) ? 0 : kobo(partOf(o)) ?? 0 })) } : null) }}
-        run={() => { if (draft !== null) run.go(() => send('restore_forfeited_shares', { distributor_id: distributor, close_event_id: close.event_id, parts: Object.fromEntries(draft.orders.map((o) => [o.id, o.part])), reason: draft.reason, shown_orders: draft.orders.map((o) => o.id) })) }}>
-        {draft !== null && <p>The distributor will be paid these shares once each supermarket has paid.{draft.orders.length > 0 ? ` ${String(draft.orders.length)} ${draft.orders.length === 1 ? 'order is' : 'orders are'} given to them: ${draft.orders.map((o) => `${o.invoice} (their part ${money(o.part)})`).join(', ')}.` : ' No other order is given to them.'}</p>}
-      </Confirm>
-    </div>
+      <div className="form">
+        {meanwhile.map((o) => <MoneyInput key={o.id} label={`Their part of delivery: ${o.invoice_number}`} value={partOf(o)} change={(v) => { setParts({ ...parts, [o.id]: v }) }} help={`Charge ${money(o.delivery_charge_kobo)}; margin ${money(o.margin_kobo)}. Enter 0 if they carry none.`}
+          error={tried && partBad(o) ? 'Enter their part in naira, for example 5000, or 0.' : fieldError(run.errors, `parts.${o.id}`)} />)}
+        <TextInput label="Reason" value={reason} change={setReason} error={fieldError(run.errors, 'reason')} />
+        {run.panel}
+        <Confirm action="Restore shares" confirm="Yes, restore" bottomCta busy={run.busy} disabled={!ready || missing} check={() => { setTried(true); return ready && !missing && !meanwhile.some(partBad) }}
+          onOpen={(open) => { setDraft(open ? { reason, orders: meanwhile.map((o) => ({ id: o.id, invoice: o.invoice_number, part: zero(partOf(o)) ? 0 : kobo(partOf(o)) ?? 0 })) } : null) }}
+          run={() => { if (draft !== null) run.go(() => send('restore_forfeited_shares', { distributor_id: distributor, close_event_id: close.event_id, parts: Object.fromEntries(draft.orders.map((o) => [o.id, o.part])), reason: draft.reason, shown_orders: draft.orders.map((o) => o.id) })) }}>
+          {draft !== null && <p>The distributor will be paid these shares once each supermarket has paid.{draft.orders.length > 0 ? ` ${String(draft.orders.length)} ${draft.orders.length === 1 ? 'order is' : 'orders are'} given to them: ${draft.orders.map((o) => `${o.invoice} (their part ${money(o.part)})`).join(', ')}.` : ' No other order is given to them.'}</p>}
+        </Confirm>
+      </div>
+    </section>
   )
 }
 
@@ -423,7 +426,13 @@ const Restore = ({ distributor }: Readonly<{ distributor: string }>): ReactEleme
   const closes = useSmCloses(distributor)
   const list = (closes.data ?? []).filter((c) => c.forfeited_count > 0 || c.orders_meanwhile > 0)
   if (list.length === 0) return null
-  return <Work title="Restore shares">{list.map((c) => <CloseRestore key={c.event_id} distributor={distributor} close={c} />)}</Work>
+  return (
+    <section className="work-panel panel-form" aria-labelledby="restore-shares">
+      <h2 id="restore-shares">Restore shares</h2>
+      <p className="lead">Shares forfeited when the account closed, and orders entered while it was closed, can be given back.</p>
+      {list.map((c) => <CloseRestore key={c.event_id} distributor={distributor} close={c} />)}
+    </section>
+  )
 }
 
 export const DistributorSupermarkets = ({ distributor, open }: Readonly<{ distributor: string; open: boolean }>): ReactElement => {
@@ -431,20 +440,39 @@ export const DistributorSupermarkets = ({ distributor, open }: Readonly<{ distri
   const account = useSmPayoutAccount(distributor)
   const row = useSmPayoutRow(distributor)
   const branches = useSmDistributorBranches(distributor)
+  const [recording, setRecording] = useState(false)
+  const linked = (branches.data ?? []).map((b) => branchName(b.name, b.branch_label))
   return (
     <Load query={orders}>
       {(list) => (
         <div className="stack">
-          <Work title="Supermarkets">
-            {(branches.data ?? []).length > 0 && <p>Linked branches: {(branches.data ?? []).map((b) => branchName(b.name, b.branch_label)).join(', ')}</p>}
-            {account.data !== undefined && <p>Payout account: {account.data === null ? 'not added yet' : `${account.data.bank_name} ••••${account.data.account_number.slice(-4)}, last changed ${lagosDay(account.data.changed_at)}`}</p>}
+          <section className="work-panel" aria-labelledby="dist-supermarkets">
+            <div className="panel-head">
+              <h2 id="dist-supermarkets">Supermarkets</h2>
+              {open && <Link className="button button-secondary" to={`/supermarkets/payouts/${distributor}`}>Pay this distributor</Link>}
+              {!open && list.length > 0 && <button type="button" className="button button-secondary" aria-expanded={recording} aria-controls="dist-record-payout" onClick={() => { setRecording(!recording) }}>Record a payout already sent</button>}
+            </div>
+            <Facts rows={[
+              ['Linked branches', linked.length === 0 ? <span className="muted">None</span> : linked.join(', ')],
+              ['Payout account', account.data === undefined ? <span className="muted">Loading…</span> : account.data === null ? 'Not added yet' : `${account.data.bank_name} ••••${account.data.account_number.slice(-4)}, last changed ${lagosDay(account.data.changed_at)}`],
+            ]} />
             {list.length === 0 ? <p className="muted">No supermarket orders earn for this distributor.</p> : (
-              <ul className="plain-list">{list.map((o) => <li key={o.id}><Link to={`/supermarkets/orders/${o.id}`}>{o.invoice_number}</Link> · {o.account_name} · share {money(o.share_kobo)} · {shareLabel(o).words}{o.share_status === 'forfeited' && o.forfeit_cause !== null ? ` (${causeWords[o.forfeit_cause]})` : ''}</li>)}</ul>
+              <table className="table table-cards">
+                <caption className="visually-hidden">Supermarket orders that earn for this distributor</caption>
+                <thead><tr><th scope="col">Invoice</th><th scope="col">Supermarket</th><th scope="col" className="num">Share</th><th scope="col">Status</th></tr></thead>
+                <tbody>{list.map((o) => (
+                  <tr key={o.id}>
+                    <td><Link className="name" to={`/supermarkets/orders/${o.id}`}>{o.invoice_number}</Link></td>
+                    <td>{o.account_name}</td>
+                    <td className="num">{money(o.share_kobo)}</td>
+                    <td className="card-status"><Badge {...shareLabel(o)} />{o.share_status === 'forfeited' && o.forfeit_cause !== null && <span className="second-line">{causeWords[o.forfeit_cause]}</span>}</td>
+                  </tr>
+                ))}</tbody>
+              </table>
             )}
-            {open && <Link className="button button-secondary" to={`/supermarkets/payouts/${distributor}`}>Pay this distributor</Link>}
-          </Work>
+          </section>
           {open && <Restore distributor={distributor} />}
-          {!open && list.length > 0 && <details className="action"><summary>Record a payout already sent</summary><RecordPayout distributor={distributor} row={row.data ?? null} orders={list} closed /></details>}
+          {!open && recording && <div id="dist-record-payout"><RecordPayout distributor={distributor} row={row.data ?? null} orders={list} closed /></div>}
           <PayoutHistory distributor={distributor} orders={list} name={row.data?.business_name ?? 'The distributor'} />
         </div>
       )}

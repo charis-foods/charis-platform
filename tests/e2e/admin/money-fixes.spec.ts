@@ -285,7 +285,7 @@ test('restoring shares gives back only the orders the confirmation showed, each 
   })
 
   await step('The part has no default and must be typed (B05)', async () => {
-    const restore = admin.main.locator('.credit', { hasText: 'Shares forfeited when this account closed' })
+    const restore = admin.main.locator('.restore-close', { hasText: 'Account closed' })
     const part = restore.getByLabel(/^Their part of delivery: /)
     await expect(part).toHaveValue('')
     await restore.getByLabel('Reason', { exact: true }).fill('Closed by mistake')
@@ -295,7 +295,7 @@ test('restoring shares gives back only the orders the confirmation showed, each 
   })
 
   await step('An order added after the confirmation opened is refused, then the shown list is restored', async () => {
-    const restore = admin.main.locator('.credit', { hasText: 'Shares forfeited when this account closed' })
+    const restore = admin.main.locator('.restore-close', { hasText: 'Account closed' })
     await restore.getByRole('button', { name: 'Restore shares' }).click()
     const late = smDb.seedOrder(account, shop, { existing: true })
     const closedAt = sql(`select at from public.sm_events where distributor_id = '${who.distributorId}' and type = 'shares_forfeited' order by id desc limit 1`)

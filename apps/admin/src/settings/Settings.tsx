@@ -290,7 +290,7 @@ const Zones = (): ReactElement => {
       <p className="muted">A city row wins over its state. No row, no charge or disabled means no delivery there. An empty charge means not known, so no delivery there.</p>
       <Load query={zones}>
         {(list) => list.length === 0 ? <p className="muted">No zones yet. Add the first below.</p> : (
-          <table className="table table-cards zone-table">
+          <table className="table table-fields zone-table">
             <thead><tr><th scope="col">Zone</th><th scope="col">Delivery charge (₦)</th><th scope="col"><span className="visually-hidden">Enabled</span></th><th scope="col" className="row-actions"><span className="visually-hidden">Actions</span></th></tr></thead>
             <tbody>{list.map((z) => <ZoneRow key={`${z.id}-${String(z.version)}`} zone={z} />)}</tbody>
           </table>
@@ -382,7 +382,7 @@ const Admins = (): ReactElement => {
     <Panel title="Admins">
       <Load query={admins}>
         {(list) => (
-          <table className="table table-cards table-compact" aria-label="Admins">
+          <table className="table table-cards" aria-label="Admins">
             <thead><tr><th scope="col">Admin</th><th scope="col">Status</th><th scope="col" className="row-actions"><span className="visually-hidden">Actions</span></th></tr></thead>
             <tbody>{list.map((a) => <AdminRow key={a.user_id} admin={a} me={me} />)}</tbody>
           </table>

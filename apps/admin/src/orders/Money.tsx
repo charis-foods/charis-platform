@@ -242,15 +242,15 @@ export const CorrectPayment = ({ order: o }: Readonly<{ order: Order }>): ReactE
   return (
     <Work title="Bank credits">
       {correct.notice}{withdraw.notice}
-      <table className="table table-compact" aria-label="Bank credits">
+      <table className="table table-cards" aria-label="Bank credits">
         <thead><tr><th scope="col">Bank reference</th><th scope="col" className="num">For this invoice</th><th scope="col" className="num">Whole credit</th><th scope="col">Credit date</th><th scope="col" className="row-actions"><span className="visually-hidden">Actions</span></th></tr></thead>
         <tbody>
           {active.map((c) => (
             <tr key={c.id}>
               <td><strong>{c.manual ? 'Manually reconciled' : c.bank_txn_ref}</strong></td>
-              <td className="num cell-sum">{money(c.amount_kobo)}</td>
-              <td className="num cell-sum">{money(c.bank_amount_kobo)}</td>
-              <td className="nowrap cell-sum">{shortDate(c.credit_date)}</td>
+              <td className="num">{money(c.amount_kobo)}</td>
+              <td className="num">{money(c.bank_amount_kobo)}</td>
+              <td className="nowrap">{shortDate(c.credit_date)}</td>
               <RowActions>
                 <button type="button" className="button-link" aria-label={`Correct ${c.bank_txn_ref ?? 'manual credit'}`} disabled={asking} onClick={() => { start(c.id, 'correct') }}>Correct</button>
                 {o.status !== 'delivered' && <button type="button" className="button-link button-link-danger" aria-label={`Void ${c.bank_txn_ref ?? 'manual credit'}`} disabled={asking} onClick={() => { start(c.id, 'void') }}>Void</button>}

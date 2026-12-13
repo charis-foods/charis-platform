@@ -220,6 +220,31 @@ test('the Ask Charis button never covers the main button on a phone', async ({ a
   await neverCovers(admin.page)
 })
 
+test('on a phone the Ask Charis button steps aside while a field is being typed in, and comes back on blur', async ({ admin }) => {
+  test.skip(!isPhone(admin.page), 'Phone only')
+  await admin.as()
+  await admin.goto('/help-answers/new')
+  const help = helpBox(admin.page)
+  await expect(help.button).toBeVisible()
+  await step('A text field, a text area and a select each hide it while focused', async () => {
+    for (const field of [admin.page.getByLabel('Main question'), admin.page.getByLabel('Answer', { exact: true }), admin.page.getByLabel('Link', { exact: true })]) {
+      await field.focus()
+      await expect(help.button).toBeHidden()
+      await field.blur()
+      await expect(help.button).toBeVisible()
+    }
+  })
+  await step('Moving from one field to the next keeps it hidden', async () => {
+    await admin.page.getByLabel('Main question').focus()
+    await admin.page.getByLabel('Other ways people ask').focus()
+    await expect(help.button).toBeHidden()
+  })
+  await step('A tick is not typing, so it shows again', async () => {
+    await admin.page.getByRole('checkbox', { name: 'Show as a suggested question' }).focus()
+    await expect(help.button).toBeVisible()
+  })
+})
+
 const answersRequests = (page: Page): string[] => {
   const seen: string[] = []
   page.on('request', (request) => { if (request.url().includes('/rest/v1/rpc/help_answers')) seen.push(request.url()) })

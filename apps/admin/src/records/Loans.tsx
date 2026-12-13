@@ -23,7 +23,7 @@ export const Loans = (): ReactElement => {
   return (
     <RecordsPage title="Loans" action={<Link className="button" to="/records/loans/new">+ Record a loan</Link>}>
       <Load query={loans}>{(l) => (
-        <section className="work-panel" aria-label="Loans">
+        <section className="work-panel table-scope" aria-label="Loans">
           <div className="panel-head">
             <dl className="totals"><div><dt>Total still owed</dt><dd>{money(l.total_owed_kobo)}</dd></div></dl>
             <button type="button" className="button-link" onClick={() => {
@@ -32,7 +32,7 @@ export const Loans = (): ReactElement => {
             }}>Download CSV</button>
           </div>
           {l.rows.length === 0 ? <p className="muted">No loans recorded yet. Add the first with + Record a loan.</p> : (
-            <table className="table table-compact cards-tablet">
+            <table className="table table-cards table-wide">
               <thead><tr><th>Lender</th><th>Received</th><th className="amount">Amount</th><th className="amount">Repaid</th><th className="amount">Interest paid</th><th className="amount">Still owed</th><th>Status</th></tr></thead>
               <tbody>{l.rows.map((x) => (
                 <tr key={x.id} className={x.voided ? 'row-muted' : undefined}>
@@ -42,7 +42,7 @@ export const Loans = (): ReactElement => {
                   <td className="amount card-hide">{money(x.principal_repaid_kobo)}</td>
                   <td className="amount card-hide">{money(x.interest_paid_kobo)}</td>
                   <td className="amount"><span className="card-only">Owed </span>{money(x.owed_kobo)}</td>
-                  <td className="card-first"><LoanBadge status={x.status} /></td>
+                  <td className="card-status"><LoanBadge status={x.status} /></td>
                 </tr>
               ))}</tbody>
             </table>
@@ -199,7 +199,7 @@ const LoanBody = ({ l }: Readonly<{ l: LoanDetail }>): ReactElement => {
             : <Link className="button" to={`/records/entries/new?kind=loan_repayment&loan=${l.id}`}>+ Record a repayment</Link>}
         </div>
         {l.repayments.length === 0 ? <p className="muted">No repayments yet.</p> : (
-          <table className="table table-compact">
+          <table className="table table-cards">
             <thead><tr><th>What</th><th>Date</th><th className="amount">Paid</th><th className="amount">Interest part</th><th className="amount">Still owed after</th></tr></thead>
             <tbody>{l.repayments.map((r) => (
               <tr key={r.id} className={r.voided ? 'row-muted' : undefined}>

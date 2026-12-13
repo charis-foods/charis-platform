@@ -25,7 +25,7 @@ const OwedRow = ({ r }: Readonly<{ r: SmOwed }>): ReactElement => {
       <tr>
         <td className="card-name">
           <Link className="name" to={`/supermarkets/accounts/${r.account_id}`}>{r.name}</Link>
-          <span className="second-line">{r.account_ref} · {phoneShown(r.phone_e164)}</span>
+          <span className="second-line card-hide">{r.account_ref} · {phoneShown(r.phone_e164)}</span>
           <span className="card-line">Owes {money(r.owed_kobo)} · {invoices} · oldest {shortDate(r.oldest_delivered_on)}, {days}</span>
         </td>
         <td>{r.state}</td>
@@ -57,7 +57,7 @@ export const Owed = (): ReactElement => {
         <Load query={owed}>
           {(rows) => rows.length === 0 ? <p className="muted">No supermarket owes money on a delivered order.</p> : (
             <div className="table-scroll">
-              <table className="table sm-cards">
+              <table className="table table-cards">
                 <caption className="visually-hidden">Supermarkets that owe money</caption>
                 <thead><tr><th scope="col">Supermarket</th><th scope="col">State</th><th scope="col" className="num">Unpaid invoices</th><th scope="col">Oldest unpaid delivery</th><th scope="col" className="num">Owes</th><th scope="col" className="row-actions"><span className="visually-hidden">Actions</span></th></tr></thead>
                 <tbody>{rows.map((r) => <OwedRow key={r.account_id} r={r} />)}</tbody>

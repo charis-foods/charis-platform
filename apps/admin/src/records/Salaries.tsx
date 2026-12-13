@@ -84,7 +84,7 @@ const SheetForm = ({ sheet, month, setMonth, paidOn, setPaidOn, method, setMetho
       {lockedMonth !== null && <div className="panel panel-waiting" role="status">{lockedWords(lockedMonth, 'salary')} <Link to="/records/months">Go to Months</Link></div>}
       <Pills label="How was it paid?" options={methodOptions} value={method} change={(m) => { setMethod(m); setErrors({}) }} error={errors['method']} />
       {sheet.rows.length === 0 ? <p className="muted">Nobody is on the pay list for {monthWords(month)}. Add people below.</p> : (
-        <table className="table table-compact salary-sheet">
+        <table className="table table-cards salary-sheet">
           <thead><tr><th>Who was paid</th><th className="amount">Usual pay</th><th>This month</th></tr></thead>
           {sheet.rows.map((r) => {
             const l = line(r.staff_id, r.usual_pay_kobo)
@@ -204,7 +204,7 @@ const PayList = ({ staff }: Readonly<{ staff: readonly Staff[] }>): ReactElement
       </div>
       {editing === 'new' && <div className="panel-section"><h3>Add a person</h3><StaffForm person={null} done={() => { setEditing(null) }} /></div>}
       {staff.length === 0 ? <p className="muted">Nobody on the pay list yet.</p> : (
-        <table className="table table-compact">
+        <table className="table table-cards">
           <thead><tr><th>Person</th><th>Started</th><th className="amount">Usual pay</th><th>Status</th><th className="row-actions"><span className="visually-hidden">Actions</span></th></tr></thead>
           <tbody>
             {staff.map((s) => [

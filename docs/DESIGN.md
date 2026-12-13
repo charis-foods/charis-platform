@@ -416,6 +416,7 @@ Copies of the logo and icons are in `brand/` in this repo.
   --w-form: 40rem;
 
   --page-padding-x: 10%;
+  --page-bleed: 12.5%;
 }
 
 body {
@@ -428,11 +429,11 @@ body {
 button, input, select, textarea { font: inherit; }
 
 @media (max-width: 649px) {
-  :root { --page-padding-x: 20px; }
+  :root { --page-padding-x: 20px; --page-bleed: 20px; }
 }
 ```
 
-The admin sets `--page-padding-x: 6%` in its own stylesheet, inside `@media (min-width: 650px)`, so phones keep 20px.
+The admin sets `--page-padding-x: 6%` and `--page-bleed: calc(6% / 0.88)` in its own stylesheet, inside `@media (min-width: 650px)`, so phones keep 20px. `--page-bleed` is the page padding measured against the page's own width, so a sticky footer bar (§8.1 rule 10) can reach both edges of the window.
 
 ## 8. Staff admin and focus
 
@@ -454,7 +455,7 @@ These ten rules apply to every admin page and every portal form. They use only t
 2. **Forms are one column, at most 40rem, left aligned.** Two or three short fields that belong together sit on one `.form-row`, aligned on the input line (subgrid over label, control, help, error). Labels in a row stay short; detail goes in help text. Sections of a long form are `h3` blocks in the same panel with a 1px `--border-soft` line, not a new card each.
 3. **Labels and controls.** Label 14px 700 `--text-strong`, 6px above its control; help and errors 14px under it. Panel titles (`h2`) 20px 700. Admin controls 44px high, padding `0 14px`, text 16px, radius 15px; portal fields 48px. Ticks and radios: 20px box, 15px label, the whole line a 44px target, in rows or two columns when more than four.
 4. **Filter bars are one wrapping row** (`.filters`): search `--w-l` (18rem when four or more filters share the row), selects 10rem to 13rem, dates 10rem, the Search button sized to its words at the end, Clear as a link button. Status filters that are really views are tabs above the row, with counts. On phones the filters go behind a **Filters** button (§W3.1), each control full width.
-5. **Lists are dense tables** (`.table` in one white panel): headings 13px 700 `--text-body`, cells 15px with 12px padding, 1px `--border-soft` lines, hover `--charis-cream`. The first column is the record's name as a bold brown link with one 14px second line; statuses as §2 badges; money right aligned; dates as "13 Dec 2026". Row actions are link buttons in the last column, right aligned (destructive in `--error`), never a full button per row and never named after the row except through `aria-label`. Simple lists show text in each row; **Rename** turns only that row into a `--w-m` field with Save and Cancel. "Showing 20 of 48" and paging under the table. Cards only at 649px and below.
+5. **Lists are dense tables** (`.table` in one white panel): headings 13px 700 `--text-body`, cells 15px with 12px padding, 1px `--border-soft` lines, hover `--charis-cream`. The first column is the record's name as a bold brown link with one 14px second line; statuses as §2 badges; money right aligned; dates as "13 Dec 2026". Row actions are link buttons in the last column, right aligned (destructive in `--error`), never a full button per row and never named after the row except through `aria-label`. Simple lists show text in each row; **Rename** turns only that row into a `--w-m` field with Save and Cancel. "Showing 20 of 48" and paging under the table. A table becomes compact cards (`.table-cards`) only at 649px and below, or, for a wide table (`.table-wide` inside a `.table-scope`), when the space it sits in is under 860px. A card has at most three short lines: the name line, one muted summary line of the other facts joined with " · ", then the status badge and the row actions.
 6. **Buttons are ranked and sized to their words.** One primary (filled brown) per form at the bottom left; others secondary (white, brown border) or link buttons (no box, brown 15px 700 underlined, 44px target). Destructive actions are `--error` link buttons that open a confirm. No button is full width above 649px. A page's main action sits at the right of the title row. Choice tabs inside a panel are a compact segmented control (44px, 15px 600, the chosen one brown).
 7. **Panels are as wide as what they hold.** Admin panels: white, 1px `--border`, 24px padding, no shadow, radius 20px. A form panel is about 44rem; a table panel is full width; a side preview or summary is 360px and sticky; two-panel pages use `minmax(0, 44rem) 360px` or two equal columns. Empty sections are one muted line in the panel they belong to.
 8. **Facts, not sentences.** Read-only details use `.facts` (160px label column). Money breakdowns are table columns or a `.totals` row.

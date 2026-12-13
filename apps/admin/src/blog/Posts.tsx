@@ -23,16 +23,16 @@ const PostRow = ({ post: p }: Readonly<{ post: PostListItem }>): ReactElement =>
   const changed = lagosTime(p.last_changed_at ?? p.updated_at)
   return (
     <tr className="blog-row">
-      <td className="wide-only blog-row-cover">{p.cover_path === null ? <span className="blog-thumb blog-share-empty" aria-hidden /> : <img className="blog-thumb" src={pictureUrl(cardPath(p.cover_path))} alt="" />}</td>
-      <td>
+      <td className="card-hide blog-row-cover">{p.cover_path === null ? <span className="blog-thumb blog-share-empty" aria-hidden /> : <img className="blog-thumb" src={pictureUrl(cardPath(p.cover_path))} alt="" />}</td>
+      <td className="card-name">
         <Link className="name" to={`/blog/${p.id}`}>{p.title}</Link>
         <span className="second-line">{p.status_line}</span>
-        <span className="second-line phone-only">{topicShown} · {p.author_name ?? 'No author'} · {changed}</span>
+        <span className="card-line">{topicShown} · {p.author_name ?? 'No author'} · {changed}</span>
       </td>
-      <td><StatusBadge status={p.status} /></td>
-      <td className="wide-only">{p.topic === null ? 'None' : topicWords[p.topic] ?? p.topic}</td>
-      <td className="wide-only">{p.author_name ?? 'None'}</td>
-      <td className="wide-only blog-meta">{changed}</td>
+      <td className="card-status"><StatusBadge status={p.status} /></td>
+      <td className="card-hide">{p.topic === null ? 'None' : topicWords[p.topic] ?? p.topic}</td>
+      <td className="card-hide">{p.author_name ?? 'None'}</td>
+      <td className="card-hide blog-meta">{changed}</td>
     </tr>
   )
 }
@@ -68,8 +68,8 @@ export const Posts = (): ReactElement => {
             return (
               <>
                 {found.length === 0 ? <p className="muted">No posts match. Change the search or the filters.</p> : (
-                  <table className="table table-cards table-compact blog-table">
-                    <thead><tr><th scope="col" className="wide-only"><span className="visually-hidden">Cover</span></th><th scope="col">Title</th><th scope="col">Status</th><th scope="col" className="wide-only">Topic</th><th scope="col" className="wide-only">Author</th><th scope="col" className="wide-only">Last change</th></tr></thead>
+                  <table className="table table-cards blog-table">
+                    <thead><tr><th scope="col" className="card-hide"><span className="visually-hidden">Cover</span></th><th scope="col">Title</th><th scope="col">Status</th><th scope="col" className="card-hide">Topic</th><th scope="col" className="card-hide">Author</th><th scope="col" className="card-hide">Last change</th></tr></thead>
                     <tbody>{found.map((p) => <PostRow key={p.id} post={p} />)}</tbody>
                   </table>
                 )}

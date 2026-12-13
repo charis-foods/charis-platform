@@ -132,7 +132,7 @@ test('closing a distributor shows the shares it forfeits, and after reopening st
   await step('Reopen the account and restore the forfeited share', async () => {
     await admin.confirm('Reopen account', 'Yes, reopen account')
     await expect(admin.page.getByRole('heading', { name: 'Close account' })).toBeVisible()
-    const restore = admin.main.locator('.credit', { hasText: 'Shares forfeited when this account closed' })
+    const restore = admin.main.locator('.restore-close', { hasText: 'Account closed' })
     await restore.getByLabel('Reason', { exact: true }).fill('Closed by mistake')
     const yes = restore.getByRole('button', { name: 'Yes, restore' })
     await expect(async () => {

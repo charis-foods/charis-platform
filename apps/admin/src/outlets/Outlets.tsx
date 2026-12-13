@@ -85,7 +85,7 @@ export const Outlets = (): ReactElement => {
         <Load query={list}>
           {(found) => found.length === 0 ? <p className="muted">{filtered || status !== undefined ? 'No outlet matches. Clear the search or filters to see all.' : 'Nothing here yet.'}</p> : (
             <>
-              <table className="table table-cards table-compact">
+              <table className="table table-cards">
                 <thead><tr><th>Outlet</th><th>Type</th><th>Town</th><th>Status</th><th>Last change</th><th className="row-actions"><span className="visually-hidden">Actions</span></th></tr></thead>
                 <tbody>{found.map((o) => <OutletRow key={o.id} outlet={o} />)}</tbody>
               </table>

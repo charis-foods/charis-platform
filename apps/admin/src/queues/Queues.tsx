@@ -48,7 +48,7 @@ export const OrderTable = ({ orders, queue, label }: Readonly<{ orders: readonly
   const extra = when[queue]
   const act = verb[queue]
   return (
-    <div className="table-scope"><table className="table table-compact table-wide" aria-label={label}>
+    <div className="table-scope"><table className="table table-cards table-wide" aria-label={label}>
       <thead>
         <tr>
           <th scope="col">Order</th>
@@ -64,11 +64,11 @@ export const OrderTable = ({ orders, queue, label }: Readonly<{ orders: readonly
         {orders.map((o) => (
           <tr key={o.id} className="order-row">
             <td><Link className="name nowrap" to={`/orders/${o.id}`}>{o.order_number}</Link><span className="second-line">{o.invoice_number}</span></td>
-            <td className="cell-sum">{o.business_name}<span className="second-line cell-desktop">{o.dealer_ref} · {o.state}</span></td>
-            <td className="num cell-sum">{money(review ? owed(o) : o.total_kobo)}</td>
-            {review && <td className="num cell-sum">{o.reported_amount_kobo === null ? <span className="muted">None</span> : <><span className="cell-desktop">{money(o.reported_amount_kobo)}</span><span className="second-line">{reportedWords(o.reported_amount_kobo, owed(o))}</span></>}</td>}
-            {extra !== undefined && <td className="nowrap cell-sum">{extra[1](o) ?? <span className="muted">Not yet</span>}</td>}
-            <td className="cell-end"><OrderStatus order={o} queue={queue} /></td>
+            <td>{o.business_name}<span className="second-line card-hide">{o.dealer_ref} · {o.state}</span></td>
+            <td className="num">{money(review ? owed(o) : o.total_kobo)}</td>
+            {review && <td className="num">{o.reported_amount_kobo === null ? <span className="muted">None</span> : <><span className="card-hide">{money(o.reported_amount_kobo)}</span><span className="second-line">{reportedWords(o.reported_amount_kobo, owed(o))}</span></>}</td>}
+            {extra !== undefined && <td className="nowrap">{extra[1](o) ?? <span className="muted">Not yet</span>}</td>}
+            <td className="card-status"><OrderStatus order={o} queue={queue} /></td>
             {act !== undefined && <RowActions><Link className="button-link" to={target(o, queue)} aria-label={`${act} ${o.order_number}`}>{act}</Link></RowActions>}
           </tr>
         ))}
@@ -98,15 +98,15 @@ const Waiting = (): ReactElement => {
   return (
     <Load query={list}>
       {(all) => all.length === 0 ? <p className="muted">Nothing here yet.</p> : (
-        <table className="table table-compact" aria-label="Distributor applications">
+        <table className="table table-cards" aria-label="Distributor applications">
           <thead><tr><th scope="col">Business</th><th scope="col">Dealer reference</th><th scope="col">State · city</th><th scope="col">Applied</th></tr></thead>
           <tbody>
             {all.map((d) => (
               <tr key={d.id}>
                 <td><Link className="name" to={`/applications?show=pending&id=${d.id}`}>{d.business_name}</Link><span className="second-line">{d.contact_name}</span></td>
-                <td className="nowrap cell-sum">{d.dealer_ref}</td>
-                <td className="cell-sum">{d.locations.state} · {d.locations.city_lga}</td>
-                <td className="nowrap cell-sum">{lagosDay(d.created_at)}</td>
+                <td className="nowrap">{d.dealer_ref}</td>
+                <td>{d.locations.state} · {d.locations.city_lga}</td>
+                <td className="nowrap">{lagosDay(d.created_at)}</td>
               </tr>
             ))}
           </tbody>
@@ -126,7 +126,7 @@ const Pdfs = (): ReactElement => {
         <>
           {retry.isError && <div className="panel panel-error" role="alert">{noConnection}</div>}
           {all.length === 0 ? <p className="muted">Nothing here yet.</p> : (
-            <table className="table table-compact" aria-label="Invoice PDFs not ready">
+            <table className="table table-cards" aria-label="Invoice PDFs not ready">
               <thead><tr><th scope="col">Invoice issued</th><th scope="col" className="row-actions"><span className="visually-hidden">Actions</span></th></tr></thead>
               <tbody>
                 {all.map((i) => (
@@ -182,7 +182,7 @@ export const Queues = (): ReactElement => {
         <div className="panel-head"><h2 id="queue-title">{title}</h2></div>
         {queue === 'applications' ? <Waiting /> : queue === 'pdf' ? <Pdfs /> : <Orders key={queue} queue={queue} label={title} />}
       </section>
-      <div className="home-supermarkets"><SupermarketHome /></div>
+      <SupermarketHome />
     </Page>
   )
 }
