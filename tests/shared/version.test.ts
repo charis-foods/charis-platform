@@ -3,17 +3,22 @@ import { expect, test } from 'vitest'
 import { readVersion, releasedCommit, versionFile } from '../../packages/shared/lib/version'
 
 const sha = 'a'.repeat(40)
+const fromGit = 'b'.repeat(40)
 
 test('Workers Builds names the commit', () => {
-  expect(releasedCommit({ WORKERS_CI_COMMIT_SHA: sha })).toBe(sha)
+  expect(releasedCommit({ WORKERS_CI_COMMIT_SHA: sha }, () => fromGit)).toBe(sha)
 })
 
 test('elsewhere git names the commit', () => {
   expect(releasedCommit({})).toBe(execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim())
 })
 
-test.each(['', 'abc', 'A'.repeat(40), `${sha}0`])('a build refuses commit %j', (bad) => {
-  expect(() => releasedCommit({ WORKERS_CI_COMMIT_SHA: bad })).toThrow('full commit id')
+test.each(['', 'abc1234', 'A'.repeat(40), `${sha}0`])('a manual build that gives %j falls back to git', (given) => {
+  expect(releasedCommit({ WORKERS_CI_COMMIT_SHA: given }, () => fromGit)).toBe(fromGit)
+})
+
+test.each(['', 'abc1234', 'not a commit'])('a build refuses when git gives %j', (bad) => {
+  expect(() => releasedCommit({}, () => bad)).toThrow('full commit id')
 })
 
 test('version.json says which app, commit and time', () => {
