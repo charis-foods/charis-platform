@@ -1,3 +1,5 @@
+import type { Page } from '@playwright/test'
+import { z } from 'zod'
 import { expect, test } from '../framework/fixtures'
 import { staffTwo } from '../framework/data'
 import { answersFail, bigTargets, forgetHelp, helpBox, neverCovers, word } from '../framework/help'
@@ -99,9 +101,12 @@ test('a question with no answer goes to the team, another staff member replies a
     await expect(otherStaff.page.getByText('Take out anything that names this person or business before switching it on.')).toBeVisible()
     await expect(otherStaff.field('Main question')).toHaveValue(question)
     await expect(otherStaff.page.getByRole('radio', { name: 'Off' })).toBeChecked()
+    await expect(otherStaff.page.getByRole('radio', { name: 'On' })).toBeDisabled()
+    await expect(otherStaff.page.getByText('Save it, then switch it on from the list.')).toBeVisible()
     await expect(otherStaff.page.getByRole('radio', { name: 'Staff' })).toBeChecked()
     await otherStaff.button('Save').click()
     await expect(otherStaff.page).toHaveURL(/\/help-answers$/)
+    await expect(otherStaff.page.getByText("Saved and switched off. People don't see it yet.")).toBeVisible()
   })
   await step('The asker sees the dot, reads the reply, and the dot clears', async () => {
     await admin.page.reload()
@@ -207,4 +212,171 @@ test('the Ask Charis button never covers the main button on a phone', async ({ a
   await admin.as()
   await admin.goto('/help-answers/new')
   await neverCovers(admin.page)
+})
+
+const answersRequests = (page: Page): string[] => {
+  const seen: string[] = []
+  page.on('request', (request) => { if (request.url().includes('/rest/v1/rpc/help_answers')) seen.push(request.url()) })
+  return seen
+}
+
+test('nothing is requested before the box is first opened, and the box sets no cookie', async ({ admin }) => {
+  const seen = answersRequests(admin.page)
+  await admin.as()
+  await admin.goto('/')
+  const help = helpBox(admin.page)
+  await expect(help.button).toBeVisible()
+  await admin.goto('/orders')
+  await expect(help.button).toBeVisible()
+  await admin.page.waitForLoadState('networkidle')
+  expect(seen).toEqual([])
+  const cookies = await admin.page.context().cookies()
+  const pageCookie = await admin.page.evaluate(() => document.cookie)
+  await help.open()
+  await expect(help.log.getByText('Common questions')).toBeVisible()
+  await help.ask('what is net due')
+  await expect(help.log.getByText(/Net due is what Charis will actually pay/)).toBeVisible()
+  expect(seen).toHaveLength(1)
+  expect(await admin.page.context().cookies()).toEqual(cookies)
+  expect(await admin.page.evaluate(() => document.cookie)).toBe(pageCookie)
+})
+
+test('a load held past 8 seconds shows the can\'t-load state', async ({ admin }) => {
+  test.skip(isPhone(admin.page), 'One clock check is enough')
+  await admin.page.clock.install()
+  await admin.as()
+  await admin.goto('/')
+  await admin.page.route('**/rest/v1/rpc/help_answers*', () => undefined)
+  const help = helpBox(admin.page)
+  await help.open()
+  await expect(help.log.getByLabel('Loading questions')).toBeVisible()
+  await admin.page.clock.fastForward(7_900)
+  await expect(help.log.getByText("Help isn't available right now.")).toBeHidden()
+  await admin.page.clock.fastForward(200)
+  await expect(help.log.getByText("Help isn't available right now.")).toBeVisible()
+  await expect(help.log.getByRole('button', { name: 'Try again' })).toBeVisible()
+})
+
+test('a failed reload keeps the answers already loaded', async ({ admin }) => {
+  test.skip(isPhone(admin.page), 'One clock check is enough')
+  const seen = answersRequests(admin.page)
+  await admin.page.clock.install()
+  await admin.as()
+  await admin.goto('/')
+  const help = helpBox(admin.page)
+  await help.open()
+  await expect(help.log.getByText('Common questions')).toBeVisible()
+  expect(seen).toHaveLength(1)
+  await admin.page.clock.fastForward(5 * 60 * 1000 + 1_000)
+  await answersFail(admin.page)
+  await help.ask('what is net due')
+  await expect(help.log.getByText(/Net due is what Charis will actually pay/)).toBeVisible()
+  await expect(help.log.getByText("Help isn't available right now.")).toBeHidden()
+  expect(seen).toHaveLength(2)
+})
+
+for (const [status, body] of [[401, { code: 'PGRST301', message: 'JWT expired', details: null, hint: null }], [403, { code: '42501', message: 'not_allowed', details: null, hint: null }]] as const) {
+  test(`a ${String(status)} on send says sign in again`, async ({ admin }) => {
+    const token = word()
+    forgetHelp(token)
+    await admin.as()
+    await admin.goto('/')
+    await admin.page.route('**/rest/v1/rpc/ask_help*', (route) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) }))
+    const help = helpBox(admin.page)
+    await help.open()
+    await help.ask(`zebra umbrella kettle ${token}`)
+    await expect(help.log.getByText('Nobody has written an answer for that yet.')).toBeVisible()
+    await help.log.getByRole('button', { name: 'Send to the Charis team' }).click()
+    await expect(help.log.getByText('Sign in again to use Ask Charis.')).toBeVisible()
+    await expect(help.log.getByRole('button', { name: 'Sign in' })).toBeVisible()
+  })
+}
+
+test('Try again after a failed send reuses the same question id', async ({ admin }) => {
+  const token = word()
+  forgetHelp(token)
+  const ids: string[] = []
+  await admin.as()
+  await admin.goto('/')
+  await admin.page.route('**/rest/v1/rpc/ask_help*', async (route) => {
+    ids.push(z.object({ id: z.string() }).parse(route.request().postDataJSON()).id)
+    if (ids.length === 1) await route.abort()
+    else await route.continue()
+  })
+  const help = helpBox(admin.page)
+  await help.open()
+  await help.ask(`who signs the gate pass ${token}`)
+  await help.log.getByRole('button', { name: 'Send to the Charis team' }).click()
+  await expect(help.log.getByText("Couldn't send your question. Try again.")).toBeVisible()
+  await help.log.getByRole('button', { name: 'Try again' }).click()
+  await expect(help.log.getByText('Sent. The Charis team will reply here.')).toBeVisible()
+  expect(ids).toHaveLength(2)
+  expect(ids[1]).toBe(ids[0])
+})
+
+test('the box works by keyboard and its log is polite', async ({ admin }) => {
+  await admin.as()
+  await admin.goto('/')
+  const help = helpBox(admin.page)
+  await expect(help.button).toBeVisible()
+  await admin.page.locator('body').focus()
+  let reached = false
+  for (let i = 0; i < 80 && !reached; i += 1) {
+    await admin.page.keyboard.press('Tab')
+    reached = await help.button.evaluate((b) => b === document.activeElement)
+  }
+  expect(reached).toBe(true)
+  await admin.page.keyboard.press('Enter')
+  await expect(help.box).toBeVisible()
+  await expect(help.field).toBeFocused()
+  await expect(help.log).toHaveAttribute('aria-live', 'polite')
+  await admin.page.keyboard.press('Escape')
+  await expect(help.box).toBeHidden()
+  await expect(help.button).toBeFocused()
+})
+
+test('the Ask Charis button never covers Review payment on an order or Save draft on a post, on a phone', async ({ portal, staff }) => {
+  test.skip(!isPhone(portal.page), 'Phone only')
+  const { id } = await portal.withPlacedOrder()
+  await portal.reportPayment(id)
+  await staff.as()
+  await step('The order page', async () => {
+    await staff.goto(`/orders/${id}`)
+    await expect(staff.page.getByRole('link', { name: 'Review payment' })).toHaveAttribute('data-bottom-cta')
+    await neverCovers(staff.page)
+  })
+  await step('The new post page', async () => {
+    await staff.goto('/blog/new')
+    await expect(staff.page.locator('[data-bottom-cta]:visible').filter({ hasText: 'Save draft' })).not.toHaveCount(0)
+    await neverCovers(staff.page)
+  })
+})
+
+test('a reply sent after someone else replied keeps the typed text under their reply', async ({ admin, staff, otherStaff }) => {
+  const token = word()
+  forgetHelp(token)
+  const question = `zebra umbrella kettle ${token}`
+  await admin.as()
+  await admin.goto('/')
+  const help = helpBox(admin.page)
+  await help.open()
+  await help.ask(question)
+  await help.sendToTeam()
+  await staff.as()
+  await staff.goto('/help-answers/questions')
+  await otherStaff.as(staffTwo)
+  await otherStaff.goto('/help-answers/questions')
+  const mine = staff.page.locator('.help-card').filter({ hasText: question })
+  const theirs = otherStaff.page.locator('.help-card').filter({ hasText: question })
+  await theirs.getByLabel(/^Reply to /).fill('Their reply came first.')
+  await theirs.getByRole('button', { name: 'Send reply' }).click()
+  await expect(theirs.getByText('Answered')).toBeVisible()
+  await mine.getByLabel(/^Reply to /).fill('My reply came second.')
+  await mine.getByRole('button', { name: 'Send reply' }).click()
+  await expect(mine.getByText('Someone else replied first. Your text is kept here; check their reply before you send.')).toBeVisible()
+  await expect(mine.getByText('Their reply came first.')).toBeVisible()
+  await expect(mine.getByLabel(/^Reply to /)).toHaveValue('My reply came second.')
+  await mine.getByRole('button', { name: 'Keep the reply as it is' }).click()
+  await expect(mine.getByLabel(/^Reply to /)).toBeHidden()
+  await expect(mine.getByText('Their reply came first.')).toBeVisible()
 })
