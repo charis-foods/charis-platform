@@ -21,7 +21,7 @@ const matchSchema = z.object({ other_id: z.uuid(), dealer_ref: z.string(), busin
 
 const jobSchema = z.object({
   id: z.uuid(), audience: z.enum(['distributor', 'admin', 'owner']), recipient: z.string(), template: z.string(), status: z.enum(['pending', 'sending', 'sent', 'failed', 'unknown', 'skipped']), created_at: when, claimed_at: when.nullable(),
-  last_error: z.string().nullable(), replaced_by: z.uuid().nullable(), order_id: z.uuid().nullable(), distributor_id: z.uuid().nullable(), payload: z.object({ subject: z.string() }),
+  last_error: z.string().nullable(), replaced_by: z.uuid().nullable(), order_id: z.uuid().nullable(), distributor_id: z.uuid().nullable(), payload: z.object({ subject: z.string(), text: z.string().optional() }),
 })
 export type Job = z.infer<typeof jobSchema>
 const alertSchema = z.object({ id: z.number(), type: z.string(), title: z.string(), created_at: when, read_at: when.nullable(), order_id: z.uuid().nullable(), distributor_id: z.uuid().nullable() })
@@ -118,6 +118,10 @@ export const useJobs = (filter: Readonly<{ text?: string; orderId?: string; dist
   }, true)
 export const useUnsent = (): UseQueryResult<readonly Job[]> =>
   useRead(['unsent'], async () => rows(jobSchema, await db.from('admin_unsent_jobs').select(jobColumns).order('created_at').throwOnError()), true)
+const whoSchema = z.object({ id: z.uuid(), business_name: z.string(), dealer_ref: z.string() })
+export type EmailWho = z.infer<typeof whoSchema>
+export const useEmailWho = (ids: readonly string[]): UseQueryResult<ReadonlyMap<string, EmailWho>> =>
+  useRead(['email-who', [...ids].sort()], async () => new Map((ids.length === 0 ? [] : rows(whoSchema, await db.from('distributors').select('id, business_name, dealer_ref').in('id', [...ids]).throwOnError())).map((d) => [d.id, d] as const)))
 export const useAlerts = (): UseQueryResult<readonly z.infer<typeof alertSchema>[]> =>
   useRead(['alerts'], async () => rows(alertSchema, await db.from('admin_notifications').select('id, type, title, created_at, read_at, order_id, distributor_id').is('read_at', null).order('id', { ascending: false }).limit(50).throwOnError()), true)
 
