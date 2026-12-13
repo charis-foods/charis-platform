@@ -13,6 +13,7 @@ import { Load } from '../ui/Load'
 import { Page, Work } from '../ui/Page'
 import { SupermarketHome } from '../supermarkets/Home'
 import { ListFull } from '../websiteAnswers/ListFull'
+import { HelpTile } from '../helpAnswers/HelpTile'
 
 const tiles: readonly (readonly [Exclude<Queue, 'unsent'>, string])[] = [
   ['applications', 'Distributor applications'], ['review', 'Payments awaiting review'], ['attention', 'Needs attention'], ['new_version', 'Invoices needing a new version'], ['pdf', 'Invoice PDFs not ready'],
@@ -107,6 +108,7 @@ export const Queues = (): ReactElement => {
       </Load>
       <SupermarketHome />
       <ListFull />
+      <HelpTile />
       <Work title={tiles.find(([key]) => key === queue)?.[1] ?? ''}>
         {queue === 'applications' ? <Waiting /> : queue === 'pdf' ? <Pdfs /> : <Orders key={queue} queue={queue} />}
       </Work>

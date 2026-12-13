@@ -307,10 +307,10 @@ const Form = ({ outlet }: Readonly<{ outlet: Outlet | null }>): ReactElement => 
         )}
         <div className="actions outlet-footer">
           {status === 'draft' && <button type="button" className="button button-secondary" disabled={busy} onClick={() => { send(keepVersion(outletActs.save(id, fields, products, confirm, version), savedAt(fields, products))) }}>Save draft</button>}
-          {status === 'draft' && <button type="button" className="button" disabled={busy} onClick={() => { send(saveThenPublish(id, fields, products, confirm, version, savedAt(fields, products))) }}>Save and publish</button>}
+          {status === 'draft' && <button type="button" className="button" data-bottom-cta disabled={busy} onClick={() => { send(saveThenPublish(id, fields, products, confirm, version, savedAt(fields, products))) }}>Save and publish</button>}
           {status === 'hidden' && <button type="button" className="button button-secondary" disabled={busy} onClick={() => { send(keepVersion(outletActs.save(id, fields, products, confirm, version), savedAt(fields, products))) }}>Save changes</button>}
-          {status === 'hidden' && outlet !== null && <button type="button" className="button" disabled={busy} onClick={() => { send(saveThenPublish(id, fields, products, confirm, version, savedAt(fields, products))) }}>Publish on website</button>}
-          {status === 'published' && <button type="button" className="button" disabled={busy} onClick={() => { send(keepVersion(outletActs.save(id, fields, products, confirm, version), savedAt(fields, products))) }}>Save changes</button>}
+          {status === 'hidden' && outlet !== null && <button type="button" className="button" data-bottom-cta disabled={busy} onClick={() => { send(saveThenPublish(id, fields, products, confirm, version, savedAt(fields, products))) }}>Publish on website</button>}
+          {status === 'published' && <button type="button" className="button" data-bottom-cta disabled={busy} onClick={() => { send(keepVersion(outletActs.save(id, fields, products, confirm, version), savedAt(fields, products))) }}>Save changes</button>}
         </div>
         {status === 'published' && outlet !== null && (
           <Work title="Hide from website">

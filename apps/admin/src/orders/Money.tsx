@@ -190,7 +190,7 @@ export const RecordPayment = ({ order: o, manual, action }: RecordProps): ReactE
           {chosen === 'wait' && <p>The distributor still owes {money(total - after)} and is emailed: “{message}”</p>}
           {chosen === 'refund_due' && <p>The payment is confirmed, the lead time starts, and Charis owes the customer {money(after - total)}. The distributor is emailed.</p>}
         </Confirm>
-      ) : <button type="button" className="button button-large button-start" disabled={action.busy} onClick={submit}>{button}</button>}
+      ) : <button type="button" data-bottom-cta className="button button-large button-start" disabled={action.busy} onClick={submit}>{button}</button>}
       <p className="muted">Saved with your name and the time (WAT). That time starts the delivery lead time; the credit date does not.</p>
     </div>
   )
