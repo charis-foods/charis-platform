@@ -1216,6 +1216,8 @@ The public website moved into this repo as `apps/website` (owner, 5 December 202
 
 **Facts only Charis can supply before launch** (no figure is assumed anywhere): the actual prices, minimums and steps; the delivery charges and which places are covered; the legal name, RC number and registered address (the phone, email, refund policy and how long personal data is kept are in `docs/TERMS.md`, owner, 6 December 2026, and a lawyer should check those terms before distributors register); the bank account; the names in the §11.1 gates; and Charis's approval of the terms text, the three Phase 4 answer texts (how long approval takes, a billing answer and a returns answer, or the owner confirms launching without them, §F9); and the distributor terms, including the supermarket earnings rules (when earnings are due, and that unpaid earnings are lost if a branch is unlinked or an account closed, PRD §S6.6), added before any distributor is invited (§F9).
 
+**Supplied so far (from Charis, passed on by the owner on 13 December 2026):** the seller on every invoice and receipt is **Pisonville Resources Ltd**, RC **1184148**, address **Rumudara, Port Harcourt** (street and number to be confirmed), TIN **2523326975652** (as on its TaxPro Max page, 7 December 2026); Charis Foods is its brand. Staff enter these in admin Settings on production at launch (Seller legal name, RC number, Seller address, Charis TIN; `settings.seller_legal_name`, `seller_rc_number`, `seller_address`, `charis_tin`), and each new invoice snapshots them. LinkedIn: https://www.linkedin.com/company/charisfoodng/, linked from the website footer.
+
 ---
 
 ## Part W: Where To Buy

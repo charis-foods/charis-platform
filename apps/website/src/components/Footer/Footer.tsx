@@ -2,7 +2,7 @@ import type { ReactElement } from "react";
 import "./Footer.css";
 import { Link } from "react-router-dom";
 import logo from "../../assets/CharisLogo.svg";
-import { BsInstagram, BsFacebook } from "react-icons/bs";
+import { BsInstagram, BsFacebook, BsLinkedin } from "react-icons/bs";
 import { FiTwitter } from "react-icons/fi";
 import { portalRegister, portalSignIn, showFooterSignIn } from "../../distributorSignUp";
 import { showFooterBlog } from "../Blog/launch";
@@ -83,6 +83,9 @@ export default function Footer({ signIn = showFooterSignIn, blog = showFooterBlo
             </a>
             <a href="https://www.twitter.com/charisfoodng/" target="_blank" rel="noreferrer" className="footer__social" aria-label="Charis Foods on Twitter">
               <FiTwitter aria-hidden="true" />
+            </a>
+            <a href="https://www.linkedin.com/company/charisfoodng/" target="_blank" rel="noreferrer" className="footer__social" aria-label="Charis Foods on LinkedIn">
+              <BsLinkedin aria-hidden="true" />
             </a>
           </div>
         </div>
