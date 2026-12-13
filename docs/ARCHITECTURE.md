@@ -899,7 +899,7 @@ Workers Builds settings (root directory: repository root; `wrangler` is a pinned
 One `package-lock.json` is committed, versions are pinned, and `.node-version` fixes Node for local and Workers Builds. Each app has `dev` and `build` scripts. Still to add as launch work, for all three apps: the `wrangler.jsonc` files, `wrangler` as a pinned dev dependency, and the build step that writes `/version.json`.
 
 **When something breaks.** A free external uptime check emails the uptime owner and cover about the portal, the public website's home page and Supabase's Auth health address, and (Phase 2) runs a keyword check that `outlet_places` in production returns at least one place, because an empty Where To Buy page looks like a normal "no shops" state, and (Phase 4) the same kind of check that `website_answers` returns at least one answer, because an empty list makes Ask Charis say "I don't have an answer" to everything, and (Phase 6) keyword checks that a chosen live blog post's page carries its own `og:title` and that `/sitemap.xml` contains `<urlset`, because a failing Worker looks like a normal page (§B10.3). The weekly look also notes the number of live blog posts (PRD §B1). The admin site is behind Access, so staff use is its check. **Every day orders are open, the email owner opens the admin home** and clears or passes on applications, payments under review, needs attention and overdue deliveries; each queue shows the age of its oldest item and highlights anything older than 24 hours, except the supermarket "invoices needing a new version" tile, which shows its count and reason only (owner, 10 December 2026). Phase 3 adds the supermarket tiles (`admin_sm_queue_counts`: Supermarket invoices not ready, Supermarket invoices needing a new version, Supermarket delivery date passed, Charis holds supermarket credit, payout details changed, no trusted number, payout check overdue), and Phase 4 adds "Questions with no answer: list full", shown only when 5,000 are kept (and **once a week** (the weekly look; twice a week in the first month after launch, the team's choice in PRD §F11), even when no orders are open, the admin opens Website answers' Questions with no answer and, for the first three months after launch, counts that month's new applications and Supermarket-form emails, noting them with the date in the weekly-look log, a running dated note the admin keeps with the other §11 manual-step records, and noting if no new unanswered question has arrived in 30 days, which may mean recording has stopped), and **once a week** the admin compares the bank statement with the recorded distributor payouts and records the check (§S11). They also look at the unsent count, invoices not ready, and Resend's failed and bounced list (which also covers sign-up email), weekends included when orders are open, with cover named when there is somebody. A scheduled alert is deliberately left out. Workers Builds failure emails go to the lead developer.
-**Help questions (Phase 7).** The daily check above also opens Questions for the team on the admin home, and the weekly look does on weeks with no open orders. The email owner replies or passes each question on; their cover does when they are away. Before launch the adviser confirms whether the privacy notice needs "questions you send in Help" (§H10).
+**Help questions (Phase 7).** The daily check above also opens Questions for the team on the admin home, and the weekly look does on weeks with no open orders. Once a month for the first three months the weekly-look log also notes how many questions were sent to the team and how many replies were saved as answers. Before launch the owner notes in that log roughly how many how-to questions reached them in the month before (PRD §H11). The email owner replies or passes each question on; their cover does when they are away. Before launch the adviser confirms whether the privacy notice needs "questions you send in Help" (§H10).
 
 | Failure | What people see | Found by | What to do |
 |---|---|---|---|
@@ -3369,7 +3369,7 @@ flowchart LR
 | `supabase/tests/help.test.sql`, `safety_rules.test.sql` and the grant lists in §F4's tests | access, limits, text rules, deletion, email job; the allow-lists gain the new functions | 1 |
 | `packages/shared/lib/help/` | `match.ts` (a copy of the website's staff-answer matching, §H6.1; the website keeps its own, because it imports nothing from `packages/shared`; one shared file, as `packages/blog/marks.ts`, would need the owner's yes), `api.ts` (Zod-checked calls), the `HelpBox` component and its CSS | 2 |
 | `apps/admin/src/helpAnswers/` | answers list, add and edit with preview, history, questions for the team with reply and close; menu item Help answers after Website answers; admin home tile "Questions for the team" | 2 |
-| `apps/admin/src/layout`, `apps/portal/src/layout` | the Help button on every signed-in page | 2 |
+| `apps/admin/src/layout`, `apps/portal/src/layout` | the Ask Charis button on every signed-in page | 2 |
 | `tests/e2e/admin/help.spec.ts`, `tests/e2e/portal/help.spec.ts`, `tests/shared/help-match.test.ts` | PRD §H10 | 2 |
 
 ### H3. Data
@@ -3415,7 +3415,7 @@ At most 5 `waiting` questions per asker (`too_many_waiting`), counted under a tr
 
 #### H3.4 Text rules
 
-`private.help_text_ok(text, kind)` reuses Phase 4's helpers. For `answer` it is run on the main question, each other way and the answer, and refuses the price forms of §F3.1 (`no_prices`) and 8 or more digits in a row (`no_long_numbers`). For `reply` it refuses the price forms and 8 or more digits in a row; for `question`, 8 or more digits in a row and an email address (`no_email`), with Phase 4's digit and email tests. When `save_help_answer` is given `from_question_id` for a distributor's question, it also refuses a main question, other way or answer containing that distributor's business name or reference (`names_asker`), and the new answer is saved off.
+`private.help_text_ok(text, kind)` reuses Phase 4's helpers. For `answer` it is run on the main question, each other way and the answer, and refuses the price forms of §F3.1 (`no_prices`) and 8 or more digits in a row (`no_long_numbers`). For `reply` it refuses the price forms and 8 or more digits in a row; for `question`, 8 or more digits in a row and an email address (`no_email`), with Phase 4's digit and email tests. When `save_help_answer` is given `from_question_id` for a distributor's question, it also refuses a main question, other way or answer containing that distributor's business name (when it is at least 4 characters) or reference, compared ignoring case and runs of spaces (`names_asker`), and the new answer is saved off.
 
 #### H3.5 Removing personal data
 
@@ -3424,11 +3424,11 @@ Core §7 gains a Phase 7 step: delete the questions the person asked (`help_ques
 ### H4. Access
 
 - **Signed out** gets nothing.
-- **Every signed-in caller** (a pending or approved distributor with a live session, or an admin with `aal2`; declined, closed and no-profile users are refused, and the portal shows them no Help button) may execute `help_answers()`, `ask_help`, `my_help_questions()` and `seen_help_replies()`. Each is `security definer`, fixed `search_path = ''`, checks the session (core §5.2) and works out the audience from the caller: `is_admin()` gives `staff`, a distributor row that is pending or approved gives `distributors`, anything else is refused (`not_allowed`). The audience is never taken from the browser.
+- **Every signed-in caller** (a pending or approved distributor with a live session, or an admin with `aal2`; declined, closed and no-profile users are refused, and the portal shows them no Ask Charis button) may execute `help_answers()`, `ask_help`, `my_help_questions()` and `seen_help_replies()`. Each is `security definer`, fixed `search_path = ''`, checks the session (core §5.2) and works out the audience from the caller: `is_admin()` gives `staff`, a distributor row that is pending or approved gives `distributors`, anything else is refused (`not_allowed`). The audience is never taken from the browser.
 - `help_answers()` returns only answers that are on, for the caller's audience: `id`, `question`, `other_ways`, `answer`, `link`, `suggested_order`. No history, no author. For a pending distributor it returns `link` as null when the link is `orders`, `supermarkets` or `payouts` (pages for approved distributors only).
 - `my_help_questions()` returns only the caller's own rows. For a distributor, `replied_by` is returned as "Charis team"; staff see the staff member's name.
 - **Admins** read answers through `admin_help_answers` and `admin_help_answer_events` (`security_invoker`, `where is_admin()`, as Phase 4), and questions only through `admin_help_questions()` (a function, because it deletes old rows first). It returns each question with the asker's name: the staff member's name, or the distributor's business name, reference and id.
-- **Distributors** get no table or view grant on these tables.
+- **Grants, as Phase 4:** `select` on `help_answers`, `help_answer_events` and the two admin views is granted to `authenticated`, with an `admin_read` RLS policy using `is_admin()`, so a distributor gets zero rows from them (tested in pgTAP). `help_questions` and `help_question_events` get no grant at all; they are read only through `admin_help_questions()` and `my_help_questions()`.
 - §5.3's access table, the pgTAP grant lists and `safety_rules.test.sql`'s allow-list gain the new functions and views.
 
 ### H5. Functions
@@ -3439,12 +3439,12 @@ Same rules as §7 and §F5: one transaction, locks first, caller checked after t
 |---|---|---|
 | `help_answers()` | signed in | §H4 |
 | `ask_help(id, text)` | signed in | In this order: checks the text (§H3.4); takes the asker lock (§H3.3); deletes old rows (§H3.2); if a row with this `id` exists, returns `done` when it is the caller's with the same text, otherwise `invalid` (`{"id": "taken"}`); returns the caller's waiting question with the same `text_key` if there is one; refuses a 6th waiting question; inserts |
-| `my_help_questions()` | signed in | the caller's questions, newest first, with `unseen` true when answered and `reply_seen_at` is null |
+| `my_help_questions()` | signed in | the caller's questions, newest first, with `unseen` true when answered and `reply_seen_at` is null; answered or closed questions past their 180 days are left out even before they are deleted |
 | `seen_help_replies(shown)` | signed in | `shown` is the list of `{id, replied_at}` the screen showed; sets `reply_seen_at` only on the caller's answered questions whose `replied_at` still equals the one shown, so a reply that arrived after the list was read stays unseen |
 | `save_help_answer(id, fields, expected_version, from_question_id)` | admin | creates or updates, as `save_website_answer`; checks §H3.1 and §H3.4; `from_question_id` (optional) is recorded in the `created` event as where the answer came from and changes nothing on the question; locks `'help_answer:' || id`, the question key per audience, and `'help_suggested:' || audience` when suggested |
 | `admin_help_questions()` | admin | deletes old rows, then returns `{waiting, oldest_waiting_at, rows}`: the waiting count and oldest for the admin home tile (DESIGN §H5.4), and every question (waiting first, oldest first) |
 | `reply_help_question(id, reply, expected_version)` | admin | on a waiting, answered or closed question (a reply to a closed question is how staff undo a mistaken close) sets `answered`, the reply, `replied_by`, `replied_at`, clears `reply_seen_at`, writes the event; for a distributor asker, queues `help_reply` (§H7) |
-| `close_help_question(id, expected_version)` | admin | sets `closed` on a waiting question (an answered one is refused, `answered`) and writes the event |
+| `close_help_question(id, expected_version)` | admin | sets `closed` on a waiting question (an answered one is refused, `answered`; a closed one, `closed`) and writes the event |
 
 ### H6. Box details
 
@@ -3482,6 +3482,7 @@ The starting answers' full text, other ways, links and order are in PRD §H8 for
 | staff | `blog` | Open Blog | `/blog` |
 | staff | `records` | Open Business records | `/records` |
 | staff | `settings` | Open Settings | `/settings` |
+| staff | `help_answers` | Open Help answers | `/help-answers/questions` |
 | distributors | `products` | Open Products | `/products` |
 | distributors | `orders` | Open Orders | `/orders` |
 | distributors | `supermarkets` | Open My supermarkets | `/supermarkets` |
@@ -3492,21 +3493,21 @@ The database keeps the keys (`private.help_links()`); the app maps them to paths
 
 #### H6.3 Loading
 
-Answers load when the box is first opened and reload when the copy is over 5 minutes old and the box is opened or a question is sent (PRD AC-72.2). The conversation is kept in session storage under `help:{user id}`; every `help:` key is removed on sign-out, and any `help:` key for another user id is removed when someone signs in (PRD AC-70.7). If session storage is blocked, the conversation is kept in memory only. The dot check (PRD AC-70.8) runs on page change, tab focus and box open, at most once a minute. Other loading rules follow Ask Charis (§F6.3, PRD AC-70.9). The stored conversation keeps the typed text and each answer's id, never the answer's text: on render the answer is read from the current copy, and one switched off since shows "That answer isn't available any more." `match.ts`'s copy cuts typed text at 300, not the website's 200. `my_help_questions()` is called once after sign-in and on each page change at most once a minute, for the dot, and when Your questions is opened.
+Answers load when the box is first opened and reload when the copy is over 5 minutes old and the box is opened or a question is sent (PRD AC-72.2). The conversation is kept in session storage under `help:{user id}`; every `help:` key is removed on sign-out, and any `help:` key for another user id is removed when someone signs in; the loaded answers are held in memory per user id and dropped on sign-out (PRD AC-70.7). If session storage is blocked, the conversation is kept in memory only. The dot check (PRD AC-70.8) runs on page change, tab focus and box open, at most once a minute. Other loading rules follow Ask Charis (§F6.3, PRD AC-70.9). The stored conversation keeps the typed text and each answer's id, never the answer's text: on render the answer is read from the current copy, and one switched off since shows "That answer isn't available any more." `match.ts`'s copy cuts typed text at 300, not the website's 200. `my_help_questions()` is called once after sign-in and on each page change at most once a minute, for the dot, and when Your questions is opened.
 
 ### H7. Reply email
 
 A new `notification_jobs` template, `help_reply`, about `help`, audience `distributor`, with `source_id` the question id. The migration widens both `notification_jobs_template_check` and `notification_jobs_about_check`, as Phase 3 did for `branch_linked` (20261206002000), so the insert cannot fail and roll back the reply. Payload: the subject and text of PRD FR-74, `app: portal`, `path: /`; it carries no question or reply text.
 
-`private.job_still_true` gains a `help` branch, before the order checks: the job is still true while that question is still `answered` and the distributor is pending or approved. The existing replace rule (`private.replace_older_emails`, and the "a later job" check in `job_still_true`) is left as it is: Help jobs share about `help` with no order or payout, so a newer unsent Help email replaces an older one, and replies close together send one email (PRD AC-74.1). The email names no question, so nothing is lost. pgTAP covers two quick replies (one sent), a reply after a sent email (another sent) and a declined distributor (skipped).
+`private.job_still_true` gains a `help` branch after the existing `about` branches and before the `order_id is null` review check (which would otherwise return false for every Help job): the job is still true while that question is still `answered` and the distributor is pending or approved. The existing replace rule (`private.replace_older_emails`, and the "a later job" check in `job_still_true`) is left as it is: Help jobs share about `help` with no order or payout, so a newer unsent Help email replaces an older one, and replies close together send one email (PRD AC-74.1). The email names no question, so nothing is lost. pgTAP covers two quick replies (one sent), a reply after a sent email (another sent) and a declined distributor (skipped).
 
 ### H8. Tests
 
-PRD §H10. pgTAP in `help.test.sql`, run on the test world (§12). Playwright headless in CI; locally only the new specs.
+PRD §H10. pgTAP in `help.test.sql`, run on the test world (§12); races in `tests/auth/help_concurrency`, as Phases 2 and 5 do. Playwright headless in CI; locally only the new specs.
 
 ### H9. Build order and release
 
-1. **Docs** (this part, PRD Part H, DESIGN Part H, mockups), owner's yes. PR #81 (supermarkets are outlets) merges before this docs PR, because Staff starting answers 1 to 4 and the mockups show its screens.
+1. **Docs** (this part, PRD Part H, DESIGN Part H, mockups), owner's yes. PR #81 (supermarkets are outlets) merged on 13 December 2026 (044d686); Staff starting answers 1 to 4 and the mockups show its screens.
 2. **Database:** migration, pgTAP, email text. Applied to the local stack only with the owner's yes.
 3. **Screens:** shared box, admin section, both apps' button, tests.
 
@@ -3519,6 +3520,6 @@ Made in this docs change, so the core lists name Phase 7:
 - **§6.1:** the four tables (§H3).
 - **§7:** the eight functions (§H5) and the Phase 7 personal-data step (§H3.5).
 - **§9:** `help_reply` among the distributor emails (§H7).
-- **§11.1:** the daily check also opens Questions for the team, and on days with no open orders the weekly look does; the email owner replies or passes each question on, and their cover does when they are away. The monthly look in PRD §H11 is noted in the weekly-look log. Before launch the adviser confirms whether the privacy notice (`docs/TERMS.md`) needs "questions you send in Help"; if it changes, the terms version changes as core §5.1 says.
+- **§11.1:** the daily check also opens Questions for the team, and on weeks with no open orders the weekly look does; the email owner replies or passes each question on, and their cover does when they are away. The monthly look in PRD §H11 is noted in the weekly-look log. Before launch the adviser confirms whether the privacy notice (`docs/TERMS.md`) needs "questions you send in Help"; if it changes, the terms version changes as core §5.1 says.
 - **§12, §13:** Phase 7 tests (PRD §H10) and stage 13, Phase 7.
 - **§14:** Phase 7's decisions are in PRD §H11.

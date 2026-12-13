@@ -1676,7 +1676,7 @@ Added to §9 as one Pending row: topic buttons and tag pills; the reading column
 
 ## Part H: Help in the admin and the portal
 
-Covers the Help button and box on every signed-in admin and portal page, and the admin's Help answers section. Requirements: PRD Part H. Build: ARCHITECTURE Part H. Mockups: `docs/mockups/help/`.
+Covers the Ask Charis button and box on every signed-in admin and portal page, and the admin's Help answers section. Requirements: PRD Part H. Build: ARCHITECTURE Part H. Mockups: `docs/mockups/help/`.
 
 **Status:** Draft v1, 13 December 2026, for the owner's review.
 
@@ -1697,7 +1697,7 @@ The Help box is the website's Ask Charis box (§F3), the same in the admin and t
   - Greeting: "Hi, ask how to do something or what something means."
   - Heading over the suggestions: "Common questions".
   - Placeholder: admin "e.g. How do I make a shop a branch?", portal "e.g. How do I pay for an order?".
-  - Small line: "Answers are written by the Charis team. Help is not a person. Questions you send are read by Charis staff and kept for up to 180 days after the reply. Don't type passwords or bank details."
+  - Small line: "Answers are written by the Charis team. Ask Charis is not a person. Questions you send are read by Charis staff and kept for up to 180 days after the reply. Don't type passwords or bank details."
   - An answer's link shows as one brown pill with the yellow arrow circle, "Open {page}". It goes to that page in the same tab and closes the box (the conversation is kept). A pending distributor sees no link to approved-only pages (PRD §H4).
   - The text field has `maxlength="300"`.
 - **Your questions tab:** a list, newest first. Each item is a white card (1px `--border`, 20px radius, 16px padding): the question in 16px `--text-strong`, the date asked in 13px `--text-body`, and a status badge in the main status styles (text plus colour): **Waiting for a reply** (waiting), **Answered** (success), **Closed** (neutral). An answered item shows the reply in a `--charis-cream` bubble under it, with "{name or Charis team}, {date}" in 13px. An unseen reply has a 4px `--charis-yellow` left bar until the tab has been open once. Empty state: "You haven't sent any questions."
@@ -1714,12 +1714,16 @@ The Help box is the website's Ask Charis box (§F3), the same in the admin and t
 | Too many waiting | "You have 5 questions waiting. The team will reply soon." with **See your questions**; the text stays in the field |
 | Can't send | "Couldn't send your question. Try again." with **Try again**, which resends the same question; the text stays in the field |
 | Too short | "Type a little more, at least 3 letters." (1 or 2 characters; nothing is sent) |
+| Empty Send | As §F3.4: "Type a question first." under the field |
+| Signed out elsewhere | "Sign in again to use Ask Charis." with **Sign in** |
 | Answer switched off | An answer shown earlier in the conversation that staff have switched off is replaced by "That answer isn't available any more." |
 | Can't load | "Help isn't available right now." with **Try again** |
 
 There is no price state, shop state or product list.
 
 ### H5. Staff admin: Help answers
+
+The staff Ask Charis box shows answers kept here, in Help answers; the website's Ask Charis answers stay in Website answers. The Help answers page says so under its title: "Answers staff and distributors see in Ask Charis inside the admin and portal. Answers for website visitors are in Website answers."
 
 Admin layout as every section (§8). New menu item **Help answers** after Website answers. Two tabs at the top: **Answers** and **Questions for the team ({n} waiting)**.
 
@@ -1734,8 +1738,9 @@ As §F4.2 with: Audience (two radio buttons, Staff or Distributors, required, fi
 #### H5.3 Questions for the team (`/help-answers/questions`)
 
 - A list of cards, waiting first, oldest first, then answered and closed. Each card: the question (16px `--text-strong`), "{asker} · Admin" or "{business name} ({reference}) · Portal" with the business name linking to the distributor, the date, and its status badge.
-- A waiting card has a **Reply** field (label "Reply to {first name or business name}", help text "They see this in Help. Distributors also get an email saying you replied."), a tick **Also save as a Help answer**, **Send reply** (brown button) and **Close without a reply** (a plain link button, with a Confirm: "Close this question without a reply? They will see it as closed.").
+- A waiting card has a **Reply** field (label "Reply to {first name or business name}", help text "They see this in Ask Charis. Distributors also get an email saying you replied."), a tick **Also save as a Help answer**, **Send reply** (brown button) and **Close without a reply** (a plain link button, with a Confirm: "Close this question without a reply? They will see it as closed.").
 - An answered card shows the reply and who sent it, with **Change reply** (opens the field again with the reply filled in).
+- A closed card shows "Closed without a reply" and keeps a **Reply** field, so a mistaken close is undone by replying.
 - After Send reply with the tick, the add-answer form opens filled in and set to Off, with the notice "Take out anything that names this person or business before switching it on."; leaving it unsaved keeps the reply sent.
 - Phone: one column, buttons full width.
 
@@ -1745,7 +1750,7 @@ As §F4.2 with: Audience (two radio buttons, Staff or Distributors, required, fi
 
 ### H6. Accessibility checklist
 
-As §F5 for the box and §8 for the admin screens: keyboard alone, focus returns to the Help button, `aria-live="polite"` on new messages, the tabs as a real tablist, 44px targets, no side scroll at 375px, the dot never the only sign of a new reply (the accessible name and the tab text say it too).
+As §F5 for the box and §8 for the admin screens: keyboard alone, focus returns to the Ask Charis button, `aria-live="polite"` on new messages, the tabs as a real tablist, 44px targets, no side scroll at 375px, the dot never the only sign of a new reply (the accessible name and the tab text say it too).
 
 ### H7. Mockups
 

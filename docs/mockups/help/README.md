@@ -1,6 +1,6 @@
 # Phase 7 mockups: Help in the admin and the portal
 
-Drawn on 13 December 2026 for `docs/PRD.md` Part H and `docs/DESIGN.md` Part H. The Help box is the website's Ask Charis box (same button, panel, header, bubbles, pills, typing area and phone full screen as `docs/mockups/for-pages/`), with the word "Help", the Ask and Your questions tabs, the link pill and the Part H words. The admin screens follow the Staff admin layout (`docs/DESIGN.md` §8). Where a mockup and DESIGN Part H differ, **DESIGN Part H wins**; the mockups win on layout. Names, references and dates are examples. The files load `./support.js` and the shared `/_blob/` logo pictures the same way the `for-pages` files do, so view them on the Claude Design canvas.
+Drawn on 13 December 2026 for `docs/PRD.md` Part H and `docs/DESIGN.md` Part H. The Help box is the website's Ask Charis box (same button, panel, header, bubbles, pills, typing area and phone full screen as `docs/mockups/for-pages/`), with the words "Ask Charis", the Ask and Your questions tabs, the link pill and the Part H words. The admin screens follow the Staff admin layout (`docs/DESIGN.md` §8). Where a mockup and DESIGN Part H differ, **DESIGN Part H wins**; the mockups win on layout. Names, references and dates are examples. The files load `./support.js` and the shared `/_blob/` logo pictures the same way the `for-pages` files do, so view them on the Claude Design canvas.
 
 | File | Screen |
 |---|---|
