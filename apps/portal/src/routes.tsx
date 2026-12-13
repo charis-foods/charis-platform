@@ -3,7 +3,7 @@ import { Route, Routes } from 'react-router-dom'
 import { Later, preload, type Load } from '@charis/shared/components/Later'
 import { ApprovedOnly, BuyersOnly, CompleteProfileRoute, Loading, MembersOnly, ScreenFailed, SignedOutOnly, UpdatePasswordRoute } from './auth/Guards'
 import { HelpBox } from '@charis/shared/lib/help/HelpBox'
-import { helpLinks } from '@charis/shared/lib/help/links'
+import { distributorLinks } from '@charis/shared/lib/help/distributorLinks'
 import { useAccount } from './auth/account'
 import { db } from './auth/client'
 import { Footer } from './layout/Footer'
@@ -29,13 +29,13 @@ const screens = [mySupermarkets, myPayouts, home, signIn, register, resetPasswor
 const later = (load: Load): ReactElement => <Later load={load} loading={<Loading />} failed={<ScreenFailed />} />
 
 const approvedOnly = new Set(['orders', 'supermarkets', 'payouts'])
-const pendingLinks = Object.fromEntries(Object.entries(helpLinks.distributors).filter(([key]) => !approvedOnly.has(key)))
+const pendingLinks = Object.fromEntries(Object.entries(distributorLinks).filter(([key]) => !approvedOnly.has(key)))
 
 const Help = (): ReactElement => {
   const account = useAccount()
   const user = account.state === 'member' ? account.userId : account.state === 'signed_out' ? null : undefined
   const status = account.state === 'member' ? account.account.status : null
-  return <HelpBox db={db} user={user} show={status === 'pending' || status === 'approved'} links={status === 'approved' ? helpLinks.distributors : pendingLinks} placeholder="e.g. How do I pay for an order?" onSignIn={() => { void account.signOut() }} />
+  return <HelpBox db={db} user={user} show={status === 'pending' || status === 'approved'} links={status === 'approved' ? distributorLinks : pendingLinks} placeholder="e.g. How do I pay for an order?" onSignIn={() => { void account.signOut() }} />
 }
 
 export const AppRoutes = (): ReactElement => {

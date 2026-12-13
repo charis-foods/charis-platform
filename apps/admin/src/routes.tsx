@@ -2,7 +2,7 @@ import { useEffect, type ReactElement } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { Later, preload, type Load } from '@charis/shared/components/Later'
 import { HelpBox } from '@charis/shared/lib/help/HelpBox'
-import { helpLinks } from '@charis/shared/lib/help/links'
+import { staffLinks } from '@charis/shared/lib/help/staffLinks'
 import { useAccount } from './auth/account'
 import { db } from './auth/client'
 import { Loading, ResetPassword, ScreenFailed, SignedOutOnly, SignIn, StaffOnly, UpdatePasswordRoute } from './auth/Screens'
@@ -72,7 +72,7 @@ const screens: readonly (readonly [string, Load])[] = [
 const Help = (): ReactElement => {
   const account = useAccount()
   const user = account.state === 'staff' ? account.userId : account.state === 'signed_out' ? null : undefined
-  return <HelpBox db={db} user={user} show={account.state === 'staff'} links={helpLinks.staff} placeholder="e.g. How do I make a shop a branch?" onSignIn={account.signOut} />
+  return <HelpBox db={db} user={user} show={account.state === 'staff'} links={staffLinks} placeholder="e.g. How do I make a shop a branch?" onSignIn={account.signOut} />
 }
 
 export const AppRoutes = (): ReactElement => {
