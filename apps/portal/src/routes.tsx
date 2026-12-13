@@ -2,6 +2,10 @@ import { useEffect, type ReactElement } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import { Later, preload, type Load } from '@charis/shared/components/Later'
 import { ApprovedOnly, BuyersOnly, CompleteProfileRoute, Loading, MembersOnly, ScreenFailed, SignedOutOnly, UpdatePasswordRoute } from './auth/Guards'
+import { HelpBox } from '@charis/shared/lib/help/HelpBox'
+import { helpLinks } from '@charis/shared/lib/help/links'
+import { useAccount } from './auth/account'
+import { db } from './auth/client'
 import { Footer } from './layout/Footer'
 import { Header } from './layout/Header'
 import { Page } from './layout/Page'
@@ -23,6 +27,16 @@ const myPayouts: Load = () => import('./supermarkets/Pages').then((m) => <m.MyPa
 const screens = [mySupermarkets, myPayouts, home, signIn, register, resetPassword, terms, products, cart, profile, orders, orderDetail, invoice, pay] as const
 
 const later = (load: Load): ReactElement => <Later load={load} loading={<Loading />} failed={<ScreenFailed />} />
+
+const approvedOnly = new Set(['orders', 'supermarkets', 'payouts'])
+const pendingLinks = Object.fromEntries(Object.entries(helpLinks.distributors).filter(([key]) => !approvedOnly.has(key)))
+
+const Help = (): ReactElement => {
+  const account = useAccount()
+  const user = account.state === 'member' ? account.userId : account.state === 'signed_out' ? null : undefined
+  const status = account.state === 'member' ? account.account.status : null
+  return <HelpBox db={db} user={user} show={status === 'pending' || status === 'approved'} links={status === 'approved' ? helpLinks.distributors : pendingLinks} placeholder="e.g. How do I pay for an order?" onSignIn={() => { void account.signOut() }} />
+}
 
 export const AppRoutes = (): ReactElement => {
   useEffect(() => { preload(screens) }, [])
@@ -49,6 +63,7 @@ export const AppRoutes = (): ReactElement => {
         <Route path="*" element={<Page title="Page not found"><h1>Page not found</h1><p>Check the address and try again.</p></Page>} />
       </Routes>
       <Footer />
+      <Help />
     </div>
   )
 }

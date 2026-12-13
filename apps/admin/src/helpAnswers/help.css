@@ -1,0 +1,65 @@
+.help-tabs .chip {
+  display: inline-flex;
+  align-items: center;
+  color: var(--text-strong);
+  text-decoration: none;
+}
+
+.help-tabs .chip[aria-current="page"] {
+  background: var(--charis-brown);
+  border-color: var(--charis-brown);
+  color: var(--surface);
+}
+
+.help-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.help-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+
+.help-card > * {
+  max-width: 100%;
+}
+
+.help-card-question {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-strong);
+}
+
+.help-card-meta {
+  margin: 0;
+  font-size: 14px;
+}
+
+.help-card-reply {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+@media (max-width: 649px) {
+  .help-card-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .help-card-actions .button,
+  .help-card-actions .link-button {
+    width: 100%;
+  }
+}
