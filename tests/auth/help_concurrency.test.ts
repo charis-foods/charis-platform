@@ -75,7 +75,7 @@ test('two answers saved at once for the same free suggested place: one is saved,
 test('two replies sent at once with the same version: one is saved, the other is stale', async () => {
   const [asker, one, two] = [await staff(), await staff(), await staff()]
   const id = randomUUID()
-  expect(sql(ask(asker, id, 'How do I race a reply?'))).toContain('"done"')
+  expect(sql(`begin; ${ask(asker, id, 'How do I race a reply?')} commit;`)).toContain('"done"')
   const [first, second] = await race(reply(one, id, 'First reply.', 1), reply(two, id, 'Second reply.', 1))
   expect(first).toContain('"done"')
   expect(second).toContain('"stale"')
