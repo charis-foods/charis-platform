@@ -68,7 +68,7 @@ export const HelpAnswers = (): ReactElement => {
     <Page title="Help answers" action={<Link className="button" to="/help-answers/new">+ Add answer</Link>}>
       <p className="lead">{intro}</p>
       <HelpTabs />
-      <section className="work-panel" aria-label="Help answers">
+      <section className="work-panel">
         <Filters>
           <TextInput label="Search questions and answers" type="search" value={text} change={setText} />
           <SelectInput label="Audience" value={audience} change={(v) => { setSearch((was) => { const next = new URLSearchParams(was); if (v === '') next.delete('audience'); else next.set('audience', v); return next }) }} options={[['', 'All'], ...audiences]} />

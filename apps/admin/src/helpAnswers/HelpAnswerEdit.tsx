@@ -110,7 +110,7 @@ const Form = ({ answer, start, onHistory }: Readonly<{ answer: HelpAnswerRow | n
             </div>
           </div>
         )}
-        <section className="work-panel" aria-label="Answer">
+        <section className="work-panel" aria-label="Form">
           <div className="form">
           <fieldset className="field">
             <legend>Audience</legend>

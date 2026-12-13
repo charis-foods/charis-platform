@@ -110,7 +110,7 @@ const Form = ({ answer, fromKey, startText, onHistory }: Readonly<{ answer: Answ
             )}
           </div>
         )}
-        <section className="work-panel" aria-label="Answer">
+        <section className="work-panel" aria-label="Form">
           <div className="form">
           <TextInput label="Main question" help={`${String(fields.question.trim().length)} / 120`} value={fields.question} change={set('question')} disabled={busy} error={err('question')} />
           <AreaInput label="Other ways people ask" help={`Up to 10, one per line. For example, on two lines: become a distributor / how to join (${String(ways)} of 10)`} value={fields.other_ways} change={set('other_ways')} disabled={busy} error={err('other_ways')} />

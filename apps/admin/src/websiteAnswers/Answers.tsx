@@ -72,7 +72,7 @@ export const Answers = (): ReactElement => {
       </div>
     )}>
       <p className="lead">What Ask Charis answers on the website, and the questions on the For distributors page.</p>
-      <section className="work-panel" aria-label="Website answers">
+      <section className="work-panel">
         <Filters>
           <TextInput label="Search questions and answers" type="search" value={text} change={setText} />
           <SelectInput label="Topic" value={topic} change={(v) => { set('topic', v) }} options={[['', 'All topics'], ...topics]} />
