@@ -3346,7 +3346,7 @@ Covers the Help box on every signed-in admin and portal page, the admin's Help a
 - **Questions for the team** are sent with `ask_help`, read back with `my_help_questions()` and marked seen with `seen_help_replies()`.
 - **Staff** keep answers and reply in a new admin section, **Help answers** (`/help-answers`, `/help-answers/new`, `/help-answers/:id`, `/help-answers/questions`), through `save_help_answer`, `reply_help_question` and `close_help_question`.
 - **The reply email** is one new notification template, `help_reply`, queued by `reply_help_question` in the same transaction and sent by the existing `send-notifications` (core §9).
-- No AI service, no new library, no background job. New: two tables, two history tables, eight functions and two private helpers, two views and one email template.
+- No AI service, no new library, no background job. New: two tables, two history tables, eight functions and private helpers, two views and one email template.
 
 ```mermaid
 flowchart LR
@@ -3516,7 +3516,7 @@ Each PR is reviewed and merged only when the owner asks. Release follows core §
 ### H10. Changes to the core sections
 
 Made in this docs change, so the core lists name Phase 7:
-- **§5.3:** `help_answers`, `help_answer_events`, `help_questions`, `help_question_events`: no grant to pending or approved distributors; admins read through `admin_help_answers`, `admin_help_answer_events` and `admin_help_questions()`; everyone signed in reaches their own rows only through the §H4 functions.
+- **§5.3:** `help_answers`, `help_answer_events`, `help_questions`, `help_question_events`: distributors get zero rows (select is granted to `authenticated` on the answers tables and views with admin-only RLS; the question tables have no grant, §H4); admins read through `admin_help_answers`, `admin_help_answer_events` and `admin_help_questions()`; everyone signed in reaches their own rows only through the §H4 functions.
 - **§6.1:** the four tables (§H3).
 - **§7:** the eight functions (§H5) and the Phase 7 personal-data step (§H3.5).
 - **§9:** `help_reply` among the distributor emails (§H7).
