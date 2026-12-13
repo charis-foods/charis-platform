@@ -68,7 +68,7 @@ test('the values match DESIGN.md', async ({ page }) => {
     ['.header-logo', 'height', phone ? '48px' : '70px'], ['.header-bar', 'padding', phone ? '12px 20px' : '20px 144px 14px'],
     ['.header-badge', 'background-color', 'rgba(255, 211, 54, 0.176)'], ['.header-badge', 'color', 'rgb(77, 70, 55)'], ['.header-badge', 'font-size', '14px'], ['.header-badge', 'font-weight', '700'],
     ['h1', 'font-weight', '900'], ['h1', 'font-size', phone ? '34px' : '64px'],
-    ['main', 'padding', phone ? '48px 20px 80px' : '48px 144px 80px'],
+    ['main', 'padding', phone ? '48px 20px 120px' : '48px 144px 120px'],
     ['.footer', 'background-color', 'rgb(248, 248, 248)'], ['.footer-logo', 'width', '150px'], ['.footer-name', 'font-size', '32px'], ['.footer-name', 'font-weight', '700'], ['.footer a', 'font-size', '16px'],
   ]
   for (const [selector, property, value] of expected) expect([selector, property, await style(page, selector, property)]).toEqual([selector, property, value])
@@ -131,7 +131,7 @@ test('the shared pieces for sign-up look right', async ({ page }) => {
     ['.button-secondary', 'color', 'rgb(77, 70, 55)'], ['.button-secondary', 'border', '1px solid rgb(77, 70, 55)'], ['.button-destructive', 'border', '1px solid rgb(198, 40, 40)'],
     ['.card', 'border-radius', isPhone(page) ? '20px' : '40px'], ['.card', 'box-shadow', 'rgba(212, 212, 212, 0.69) 0px 10px 30px 5px'],
     ['#a', 'border', '1px solid rgb(105, 102, 102)'], ['#a', 'border-radius', '15px'], ['#a', 'font-size', '16px'], ['#a', 'min-height', '48px'], ['#b', 'border', '2px solid rgb(198, 40, 40)'],
-    ['.field label', 'font-size', '15px'], ['.field label', 'font-weight', '700'], ['.field-error', 'color', 'rgb(198, 40, 40)'], ['.field-error', 'font-weight', '700'],
+    ['.field label', 'font-size', '14px'], ['.field label', 'font-weight', '700'], ['.field-error', 'color', 'rgb(198, 40, 40)'], ['.field-error', 'font-weight', '700'],
     ['.panel-neutral', 'background-color', 'rgb(248, 248, 248)'], ['.panel-success', 'background-color', 'rgb(233, 244, 234)'], ['.panel-error', 'background-color', 'rgb(253, 236, 236)'], ['.panel-waiting', 'border-color', 'rgb(201, 159, 10)'],
   ]
   for (const [selector, property, value] of expected) expect([selector, property, await style(page, selector, property)]).toEqual([selector, property, value])

@@ -38,7 +38,7 @@ test('the values match DESIGN.md, and there is no footer', async ({ page }) => {
     ['.staff-strip', 'background-color', 'rgb(255, 211, 54)'], ['.staff-strip', 'color', 'rgb(45, 45, 45)'], ['.staff-strip', 'font-size', '14px'], ['.staff-strip', 'font-weight', '700'],
     ['.bar', 'background-color', 'rgb(77, 70, 55)'], ['.bar', 'padding', phone ? '14px 20px' : '14px 86.3906px'], ['.bar-logo', 'height', '48px'], ['.bar-tile', 'background-color', 'rgb(255, 255, 255)'], ['.bar-tile', 'border-radius', '15px'],
     ['.bar-badge', 'background-color', 'rgb(255, 211, 54)'], ['.app', 'background-color', 'rgb(248, 248, 248)'], ['h1', 'font-size', '34px'], ['h1', 'font-weight', '900'],
-    ['main', 'padding', phone ? '28px 20px 64px' : '28px 86.3906px 64px'], ['.work-panel', 'border-radius', phone ? '20px' : '40px'], ['.work-panel', 'border', '1px solid rgb(220, 220, 220)'], ['.work-panel', 'background-color', 'rgb(255, 255, 255)'], ['.work-panel', 'box-shadow', 'none'],
+    ['main', 'padding', phone ? '28px 20px 120px' : '28px 86.3906px 120px'], ['.work-panel', 'border-radius', '20px'], ['.work-panel', 'border', '1px solid rgb(220, 220, 220)'], ['.work-panel', 'background-color', 'rgb(255, 255, 255)'], ['.work-panel', 'box-shadow', 'none'],
   ]
   for (const [selector, property, value] of expected) expect([selector, property, await style(page, selector, property)]).toEqual([selector, property, value])
   await expect(page.locator('footer')).toHaveCount(0)
