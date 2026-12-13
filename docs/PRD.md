@@ -2179,12 +2179,13 @@ Staff and distributors can find out for themselves how to do something ("how do 
 | Help answers section | add, edit, switch off, see history | no | no |
 | Questions for the team list | see all, reply, close | no | no |
 
-A declined or closed distributor cannot sign in, so cannot use Help. Roles are checked in the database (core §5), not by hiding buttons.
+Only pending and approved distributors see the Help button in the portal. A declined applicant, someone still completing their profile, and a closed account do not (the team's choice, §H11); the database refuses them too. For a pending distributor, an answer's link to a page only approved distributors can open (My orders, My supermarkets, Payouts) is left out, and the answer's text still shows. Roles are checked in the database (core §5), not by hiding buttons.
 
 ### H5. Content rules (every answer and reply)
 
 - Plain text, line breaks kept. No pictures or files.
 - No money amounts in a Help answer (the forms of a price in ARCHITECTURE §F3.1: "₦5,000", "#5,000", "N5,000", "naira"): prices change, and the portal's Products page is the only place they are shown. Refused with "Don't put prices in Help answers. Point people to the page that shows them."
+- The price rule and the digit rule below apply to an answer's main question, other ways and answer. A reply and a question for the team are checked only for digits and email addresses.
 - No run of 8 or more digits (a bank account or phone number) in a Help answer or a reply: "Don't put bank account or phone numbers here. Bank details come only from the invoice." Dates are written with the month as a word.
 - No long dashes in the starting answers (core UI rules). Text staff type is shown as typed.
 
@@ -2202,14 +2203,17 @@ A declined or closed distributor cannot sign in, so cannot use Help. Roles are c
 - A **Your questions** tab in the box lists the person's own questions for the team, newest first, each with its status: **Waiting for a reply**, **Answered** (with the reply, who replied and when) or **Closed** (closed by staff without a reply).
 - When a reply arrives that the person has not seen, the Help button shows a dot and "1 new reply" for screen readers; opening Your questions marks it seen.
 - Under the text field, in small text: "Answers are written by the Charis team. Help is not a person. Don't type passwords or bank details."
-- Close (X) and Escape close the box and return focus to the Help button. The conversation stays while the person moves between pages, until they close the tab.
+- Close (X) and Escape close the box and return focus to the Help button. The conversation stays while the person moves between pages, until they close the tab or sign out. It is kept in the tab's session storage under the person's user id, and cleared on sign-out, so the next person to sign in on that tab starts with an empty box.
+- The text field takes at most 300 characters.
 
 **Acceptance criteria**
 - **AC-70.1:** Works with a keyboard alone, as AC-43.1; new answers are announced (`aria-live="polite"`).
 - **AC-70.2:** At 375px the box is full screen with no side scroll, the field stays in view with the phone keyboard open, and every button is at least 44px tall.
 - **AC-70.3:** An empty or space-only Send adds nothing and shows "Type a question first."
 - **AC-70.4:** If the answers can't be loaded, the box says "Help isn't available right now." with Try again. It never shows a technical error.
-- **AC-70.5:** The admin box shows only Staff answers and the portal box only Distributors answers; a distributor's request for Staff answers returns none (tested in the database).
+- **AC-70.5:** The admin box shows only Staff answers and the portal box only Distributors answers. A distributor receives no Staff answer from any function, view or table (tested in the database).
+- **AC-70.7:** After sign-out, a different person signing in on the same tab sees an empty Ask tab.
+- **AC-70.8:** The Help button shows a dot when a reply is unseen; opening Your questions clears it; a changed reply brings it back.
 - **AC-70.6:** The box adds no AI service and no library; matching runs in the browser on the answers already loaded.
 
 #### FR-71: How a question is answered
@@ -2220,10 +2224,10 @@ In this order, on the answers for the person's audience that are on:
 2. **Best match:** the text is matched against each answer's main question and other ways of asking, as Ask Charis's staff answers are (FR-44 step 4, ARCHITECTURE §F6.1: ignoring case, punctuation, plurals and small words). The best is shown if it is clearly better than the rest; otherwise "Did you mean:" with up to 3.
 3. **No match:** as in FR-70.
 
-There are no live answers (no shop search) and no fixed price answer. Typed text over 300 characters is cut to 300.
+There are no live answers (no shop search) and no fixed price answer. The field takes at most 300 characters, so nothing longer is matched or sent.
 
 **Acceptance criteria**
-- **AC-71.1:** The worked examples in ARCHITECTURE §H6 give the answers listed there (a Vitest table).
+- **AC-71.1:** The worked examples in ARCHITECTURE §H6.1 give the answers listed there (a Vitest table run on the starting answers' real text), including near misses ("Did you mean"), no match, and case, punctuation and plural changes.
 
 ### H7. Staff admin
 
@@ -2246,22 +2250,24 @@ A new admin section, **Help answers** (menu item after Website answers), with tw
 
 **Acceptance criteria**
 - **AC-72.1:** Only admins can add, edit or switch off answers.
-- **AC-72.2:** A change shows in an open Help box within 5 minutes (the box reloads answers older than 5 minutes when it is opened or a question is sent).
+- **AC-72.2:** A change shows the next time the box is opened, or a question is sent, once the box's copy is over 5 minutes old (tested with a fake clock on both sides of 5 minutes).
 - **AC-72.3:** Works at 375px as other admin sections.
 
 #### FR-73: Questions for the team
 
-- **Sending** (FR-70): 3 to 300 characters. A person can have at most 5 questions waiting at once; a 6th is refused with "You have 5 questions waiting. The team will reply soon." Sending the same text again while it is waiting adds nothing.
+- **Sending** (FR-70): 3 to 300 characters. A question with 8 or more digits in a row, or an email address, is refused with "Take out numbers and email addresses, then send it again. Don't send bank details here." A person can have at most 5 questions waiting at once; a 6th is refused with "You have 5 questions waiting. The team will reply soon." Sending the same text again while it is waiting adds nothing, and is never refused as a 6th.
 - **Staff list:** waiting questions first, oldest first, then answered and closed. Each shows the text, who asked (staff name, or the distributor's business name and reference, with a link to the distributor), Admin or Portal, and when.
-- **Reply:** a text field (1 to 1,000 characters, §H5) and **Send reply**. The question becomes Answered. A tick **Also save as a Help answer** opens a new answer with the question as its main question, the reply as its answer and the asker's audience, for staff to tidy before saving.
+- **Reply:** a text field (1 to 1,000 characters, §H5) and **Send reply**. The question becomes Answered. A tick **Also save as a Help answer** opens a new answer with the question as its main question (cut to 120 characters, with the field's length message shown if it was cut), the reply as its answer and the asker's audience, for staff to tidy before saving. The main question is checked by the §H5 rules like any answer.
 - **Close without a reply** (for a question that is not a real question): the asker sees it as Closed.
 - A reply can be corrected by sending another; the asker sees the latest, and the history keeps both.
-- The admin home shows a tile **Questions for the team: {n} waiting** when n is more than 0, linking to the list.
-- **Keeping:** answered and closed questions are deleted 180 days after the reply or close. Waiting questions are kept until answered or closed.
+- The admin home shows a tile **Questions for the team** with the waiting count and the age of the oldest (DASH-07 style; over 24 hours the age is shown as an error) when any are waiting, linking to the list. Staff get no email for a new question (the team's choice, §H11).
+- **Keeping:** answered and closed questions are deleted once 180 days have passed since the reply or close, the next time staff open the list or anyone sends a question (no scheduled job, as Phase 4). Waiting questions are kept until answered or closed. A closed question cannot be reopened; the person can send it again. A person cannot withdraw a waiting question; staff close any sent by mistake (a known limit: with 5 waiting, the person waits for staff).
 
 **Acceptance criteria**
 - **AC-73.1:** A distributor sees only their own questions and replies; a staff member's question is seen only by staff (tested in the database).
-- **AC-73.2:** A 6th waiting question is refused; the same text twice while waiting is kept once.
+- **AC-73.2:** A 6th waiting question is refused, also when two are sent at once; the same text twice while waiting is kept once; a repeated send of a saved question (same id) is `done`, never refused.
+- **AC-73.5:** A question with 8 or more digits in a row or an email address is refused.
+- **AC-73.6:** Reply to a closed question, close of an answered question, and a stale reply or close are refused; a second reply keeps both in the history and queues a second email.
 - **AC-73.3:** A reply with 8 or more digits in a row is refused with the §H5 words.
 - **AC-73.4:** Only admins can reply or close.
 
@@ -2275,7 +2281,7 @@ When staff reply to a distributor's question, the distributor gets an email, "Ch
 
 ### H8. Starting answers
 
-About 25 answers are added with the database change, written by the team from these documents in plain words, and checked by the owner before launch. Staff can edit or switch any of them off. The main questions:
+26 answers (17 for staff, 9 for distributors) are added with the database change, written by the team from these documents in plain words, and checked by the owner before launch. Staff can edit or switch any of them off. Staff answers 1 to 4 describe supermarket shops as PR #81 (supermarkets are outlets) builds them, so that PR merges before the database PR. The main questions:
 
 **Staff (admin):**
 1. How do I make a shop buy from Charis?
@@ -2313,20 +2319,21 @@ FR-74 only. No email to staff for a new question; the admin home tile shows the 
 
 ### H10. Release quality requirements and definition of done
 
-- pgTAP: who can read and write what (AC-70.5, AC-73.1, AC-73.4), the limits and text rules (AC-73.2, AC-73.3, §H5), the 180-day deletion, the email job.
+- pgTAP: who can read and write what for each caller (signed out, pending, approved, declined, closed, no profile, admin without a second factor, a revoked session; AC-70.5, AC-73.1, AC-73.4), the limits and text rules (AC-73.2, AC-73.3, AC-73.5, §H5) including two sends at once, every state change in AC-73.6, the 180-day deletion at 179 and 180 days, the email job and its recheck (two replies to two questions both send), and that every starting answer passes the §H5 rules, has a link for its own audience and a unique main question.
 - Vitest: the matching table (AC-71.1).
-- Playwright, headless, at desktop and 375px: staff asks, gets an answer, sends one with no answer; another staff member replies and saves it as an answer; the asker sees the reply and the dot; a distributor does the same in the portal and an email job is queued.
+- Playwright, headless, at desktop and 375px: staff asks, gets an answer, sends one with no answer; another staff member replies and saves it as an answer; the asker sees the reply and the dot, and the dot clears; a distributor does the same in the portal and an email job is queued; sign-out then another sign-in shows an empty box (AC-70.7); the can't-load state (AC-70.4); 44px targets and no side scroll at 375px. The real phone keyboard is checked by hand before launch, as Part F.
 - Done when all the above pass in CI, the reviewers agree, and the owner has checked the starting answers.
 
 ### H11. Owner's answers (13 December 2026)
 
-- **Request:** "we need to create a chat for admin/staff and distributor to be able to ask and know this things.. like how to do this or that, or what does this mean", then "we should do the help like we did for customers.. the chat bot".
+- **Request:** "we need to create a chat for admin/staff and distributor to be able to ask and know this things.. like how to do this or that. or what does this mean etc.", then "we should do the help like we did for customers.. the chat bot".
 - **Where answers come from:** written answers that staff keep, like Ask Charis. No AI.
 - **No answer:** the question goes to staff, who reply and can save the reply as an answer.
 - **Scope:** how the system works only; never a person's own records.
 - **Who:** admin and portal together, each seeing its own answers.
 - **Look:** "this should be the same type on the website": the Help box is the website's Ask Charis box.
-- **The team's choices, for the owner to confirm in review:** a distributor gets an email when answered (FR-74); 5 waiting questions per person; answered questions deleted after 180 days; one audience per answer; one link per answer; pending distributors can use Help.
+- **The team's choices, for the owner to confirm in review:** a distributor gets an email when answered (FR-74); staff get no email for a new question, only the admin home tile; every staff member sees every staff question; distributors see replies signed "Charis team", staff see the name; 5 waiting questions per person; answered questions deleted after 180 days; no reopening a closed question; one audience per answer; one link per answer; pending distributors can use Help, declined applicants cannot; the button says "Help".
+- **How we'll know it works:** once a month for the first three months, staff look at how many questions were sent to the team and how many replies were saved as answers, and the owner says whether how-to questions still come to them. Nothing is tracked beyond the questions already kept.
 
 ### H12. Architecture and design
 

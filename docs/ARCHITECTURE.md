@@ -664,7 +664,7 @@ Every function runs in one transaction, in this order: lock the rows it needs �
 
 Owner-only functions, in `private`: `open_admin_enrolment`, `activate_admin`, `set_bank_account_lock`, `set_owner_contact`, `mark_pdf_missing` (so Retry can make a lost PDF again). Each writes history and sends an owner notice. **The only changes ever made to production by hand** are these, and: creating an Auth user for a new admin (§5.4), setting or rotating the two kinds of Vault value (function addresses and the webhook secret, with `vault.create_secret` / `vault.update_secret`, written in the runbook, followed by a test notification and a dated note), the Auth settings in §11.1, changing a lost login email (§5.1), the personal data checklist below, and §8's restore. The Access list and Cloudflare settings are outside the database and are changed only as §5.4 and §11.1 say. CLAUDE.md points here.
 
-**Removing personal data (Decision): by hand, on request.** There is no built function in this release. The lead developer checks that no order is open and that any period the law or Charis requires has passed, then, recording each step and the request in a dated note kept with the owner notices: (1) closes the account if it is approved; (2) deletes its receipt files **through the Storage API** (Supabase says SQL leaves them behind); (3) replaces names, email, phone, address, payer, note and free text in the profile, events, snapshots' contact fields, submissions, credits, deliveries, notes, jobs, and the messages and reasons in reviews, closures and confirmations, and (Phase 2) the contact fields of any shop listing that holds their details and its `outlet_events.changes`, and (Phase 4) deletes any `unanswered_questions` row holding their words (`dismiss_unanswered`) and clears their details from any Website answer and its `website_answer_events.changes` (with the same removal setting), and (Phase 3) the person's `payout_accounts` and `payout_account_history` fields and `trusted_phone`, and the `phone_number_called` and `trusted_phone_at_record` numbers on `distributor_payouts`, keeping `distributor_payouts.account_snapshot` (a business record of money sent) with the number cut to its last four digits, for that person's rows only; when a supermarket asks, its contact name, phone and email on `sm_accounts` and the account snapshots on its orders are replaced the same way, and its invoices keep the business name; (4) deletes the Auth user (`distributors.user_id` is nullable, `on delete set null`; actor ids have no foreign key). Supabase's backups age out after 7 days. Amounts, dates, references, order lines and **issued invoice PDFs, with the buyer's name and address on them**, stay as business records (said in the terms; Charis's adviser confirms it before launch). The snapshots' immutability trigger allows only this owner step. It is rehearsed once in stage 6.
+**Removing personal data (Decision): by hand, on request.** There is no built function in this release. The lead developer checks that no order is open and that any period the law or Charis requires has passed, then, recording each step and the request in a dated note kept with the owner notices: (1) closes the account if it is approved; (2) deletes its receipt files **through the Storage API** (Supabase says SQL leaves them behind); (3) replaces names, email, phone, address, payer, note and free text in the profile, events, snapshots' contact fields, submissions, credits, deliveries, notes, jobs, and the messages and reasons in reviews, closures and confirmations, and (Phase 2) the contact fields of any shop listing that holds their details and its `outlet_events.changes`, and (Phase 4) deletes any `unanswered_questions` row holding their words (`dismiss_unanswered`) and clears their details from any Website answer and its `website_answer_events.changes` (with the same removal setting), and (Phase 7) deletes their `help_questions` and `help_question_events` and clears their details from any Help answer and its history (§H3.5), and (Phase 3) the person's `payout_accounts` and `payout_account_history` fields and `trusted_phone`, and the `phone_number_called` and `trusted_phone_at_record` numbers on `distributor_payouts`, keeping `distributor_payouts.account_snapshot` (a business record of money sent) with the number cut to its last four digits, for that person's rows only; when a supermarket asks, its contact name, phone and email on `sm_accounts` and the account snapshots on its orders are replaced the same way, and its invoices keep the business name; (4) deletes the Auth user (`distributors.user_id` is nullable, `on delete set null`; actor ids have no foreign key). Supabase's backups age out after 7 days. Amounts, dates, references, order lines and **issued invoice PDFs, with the buyer's name and address on them**, stay as business records (said in the terms; Charis's adviser confirms it before launch). The snapshots' immutability trigger allows only this owner step. It is rehearsed once in stage 6.
 
 **Phase 5 personal data:** for a former staff member or a payee, the same steps also cover the business records listed in §R8.4: amounts, dates, kinds, categories and months are kept; names, notes, references and reasons (and their copies inside the version, history and request records) are replaced with "Removed {payee id}"; their files are deleted through the Storage API. A lender's details are not removed while a loan from them is not paid off.
 
@@ -3337,7 +3337,7 @@ Covers the Help box on every signed-in admin and portal page, the admin's Help a
 - **Questions for the team** are sent with `ask_help`, read back with `my_help_questions()` and marked seen with `seen_help_replies()`.
 - **Staff** keep answers and reply in a new admin section, **Help answers** (`/help-answers`, `/help-answers/new`, `/help-answers/:id`, `/help-answers/questions`), through `save_help_answer`, `reply_help_question` and `close_help_question`.
 - **The reply email** is one new notification template, `help_reply`, queued by `reply_help_question` in the same transaction and sent by the existing `send-notifications` (core §9).
-- No AI service, no new library, no background job. New: three tables, two history tables, nine functions, two views and one email template.
+- No AI service, no new library, no background job. New: two tables, two history tables, eight functions and two private helpers, two views and one email template.
 
 ```mermaid
 flowchart LR
@@ -3355,8 +3355,10 @@ flowchart LR
 |---|---|---|
 | `supabase/migrations/202612xx_help.sql` | tables, RLS, functions, views, grants, the `help_reply` template, the starting answers (PRD §H8) | 1 |
 | `supabase/functions/send-notifications` | the `help_reply` email text (PRD FR-74) | 1 |
+| `private.job_still_true` and the `notification_jobs` checks | the `help` branch and the about and template checks (§H7) | 1 |
+| Core §7 Removing personal data | the Phase 7 step (§H3.5) | 1 |
 | `supabase/tests/help.test.sql`, `safety_rules.test.sql` and the grant lists in §F4's tests | access, limits, text rules, deletion, email job; the allow-lists gain the new functions | 1 |
-| `packages/shared/lib/help/` | `match.ts` (a copy of the website's staff-answer matching, §H6.1; the website keeps its own, because it imports nothing from `packages/shared`), `api.ts` (Zod-checked calls), the `HelpBox` component and its CSS | 2 |
+| `packages/shared/lib/help/` | `match.ts` (a copy of the website's staff-answer matching, §H6.1; the website keeps its own, because it imports nothing from `packages/shared`; one shared file, as `packages/blog/marks.ts`, would need the owner's yes), `api.ts` (Zod-checked calls), the `HelpBox` component and its CSS | 2 |
 | `apps/admin/src/helpAnswers/` | answers list, add and edit with preview, history, questions for the team with reply and close; menu item Help answers after Website answers; admin home tile "Questions for the team" | 2 |
 | `apps/admin/src/layout`, `apps/portal/src/layout` | the Help button on every signed-in page | 2 |
 | `tests/e2e/admin/help.spec.ts`, `tests/e2e/portal/help.spec.ts`, `tests/shared/help-match.test.ts` | PRD §H10 | 2 |
@@ -3385,7 +3387,7 @@ flowchart LR
 |---|---|---|
 | `id` | uuid, primary key | chosen by the client, so a repeated send is the same question |
 | `asker_kind` | text | `admin` or `distributor`, set by `ask_help` from the caller |
-| `asker_id` | uuid | the caller's `auth.uid()` |
+| `asker_id` | uuid | the caller's `auth.uid()`; no foreign key, as actor ids (§7) |
 | `text` | text | 3 to 300 characters after trimming |
 | `text_key` | text | `private.answer_key(text)`; unique per asker among waiting questions (a partial unique index), so the same text twice while waiting is kept once |
 | `status` | text | `waiting`, `answered`, `closed` |
@@ -3400,17 +3402,21 @@ flowchart LR
 
 #### H3.3 Limits
 
-At most 5 `waiting` questions per asker (`too_many_waiting`), counted under a transaction advisory lock on `'help_ask:' || asker_id`.
+At most 5 `waiting` questions per asker (`too_many_waiting`), counted under a transaction advisory lock on `'help_ask:' || asker_id`, after the repeat checks in §H5.
 
 #### H3.4 Text rules
 
-`private.help_text_ok(text)` refuses the price forms of §F3.1 (`no_prices`, answers only) and 8 or more digits in a row (`no_long_numbers`, answers and replies), reusing Phase 4's helpers.
+`private.help_text_ok(text, kind)` reuses Phase 4's helpers. For `answer` it is run on the main question, each other way and the answer, and refuses the price forms of §F3.1 (`no_prices`) and 8 or more digits in a row (`no_long_numbers`). For `reply` and `question` it refuses 8 or more digits in a row (`no_long_numbers`) and, for `question`, an email address (`no_email`), with Phase 4's digit and email tests.
+
+#### H3.5 Removing personal data
+
+Core §7 gains a Phase 7 step: delete the questions the person asked (`help_questions`, with their replies) and those questions' `help_question_events`. Replies a removed staff member wrote to other people stay, with `replied_by` kept as an actor id with no foreign key (as §7), and the replier's name shown as "Charis team". Clear their details from any Help answer and its `help_answer_events.changes` with the same removal setting as Phase 4.
 
 ### H4. Access
 
 - **Signed out** gets nothing.
-- **Every signed-in caller** (a pending or approved distributor with a live session, or an admin with `aal2`) may execute `help_answers()`, `ask_help`, `my_help_questions()` and `seen_help_replies()`. Each is `security definer`, fixed `search_path = ''`, checks the session (core §5.2) and works out the audience from the caller: `is_admin()` gives `staff`, a distributor row that is pending or approved gives `distributors`, anything else is refused (`not_allowed`). The audience is never taken from the browser.
-- `help_answers()` returns only answers that are on, for the caller's audience: `id`, `question`, `other_ways`, `answer`, `link`, `suggested_order`. No history, no author.
+- **Every signed-in caller** (a pending or approved distributor with a live session, or an admin with `aal2`; declined, closed and no-profile users are refused, and the portal shows them no Help button) may execute `help_answers()`, `ask_help`, `my_help_questions()` and `seen_help_replies()`. Each is `security definer`, fixed `search_path = ''`, checks the session (core §5.2) and works out the audience from the caller: `is_admin()` gives `staff`, a distributor row that is pending or approved gives `distributors`, anything else is refused (`not_allowed`). The audience is never taken from the browser.
+- `help_answers()` returns only answers that are on, for the caller's audience: `id`, `question`, `other_ways`, `answer`, `link`, `suggested_order`. No history, no author. For a pending distributor it returns `link` as null when the link is `orders`, `supermarkets` or `payouts` (pages for approved distributors only).
 - `my_help_questions()` returns only the caller's own rows. For a distributor, `replied_by` is returned as "Charis team"; staff see the staff member's name.
 - **Admins** read answers through `admin_help_answers` and `admin_help_answer_events` (`security_invoker`, `where is_admin()`, as Phase 4), and questions only through `admin_help_questions()` (a function, because it deletes old rows first). It returns each question with the asker's name: the staff member's name, or the distributor's business name, reference and id.
 - **Distributors** get no table or view grant on these tables.
@@ -3423,13 +3429,13 @@ Same rules as §7 and §F5: one transaction, locks first, caller checked after t
 | Function | Caller | Does |
 |---|---|---|
 | `help_answers()` | signed in | §H4 |
-| `ask_help(id, text)` | signed in | Deletes old rows (§H3.2); refuses a 6th waiting question; returns the waiting question with the same `text_key` if there is one, otherwise inserts. A repeated call with the same `id` is `done` |
+| `ask_help(id, text)` | signed in | In this order: checks the text (§H3.4); takes the asker lock (§H3.3); deletes old rows (§H3.2); if a row with this `id` exists, returns `done` when it is the caller's with the same text, otherwise `invalid` (`{"id": "taken"}`); returns the caller's waiting question with the same `text_key` if there is one; refuses a 6th waiting question; inserts |
 | `my_help_questions()` | signed in | the caller's questions, newest first, with `unseen` true when answered and `reply_seen_at` is null |
 | `seen_help_replies()` | signed in | sets `reply_seen_at` on the caller's answered questions |
-| `save_help_answer(id, fields, expected_version, from_question_id)` | admin | creates or updates, as `save_website_answer`; checks §H3.1 and §H3.4; locks `'help_answer:' || id`, the question key per audience, and `'help_suggested:' || audience` when suggested |
-| `admin_help_questions()` | admin | deletes old rows, then returns `{waiting, rows}`: waiting count for the admin home tile, and every question (waiting first, oldest first) |
-| `reply_help_question(id, reply, expected_version)` | admin | sets `answered`, the reply, `replied_by`, `replied_at`, clears `reply_seen_at`, writes the event; for a distributor asker, queues `help_reply` (§H7) |
-| `close_help_question(id, expected_version)` | admin | sets `closed` on a waiting question and writes the event |
+| `save_help_answer(id, fields, expected_version, from_question_id)` | admin | creates or updates, as `save_website_answer`; checks §H3.1 and §H3.4; `from_question_id` (optional) is recorded in the `created` event as where the answer came from and changes nothing on the question; locks `'help_answer:' || id`, the question key per audience, and `'help_suggested:' || audience` when suggested |
+| `admin_help_questions()` | admin | deletes old rows, then returns `{waiting, oldest_waiting_at, rows}`: the waiting count and oldest for the admin home tile (DESIGN §H5.4), and every question (waiting first, oldest first) |
+| `reply_help_question(id, reply, expected_version)` | admin | refuses a closed question (`closed`); on a waiting or answered question sets `answered`, the reply, `replied_by`, `replied_at`, clears `reply_seen_at`, writes the event; for a distributor asker, queues `help_reply` (§H7) |
+| `close_help_question(id, expected_version)` | admin | sets `closed` on a waiting question (an answered one is refused, `answered`) and writes the event |
 
 ### H6. Box details
 
@@ -3443,7 +3449,13 @@ The same as Ask Charis's staff answers (§F6.1 step 4, without the shop search a
 | Staff | "make shop branch of head office" | Staff 2 |
 | Staff | "what is net due" | Staff 12 |
 | Distributors | "when will my order come" | Distributors 3 |
-| Distributors | "how do I make a shop a branch" | no Staff answer is ever shown in the portal |
+| Staff | "how do I stop a shop buying from Charis" | Staff 4, not Staff 1 |
+| Staff | "HOW DO I MAKE A SHOP A BRANCH OF A HEAD OFFICE" | Staff 2 (case and punctuation ignored) |
+| Staff | "payment" | "Did you mean:" with at most 3, including Staff 8 and 9 |
+| Staff | "zxqv blorp" | no match |
+| Distributors | "what is net due" | Distributors 7 (the portal never sees Staff answers; that is a pgTAP check, not a matching one) |
+
+The table is run on the starting answers' real text, read from the migration's seed, not a copy. An answer that is off is never loaded, so it can never match.
 
 #### H6.2 Links
 
@@ -3471,11 +3483,13 @@ The database keeps the keys (`private.help_links()`); the app maps them to paths
 
 #### H6.3 Loading
 
-Answers load when the box is first opened and reload when the copy is over 5 minutes old and the box is opened or a question is sent (PRD AC-72.2). `my_help_questions()` is called once after sign-in and on each page change at most once a minute, for the dot, and when Your questions is opened.
+Answers load when the box is first opened and reload when the copy is over 5 minutes old and the box is opened or a question is sent (PRD AC-72.2). The conversation is kept in session storage under `help:{user id}` and every `help:` key is removed on sign-out (PRD AC-70.7). `my_help_questions()` is called once after sign-in and on each page change at most once a minute, for the dot, and when Your questions is opened.
 
 ### H7. Reply email
 
-A new `notification_jobs` template, `help_reply` (about `help`, recipient `distributor`), added to the template check as Phase 3 added `branch_linked`. Payload: the subject and text of PRD FR-74, `app: portal`, `path: /`. It carries no question or reply text. It is a distributor email outside the "only the latest for its order" rule (core §9), because it has no order: each reply sends one, and a resend is allowed while the question is still answered.
+A new `notification_jobs` template, `help_reply`, about `help`, audience `distributor`, with `source_id` the question id. The migration widens both `notification_jobs_template_check` and `notification_jobs_about_check`, as Phase 3 did for `branch_linked` (20261206002000), so the insert cannot fail and roll back the reply. Payload: the subject and text of PRD FR-74, `app: portal`, `path: /`; it carries no question or reply text.
+
+`private.job_still_true` gains a `help` branch, before the order checks: the job is still true while that question is still `answered` and the distributor is pending or approved. Its "a later job replaces this one" check also compares `source_id` for `help`, so replies to two different questions both send, and only a corrected reply to the same question replaces the earlier email. pgTAP covers two replies to two questions (both true), a corrected reply (the first replaced) and a declined distributor (skipped).
 
 ### H8. Tests
 
@@ -3483,7 +3497,7 @@ PRD §H10. pgTAP in `help.test.sql`, run on the test world (§12). Playwright he
 
 ### H9. Build order and release
 
-1. **Docs** (this part, PRD Part H, DESIGN Part H, mockups), owner's yes.
+1. **Docs** (this part, PRD Part H, DESIGN Part H, mockups), owner's yes. PR #81 (supermarkets are outlets) merges first, because Staff starting answers 1 to 4 describe it.
 2. **Database:** migration, pgTAP, email text. Applied to the local stack only with the owner's yes.
 3. **Screens:** shared box, admin section, both apps' button, tests.
 

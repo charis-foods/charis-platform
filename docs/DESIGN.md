@@ -1697,7 +1697,8 @@ The Help box is the website's Ask Charis box (§F3), the same in the admin and t
   - Heading over the suggestions: "Common questions".
   - Placeholder: admin "e.g. How do I make a shop a branch?", portal "e.g. How do I pay for an order?".
   - Small line: "Answers are written by the Charis team. Help is not a person. Don't type passwords or bank details."
-  - An answer's link shows as one brown pill with the yellow arrow circle, "Open {page}". It goes to that page in the same tab and closes the box (the conversation is kept).
+  - An answer's link shows as one brown pill with the yellow arrow circle, "Open {page}". It goes to that page in the same tab and closes the box (the conversation is kept). A pending distributor sees no link to approved-only pages (PRD §H4).
+  - The text field has `maxlength="300"`.
 - **Your questions tab:** a list, newest first. Each item is a white card (1px `--border`, 20px radius, 16px padding): the question in 16px `--text-strong`, the date asked in 13px `--text-body`, and a status badge in the main status styles (text plus colour): **Waiting for a reply** (waiting), **Answered** (success), **Closed** (neutral). An answered item shows the reply in a `--charis-cream` bubble under it, with "{name or Charis team}, {date}" in 13px. An unseen reply has a 4px `--charis-yellow` left bar until the tab has been open once. Empty state: "You haven't sent any questions."
 
 ### H4. States (in addition to §F3.4)
@@ -1708,6 +1709,7 @@ The Help box is the website's Ask Charis box (§F3), the same in the admin and t
 | No match | "Nobody has written an answer for that yet." with **Send to the Charis team** and **See common questions** |
 | Sending | **Send to the Charis team** shows "Sending…" and is disabled |
 | Sent | "Sent. The Charis team will reply here." with **See your questions** |
+| Numbers or email | "Take out numbers and email addresses, then send it again. Don't send bank details here." (the question stays in the field) |
 | Too many waiting | "You have 5 questions waiting. The team will reply soon." with **See your questions** |
 | Can't send | "Couldn't send your question. Try again." with **Try again** |
 | Can't load | "Help isn't available right now." with **Try again** |
@@ -1736,7 +1738,7 @@ As §F4.2 with: Audience (two radio buttons, Staff or Distributors, required, fi
 
 #### H5.4 Admin home tile
 
-"Questions for the team" in the queue tile style (§8), the waiting count, and the age of the oldest ("oldest 2 days"); over 24 hours the age is `--error`. Shown only when the count is more than 0.
+"Questions for the team" in the queue tile style (§8), the waiting count, and the age of the oldest ("oldest 2 days"); over 24 hours the age is `--error` and says "over 24 hours" (DASH-07). Shown only when the count is more than 0. PRD FR-73 and ARCHITECTURE §H5 match this.
 
 ### H6. Accessibility checklist
 
