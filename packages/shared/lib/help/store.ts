@@ -1,4 +1,4 @@
-import { dotEvery, freshFor, helpAnswers, myHelpQuestions, type MyQuestion } from './api'
+import { dotEvery, freshFor, helpAnswers, myHelpQuestions, refusedSignIn, type MyQuestion } from './api'
 import type { HelpAnswer } from './match'
 import type { Supabase } from '../supabase'
 
@@ -70,7 +70,7 @@ export const loadAnswers = (db: Supabase, user: string): Promise<readonly HelpAn
     tell()
     return answers
   }, (error: unknown) => {
-    if (had !== undefined) return had.answers
+    if (had !== undefined && !refusedSignIn(error)) return had.answers
     throw error
   }).finally(() => { loading.delete(user) })
   loading.set(user, next)
