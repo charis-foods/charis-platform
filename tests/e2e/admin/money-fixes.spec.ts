@@ -8,6 +8,7 @@ import { outletsDb } from '../framework/outlets'
 import { people } from '../framework/people'
 import { step } from '../framework/step'
 import { smDb } from '../framework/supermarkets'
+import { billToHeadOffice } from '../pages/admin/billing'
 
 const unique = (words: string): string => `${words} ${randomUUID().slice(0, 8)}`
 const openPanel = async (page: Page, name: string): Promise<Locator> => {
@@ -330,22 +331,10 @@ test('the account page asks for no orders of a branch with no distributor, and a
     expect(empty).toEqual([])
   })
 
-  await step('The shop picker leaves out shops that are already branches (13)', async () => {
-    await admin.main.locator('summary', { hasText: '+ Add branch' }).click()
-    await admin.field('Pick a shop already in Outlets').fill(branchName)
-    await expect(admin.field('Shop', true).locator('option').first()).toHaveText('No shop matches')
-    await expect(admin.main.getByRole('link', { name: 'Create the shop' })).toHaveAttribute('href', `/outlets/new?account=${id}`)
-  })
-
-  await step('From the outlet page staff come back to the account with the shop chosen, and the panel closes once added', async () => {
-    await admin.goto(`/outlets/${free}?account=${id}`)
-    await admin.page.getByRole('link', { name: '← Back to the supermarket account to add this shop as a branch' }).click()
-    await expect(admin.title).toHaveText(account)
-    await expect(admin.field('Shop', true)).toHaveValue(free)
-    await admin.button('Add branch', true).click()
-    await expect(admin.text('Branch added.')).toBeVisible()
+  await step('Another shop is billed to this head office from its own outlet page', async () => {
+    await billToHeadOffice(admin, free, id)
+    await admin.goto(`/supermarkets/accounts/${id}`)
     await expect(admin.main.getByRole('link', { name: freeName })).toBeVisible()
-    await expect(admin.field('Pick a shop already in Outlets')).toBeHidden()
     expect(empty).toEqual([])
   })
 })

@@ -3,15 +3,12 @@ import { CopyButton } from '@charis/shared/components/CopyButton'
 import { lagosDay, shortDate, today } from '@charis/shared/lib/dates'
 import { money } from '@charis/shared/lib/money'
 import { useState, type ReactElement, type SubmitEvent } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { z } from 'zod'
+import { Link, Navigate, useParams } from 'react-router-dom'
 import { saveBlob } from '../files'
-import { AreaInput, DateInput, Facts, SelectInput, TextInput } from '../ui/Inputs'
+import { DateInput, Facts, SelectInput, TextInput } from '../ui/Inputs'
 import { Load } from '../ui/Load'
 import { Page, Work } from '../ui/Page'
-import { useOutlet, useOutletAccount, type Outlet } from '../outlets/data'
-import { UnlinkedNotice, UnlinkedShops } from './Unlinked'
-import { branchName, phoneShown, send, useApprovedDistributors, useSmDistributorOrders, useOutletChoices, useSmAccount, useSmAccounts, useSmBranches, useSmStatement, useSmUnlinks, useStates, type SmAccount, type SmBranch, type SmStatement } from './data'
+import { branchName, phoneShown, send, useApprovedDistributors, useSmDistributorOrders, useSmAccount, useSmAccounts, useSmBranches, useSmStatement, useSmUnlinks, type SmAccount, type SmBranch, type SmStatement } from './data'
 import { OrderList } from './Orders'
 import { fieldError, useRun } from './run'
 import { SmNav } from './SmNav'
@@ -21,17 +18,17 @@ export const Accounts = (): ReactElement => {
   const [shown, setShown] = useState('')
   const list = useSmAccounts(shown)
   return (
-    <Page title="Supermarket accounts">
+    <Page title="Supermarkets that buy from Charis">
       <SmNav />
-      <UnlinkedNotice />
-      <div className="actions"><Link className="button button-start" to="/supermarkets/accounts/new">+ New account</Link></div>
+      <p className="muted">A supermarket is a shop in Outlets. To bill a shop already there, open it in Outlets and tick Buys from Charis.</p>
+      <div className="actions"><Link className="button button-start" to="/outlets/new?type=supermarket">+ Add a supermarket</Link></div>
       <Work>
         <form className="search" role="search" onSubmit={(event: SubmitEvent) => { event.preventDefault(); setShown(text) }}>
           <TextInput label="Search name or reference" type="search" value={text} change={setText} />
           <button type="submit" className="button button-secondary">Search</button>
         </form>
         <Load query={list}>
-          {(accounts) => accounts.length === 0 ? <p className="muted">No accounts yet.</p> : (
+          {(accounts) => accounts.length === 0 ? <p className="muted">No supermarkets buy from Charis yet.</p> : (
             <ul className="plain-list">
               {accounts.map((a) => (
                 <li key={a.id}>
@@ -46,107 +43,11 @@ export const Accounts = (): ReactElement => {
           )}
         </Load>
       </Work>
-      <UnlinkedShops />
     </Page>
   )
 }
 
-type Fields = Readonly<{ name: string; billing_mode: string; contact_name: string; phone: string; email: string; billing_address: string; state: string; internal_note: string }>
-const blank: Fields = { name: '', billing_mode: 'branch', contact_name: '', phone: '', email: '', billing_address: '', state: '', internal_note: '' }
-const fieldsOf = (a: SmAccount): Fields => ({ name: a.name, billing_mode: a.billing_mode, contact_name: a.contact_name, phone: phoneShown(a.phone_e164), email: a.email ?? '', billing_address: a.billing_address, state: a.state, internal_note: a.internal_note ?? '' })
-
-const fromShop = (o: Outlet): Fields => ({ ...blank, name: o.name ?? '', phone: phoneShown(o.phone_e164), billing_address: o.address ?? '', state: o.state ?? '' })
-
-const AccountForm = ({ account, shop = null }: Readonly<{ account: SmAccount | null; shop?: Outlet | null }>): ReactElement => {
-  const navigate = useNavigate()
-  const states = useStates()
-  const [f, setF] = useState<Fields>(account !== null ? fieldsOf(account) : shop !== null ? fromShop(shop) : blank)
-  const run = useRun('Account saved.')
-  const set = (key: keyof Fields) => (value: string): void => { setF({ ...f, [key]: value }) }
-  const duplicate = run.reply?.result === 'duplicate'
-  const save = (confirm: boolean): void => {
-    run.go(() => send('save_sm_account', { id: account?.id ?? null, fields: f, expected_version: account?.version ?? null, confirm_duplicate: confirm }), (reply) => {
-      if (typeof reply.id === 'string') void navigate(`/supermarkets/accounts/${reply.id}${shop === null ? '' : `?add=${shop.id}`}`)
-    })
-  }
-  return (
-    <form className="form" onSubmit={(event: SubmitEvent) => { event.preventDefault(); save(false) }}>
-      {shop !== null && <p className="panel panel-neutral">Filled in from the shop {shop.name ?? 'in Outlets'}. Add the billing contact and check the other details, then save: the shop is ready to add as this account's first branch.</p>}
-      <TextInput label="Business name" value={f.name} change={set('name')} error={fieldError(run.errors, 'name')} />
-      <fieldset className="field">
-        <legend>Who is billed</legend>
-        <label className="check"><input type="radio" name="billing" checked={f.billing_mode === 'branch'} onChange={() => { set('billing_mode')('branch') }} /><span>Each branch pays for itself</span></label>
-        <label className="check"><input type="radio" name="billing" checked={f.billing_mode === 'head_office'} onChange={() => { set('billing_mode')('head_office') }} /><span>Head office pays for all its branches</span></label>
-        {fieldError(run.errors, 'billing_mode') !== undefined && <span className="field-error">{fieldError(run.errors, 'billing_mode')}</span>}
-      </fieldset>
-      <TextInput label="Billing contact" value={f.contact_name} change={set('contact_name')} error={fieldError(run.errors, 'contact_name')} />
-      <TextInput label="Phone" type="tel" value={f.phone} change={set('phone')} error={fieldError(run.errors, 'phone')} />
-      <TextInput label="Email (optional)" type="email" value={f.email} change={set('email')} error={fieldError(run.errors, 'email')} />
-      <AreaInput label="Billing address" value={f.billing_address} change={set('billing_address')} error={fieldError(run.errors, 'billing_address')} />
-      <SelectInput label="State" value={f.state} change={set('state')} options={[['', 'Choose a state'], ...(states.data ?? []).map((s) => [s, s] as const)]} error={fieldError(run.errors, 'state')} />
-      <AreaInput label="Internal note (staff only)" value={f.internal_note} change={set('internal_note')} error={fieldError(run.errors, 'internal_note')} />
-      {run.panel}
-      <div className="actions">
-        {duplicate ? <button type="button" className="button button-start" disabled={run.busy} onClick={() => { save(true) }}>It is a different business: save</button>
-          : <button type="submit" className="button button-start" disabled={run.busy}>{account === null ? 'Save and add branches' : 'Save'}</button>}
-        <Link className="button button-secondary" to={account === null ? '/supermarkets/accounts' : `/supermarkets/accounts/${account.id}`}>Cancel</Link>
-      </div>
-    </form>
-  )
-}
-
-const FromShop = ({ id }: Readonly<{ id: string }>): ReactElement => {
-  const shop = useOutlet(id)
-  const account = useOutletAccount(id)
-  return (
-    <Load query={account}>
-      {(found) => found !== null
-        ? <><p className="panel panel-neutral">This shop is already a branch of a supermarket account. <Link to={`/supermarkets/accounts/${found}`}>Open the account</Link></p><AccountForm account={null} /></>
-        : <Load query={shop}>{(o) => <AccountForm key={o?.id ?? 'none'} account={null} shop={o} />}</Load>}
-    </Load>
-  )
-}
-
-export const AccountNew = (): ReactElement => {
-  const [search] = useSearchParams()
-  const outlet = search.get('outlet') ?? ''
-  return (
-    <Page title="New supermarket account"><SmNav /><Work>{z.uuid().safeParse(outlet).success ? <FromShop id={outlet} /> : <AccountForm account={null} />}</Work></Page>
-  )
-}
-
-const AddBranch = ({ account, pick }: Readonly<{ account: SmAccount; pick: string }>): ReactElement => {
-  const [text, setText] = useState('')
-  const [outlet, setOutlet] = useState(pick)
-  const [distributor, setDistributor] = useState('')
-  const [open, setOpen] = useState(pick !== '')
-  const choices = useOutletChoices(text, pick)
-  const distributors = useApprovedDistributors()
-  const run = useRun('Branch added.')
-  const add = (confirm: boolean): void => { run.go(() => send('add_sm_branch', { account_id: account.id, outlet_id: outlet, distributor_id: distributor === '' ? null : distributor, expected_version: account.version, confirm_duplicate: confirm }), () => { setOutlet(''); setText(''); setDistributor(''); setOpen(false) }) }
-  return (
-    <details className="action" open={open} onToggle={(event) => { setOpen(event.currentTarget.open) }}>
-      <summary>+ Add branch</summary>
-      <div className="form">
-        <TextInput label="Pick a shop already in Outlets" type="search" value={text} change={setText} />
-        <Load query={choices}>
-          {(found) => (
-            <SelectInput label="Shop" value={outlet} change={setOutlet} error={fieldError(run.errors, 'outlet_id')}
-              options={[['', found.length === 0 ? 'No shop matches' : 'Choose a shop'], ...found.map((o) => [o.id, `${branchName(o.name, o.branch_label)} · ${o.town_name ?? 'no town'}${o.phone_e164 === null ? ' · no phone' : ''}`] as const)]} />
-          )}
-        </Load>
-        <p className="muted">Shops that are already a branch of an account are not listed. Not in Outlets yet? <Link to={`/outlets/new?account=${account.id}`}>Create the shop</Link>: save it as a draft or publish it on Where To Buy, then its page has a link back here.</p>
-        <SelectInput label="Earns on orders" value={distributor} change={setDistributor} error={fieldError(run.errors, 'distributor_id')}
-          options={[['', 'None'], ...(distributors.data ?? []).map((d) => [d.id, `${d.business_name} (${d.dealer_ref})`] as const)]} />
-        <p className="muted">This is separate from the outlet's Linked distributor account in Outlets.</p>
-        {run.panel}
-        {run.reply?.result === 'duplicate'
-          ? <button type="button" className="button button-start" disabled={run.busy} onClick={() => { add(true) }}>It is a different business: add</button>
-          : <button type="button" className="button button-start" disabled={run.busy || outlet === ''} onClick={() => { add(false) }}>Add branch</button>}
-      </div>
-    </details>
-  )
-}
+export const AccountNew = (): ReactElement => <Navigate to="/outlets/new?type=supermarket" replace />
 
 const forfeitWords = (name: string, count: number, kobo: number): string => `${name}'s ${String(count)} unpaid ${count === 1 ? 'share' : 'shares'} on this branch, ${money(kobo)}, ${count === 1 ? 'is' : 'are'} forfeited to Charis. Shares already paid out are not affected.`
 
@@ -160,11 +61,9 @@ const BranchRow = ({ branch: b }: Readonly<{ branch: SmBranch }>): ReactElement 
   const distributors = useApprovedDistributors()
   const [to, setTo] = useState(b.distributor_id ?? '')
   const [reason, setReason] = useState('')
-  const [removeWhy, setRemoveWhy] = useState('')
   const [changeLink, setChangeLink] = useState<Readonly<{ next: string | null; name: string; reason: string; version: number; forfeiture: string | null; kobo: number | null }> | null>(null)
   const link = useRun((reply) => (reply.forfeited ?? 0) > 0 ? `Link changed. ${String(reply.forfeited)} unpaid ${reply.forfeited === 1 ? 'share' : 'shares'} forfeited, ${money(reply.forfeited_kobo ?? 0)}.` : 'Link changed.')
   const shownForfeit = useForfeit(b)
-  const remove = useRun('Branch removed.')
   const earns = b.distributor_id === null ? 'None' : b.distributor_status === 'approved' ? b.distributor_name : `${b.distributor_name ?? ''}: account closed, link another`
   const openLinkChange = (open: boolean): void => {
     if (!open) { setChangeLink(null); return }
@@ -197,18 +96,6 @@ const BranchRow = ({ branch: b }: Readonly<{ branch: SmBranch }>): ReactElement 
           </Confirm>
         </div>
       </details>
-      {b.open_orders === 0 && b.unpaid_shares === 0 ? (
-        <details className="action">
-          <summary>Remove branch</summary>
-          <div className="form">
-            <TextInput label="Reason" value={removeWhy} change={setRemoveWhy} error={fieldError(remove.errors, 'reason')} />
-            {remove.panel}
-            <Confirm action="Remove branch" confirm="Yes, remove" destructive busy={remove.busy} check={() => true} run={() => { remove.go(() => send('remove_sm_branch', { outlet_id: b.outlet_id, expected_version: b.version, reason: removeWhy })) }}>
-              <p>The shop stays in Outlets and on Where To Buy, with its own Linked distributor account unchanged.</p>
-            </Confirm>
-          </div>
-        </details>
-      ) : <span className="muted">Remove branch: not while it has {b.open_orders > 0 ? `${String(b.open_orders)} open orders` : `${String(b.unpaid_shares)} shares not yet paid out`}.</span>}
     </li>
   )
 }
@@ -307,12 +194,9 @@ const CloseAccount = ({ account: a }: Readonly<{ account: SmAccount }>): ReactEl
 
 export const AccountPage = (): ReactElement => {
   const { id = '' } = useParams()
-  const [search] = useSearchParams()
-  const added = search.get('add') ?? ''
-  const pick = z.uuid().safeParse(added).success ? added : ''
   const account = useSmAccount(id)
   const branches = useSmBranches(id)
-  const [tab, setTab] = useState<'branches' | 'statement' | 'orders' | 'edit'>('branches')
+  const [tab, setTab] = useState<'branches' | 'statement' | 'orders'>('branches')
   return (
     <Load query={account}>
       {(a) => a === null ? <Page title="Account not found"><Work><p>Check the address.</p></Work></Page> : (
@@ -330,20 +214,19 @@ export const AccountPage = (): ReactElement => {
             <CloseAccount account={a} />
           </Work>
           <div className="tabs" role="group" aria-label="Account sections">
-            {(['branches', 'statement', 'orders', 'edit'] as const).map((t) => <button key={t} type="button" className="chip" aria-pressed={tab === t} onClick={() => { setTab(t) }}>{{ branches: 'Branches', statement: 'Statement', orders: 'Orders', edit: 'Edit' }[t]}</button>)}
+            {(['branches', 'statement', 'orders'] as const).map((t) => <button key={t} type="button" className="chip" aria-pressed={tab === t} onClick={() => { setTab(t) }}>{{ branches: 'Shops', statement: 'Statement', orders: 'Orders' }[t]}</button>)}
           </div>
           {tab === 'branches' && (
             <>
-              <Work title="Branches">
-                <Load query={branches}>{(list) => list.length === 0 ? <p className="muted">No branches yet.</p> : <ul className="plain-list">{list.map((b) => <BranchRow key={b.outlet_id} branch={b} />)}</ul>}</Load>
-                {a.status === 'active' && <AddBranch account={a} pick={pick} />}
+              <Work title="Shops billed here">
+                <p className="muted">To add a shop, change billing details or stop a shop buying from Charis, open the shop in Outlets.</p>
+                <Load query={branches}>{(list) => list.length === 0 ? <p className="muted">No shops yet.</p> : <ul className="plain-list">{list.map((b) => <BranchRow key={b.outlet_id} branch={b} />)}</ul>}</Load>
               </Work>
               <Unlinks account={a.id} />
             </>
           )}
           {tab === 'statement' && <Statement account={a} />}
           {tab === 'orders' && <Work title="Orders"><OrderList filter={{ tab: 'all', text: '', state: '', distributor: '', account: a.id }} /></Work>}
-          {tab === 'edit' && <Work title="Edit account"><AccountForm account={a} /></Work>}
         </Page>
       )}
     </Load>

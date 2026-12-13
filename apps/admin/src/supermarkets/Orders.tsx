@@ -11,7 +11,6 @@ import { Page, Work } from '../ui/Page'
 import { phoneShown, branchName, deliveryWords, forgetKey, keyFor, paymentWords, readBack, send, shareLabel, useApprovedDistributors, useSmAccounts, useSmBranches, useSmOrders, useSmPrices, useSmTabCounts, useStates, type OrderFilter, type SmOrder } from './data'
 import { fieldError, useRun } from './run'
 import { SmNav } from './SmNav'
-import { UnlinkedNotice } from './Unlinked'
 
 const tabs = [['deliver', 'To deliver'], ['unpaid', 'Delivered, not paid'], ['complete', 'Complete'], ['written_off', 'Written off'], ['cancelled', 'Cancelled'], ['all', 'All']] as const
 const queueTabs: Readonly<Record<string, string>> = { q_pdf: 'Invoices not ready', q_new_version: 'Invoices needing a new version', q_late: 'Delivery date passed', q_credit: 'Charis holds credit' }
@@ -54,7 +53,6 @@ export const Orders = (): ReactElement => {
   return (
     <Page title="Supermarkets" heading="Supermarket orders">
       <SmNav />
-      <UnlinkedNotice />
       <div className="actions"><Link className="button button-start" to="/supermarkets/orders/new">+ New order</Link></div>
       <Work>
         <div className="tabs" role="group" aria-label="Orders">
@@ -167,7 +165,7 @@ export const NewOrder = (): ReactElement => {
       <div className="columns">
         <Work>
           <SelectInput label="Account" value={account} change={(v) => { setAccount(v); setBranch('') }} error={fieldError(run.errors, 'account_id')}
-            options={[['', 'Choose an account'], ...(accounts.data ?? []).filter((a) => a.status === 'active').map((a) => [a.id, `${a.name} (${a.account_ref})`] as const)]} />
+            options={[['', 'Choose an account'], ...(accounts.data ?? []).filter((a) => a.status === 'active' && a.branch_count > 0).map((a) => [a.id, `${a.name} (${a.account_ref})`] as const)]} />
           <SelectInput label="Branch" value={branch} change={setBranch} error={fieldError(run.errors, 'outlet_id')}
             options={[['', 'Choose a branch'], ...(branches.data ?? []).map((b) => [b.outlet_id, `${branchName(b.name, b.branch_label)} · ${b.town ?? ''}${b.incomplete ? ' (needs a street address and phone in Outlets)' : ''}`, b.incomplete] as const)]} />
           {chosen !== undefined && <p>{chosen.distributor_id === null ? 'No distributor. Charis keeps all the margin and carries the whole delivery charge.'

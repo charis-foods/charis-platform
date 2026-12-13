@@ -4056,6 +4056,9 @@ isOneToOne: false
 "save_outlet":
 { Args: { "confirm_not_duplicate": boolean,"expected_version": number,"fields": Json,"id": string,"product_ids": (string)[] }; Returns: Json
                            },
+"save_outlet_billing":
+{ Args: { "confirm_duplicate": boolean,"expected_version": number,"fields": Json,"head_account_id": string,"outlet_id": string }; Returns: Json
+                           },
 "save_outlet_town":
 { Args: { "active": boolean,"aliases": (string)[],"expected_version": number,"id": string,"name": string,"state": string }; Returns: Json
                            },
@@ -4121,6 +4124,9 @@ isOneToOne: false
                            },
 "sm_today":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"stop_outlet_billing":
+{ Args: { "expected_version": number,"outlet_id": string,"reason": string }; Returns: Json
                            },
 "submit_payment":
 { Args: { "amount_kobo": number,"bank_ref": string,"file_paths": (string)[],"idem_key": string,"note": string,"order_id": string,"payer": string,"payment_date": string }; Returns: Json

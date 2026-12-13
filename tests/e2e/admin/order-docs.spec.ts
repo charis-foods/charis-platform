@@ -9,6 +9,7 @@ import { expectNoSideScroll } from '../framework/layout'
 import { outletsDb } from '../framework/outlets'
 import { step } from '../framework/step'
 import { smDb } from '../framework/supermarkets'
+import { billShop } from '../pages/admin/billing'
 
 const unique = (words: string): string => `${words} ${randomUUID().slice(0, 8)}`
 const openPanel = async (page: Page, name: string): Promise<Locator> => {
@@ -51,18 +52,7 @@ test('the LPO number on an order, the Charis TIN in Settings, and a receipt only
   })
 
   await step('Create an account, a branch and an order with an LPO number', async () => {
-    await admin.goto('/supermarkets/accounts/new')
-    await admin.field('Business name').fill(account)
-    await admin.field('Billing contact').fill('Mr Obi')
-    await admin.field('Phone', true).fill(phone)
-    await admin.field('Billing address').fill('5 Trans Amadi')
-    await admin.field('State').selectOption('Rivers')
-    await admin.button('Save and add branches').click()
-    await expect(admin.title).toHaveText(account)
-    await admin.page.locator('summary', { hasText: '+ Add branch' }).click()
-    await admin.field('Shop', true).selectOption(shop)
-    await admin.button('Add branch', true).click()
-    await expect(admin.text('Branch added.')).toBeVisible()
+    await billShop(admin, shop, { name: account, contact: 'Mr Obi', phone, address: '5 Trans Amadi', state: 'Rivers' })
     await admin.goto('/supermarkets/orders/new')
     await admin.field('Account', true).selectOption(sql(`select id from public.sm_accounts where name = '${account}'`))
     await admin.field('Branch', true).selectOption(shop)
