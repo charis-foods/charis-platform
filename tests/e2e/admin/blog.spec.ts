@@ -205,6 +205,7 @@ test('write, refuse, preview, publish, edit live, take down, publish again and r
 
   await step('The list filters and search show exactly the matching posts', async () => {
     await admin.goto('/blog')
+    if (isPhone(admin.page)) await admin.button('Filters', true).click()
     await admin.field('Search titles and summaries').fill(word)
     await expect(admin.main.locator('.blog-row')).toHaveCount(1)
     await expect(admin.main.locator('.blog-row')).toContainText('Live again since')

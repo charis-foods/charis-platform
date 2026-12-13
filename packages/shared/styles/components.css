@@ -344,3 +344,14 @@ legend { padding: 0; font-size: 14px; font-weight: 700; }
   .table-cards .row-actions-list { justify-content: flex-start; }
   .table-cards .row-actions-gap { display: none; }
 }
+
+.phone-only, .table .phone-only { display: none; }
+@media (max-width: 649px) {
+  .phone-only, .table .phone-only { display: block; }
+  .table-cards :is(td, th).wide-only { display: none; }
+  .table-compact tr { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+  .table-compact td { flex: 0 1 auto; }
+  .table-compact td:first-child { flex: 1 1 100%; }
+  .table-compact .row-actions { margin-left: auto; }
+  .table-compact .row-note td, .table-compact .row-note td:first-child { flex: 1 1 100%; }
+}

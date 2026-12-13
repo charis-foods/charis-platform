@@ -10,7 +10,7 @@ import { fieldError, useRun } from '../supermarkets/run'
 import { kobo, say } from '../ui/check'
 import { Load } from '../ui/Load'
 import { useNotice } from '../ui/notice'
-import { Work } from '../ui/Page'
+import { Panel } from './Panel'
 import { useAction } from '../ui/useAction'
 
 import { naira, reloaded } from './form'
@@ -23,10 +23,10 @@ const PriceField = ({ label, value, change, error, help, save, saveWords, busy, 
   const id = useId()
   return (
     <div className="field price-field">
-      <input id={id} aria-label={label} inputMode="decimal" autoComplete="off" value={value} aria-invalid={error === undefined ? undefined : true} aria-describedby={`${id}-help${error === undefined ? '' : ` ${id}-error`}`} onChange={(event) => { change(event.target.value) }} />
+      <input id={id} className="num" aria-label={label} inputMode="decimal" autoComplete="off" value={value} aria-invalid={error === undefined ? undefined : true} aria-describedby={`${id}-help${error === undefined ? '' : ` ${id}-error`}`} onChange={(event) => { change(event.target.value) }} />
       <span id={`${id}-help`} className="field-help">{help}</span>
       {error !== undefined && <span id={`${id}-error`} className="field-error">{error}</span>}
-      <button type="button" className="button button-secondary button-start" disabled={busy || !ready} onClick={save}>Save<span className="visually-hidden"> {saveWords}</span></button>
+      <button type="button" className="button-link" disabled={busy || !ready} onClick={save}>Save<span className="visually-hidden"> {saveWords}</span></button>
       {notice}
     </div>
   )
@@ -121,7 +121,7 @@ export const Prices = (): ReactElement => {
   const products = useProducts()
   const smPrices = useSmPrices()
   return (
-    <Work title="Prices">
+    <Panel title="Prices">
       <p className="muted">Prices are per ordering unit. The same supermarket price applies to every supermarket. A change applies to new orders only; orders already entered keep their prices.</p>
       <p className="muted">Margin is the supermarket price less the distributor price. A linked distributor earns it on each unit, less their part of the delivery charge. Every price change is kept in the <Link to="/settings/history">change history</Link>.</p>
       <Load query={products}>
@@ -140,6 +140,6 @@ export const Prices = (): ReactElement => {
           </Load>
         )}
       </Load>
-    </Work>
+    </Panel>
   )
 }

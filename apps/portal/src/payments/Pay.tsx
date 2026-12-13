@@ -1,6 +1,7 @@
 import { noConnection } from '@charis/shared/auth/messages'
 import { useFocusError } from '@charis/shared/auth/useFocusError'
 import { Field } from '@charis/shared/components/Field'
+import { FormRow } from '@charis/shared/components/Layout'
 import { Refused } from '@charis/shared/lib/call'
 import { addDays, dateWords, lagosDate, today } from '@charis/shared/lib/dates'
 import { money, parseNaira } from '@charis/shared/lib/money'
@@ -154,26 +155,28 @@ const Form = ({ order: o, userId, saved, wasSent }: Readonly<{ order: FullOrder;
             <li key={i.key} className="file-row"><BiFile size={20} aria-hidden /><span className="file-name">{i.name} · {size(i.size)}</span><span role="status" className="file-state">{stateWords[i.state]}</span>
               <span className="actions">
                 {i.state === 'failed' && <button type="button" className="button button-secondary" aria-label={`Try ${i.name} again`} onClick={() => { begin(i) }}>Try again</button>}
-                <button type="button" className="link-button" aria-label={`Remove ${i.name}`} disabled={busy || i.state === 'uploading'} onClick={() => { remove(i.key) }}>Remove</button>
+                <button type="button" className="button-link" aria-label={`Remove ${i.name}`} disabled={busy || i.state === 'uploading'} onClick={() => { remove(i.key) }}>Remove</button>
               </span>
             </li>
           ))}
         </ul>
       </div>
-      <div className="form-grid">
-        <Field label="Amount you paid (₦)" error={bad('amount')} help={amount === null || amount === 0 || o.status === 'cancelled' ? undefined : amount === due ? 'The same as the amount due' : `The amount due is ${money(due)}`}>
-          {(props) => <input {...props} inputMode="decimal" autoComplete="off" disabled={busy} value={entries.amount} onChange={(event) => { set({ amount: event.target.value }) }} />}
+      <FormRow>
+        <Field label="Amount you paid (₦)" size="s" error={bad('amount')} help={amount === null || amount === 0 || o.status === 'cancelled' ? undefined : amount === due ? 'The same as the amount due' : `The amount due is ${money(due)}`}>
+          {(props) => <input {...props} className="num" inputMode="decimal" autoComplete="off" disabled={busy} value={entries.amount} onChange={(event) => { set({ amount: event.target.value }) }} />}
         </Field>
-        <Field label="Date of payment" error={bad('payment_date')}>
+        <Field label="Date of payment" size="s" error={bad('payment_date')}>
           {(props) => <input {...props} type="date" min={earliest} max={today()} disabled={busy} value={entries.date} onChange={(event) => { set({ date: event.target.value }) }} />}
         </Field>
-        <Field label="Payer name" error={bad('payer')} help="Name on the account that sent the money">
+      </FormRow>
+      <FormRow>
+        <Field label="Payer name" size="m" error={bad('payer')} help="Name on the account that sent the money">
           {(props) => <input {...props} autoComplete="off" disabled={busy} value={entries.payer} onChange={(event) => { set({ payer: event.target.value }) }} />}
         </Field>
-        <Field label="Bank transaction reference (optional)" error={bad('bank_ref')}>
+        <Field label="Bank reference (optional)" size="s" error={bad('bank_ref')} help="The transaction reference">
           {(props) => <input {...props} autoComplete="off" disabled={busy} value={entries.ref} onChange={(event) => { set({ ref: event.target.value }) }} />}
         </Field>
-      </div>
+      </FormRow>
       <Field label="Note for Charis (optional)" error={bad('note')}>
         {(props) => <textarea {...props} rows={2} disabled={busy} value={entries.note} onChange={(event) => { set({ note: event.target.value }) }} />}
       </Field>
