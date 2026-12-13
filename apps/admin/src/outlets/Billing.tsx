@@ -1,9 +1,10 @@
+import { Badge } from '@charis/shared/components/Badge'
 import { Confirm } from '@charis/shared/components/Confirm'
+import { FormRow } from '@charis/shared/components/Layout'
 import { useState, type ReactElement, type SubmitEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { AreaInput, SelectInput, TextInput } from '../ui/Inputs'
 import { Load } from '../ui/Load'
-import { Work } from '../ui/Page'
 import { phoneShown, send, useSmAccount, useSmAccounts, useStates, type SmAccount } from '../supermarkets/data'
 import { fieldError, useRun } from '../supermarkets/run'
 import { useOutletBranch, type Outlet } from './data'
@@ -19,8 +20,10 @@ const BillingFields = ({ f, set, errors }: Readonly<{ f: Fields; set: (key: keyo
   return (
     <>
       <TextInput label="Name on invoices" value={f.name} change={set('name')} error={fieldError(errors, 'name')} />
-      <TextInput label="Billing contact" value={f.contact_name} change={set('contact_name')} error={fieldError(errors, 'contact_name')} />
-      <TextInput label="Billing phone" type="tel" value={f.phone} change={set('phone')} error={fieldError(errors, 'phone')} />
+      <FormRow>
+        <TextInput label="Billing contact" value={f.contact_name} change={set('contact_name')} error={fieldError(errors, 'contact_name')} />
+        <TextInput label="Billing phone" type="tel" size="s" value={f.phone} change={set('phone')} error={fieldError(errors, 'phone')} />
+      </FormRow>
       <TextInput label="Billing email (optional)" type="email" value={f.email} change={set('email')} error={fieldError(errors, 'email')} />
       <AreaInput label="Billing address" value={f.billing_address} change={set('billing_address')} error={fieldError(errors, 'billing_address')} />
       <SelectInput label="Billing state" value={f.state} change={set('state')} options={[['', 'Choose a state'], ...(states.data ?? []).map((s) => [s, s] as const)]} error={fieldError(errors, 'state')} />
@@ -45,7 +48,8 @@ const Start = ({ outlet }: Readonly<{ outlet: Outlet }>): ReactElement => {
     run.go(() => send('save_outlet_billing', { outlet_id: outlet.id, fields: f, head_account_id: pays === 'head' ? head : null, expected_version: null, confirm_duplicate: confirm }))
   }
   return (
-    <Work title="Buys from Charis">
+    <section className="work-panel" aria-labelledby={`${outlet.id}-buys`}>
+      <h2 id={`${outlet.id}-buys`}>Buys from Charis</h2>
       <p className="muted">Tick this only for a shop that orders from Charis and gets Charis invoices. Shops supplied only by distributors stay unticked.</p>
       <label className="check"><input type="checkbox" checked={on} onChange={(event) => { setOn(event.target.checked) }} /><span>This shop buys from Charis</span></label>
       {on && (
@@ -56,19 +60,19 @@ const Start = ({ outlet }: Readonly<{ outlet: Outlet }>): ReactElement => {
             <label className="check"><input type="radio" name="pays" checked={pays === 'self'} onChange={() => { setPays('self') }} /><span>It is a new supermarket and pays its own invoices</span></label>
           </fieldset>
           {pays === 'self' ? <BillingFields f={f} set={set} errors={run.errors} /> : (
-            <SelectInput label="Supermarket it belongs to" help="Its billing details are used for this shop's invoices." value={head} change={(v) => { setHead(v); setHeadMissing(false) }}
+            <SelectInput label="Supermarket it belongs to" size="l" help="Its billing details are used for this shop's invoices." value={head} change={(v) => { setHead(v); setHeadMissing(false) }}
               error={headMissing ? 'Choose the supermarket.' : fieldError(run.errors, 'head_account_id')}
               options={[['', accounts.data === undefined ? 'Loading…' : 'Choose…'], ...(accounts.data ?? []).filter((a) => a.status === 'active').map((a) => [a.id, `${a.name} · ${String(a.branch_count)} ${a.branch_count === 1 ? 'shop' : 'shops'} · ${a.account_ref}`] as const)]} />
           )}
           {outlet.distributor_id !== null && <p className="muted">{outlet.distributor_name ?? 'Its linked distributor'} will earn on this shop's orders if their account is approved. You can change who earns on its supermarket page.</p>}
           {run.panel}
           <div className="actions">
-            {duplicate ? <button type="button" data-bottom-cta className="button button-start" disabled={run.busy} onClick={() => { save(true) }}>It is a different business: save</button>
-              : <button data-bottom-cta type="submit" className="button button-start" disabled={run.busy}>Save</button>}
+            {duplicate ? <button type="button" data-bottom-cta className="button" disabled={run.busy} onClick={() => { save(true) }}>It is a different business: save</button>
+              : <button data-bottom-cta type="submit" className="button" disabled={run.busy}>Save</button>}
           </div>
         </form>
       )}
-    </Work>
+    </section>
   )
 }
 
@@ -84,7 +88,8 @@ const Billed = ({ outlet, account: a, branchVersion }: Readonly<{ outlet: Outlet
     run.go(() => send('save_outlet_billing', { outlet_id: outlet.id, fields: f, head_account_id: null, expected_version: a.version, confirm_duplicate: confirm }))
   }
   return (
-    <Work title="Buys from Charis">
+    <section className="work-panel" aria-labelledby={`${outlet.id}-buys`}>
+      <div className="panel-head"><h2 id={`${outlet.id}-buys`}>Buys from Charis</h2><Badge words={a.status === 'closed' ? 'Closed' : 'Buying'} look={a.status === 'closed' ? 'awaiting' : 'confirmed'} /></div>
       <p className="panel panel-neutral">
         {shared ? `Billed to the head office ${a.name}, with ${String(a.branch_count)} ${a.branch_count === 1 ? 'shop' : 'shops'}.` : 'This shop buys from Charis and pays its own invoices.'}
         {' '}Reference {a.account_ref}{a.status === 'closed' ? ' (closed)' : ''}. <Link to={`/supermarkets/accounts/${a.id}`}>Open its orders and statement</Link>
@@ -95,14 +100,14 @@ const Billed = ({ outlet, account: a, branchVersion }: Readonly<{ outlet: Outlet
         <BillingFields f={f} set={set} errors={run.errors} />
         {run.panel}
         <div className="actions">
-          {duplicate ? <button type="button" data-bottom-cta className="button button-start" disabled={run.busy} onClick={() => { save(true) }}>It is a different business: save</button>
-            : <button data-bottom-cta type="submit" className="button button-start" disabled={run.busy}>Save billing details</button>}
+          {duplicate ? <button type="button" data-bottom-cta className="button button-secondary" disabled={run.busy} onClick={() => { save(true) }}>It is a different business: save</button>
+            : <button data-bottom-cta type="submit" className="button button-secondary" disabled={run.busy}>Save billing details</button>}
         </div>
       </form>
       <details className="action">
-        <summary>Stop buying from Charis</summary>
+        <summary className="button-link button-link-danger summary-danger">Stop buying from Charis</summary>
         <div className="form">
-          <TextInput label="Reason" value={why} change={setWhy} error={fieldError(stop.errors, 'reason')} />
+          <TextInput label="Reason" size="l" value={why} change={setWhy} error={fieldError(stop.errors, 'reason')} />
           {stop.panel}
           <Confirm action="Stop buying from Charis" confirm="Yes, stop" destructive busy={stop.busy} check={() => true}
             run={() => { stop.go(() => send('stop_outlet_billing', { outlet_id: outlet.id, expected_version: branchVersion, reason: why })) }}>
@@ -110,13 +115,13 @@ const Billed = ({ outlet, account: a, branchVersion }: Readonly<{ outlet: Outlet
           </Confirm>
         </div>
       </details>
-    </Work>
+    </section>
   )
 }
 
 const WithAccount = ({ outlet, accountId, branchVersion }: Readonly<{ outlet: Outlet; accountId: string; branchVersion: number }>): ReactElement => {
   const account = useSmAccount(accountId)
-  return <Load query={account}>{(a) => a === null ? <Work title="Buys from Charis"><p>Reload the page to see this shop's billing.</p></Work> : <Billed key={`${a.id}-${String(a.version)}`} outlet={outlet} account={a} branchVersion={branchVersion} />}</Load>
+  return <Load query={account}>{(a) => a === null ? <section className="work-panel"><h2>Buys from Charis</h2><p>Reload the page to see this shop's billing.</p></section> : <Billed key={`${a.id}-${String(a.version)}`} outlet={outlet} account={a} branchVersion={branchVersion} />}</Load>
 }
 
 export const Billing = ({ outlet }: Readonly<{ outlet: Outlet }>): ReactElement => {

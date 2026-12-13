@@ -6,7 +6,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { AreaInput, Tick } from '../ui/Inputs'
 import { Load } from '../ui/Load'
 import { useNotice } from '../ui/notice'
-import { Page, Work } from '../ui/Page'
+import { Page } from '../ui/Page'
 import { useAction } from '../ui/useAction'
 import { HelpTabs, intro } from './HelpAnswers'
 import { errorFor, firstName, helpActs, useTeamQuestions, type TeamQuestion } from './data'
@@ -68,7 +68,7 @@ const Card = ({ q }: Readonly<{ q: TeamQuestion }>): ReactElement => {
         <>
           <p className="answer-bubble">{q.reply}</p>
           <p className="muted help-card-meta">{q.replied_by ?? 'Charis team'}{q.replied_at === null ? '' : `, ${lagosTime(q.replied_at)}`}</p>
-          {!editing && !lost && <div className="actions"><button type="button" className="button button-secondary" onClick={() => { setReply(q.reply ?? ''); setEditing(true) }}>Change reply</button></div>}
+          {!editing && !lost && <div className="actions"><button type="button" className="button-link" onClick={() => { setReply(q.reply ?? ''); setEditing(true) }}>Change reply</button></div>}
         </>
       )}
       {q.status === 'closed' && <p className="muted">Closed without a reply{q.replied_at === null ? '' : `, ${lagosTime(q.replied_at)}`}</p>}
@@ -80,11 +80,11 @@ const Card = ({ q }: Readonly<{ q: TeamQuestion }>): ReactElement => {
           <div className="actions help-card-actions">
             <button type="button" data-bottom-cta className="button" disabled={busy} onClick={send}>Send reply</button>
             {q.status === 'waiting' && (
-              <Confirm action="Close without a reply" confirm="Yes, close it" busy={busy} check={() => true} run={() => { action.run(helpActs.close(q.id, q.version)) }}>
+              <Confirm action="Close without a reply" confirm="Yes, close it" openerClass="button-link" busy={busy} check={() => true} run={() => { action.run(helpActs.close(q.id, q.version)) }}>
                 <p>Close this question without a reply? They will see it as closed.</p>
               </Confirm>
             )}
-            {q.status === 'answered' && <button type="button" className="link-button" disabled={busy} onClick={() => { setEditing(false); setReply(''); action.reset() }}>Keep the reply as it is</button>}
+            {q.status === 'answered' && <button type="button" className="button-link" disabled={busy} onClick={() => { setEditing(false); setReply(''); action.reset() }}>Keep the reply as it is</button>}
           </div>
         </div>
       )}
@@ -97,13 +97,13 @@ export const HelpQuestions = (): ReactElement => {
   const list = useTeamQuestions()
   return (
     <Page title="Help answers">
-      <p className="muted">{intro}</p>
+      <p className="lead">{intro}</p>
       <HelpTabs />
-      <p className="muted">Questions people sent from Ask Charis when no answer matched. Waiting first, oldest first. Answered and closed questions are deleted 180 days after the reply.</p>
+      <p className="lead">Questions people sent from Ask Charis when no answer matched. Waiting first, oldest first. Answered and closed questions are deleted 180 days after the reply.</p>
       <Load query={list}>
         {(found) => found.rows.length === 0
-          ? <Work><p className="muted">No questions yet.</p></Work>
-          : <ul className="plain-list help-cards">{sorted(found.rows).map((q) => <Card key={q.id} q={q} />)}</ul>}
+          ? <section className="work-panel panel-fit panel-m"><p className="muted">No questions yet.</p></section>
+          : <section className="work-panel panel-fit panel-m" aria-label="Questions for the team"><ul className="plain-list help-cards">{sorted(found.rows).map((q) => <Card key={q.id} q={q} />)}</ul></section>}
       </Load>
     </Page>
   )
