@@ -38,6 +38,7 @@ test('a distributor asks, sends a question, staff reply, an email job is queued,
     await staff.goto('/help-answers/questions')
     const card = staff.page.locator('.help-card').filter({ hasText: question })
     await expect(card.getByText('Portal')).toBeVisible()
+    await expect(card.getByRole('link', { name: 'Ada Foods' })).toBeVisible()
     await card.getByLabel(/^Reply to /).fill('Not yet. Charis delivers every order to your address.')
     await card.getByRole('button', { name: 'Send reply' }).click()
     await expect(card.getByText('Answered')).toBeVisible()

@@ -25,11 +25,11 @@ const badge = (q: TeamQuestion): ReactElement => {
   }
 }
 
-const askerName = (q: TeamQuestion): string => (q.asker_kind === 'distributor' ? q.business_name ?? 'A distributor' : q.asker_name ?? 'A staff member')
+const askerName = (q: TeamQuestion): string => (q.asker_name ?? (q.asker_kind === 'distributor' ? 'A distributor' : 'A staff member'))
 
 const Asker = ({ q }: Readonly<{ q: TeamQuestion }>): ReactElement => {
   if (q.asker_kind === 'admin') return <span>{q.asker_name ?? 'A staff member'} · Admin</span>
-  const name = `${q.business_name ?? 'A distributor'}${q.dealer_ref === null || q.dealer_ref === undefined ? '' : ` (${q.dealer_ref})`}`
+  const name = `${q.asker_name ?? 'A distributor'}${q.dealer_ref === null || q.dealer_ref === undefined ? '' : ` (${q.dealer_ref})`}`
   return <span>{q.distributor_id === null || q.distributor_id === undefined ? name : <Link to={`/distributors/${q.distributor_id}`}>{name}</Link>} · Portal</span>
 }
 
@@ -53,7 +53,7 @@ const Card = ({ q }: Readonly<{ q: TeamQuestion }>): ReactElement => {
     action.run(helpActs.reply(q.id, reply, q.version))
   }
   const replyError = blank ? 'Write a reply.' : errorFor(action.errors, 'reply') ?? errorFor(action.errors, 'status') ?? errorFor(action.errors, 'id')
-  const who = q.asker_kind === 'distributor' ? q.business_name ?? 'them' : firstName(q.asker_name ?? 'them')
+  const who = q.asker_kind === 'distributor' ? q.asker_name ?? 'them' : firstName(q.asker_name ?? 'them')
   return (
     <li className="help-card" aria-labelledby={`${id}-q`}>
       <p id={`${id}-q`} className="help-card-question">{q.text}</p>
@@ -63,7 +63,7 @@ const Card = ({ q }: Readonly<{ q: TeamQuestion }>): ReactElement => {
       {q.status === 'answered' && q.reply !== null && (
         <>
           <p className="answer-bubble">{q.reply}</p>
-          <p className="muted help-card-meta">{q.replied_by_name ?? q.replied_by ?? 'Charis team'}{q.replied_at === null ? '' : `, ${lagosTime(q.replied_at)}`}</p>
+          <p className="muted help-card-meta">{q.replied_by ?? 'Charis team'}{q.replied_at === null ? '' : `, ${lagosTime(q.replied_at)}`}</p>
           {!editing && <div className="actions"><button type="button" className="button button-secondary" onClick={() => { setReply(q.reply ?? ''); setEditing(true) }}>Change reply</button></div>}
         </>
       )}
