@@ -18,6 +18,7 @@ This is the one requirements document for the whole Charis platform: the public 
 | Part F | For distributors, For supermarkets and Ask Charis | website, admin | Phase 4 | core; Part W (Where To Buy's look and public functions) |
 | Part R | Business records | admin | Phase 5 | core; Part S (supermarket payments and payouts, which the reports read) |
 | Part B | Blog | website, admin | Phase 6 | core; Part F (text rules and the public-function pattern); Part W (the draft, publish and delete-draft pattern) |
+| Part H | Help in the admin and the portal | admin, portal | Phase 7 | core; Part F (Ask Charis's matching and answer rules) |
 
 A § number with no letter is a core section; §W5 is section 5 of Part W. Requirement numbers (FR, AC, DASH, NOT, DES) are unchanged and unique across the parts. Every core rule applies to every part, and the core wins on anything shared by several parts. **Which document wins:** for the core, `docs/ARCHITECTURE.md` wins on wording and behaviour, `docs/DESIGN.md` on colour, size and state (only its verified values are used), and the mockups on layout. Where a part states its own rule, that rule applies to its screens: in Part F the PRD wins on wording and behaviour; in Parts W, S and R the written design wins over the mockups where they differ; Part B's blog home follows DESIGN §B2.1's owner decision over its mockup.
 
@@ -2142,3 +2143,191 @@ A staff member signs in to the admin on a phone, writes a recipe post with a cov
 ### B13. Architecture and design
 
 Screens, styles and states are in DESIGN Part B and the mockups in `docs/mockups/blog/`. How it is built (tables, functions, access, the picture bucket, the marks reader, the Worker, tests, build order and release) is in ARCHITECTURE Part B, summarised in `docs/ARCHITECTURE.md`.
+
+---
+
+## Part H: Help in the admin and the portal
+
+Covers the **Help** box on every admin and portal page, the admin's **Help answers** section where staff keep the answers, and the **Questions for the team** list where staff reply to questions the answers don't cover. Built as Phase 7. Its sections are numbered §H1, §H2 and so on.
+
+**Product Requirements Document** | Draft v1 | 13 December 2026 (v1: the owner's request and answers of 13 December 2026, §H11.)
+
+### H1. Product objective
+
+Staff and distributors can find out for themselves how to do something ("how do I make a shop a branch of a head office?") or what something means ("what is net due?"), without asking the owner. It works like the website's Ask Charis (Part F): written answers that staff keep, matched in the browser, with no AI. When nothing matches, the question goes to the Charis team, who reply in the same box and can turn the reply into an answer for everyone.
+
+### H2. Words used in this document
+
+- **Help box:** the panel that opens from the **Help** button on every signed-in admin and portal page.
+- **Help answer:** a question and its written answer, kept by staff, for one **audience**: **Staff** (shown only in the admin) or **Distributors** (shown only in the portal).
+- **Question for the team:** a question someone sent from the Help box because no answer matched. It belongs to the person who asked it.
+- **Reply:** the team's written reply to one question for the team. Only the asker and staff see it.
+
+### H3. Scope
+
+**In:** the Help box in the admin and the portal; the admin's Help answers section (add, edit, switch off, history, suggested questions); Questions for the team (send, reply, close, save a reply as an answer); an email to a distributor when their question is answered; about 25 starting answers (§H8).
+
+**Out:** AI or any outside answering service; reading or explaining anyone's orders, money, balances or other records (the box explains how the system works, never a person's own data: owner, 13 December 2026); live chat or typing indicators; files or pictures in questions or answers; the website (Ask Charis stays as it is, with its own answers); a distributor seeing staff answers or another distributor's questions.
+
+### H4. Roles and permissions
+
+| | Admin (staff) | Distributor, pending or approved | Signed out |
+|---|---|---|---|
+| Help box | yes, Staff answers | yes, Distributors answers | no |
+| Send a question for the team | yes | yes | no |
+| See replies | own questions | own questions | no |
+| Help answers section | add, edit, switch off, see history | no | no |
+| Questions for the team list | see all, reply, close | no | no |
+
+A declined or closed distributor cannot sign in, so cannot use Help. Roles are checked in the database (core §5), not by hiding buttons.
+
+### H5. Content rules (every answer and reply)
+
+- Plain text, line breaks kept. No pictures or files.
+- No money amounts in a Help answer (the forms of a price in ARCHITECTURE §F3.1: "₦5,000", "#5,000", "N5,000", "naira"): prices change, and the portal's Products page is the only place they are shown. Refused with "Don't put prices in Help answers. Point people to the page that shows them."
+- No run of 8 or more digits (a bank account or phone number) in a Help answer or a reply: "Don't put bank account or phone numbers here. Bank details come only from the invoice." Dates are written with the month as a word.
+- No long dashes in the starting answers (core UI rules). Text staff type is shown as typed.
+
+### H6. The Help box
+
+#### FR-70: The box
+
+- The box is the same type as the website's Ask Charis (owner, 13 December 2026: "this should be the same type on the website"): the same button, panel and behaviour, with the words below (DESIGN §H1).
+- A **Help** button, the Ask Charis pill with the word Help (only its round icon on phones), sits at the bottom right of every signed-in admin and portal page. It never covers a page's main button on a phone (same rule as Ask Charis, DESIGN §F3.1).
+- Pressing it opens the box: a panel on desktop, full screen on a phone. It opens with "Hi, ask how to do something or what something means.", up to 6 suggested questions as buttons, and a field "Type your question".
+- The person presses a suggested question or types one and presses Send. The box shows the question, then the answer, then the answer's one link if it has one (for example **Open Outlets**). Earlier questions stay above while the box is open.
+- If no answer is clearly best but up to three are close: "Did you mean:" with those questions as buttons, and **Send to the Charis team**.
+- If nothing matches: "Nobody has written an answer for that yet." with **Send to the Charis team** and **See common questions**.
+- **Send to the Charis team** sends the typed text as a question for the team and says "Sent. The Charis team will reply here." Nothing is sent without pressing it.
+- A **Your questions** tab in the box lists the person's own questions for the team, newest first, each with its status: **Waiting for a reply**, **Answered** (with the reply, who replied and when) or **Closed** (closed by staff without a reply).
+- When a reply arrives that the person has not seen, the Help button shows a dot and "1 new reply" for screen readers; opening Your questions marks it seen.
+- Under the text field, in small text: "Answers are written by the Charis team. Help is not a person. Don't type passwords or bank details."
+- Close (X) and Escape close the box and return focus to the Help button. The conversation stays while the person moves between pages, until they close the tab.
+
+**Acceptance criteria**
+- **AC-70.1:** Works with a keyboard alone, as AC-43.1; new answers are announced (`aria-live="polite"`).
+- **AC-70.2:** At 375px the box is full screen with no side scroll, the field stays in view with the phone keyboard open, and every button is at least 44px tall.
+- **AC-70.3:** An empty or space-only Send adds nothing and shows "Type a question first."
+- **AC-70.4:** If the answers can't be loaded, the box says "Help isn't available right now." with Try again. It never shows a technical error.
+- **AC-70.5:** The admin box shows only Staff answers and the portal box only Distributors answers; a distributor's request for Staff answers returns none (tested in the database).
+- **AC-70.6:** The box adds no AI service and no library; matching runs in the browser on the answers already loaded.
+
+#### FR-71: How a question is answered
+
+In this order, on the answers for the person's audience that are on:
+
+1. **Exact question:** typed exactly as an answer's main question (ignoring case, spaces and end punctuation).
+2. **Best match:** the text is matched against each answer's main question and other ways of asking, as Ask Charis's staff answers are (FR-44 step 4, ARCHITECTURE §F6.1: ignoring case, punctuation, plurals and small words). The best is shown if it is clearly better than the rest; otherwise "Did you mean:" with up to 3.
+3. **No match:** as in FR-70.
+
+There are no live answers (no shop search) and no fixed price answer. Typed text over 300 characters is cut to 300.
+
+**Acceptance criteria**
+- **AC-71.1:** The worked examples in ARCHITECTURE §H6 give the answers listed there (a Vitest table).
+
+### H7. Staff admin
+
+#### FR-72: Help answers
+
+A new admin section, **Help answers** (menu item after Website answers), with two tabs: **Answers** and **Questions for the team**.
+
+- **Answers list:** every answer with its main question, audience, on or off, suggested or not, and last changed date. Filter by audience; search.
+- **Add or edit:**
+  - **Main question** (required, 3 to 120 characters).
+  - **Other ways people ask** (up to 10 short phrases, each 2 to 80 characters).
+  - **Answer** (required, not blank, up to 1,000 characters).
+  - **Audience:** Staff or Distributors (required). An answer for both is written twice, once for each, because the steps differ.
+  - **Link** (optional): one page from a fixed list for that audience (admin pages for Staff, portal pages for Distributors; ARCHITECTURE §H6.2), shown as **Open {page}**.
+  - **Show as a suggested question** (tick) and its order, 1 to 6 per audience.
+  - **On or off.**
+  - A live preview of how it looks in the box.
+- **Rules:** §H5. Two answers for the same audience can't have the same main question (ignoring case, spaces and end punctuation). No more than 6 suggested per audience.
+- Every change is recorded (who, when, what changed), as Website answers are.
+
+**Acceptance criteria**
+- **AC-72.1:** Only admins can add, edit or switch off answers.
+- **AC-72.2:** A change shows in an open Help box within 5 minutes (the box reloads answers older than 5 minutes when it is opened or a question is sent).
+- **AC-72.3:** Works at 375px as other admin sections.
+
+#### FR-73: Questions for the team
+
+- **Sending** (FR-70): 3 to 300 characters. A person can have at most 5 questions waiting at once; a 6th is refused with "You have 5 questions waiting. The team will reply soon." Sending the same text again while it is waiting adds nothing.
+- **Staff list:** waiting questions first, oldest first, then answered and closed. Each shows the text, who asked (staff name, or the distributor's business name and reference, with a link to the distributor), Admin or Portal, and when.
+- **Reply:** a text field (1 to 1,000 characters, §H5) and **Send reply**. The question becomes Answered. A tick **Also save as a Help answer** opens a new answer with the question as its main question, the reply as its answer and the asker's audience, for staff to tidy before saving.
+- **Close without a reply** (for a question that is not a real question): the asker sees it as Closed.
+- A reply can be corrected by sending another; the asker sees the latest, and the history keeps both.
+- The admin home shows a tile **Questions for the team: {n} waiting** when n is more than 0, linking to the list.
+- **Keeping:** answered and closed questions are deleted 180 days after the reply or close. Waiting questions are kept until answered or closed.
+
+**Acceptance criteria**
+- **AC-73.1:** A distributor sees only their own questions and replies; a staff member's question is seen only by staff (tested in the database).
+- **AC-73.2:** A 6th waiting question is refused; the same text twice while waiting is kept once.
+- **AC-73.3:** A reply with 8 or more digits in a row is refused with the §H5 words.
+- **AC-73.4:** Only admins can reply or close.
+
+#### FR-74: Reply email to a distributor
+
+When staff reply to a distributor's question, the distributor gets an email, "Charis has answered your question", saying "The Charis team has replied to a question you asked in Help. Sign in to the portal and open Help, then Your questions, to read it." with a button to the portal. The email does not include the question or the reply. Staff who ask get no email; the dot on their Help button shows the reply.
+
+**Acceptance criteria**
+- **AC-74.1:** One email per reply, through the core notification jobs (core §9); a failed email never undoes the reply.
+- **AC-74.2:** The email holds no question text, reply text, amount or bank detail.
+
+### H8. Starting answers
+
+About 25 answers are added with the database change, written by the team from these documents in plain words, and checked by the owner before launch. Staff can edit or switch any of them off. The main questions:
+
+**Staff (admin):**
+1. How do I make a shop buy from Charis?
+2. How do I make a shop a branch of a head office?
+3. Why is a branch not listed on its own under Supermarkets?
+4. How do I stop a shop buying from Charis?
+5. What does "earns on orders" mean?
+6. How do I add a shop to Where To Buy?
+7. How do I approve a distributor?
+8. How do I confirm a payment?
+9. What do I do when a payment does not match the invoice?
+10. How do I set a delivery date?
+11. How do I make a supermarket order?
+12. What does "net due" mean?
+13. How do I record a payout to a distributor?
+14. What does void mean, and when can I void?
+15. How do I write a website answer for Ask Charis?
+16. How do I publish a blog post?
+17. How do I add an expense in Business records?
+
+**Distributors (portal):**
+1. How do I place an order?
+2. How do I pay for an order?
+3. When will my order be delivered?
+4. What does "Payment under review" mean?
+5. What do I do if Charis needs another receipt?
+6. How do I earn from supermarkets?
+7. What does "net due" mean?
+8. How do I change my payout account?
+9. How do I change my phone number or email?
+
+### H9. Notifications
+
+FR-74 only. No email to staff for a new question; the admin home tile shows the count (FR-73).
+
+### H10. Release quality requirements and definition of done
+
+- pgTAP: who can read and write what (AC-70.5, AC-73.1, AC-73.4), the limits and text rules (AC-73.2, AC-73.3, §H5), the 180-day deletion, the email job.
+- Vitest: the matching table (AC-71.1).
+- Playwright, headless, at desktop and 375px: staff asks, gets an answer, sends one with no answer; another staff member replies and saves it as an answer; the asker sees the reply and the dot; a distributor does the same in the portal and an email job is queued.
+- Done when all the above pass in CI, the reviewers agree, and the owner has checked the starting answers.
+
+### H11. Owner's answers (13 December 2026)
+
+- **Request:** "we need to create a chat for admin/staff and distributor to be able to ask and know this things.. like how to do this or that, or what does this mean", then "we should do the help like we did for customers.. the chat bot".
+- **Where answers come from:** written answers that staff keep, like Ask Charis. No AI.
+- **No answer:** the question goes to staff, who reply and can save the reply as an answer.
+- **Scope:** how the system works only; never a person's own records.
+- **Who:** admin and portal together, each seeing its own answers.
+- **Look:** "this should be the same type on the website": the Help box is the website's Ask Charis box.
+- **The team's choices, for the owner to confirm in review:** a distributor gets an email when answered (FR-74); 5 waiting questions per person; answered questions deleted after 180 days; one audience per answer; one link per answer; pending distributors can use Help.
+
+### H12. Architecture and design
+
+Screens and styles are in DESIGN Part H and the mockups in `docs/mockups/help/`. How it is built is in ARCHITECTURE Part H.

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Help answers list</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;900&amp;display=swap">
+<style>
+body{margin:0;font-family:Nunito,system-ui,sans-serif;color:#2D2D2D;background:#fff}
+a{color:#4D4637}a:hover{color:#2D2D2D}
+:focus-visible{outline:2px solid #4D4637;outline-offset:3px}
+.hla{color:#fff;text-decoration:none;font-weight:600;font-size:15px;padding:8px 2px;border-bottom:3px solid transparent}
+.hla[aria-current=page]{border-bottom-color:#FFD336}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;box-sizing:border-box;background:#4D4637;color:#fff;font:700 16px Nunito,sans-serif;border:1px solid #4D4637;border-radius:15px;padding:8px 20px;text-decoration:none;cursor:pointer}
+.btn.o{background:#fff;color:#4D4637}
+.lnk{display:inline-flex;align-items:center;min-height:44px;padding:0 6px;border:0;background:none;color:#4D4637;font:700 16px Nunito,sans-serif;text-decoration:underline;cursor:pointer}
+.tab{flex:1;border:0;background:none;padding:12px;font:700 15px Nunito,sans-serif;color:#696666;border-bottom:3px solid #F0F0F0;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.tab[aria-selected=true]{color:#2D2D2D;border-bottom-color:#4D4637}
+.in{font:400 16px Nunito,sans-serif;color:#2D2D2D;background:#fff;border:1px solid #DCDCDC;border-radius:15px;padding:10px 12px;box-sizing:border-box;min-height:44px}
+.lab{font-weight:700;font-size:15px}
+.hint{font-size:14px;color:#696666}
+.b{display:inline-flex;align-items:center;gap:6px;border-radius:100px;padding:5px 12px;font-weight:700;font-size:13px;border:1px solid;white-space:nowrap}
+.bw{background:#FFF6D6;color:#4D4637;border-color:#C99F0A}
+.bs{background:#E9F4EA;color:#2E7D32;border-color:#2E7D32}
+.bn{background:#F8F8F8;color:#2D2D2D;border-color:#9A9A9A}
+.pill{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:4px 18px 4px 4px;border-radius:100px;background:#4D4637;color:#fff;font:700 15px Nunito,sans-serif;text-decoration:none;border:0;cursor:pointer;text-align:left}
+.pill .c{width:34px;height:34px;border-radius:50%;background:#FFD336;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.sg{min-height:44px;border:1px solid #DCDCDC;border-radius:100px;background:#fff;color:#2D2D2D;display:flex;align-items:center;gap:10px;font:600 15px Nunito,sans-serif;text-align:left;padding:8px 16px}
+.sg:before{content:"";width:10px;height:10px;border-radius:50%;background:#FFD336;flex:none}
+.bot{margin:0;max-width:300px;padding:12px 14px;background:#FFF6D6;border-radius:24px 24px 24px 8px;line-height:1.5;font-size:16px}
+.me{margin:0;align-self:flex-end;max-width:280px;padding:12px 14px;background:#4D4637;color:#fff;border-radius:24px 24px 8px 24px;font-size:16px;line-height:1.5}
+.card{background:#fff;border:1px solid #DCDCDC;border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.panel{background:#fff;border:1px solid #DCDCDC;border-radius:40px;padding:24px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+th{text-align:left;color:#696666;font-weight:700;font-size:13px;padding:12px;border-bottom:1px solid #DCDCDC;background:#F8F8F8}
+td{padding:14px 12px;border-bottom:1px solid #F0F0F0;font-size:15px}
+</style>
+</helmet>
+<div style="width:1440px;min-height:960px;box-sizing:border-box;font-family:Nunito,system-ui,sans-serif;color:#2D2D2D;background:#F8F8F8"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 20px;padding:8px 6%;background:#FFD336;font-size:14px;font-weight:700;color:#2D2D2D"><span style="display:flex;align-items:center;gap:8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>CHARIS STAFF AREA: distributors can't see this</span><span style="font-weight:600">Signed in as Tunde A. · Admin · <a href="#" style="color:#2D2D2D">Sign out</a></span></div><div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 28px;padding:14px 6%;background:#4D4637"><span style="display:flex;align-items:center;gap:14px"><span style="display:flex;background:#fff;border-radius:15px;padding:6px 10px"><img src="/_blob/632c4a77f22ee7a85ab8b609c6bc0dc9" alt="Charis Foods" style="height:48px;width:auto"></span><span style="font-weight:700;font-size:14px;border-radius:100px;padding:4px 12px;background:#FFD336;color:#2D2D2D">Staff admin</span></span><nav aria-label="Admin" style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px"><a class="hla" href="#">Queues</a><a class="hla" href="#">Orders</a><a class="hla" href="#">Applications</a><a class="hla" href="#">Distributors</a><a class="hla" href="#">Supermarkets</a><a class="hla" href="#">Outlets</a><a class="hla" href="#">Website answers</a><a class="hla" href="#" aria-current="page">Help answers</a><a class="hla" href="#">Notifications</a><a class="hla" href="#">Settings</a></nav></div><main style="box-sizing:border-box;padding:32px 6% 48px;display:flex;flex-direction:column;gap:20px"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px"><div><h1 style="margin:0;font-size:36px;font-weight:900">Help answers</h1><span style="font-size:15px;color:#696666">What the Help box says to staff and to distributors. Answers that are On show within 5 minutes.</span></div><a class="btn" href="#">Add answer</a></div><div role="tablist" aria-label="Help answers" style="display:flex;max-width:620px"><button class="tab" role="tab" type="button" aria-selected="true">Answers</button><button class="tab" role="tab" type="button" aria-selected="false">Questions for the team (2 waiting)</button></div><div class="panel" style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end"><label class="lab" style="display:flex;flex-direction:column;gap:6px">Audience<select class="in" style="min-width:180px"><option>All</option></select></label><label class="lab" style="display:flex;flex-direction:column;gap:6px">Show<select class="in" style="min-width:180px"><option>All</option></select></label><label class="lab" style="flex:1;min-width:240px;display:flex;flex-direction:column;gap:6px">Search questions and answers<input type="search" class="in"></label></div><div class="panel" style="padding:8px 24px 16px"><table style="border-collapse:collapse;width:100%"><thead><tr><th>Main question</th><th>Audience</th><th>Suggested</th><th>Status</th><th>Last changed</th></tr></thead><tbody><tr><td><a href="#" style="font-weight:700">How do I make a shop a branch of a head office?</a></td><td>Staff</td><td>Suggested 1</td><td><span class="b bs">On</span></td><td style="color:#696666">13 Dec 2026</td></tr><tr><td><a href="#" style="font-weight:700">How do I confirm a payment?</a></td><td>Staff</td><td>Suggested 2</td><td><span class="b bs">On</span></td><td style="color:#696666">13 Dec 2026</td></tr><tr><td><a href="#" style="font-weight:700">What does void mean, and when can I void?</a></td><td>Staff</td><td><span style="color:#696666">No</span></td><td><span class="b bs">On</span></td><td style="color:#696666">13 Dec 2026</td></tr><tr><td><a href="#" style="font-weight:700">How do I pay for an order?</a></td><td>Distributors</td><td>Suggested 1</td><td><span class="b bs">On</span></td><td style="color:#696666">13 Dec 2026</td></tr><tr><td><a href="#" style="font-weight:700">What does &quot;net due&quot; mean?</a></td><td>Distributors</td><td>Suggested 2</td><td><span class="b bs">On</span></td><td style="color:#696666">13 Dec 2026</td></tr><tr><td><a href="#" style="font-weight:700">How do I change my payout account?</a></td><td>Distributors</td><td><span style="color:#696666">No</span></td><td><span class="b bn">Off</span></td><td style="color:#696666">13 Dec 2026</td></tr></tbody></table></div></main></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

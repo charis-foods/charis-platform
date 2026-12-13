@@ -1,6 +1,6 @@
 # Charis Platform — Architecture
 
-**Status:** Draft v56, 12 December 2026 (v56: a supermarket is an outlet: billing is set on the outlet page through `save_outlet_billing` and `stop_outlet_billing`, owner 12 December 2026; v55: PR #78 fixes and the owner's answers of 10 December 2026, recorded in §B13 "Local usability and blog fixes", §S11, §11.1 step 4, §B10.2 and §B12 D1. v54: Phase 6, the Charis Blog at `foodsfromcharis.com/blog`, added with the owner's approval of 6 December 2026 (D1 to D7): §1.1, §2, §5.3, §7, §8, §11, §12, §13 and §14 point to Part B (Blog); the website Worker gains a small script for `/blog`, the sitemap and RSS; v53: the supermarket's documents, owner, 6 December 2026: `settings.charis_tin`, `update_settings` keeping it when a screen does not send it, and the supermarket receipt made on request by `invoice-pdf`, §5.3 storage note, §6, §7; v52: the distributor terms filled in, version `2026-12-06`, with no "draft" in their wording, so the terms row in §14, the facts Charis must supply and the Terms mockup change (owner, 6 December 2026, "do that yourself" and "dont use draft"); v51: Phase 4's `record_unanswered` is for signed-out callers only; the production smoke check writes nothing; v50: Phase 4's privacy line wording credited to the owner with the team's "clearly"; v49: Phase 4's `admin_unanswered_questions()` deletes old rows when staff open the list. v48: Phase 4's Questions with no answer read through `admin_unanswered_questions()`; v47: the Phase 4 earnings terms join Charis's approval of the terms text before invites; the team's Phase 4 choices noted in §14; v46: the Ask Charis visitor privacy record lives in §F9, not in `docs/TERMS.md`; the Phase 4 access row names its views; v45: "active after the first paid order" applies only to distributors who buy and resell (owner, "Only for buy-and-resell"); the portal footer's new links switch on at launch step 9; v44: the owner's answers after the tenth review round in §14; the portal's top strip keeps today's links; launch step 9 has the adviser confirm the Ask Charis privacy line; v43: the website's phone menu shows below 1025px once it has seven items (owner, 6 December 2026, "Phone menu below 1025px"); v42: the owner's answers after the eighth review round in §14; Ask Charis visitors in the privacy notice (`docs/TERMS.md`, adviser to confirm); v41: the For distributors exception to Ask Charis's Become a distributor marked as the team's (to avoid a self-link); DESIGN §4's menu is pointed at Phase 4; v40: the portal header keeps its own signed-out buttons; Phase 4 adds no fixed cost; v39: the owner's later Phase 4 answers in §14 (approval step, Ask Charis's Become a distributor, the 90-day wording); the portal's own sign-in switch at launch; the smoke check writes one marked text; v38: launch step 9 includes Phase 4's release checks and the footer sign-in switch, the portal footer too; a weekly look at the unanswered list; v37: "Distributor sign in" released in the website footer at launch, next to "Become a distributor" (owner, 6 December 2026, "Footer only"); the portal's header and footer follow the website's; the admin home shows when the unanswered list is full; v36: the website's header menu gains Distributors and Supermarkets with no sign-in link (owner, 6 December 2026), so §2 and launch steps 9 and 10 change; Phase 4 uptime check, personal-data step, tables and tests; v35: Phase 4 after the five-reviewer review, with the owner's answers of 6 December 2026: §2, §5.3 grants, §7 recovery, §11.1 smoke check, check:auth and failure table, §13 stage 10 and §14; v34: Phase 4, the For distributors and For supermarkets pages and Ask Charis, added with the owner's approval of 6 December 2026, §2, §5.3, §7 and §14; v33: the supermarket money fixes, owner, 6 December 2026: §5.3 rows for `admin_sm_restore_candidates` and `admin_sm_outlet_choices`, and `my_payout_lines` reads the reason saved on each payout line; v32: the website's top menu returned to what it was before, so "Become a distributor" is in its footer only and "Distributor sign in" is released in the footer only at launch, owner, 6 December 2026: "menu returned to what it was before", §2, §11.1 steps 9 and 10; v31: the portal review fixes, owner, 6 December 2026: the "branch linked" and "money due" distributor emails (the money-due email states the net, due less adjustments still owed back, and is sent when that net rises or falls while above ₦0) and the contact details in "contact Charis now", §9, the sign-up guidance for a link opened elsewhere, §5.1, and `my_voided_payouts.settled_kobo`, §5.3; v30: supermarket invoice copies out of date when the money received changes, and a lost supermarket invoice PDF re-made by staff, owner, 6 December 2026, §5.5, §8; v29: a "Payment submitted" alert clears itself when its order leaves Payment under review, and a new one is raised when the order returns to review with a receipt, owner, 6 December 2026, §6; v28: the website's "Page not found" page, a "Where to buy" link on each product page, and "Become a distributor" in its navigation and footer, owner, 6 December 2026, §2, with launch step 9 releasing only "Distributor sign in", §11.1; v27: the owner's decisions of 6 December 2026 on payout records: Void, then choose; Settled outside the site, with undo; §5.3 rows for `sm_adjustment_settlements`, `my_voided_payouts` and the new `my_settlements`, §14; v26: doc corrections, owner, 6 December 2026: `recheck_notification_job` in the server key's grants (§5.3) and the retry rule (§9), the launch backup gate after production exists (§11.1), and the payout phone fields in the data-removal steps (§7); v25: Where To Buy shows no shop contact details, owner, 6 December 2026, §14; v24: the owner's answer of 6 December 2026 on review round 2 of PR #39, the Void tick, §14; v23: the owner's answers of 6 December 2026 on the review of PR #39, §14; v22: the §5.3 access rows for `sm_adjustment_settlements` and `my_voided_payouts`, owner, 6 December 2026; v21: the owner's Phase 3 follow-up decisions (payout email method, a typed payout account kept through a password reset, void with a reason, no correction without a share, no forfeit email, Settled by hand), owner, 5 December 2026, §14; v20: the Contact page's top row is Phone and Email only, and its one form has a three-way switch (General, Supermarket, Distributor), owner, 5 December 2026, §2 and §14; v19: the public website moved into this repo as `apps/website`, and the old `charis-website` repo archived, owner, 5 December 2026, §11.4, with the owner's approval of 5 December; v18: Phase 3, supermarket orders and distributor earnings, and the Where To Buy website tests, added with the owner's approval of 5 December; v17: Phase 2, Where To Buy, added with the owner's approval of 4 December; v8 to v16: the project owner's decisions of 30 November, §14; v5 to v16: fixes from architecture reviews; v2: admin split into its own app; v3: Cloudflare for DNS and hosting; v4: build and test everything locally first, and cut features the first release doesn't need — see §1.1)
+**Status:** Draft v57, 13 December 2026 (v57: Phase 7, Help in the admin and the portal (shown as Ask Charis), added as Part H for the owner's review, from the owner's request and answers of 13 December 2026. v56: a supermarket is an outlet: billing is set on the outlet page through `save_outlet_billing` and `stop_outlet_billing`, owner 12 December 2026; v55: PR #78 fixes and the owner's answers of 10 December 2026, recorded in §B13 "Local usability and blog fixes", §S11, §11.1 step 4, §B10.2 and §B12 D1. v54: Phase 6, the Charis Blog at `foodsfromcharis.com/blog`, added with the owner's approval of 6 December 2026 (D1 to D7): §1.1, §2, §5.3, §7, §8, §11, §12, §13 and §14 point to Part B (Blog); the website Worker gains a small script for `/blog`, the sitemap and RSS; v53: the supermarket's documents, owner, 6 December 2026: `settings.charis_tin`, `update_settings` keeping it when a screen does not send it, and the supermarket receipt made on request by `invoice-pdf`, §5.3 storage note, §6, §7; v52: the distributor terms filled in, version `2026-12-06`, with no "draft" in their wording, so the terms row in §14, the facts Charis must supply and the Terms mockup change (owner, 6 December 2026, "do that yourself" and "dont use draft"); v51: Phase 4's `record_unanswered` is for signed-out callers only; the production smoke check writes nothing; v50: Phase 4's privacy line wording credited to the owner with the team's "clearly"; v49: Phase 4's `admin_unanswered_questions()` deletes old rows when staff open the list. v48: Phase 4's Questions with no answer read through `admin_unanswered_questions()`; v47: the Phase 4 earnings terms join Charis's approval of the terms text before invites; the team's Phase 4 choices noted in §14; v46: the Ask Charis visitor privacy record lives in §F9, not in `docs/TERMS.md`; the Phase 4 access row names its views; v45: "active after the first paid order" applies only to distributors who buy and resell (owner, "Only for buy-and-resell"); the portal footer's new links switch on at launch step 9; v44: the owner's answers after the tenth review round in §14; the portal's top strip keeps today's links; launch step 9 has the adviser confirm the Ask Charis privacy line; v43: the website's phone menu shows below 1025px once it has seven items (owner, 6 December 2026, "Phone menu below 1025px"); v42: the owner's answers after the eighth review round in §14; Ask Charis visitors in the privacy notice (`docs/TERMS.md`, adviser to confirm); v41: the For distributors exception to Ask Charis's Become a distributor marked as the team's (to avoid a self-link); DESIGN §4's menu is pointed at Phase 4; v40: the portal header keeps its own signed-out buttons; Phase 4 adds no fixed cost; v39: the owner's later Phase 4 answers in §14 (approval step, Ask Charis's Become a distributor, the 90-day wording); the portal's own sign-in switch at launch; the smoke check writes one marked text; v38: launch step 9 includes Phase 4's release checks and the footer sign-in switch, the portal footer too; a weekly look at the unanswered list; v37: "Distributor sign in" released in the website footer at launch, next to "Become a distributor" (owner, 6 December 2026, "Footer only"); the portal's header and footer follow the website's; the admin home shows when the unanswered list is full; v36: the website's header menu gains Distributors and Supermarkets with no sign-in link (owner, 6 December 2026), so §2 and launch steps 9 and 10 change; Phase 4 uptime check, personal-data step, tables and tests; v35: Phase 4 after the five-reviewer review, with the owner's answers of 6 December 2026: §2, §5.3 grants, §7 recovery, §11.1 smoke check, check:auth and failure table, §13 stage 10 and §14; v34: Phase 4, the For distributors and For supermarkets pages and Ask Charis, added with the owner's approval of 6 December 2026, §2, §5.3, §7 and §14; v33: the supermarket money fixes, owner, 6 December 2026: §5.3 rows for `admin_sm_restore_candidates` and `admin_sm_outlet_choices`, and `my_payout_lines` reads the reason saved on each payout line; v32: the website's top menu returned to what it was before, so "Become a distributor" is in its footer only and "Distributor sign in" is released in the footer only at launch, owner, 6 December 2026: "menu returned to what it was before", §2, §11.1 steps 9 and 10; v31: the portal review fixes, owner, 6 December 2026: the "branch linked" and "money due" distributor emails (the money-due email states the net, due less adjustments still owed back, and is sent when that net rises or falls while above ₦0) and the contact details in "contact Charis now", §9, the sign-up guidance for a link opened elsewhere, §5.1, and `my_voided_payouts.settled_kobo`, §5.3; v30: supermarket invoice copies out of date when the money received changes, and a lost supermarket invoice PDF re-made by staff, owner, 6 December 2026, §5.5, §8; v29: a "Payment submitted" alert clears itself when its order leaves Payment under review, and a new one is raised when the order returns to review with a receipt, owner, 6 December 2026, §6; v28: the website's "Page not found" page, a "Where to buy" link on each product page, and "Become a distributor" in its navigation and footer, owner, 6 December 2026, §2, with launch step 9 releasing only "Distributor sign in", §11.1; v27: the owner's decisions of 6 December 2026 on payout records: Void, then choose; Settled outside the site, with undo; §5.3 rows for `sm_adjustment_settlements`, `my_voided_payouts` and the new `my_settlements`, §14; v26: doc corrections, owner, 6 December 2026: `recheck_notification_job` in the server key's grants (§5.3) and the retry rule (§9), the launch backup gate after production exists (§11.1), and the payout phone fields in the data-removal steps (§7); v25: Where To Buy shows no shop contact details, owner, 6 December 2026, §14; v24: the owner's answer of 6 December 2026 on review round 2 of PR #39, the Void tick, §14; v23: the owner's answers of 6 December 2026 on the review of PR #39, §14; v22: the §5.3 access rows for `sm_adjustment_settlements` and `my_voided_payouts`, owner, 6 December 2026; v21: the owner's Phase 3 follow-up decisions (payout email method, a typed payout account kept through a password reset, void with a reason, no correction without a share, no forfeit email, Settled by hand), owner, 5 December 2026, §14; v20: the Contact page's top row is Phone and Email only, and its one form has a three-way switch (General, Supermarket, Distributor), owner, 5 December 2026, §2 and §14; v19: the public website moved into this repo as `apps/website`, and the old `charis-website` repo archived, owner, 5 December 2026, §11.4, with the owner's approval of 5 December; v18: Phase 3, supermarket orders and distributor earnings, and the Where To Buy website tests, added with the owner's approval of 5 December; v17: Phase 2, Where To Buy, added with the owner's approval of 4 December; v8 to v16: the project owner's decisions of 30 November, §14; v5 to v16: fixes from architecture reviews; v2: admin split into its own app; v3: Cloudflare for DNS and hosting; v4: build and test everything locally first, and cut features the first release doesn't need — see §1.1)
 **Repo:** `charis-foods/charis-platform`
 **Read with:** `docs/PRD.md` (what), `docs/DESIGN.md` (how it looks), `CLAUDE.md` (rules for building), `docs/mockups/` (agreed screens)
 
@@ -38,6 +38,7 @@ This is the one architecture document for the whole Charis platform: the public 
 | Part F | For distributors, For supermarkets and Ask Charis | website, admin | Phase 4 | core; Part W (Where To Buy's look and public functions) |
 | Part R | Business records | admin | Phase 5 | core; Part S (supermarket payments and payouts, which the reports read) |
 | Part B | Blog | website, admin | Phase 6 | core; Part F (text rules and the public-function pattern); Part W (the draft, publish and delete-draft pattern) |
+| Part H | Help in the admin and the portal | admin, portal | Phase 7 | core; Part F (Ask Charis's matching and answer rules) |
 
 A § number with no letter is a core section; §W5 is section 5 of Part W. Requirement numbers (FR, AC, DASH, NOT, DES) are unchanged and unique across the parts. Every core rule applies to every part, and the core wins on anything shared by several parts. **Which document wins:** for the core, `docs/ARCHITECTURE.md` wins on wording and behaviour, `docs/DESIGN.md` on colour, size and state (only its verified values are used), and the mockups on layout. Where a part states its own rule, that rule applies to its screens: in Part F the PRD wins on wording and behaviour; in Parts W, S and R the written design wins over the mockups where they differ; Part B's blog home follows DESIGN §B2.1's owner decision over its mockup.
 
@@ -3321,3 +3322,169 @@ These notes cover every area changed by PR #78, not only the blog: the supermark
 - The Worker cancels non-200 database response bodies before returning its existing error result.
 - Fully paid supermarket orders leave the new-version queue unless their LPO number changed (owner, 10 December 2026; migration `20261210000100_paid_orders_leave_queue.sql` adds `in_queue` to `admin_sm_stale_copies`, and the queue count and list read only those rows). The order page still offers an updated copy, so a paid order's copy can be updated when it is needed. The tile shows the count and the reason only, with no oldest age and no 24-hour highlight (owner, 10 December 2026). Download and reissue rules are unchanged (§S11). Release window: the migration is applied before the admin app, so until the new admin is deployed (or after an admin-only rollback) the old admin's list still shows fully paid orders that the tile no longer counts; this is cosmetic and ends when the new admin is live.
 - Business blog posts end with Work with Charis and links to the two business pages (owner, 10 December 2026). The phone portal shows Cart and its count outside the menu, and successful additions offer View cart.
+
+---
+
+## Part H: Help in the admin and the portal
+
+Covers the Help box on every signed-in admin and portal page, the admin's Help answers section (answers and questions for the team) and the reply email. Built as Phase 7. Requirements: PRD Part H (FR-70 to FR-74). Design: DESIGN Part H.
+
+**Status:** Draft v1, 13 December 2026, from the owner's request and answers of 13 December 2026 (PRD §H11).
+
+### H1. How the parts connect
+
+- **The Help box** is one component in `packages/shared` (both apps need it, core §3), given the app's audience, its link list (§H6.2) and its look. When first opened it calls `help_answers()`, which returns only the answers for the caller's audience. Matching runs in the browser (§H6.1).
+- **Questions for the team** are sent with `ask_help`, read back with `my_help_questions()` and marked seen with `seen_help_replies()`.
+- **Staff** keep answers and reply in a new admin section, **Help answers** (`/help-answers`, `/help-answers/new`, `/help-answers/:id`, `/help-answers/questions`), through `save_help_answer`, `reply_help_question` and `close_help_question`.
+- **The reply email** is one new notification template, `help_reply`, queued by `reply_help_question` in the same transaction and sent by the existing `send-notifications` (core §9).
+- No AI service, no new library, no background job. New: three tables, two history tables, nine functions, two views and one email template.
+
+```mermaid
+flowchart LR
+  S(["Staff"]) --> A["apps/admin: Help box and Help section"]
+  D(["Distributor"]) --> P["apps/portal: Help box"]
+  A -- "help_answers(), ask_help, my_help_questions, seen_help_replies" --> DB[("Supabase")]
+  P -- "same four" --> DB
+  A -- "save_help_answer, reply_help_question, close_help_question, admin_help_questions()" --> DB
+  DB -- "notification_jobs: help_reply" --> F["send-notifications"] --> R["Resend"]
+```
+
+### H2. What changes where
+
+| Place | Change | PR |
+|---|---|---|
+| `supabase/migrations/202612xx_help.sql` | tables, RLS, functions, views, grants, the `help_reply` template, the starting answers (PRD §H8) | 1 |
+| `supabase/functions/send-notifications` | the `help_reply` email text (PRD FR-74) | 1 |
+| `supabase/tests/help.test.sql`, `safety_rules.test.sql` and the grant lists in §F4's tests | access, limits, text rules, deletion, email job; the allow-lists gain the new functions | 1 |
+| `packages/shared/lib/help/` | `match.ts` (a copy of the website's staff-answer matching, §H6.1; the website keeps its own, because it imports nothing from `packages/shared`), `api.ts` (Zod-checked calls), the `HelpBox` component and its CSS | 2 |
+| `apps/admin/src/helpAnswers/` | answers list, add and edit with preview, history, questions for the team with reply and close; menu item Help answers after Website answers; admin home tile "Questions for the team" | 2 |
+| `apps/admin/src/layout`, `apps/portal/src/layout` | the Help button on every signed-in page | 2 |
+| `tests/e2e/admin/help.spec.ts`, `tests/e2e/portal/help.spec.ts`, `tests/shared/help-match.test.ts` | PRD §H10 | 2 |
+
+### H3. Data
+
+#### H3.1 `help_answers`
+
+| Column | Type | Rule |
+|---|---|---|
+| `id` | uuid, primary key | chosen by the client on create (a repeated create is the same answer); the starting answers use fixed ids |
+| `audience` | text | `staff` or `distributors` |
+| `question` | text | 3 to 120 characters; unique per audience on `private.answer_key(question)` (Phase 4's helper) |
+| `other_ways` | text[] | at most 10, each 2 to 80 characters |
+| `answer` | text | 1 to 1,000 characters after trimming, not blank; §H3.4 |
+| `link` | text, null | one key from §H6.2 for the answer's audience (`wrong_audience` otherwise) |
+| `suggested_order` | smallint, null | 1 to 6; unique per audience among answers that are on (partial unique index) |
+| `active` | boolean | on or off |
+| `version`, `created_at`, `updated_at`, `created_by`, `updated_by` | | as `website_answers` |
+
+`help_answer_events` is the append-only history (`created`, `edited`, `switched_on`, `switched_off`, with before and after), protected like `website_answer_events`.
+
+#### H3.2 `help_questions`
+
+| Column | Type | Rule |
+|---|---|---|
+| `id` | uuid, primary key | chosen by the client, so a repeated send is the same question |
+| `asker_kind` | text | `admin` or `distributor`, set by `ask_help` from the caller |
+| `asker_id` | uuid | the caller's `auth.uid()` |
+| `text` | text | 3 to 300 characters after trimming |
+| `text_key` | text | `private.answer_key(text)`; unique per asker among waiting questions (a partial unique index), so the same text twice while waiting is kept once |
+| `status` | text | `waiting`, `answered`, `closed` |
+| `reply` | text, null | 1 to 1,000 characters, §H3.4; set only with `answered` |
+| `replied_by`, `replied_at` | uuid, timestamptz, null | the latest reply or close |
+| `reply_seen_at` | timestamptz, null | set by `seen_help_replies()`; cleared by a new reply |
+| `version`, `created_at` | | |
+
+`help_question_events` keeps every reply and close (`replied`, `closed`, with the text and who). It is deleted with its question.
+
+**Deletion (PRD FR-73):** answered and closed questions, with their events, are deleted 180 days after `replied_at`, by `admin_help_questions()` when staff open the list and by `ask_help` (each deletes old rows first, reading the time once from `private.clock_now()`), as Phase 4 deletes old unanswered questions. There is no scheduled job.
+
+#### H3.3 Limits
+
+At most 5 `waiting` questions per asker (`too_many_waiting`), counted under a transaction advisory lock on `'help_ask:' || asker_id`.
+
+#### H3.4 Text rules
+
+`private.help_text_ok(text)` refuses the price forms of §F3.1 (`no_prices`, answers only) and 8 or more digits in a row (`no_long_numbers`, answers and replies), reusing Phase 4's helpers.
+
+### H4. Access
+
+- **Signed out** gets nothing.
+- **Every signed-in caller** (a pending or approved distributor with a live session, or an admin with `aal2`) may execute `help_answers()`, `ask_help`, `my_help_questions()` and `seen_help_replies()`. Each is `security definer`, fixed `search_path = ''`, checks the session (core §5.2) and works out the audience from the caller: `is_admin()` gives `staff`, a distributor row that is pending or approved gives `distributors`, anything else is refused (`not_allowed`). The audience is never taken from the browser.
+- `help_answers()` returns only answers that are on, for the caller's audience: `id`, `question`, `other_ways`, `answer`, `link`, `suggested_order`. No history, no author.
+- `my_help_questions()` returns only the caller's own rows. For a distributor, `replied_by` is returned as "Charis team"; staff see the staff member's name.
+- **Admins** read answers through `admin_help_answers` and `admin_help_answer_events` (`security_invoker`, `where is_admin()`, as Phase 4), and questions only through `admin_help_questions()` (a function, because it deletes old rows first). It returns each question with the asker's name: the staff member's name, or the distributor's business name, reference and id.
+- **Distributors** get no table or view grant on these tables.
+- §5.3's access table, the pgTAP grant lists and `safety_rules.test.sql`'s allow-list gain the new functions and views.
+
+### H5. Functions
+
+Same rules as §7 and §F5: one transaction, locks first, caller checked after the locks, `expected_version` checked, history written, only what the caller may read returned. Replies as Phase 2 (`done`, `stale`, `invalid_fields` with a detail).
+
+| Function | Caller | Does |
+|---|---|---|
+| `help_answers()` | signed in | §H4 |
+| `ask_help(id, text)` | signed in | Deletes old rows (§H3.2); refuses a 6th waiting question; returns the waiting question with the same `text_key` if there is one, otherwise inserts. A repeated call with the same `id` is `done` |
+| `my_help_questions()` | signed in | the caller's questions, newest first, with `unseen` true when answered and `reply_seen_at` is null |
+| `seen_help_replies()` | signed in | sets `reply_seen_at` on the caller's answered questions |
+| `save_help_answer(id, fields, expected_version, from_question_id)` | admin | creates or updates, as `save_website_answer`; checks §H3.1 and §H3.4; locks `'help_answer:' || id`, the question key per audience, and `'help_suggested:' || audience` when suggested |
+| `admin_help_questions()` | admin | deletes old rows, then returns `{waiting, rows}`: waiting count for the admin home tile, and every question (waiting first, oldest first) |
+| `reply_help_question(id, reply, expected_version)` | admin | sets `answered`, the reply, `replied_by`, `replied_at`, clears `reply_seen_at`, writes the event; for a distributor asker, queues `help_reply` (§H7) |
+| `close_help_question(id, expected_version)` | admin | sets `closed` on a waiting question and writes the event |
+
+### H6. Box details
+
+#### H6.1 Matching
+
+The same as Ask Charis's staff answers (§F6.1 step 4, without the shop search and price steps): `match.ts` in `packages/shared/lib/help/` is a copy of the website's scoring, kept in step by one Vitest table run against both copies' shared examples. Typed text is cut to 300 characters. Worked examples, with the starting answers (PRD §H8), that PR 2's table must hold:
+
+| Audience | Typed | Result |
+|---|---|---|
+| Staff | "How do I make a shop a branch of a head office?" | Staff 2 (exact) |
+| Staff | "make shop branch of head office" | Staff 2 |
+| Staff | "what is net due" | Staff 12 |
+| Distributors | "when will my order come" | Distributors 3 |
+| Distributors | "how do I make a shop a branch" | no Staff answer is ever shown in the portal |
+
+#### H6.2 Links
+
+| Audience | Key | Label | Path |
+|---|---|---|---|
+| staff | `outlets` | Open Outlets | `/outlets` |
+| staff | `supermarkets` | Open Supermarkets | `/supermarkets/accounts` |
+| staff | `supermarket_orders` | Open supermarket orders | `/supermarkets/orders` |
+| staff | `owed` | Open Who owes us | `/supermarkets/owed` |
+| staff | `payouts` | Open payouts | `/supermarkets/payouts` |
+| staff | `orders` | Open Orders | `/orders` |
+| staff | `applications` | Open Applications | `/applications` |
+| staff | `distributors` | Open Distributors | `/distributors` |
+| staff | `website_answers` | Open Website answers | `/website-answers` |
+| staff | `blog` | Open Blog | `/blog` |
+| staff | `records` | Open Business records | `/records` |
+| staff | `settings` | Open Settings | `/settings` |
+| distributors | `products` | Open Products | `/products` |
+| distributors | `orders` | Open My orders | `/orders` |
+| distributors | `supermarkets` | Open My supermarkets | `/supermarkets` |
+| distributors | `payouts` | Open Payouts | `/supermarkets/payouts` |
+| distributors | `profile` | Open Profile | `/profile` |
+
+The database keeps the keys (`private.help_links()`); the app maps them to paths.
+
+#### H6.3 Loading
+
+Answers load when the box is first opened and reload when the copy is over 5 minutes old and the box is opened or a question is sent (PRD AC-72.2). `my_help_questions()` is called once after sign-in and on each page change at most once a minute, for the dot, and when Your questions is opened.
+
+### H7. Reply email
+
+A new `notification_jobs` template, `help_reply` (about `help`, recipient `distributor`), added to the template check as Phase 3 added `branch_linked`. Payload: the subject and text of PRD FR-74, `app: portal`, `path: /`. It carries no question or reply text. It is a distributor email outside the "only the latest for its order" rule (core §9), because it has no order: each reply sends one, and a resend is allowed while the question is still answered.
+
+### H8. Tests
+
+PRD §H10. pgTAP in `help.test.sql`, run on the test world (§12). Playwright headless in CI; locally only the new specs.
+
+### H9. Build order and release
+
+1. **Docs** (this part, PRD Part H, DESIGN Part H, mockups), owner's yes.
+2. **Database:** migration, pgTAP, email text. Applied to the local stack only with the owner's yes.
+3. **Screens:** shared box, admin section, both apps' button, tests.
+
+Each PR is reviewed and merged only when the owner asks. Release follows core §11.1 with the other apps; the owner checks the starting answers before launch.
