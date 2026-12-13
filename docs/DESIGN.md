@@ -16,8 +16,9 @@ This is the one design reference for the whole Charis platform: the public websi
 | Part F | For distributors, For supermarkets and Ask Charis | website, admin | Phase 4 | core; Part W (Where To Buy's look and public functions) |
 | Part R | Business records | admin | Phase 5 | core; Part S (supermarket payments and payouts, which the reports read) |
 | Part B | Blog | website, admin | Phase 6 | core; Part F (text rules and the public-function pattern); Part W (the draft, publish and delete-draft pattern) |
+| Part H | Help in the admin and the portal | admin, portal | Phase 7 | core; Part F (Ask Charis's matching and answer rules) |
 
-A § number with no letter is a core section; §W5 is section 5 of Part W. Requirement numbers (FR, AC, DASH, NOT, DES) are unchanged and unique across the parts. Every core rule applies to every part, and the core wins on anything shared by several parts. **Which document wins:** for the core, `docs/ARCHITECTURE.md` wins on wording and behaviour, `docs/DESIGN.md` on colour, size and state (only its verified values are used), and the mockups on layout. Where a part states its own rule, that rule applies to its screens: in Part F the PRD wins on wording and behaviour; in Parts W, S and R the written design wins over the mockups where they differ; Part B's blog home follows §B2.1's owner decision over its mockup.
+A § number with no letter is a core section; §W5 is section 5 of Part W. Requirement numbers (FR, AC, DASH, NOT, DES) are unchanged and unique across the parts. Every core rule applies to every part, and the core wins on anything shared by several parts. **Which document wins:** for the core, `docs/ARCHITECTURE.md` wins on wording and behaviour, `docs/DESIGN.md` on colour, size and state (only its verified values are used), and the mockups on layout. Where a part states its own rule, that rule applies to its screens: in Part F the PRD wins on wording and behaviour; in Parts W, S and R the written design wins over the mockups where they differ; Part B's blog home follows §B2.1's owner decision over its mockup; in Part H the written design wins over the mockups.
 
 ## 1. Fonts
 
@@ -474,6 +475,7 @@ Everything below is an extension: the website does not have it. DES-03 needs eac
 | 23 | Phase 3: the two-step confirmation extended to the supermarket and payout money actions (§S1) | new | Approved by the owner, 5 December 2026 |
 | 24 | Phase 5 Business records: the two-step confirmation for void an entry or loan, remove a receipt, lock (and Lock again) and reopen a month, and "Yes, record another" / "No, untick" for a second salary; the row highlight in `--charis-cream`; the "Always on" label on system categories; the Counted column on lists opened from a report figure; profit and loss shown as words with `--success` and `--error` text | §R1 | Approved under the owner's build mandate, 6 December 2026 |
 | 25 | Phase 6 Blog: topic buttons and tag pills, the reading column and the quote's yellow bar, share links with yellow icon circles, the author box, grey loading shapes, the admin Live, Draft and Taken down badges, the History Before and After boxes, the Distributors and supermarkets reminder panel | §B5 | Pending |
+| 26 | Phase 7 Help: the Ask Charis box and button in the admin and portal, the Ask and Your questions tabs, the new-reply dot, the unseen reply bar, the Your questions cards and the Questions for the team cards (§H1 to §H5) | new | Pending the owner's approval with PR #82 |
 
 ### Before launch, as part of the Design gate (ARCHITECTURE 11.1)
 
@@ -1669,3 +1671,87 @@ Added to §9 as one Pending row: topic buttons and tag pills; the reading column
 ### B6. Mockups
 
 `docs/mockups/blog/` (README there). Where they differ from this file, this file and `docs/DESIGN.md` win on colour, size and state; the mockups win on layout, except the blog home, where §B2.1's owner decision of 7 December 2026 (no lead line, top See our products pill, topic buttons or featured post) wins over `BlogHome.dc.html`, `BlogHomePhone.dc.html` and `States.dc.html`.
+
+---
+
+## Part H: Help in the admin and the portal
+
+Covers the Ask Charis button and box on every signed-in admin and portal page, and the admin's Help answers section. Requirements: PRD Part H. Build: ARCHITECTURE Part H. Mockups: `docs/mockups/help/`.
+
+**Status:** Draft v1, 13 December 2026, for the owner's review.
+
+### H1. Look (owner, 13 December 2026: "the same type on the website")
+
+The Help box is the website's Ask Charis box (§F3), the same in the admin and the portal: the same pill button, panel, header, bubbles, pills, typing area, phone full screen, states, behaviour and motion, with the same sizes and colours, and the same name, **Ask Charis** (owner, 13 December 2026, showing the website button: "like this"). Only the words, the tabs (§H3), the link pill and the states in §H4 differ. It uses the shared CSS variables (§7), which hold the website's values, so no new colour, size or radius is added. The panel's 150ms fade and rise is left out when reduced motion is preferred.
+
+### H2. The button
+
+- The Ask Charis button exactly (§F3.1): the brown pill with the 48px `--charis-yellow` circle and brown speech-bubble icon, white Nunito 700 16px words, fixed bottom right 28px from the edges with the site's soft shadow, icon only on phones (under 650px) 16px from the edges above `env(safe-area-inset-bottom)`. The words are "Ask Charis", as on the website.
+- Accessible name "Ask Charis, open questions"; with an unseen reply, "Ask Charis, 1 new reply" (or "{n} new replies") and a 12px `--error` dot with a 2px white ring at the circle's top right.
+- It never covers a page's main button on a phone: the same `data-bottom-cta` rule as §F3.1, on the portal's checkout, pay and upload buttons and the admin's review, record payment and save buttons.
+
+### H3. The box
+
+- **Header:** as §F3.2, "Ask Charis" for the title, close button "Close Ask Charis". Under the header, two tabs as the admin's existing tab style: **Ask** and **Your questions** (with the new-reply dot when unseen).
+- **Ask tab:** as §F3.2 and §F3.4, with these words:
+  - Greeting: "Hi, ask how to do something or what something means."
+  - Heading over the suggestions: "Common questions".
+  - Placeholder: admin "e.g. How do I make a shop a branch?", portal "e.g. How do I pay for an order?".
+  - Small line: "Answers are written by the Charis team. Ask Charis is not a person. Questions you send are read by Charis staff and kept for up to 180 days after the reply. Don't type passwords or bank details."
+  - An answer's link shows as one brown pill with the yellow arrow circle, "Open {page}". It goes to that page in the same tab and closes the box (the conversation is kept). A pending distributor sees no link to approved-only pages (PRD §H4).
+  - The text field has `maxlength="300"`.
+- **Your questions tab:** a list, newest first. Each item is a white card (1px `--border`, 20px radius, 16px padding): the question in 16px `--text-strong`, the date asked in 13px `--text-body`, and a status badge in the main status styles (text plus colour): **Waiting for a reply** (waiting), **Answered** (success), **Closed** (neutral). An answered item shows the reply in a `--charis-cream` bubble under it, with "{name or Charis team}, {date}" in 13px. An unseen reply has a 4px `--charis-yellow` left bar until the tab has been open once. Empty state: "You haven't sent any questions."
+
+### H4. States (in addition to §F3.4)
+
+| State | What shows |
+|---|---|
+| Did you mean | "Did you mean:", up to 3 question pills, and **Send to the Charis team** |
+| No match | "Nobody has written an answer for that yet." with **Send to the Charis team** and **See common questions** |
+| Sending | **Send to the Charis team** shows "Sending…" and is disabled |
+| Sent | "Sent. The Charis team will reply here." with **See your questions** |
+| Numbers or email | "Take out numbers and email addresses, then send it again. Don't send bank details here." (the question stays in the field) |
+| Too many waiting | "You have 5 questions waiting. The team will reply soon." with **See your questions**; the text stays in the field |
+| Can't send | "Couldn't send your question. Try again." with **Try again**, which resends the same question; the text stays in the field |
+| Too short | "Type a little more, at least 3 letters." (1 or 2 characters; nothing is sent) |
+| Empty Send | As §F3.4: "Type a question first." under the field |
+| Signed out elsewhere | "Sign in again to use Ask Charis." with **Sign in** |
+| Answer switched off | An answer shown earlier in the conversation that staff have switched off is replaced by "That answer isn't available any more." |
+| Can't load | "Help isn't available right now." with **Try again** |
+
+There is no price state, shop state or product list.
+
+### H5. Staff admin: Help answers
+
+The staff Ask Charis box shows answers kept here, in Help answers; the website's Ask Charis answers stay in Website answers. The Help answers page says so under its title: "Answers staff and distributors see in Ask Charis inside the admin and portal. Answers for website visitors are in Website answers."
+
+Admin layout as every section (§8). New menu item **Help answers** after Website answers. Two tabs at the top: **Answers** and **Questions for the team ({n} waiting)**.
+
+#### H5.1 Answers (`/help-answers`)
+
+As §F4.1, with Audience (All, Staff, Distributors) in place of Topic. Table: Main question, Audience (plain text "Staff" or "Distributors"), Suggested, Status (On / Off), Last changed. **Add answer** brown button.
+
+#### H5.2 Add or edit (`/help-answers/new`, `/help-answers/:id`)
+
+As §F4.2 with: Audience (two radio buttons, Staff or Distributors, required, first); Answer up to 1,000 characters with a counter; **Link** (a select of the pages for the chosen audience, ARCHITECTURE §H6.2, first option "No link"; changing the audience clears it); no Topic and no Buttons. The preview shows the answer as it looks in that app's Help box. Errors beside the field, in the words of PRD §H5.
+
+#### H5.3 Questions for the team (`/help-answers/questions`)
+
+- A list of cards, waiting first, oldest first, then answered and closed. Each card: the question (16px `--text-strong`), "{asker} · Admin" or "{business name} ({reference}) · Portal" with the business name linking to the distributor, the date, and its status badge.
+- A waiting card has a **Reply** field (label "Reply to {first name or business name}", help text "They see this in Ask Charis. Distributors also get an email saying you replied."), a tick **Also save as a Help answer**, **Send reply** (brown button) and **Close without a reply** (a plain link button, with a Confirm: "Close this question without a reply? They will see it as closed.").
+- An answered card shows the reply and who sent it, with **Change reply** (opens the field again with the reply filled in).
+- A closed card shows "Closed without a reply" and keeps a **Reply** field, so a mistaken close is undone by replying.
+- After Send reply with the tick, the add-answer form opens filled in and set to Off, with the notice "Take out anything that names this person or business before switching it on."; leaving it unsaved keeps the reply sent.
+- Phone: one column, buttons full width.
+
+#### H5.4 Admin home tile
+
+"Questions for the team" in the queue tile style (§8), the waiting count, and the age of the oldest ("oldest 2 days"); over 24 hours the age is `--error` and says "over 24 hours" (DASH-07). Shown only when the count is more than 0. PRD FR-73 and ARCHITECTURE §H5 match this.
+
+### H6. Accessibility checklist
+
+As §F5 for the box and §8 for the admin screens: keyboard alone, focus returns to the Ask Charis button, `aria-live="polite"` on new messages, the tabs as a real tablist, 44px targets, no side scroll at 375px, the dot never the only sign of a new reply (the accessible name and the tab text say it too).
+
+### H7. Mockups
+
+`docs/mockups/help/`: `AdminHelpBox` (admin page with the box open, a matched answer and its link), `PortalHelpPhone` (portal at 375px, no match and Send to the Charis team), `YourQuestions` (the tab with waiting, answered and closed items), `AdminHelpAnswers` (the list), `AdminHelpAnswerEdit` (the form with preview), `AdminHelpQuestions` (questions for the team with a reply open). Where they differ from this part, this part wins.

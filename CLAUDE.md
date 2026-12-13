@@ -10,13 +10,14 @@ There is one source of truth for every app and area: one PRD, one ARCHITECTURE, 
 - `docs/PRD.md`: the requirements. Work one requirement (FR-xx) at a time and check its acceptance criteria.
 - `docs/DESIGN.md`: the verified fonts, colours, components and assets from the public website, and every screen's design. Both apps must look like the website. Use these values; don't invent new ones.
 - `docs/ARCHITECTURE.md`: how the apps, database, functions and deployment fit together, and the build order. Follow it; if something needs to change, update it in the same change.
-- `docs/mockups/`: the agreed screens: `distributor/` for the portal, `admin/` for the admin app, and one folder per area (`where-to-buy/`, `supermarkets/`, `for-pages/`, `business-records/`, `blog/`); `docs/mockups/README.md` lists them by app.
+- `docs/mockups/`: the agreed screens: `distributor/` for the portal, `admin/` for the admin app, and one folder per area (`where-to-buy/`, `supermarkets/`, `for-pages/`, `business-records/`, `blog/`, `help/`); `docs/mockups/README.md` lists them by app.
 - Each document has the core sections first (§1 onwards: the platform, distributor ordering and the staff admin), then one part per area, numbered with its letter (§W5 is section 5 of Part W):
   - Part W, Where To Buy: the website's shop finder and the admin Outlets section.
   - Part S, Supermarkets and distributor earnings: the admin Supermarkets section and the portal's My supermarkets and Payouts.
   - Part F, For distributors, For supermarkets and Ask Charis: the website's For distributors and For supermarkets pages and Ask Charis (a free question box whose answers staff keep in the admin's Website answers section).
   - Part R, Business records: the admin's private ledger of expenses, salaries, loans, machinery, owner money and other income, with monthly profit and cash reports.
   - Part B, Blog: the website's `/blog`, `/blog/{slug}` and `/blog/author/{slug}`, and the admin's Blog section where staff write and publish posts.
+  - Part H, Help: the Help box on every signed-in admin and portal page (written answers staff keep, no AI), and the admin's Help answers section where staff keep answers and reply to questions for the team.
 
 ## Git
 - **Never push to `main`.** Always work on a branch, push the branch and open a pull request into `main`. This holds for every change, however small, including documents.
@@ -36,7 +37,7 @@ There is one source of truth for every app and area: one PRD, one ARCHITECTURE, 
 
 ## Structure
 - `apps/portal/`: distributor routes (`/`, `/products`, `/cart`, `/orders`, `/orders/:id`, `/orders/:id/invoice`, `/orders/:id/pay`, `/profile`, `/register`, `/sign-in`, `/complete-profile`, `/reset-password`, `/update-password`, `/terms`, and Phase 3's `/supermarkets` and `/supermarkets/payouts`). Header and Footer match the website (DESIGN.md section 4); links to public pages go to pages that exist there (ARCHITECTURE §2).
-- `apps/admin/`: staff routes (`/`, `/applications`, `/orders`, `/orders/:id` and its review, reconcile, schedule and complete screens, `/distributors`, `/outlets/*`, `/supermarkets/*` (Phase 3: orders, accounts, Who owes us, payouts), `/notifications`, `/settings/*`, Phase 4's `/website-answers/*`, Phase 5's `/records/*` (Business records), and Phase 6's `/blog/*` (Blog)). Staff layout from the admin mockups: yellow "CHARIS STAFF AREA" strip, brown bar, grey work surface. There is one staff role, **admin**. Admins sign in with email and password (no Google) plus a second factor (ARCHITECTURE §5.4); other accounts are turned away.
+- `apps/admin/`: staff routes (`/`, `/applications`, `/orders`, `/orders/:id` and its review, reconcile, schedule and complete screens, `/distributors`, `/outlets/*`, `/supermarkets/*` (Phase 3: orders, accounts, Who owes us, payouts), `/notifications`, `/settings/*`, Phase 4's `/website-answers/*`, Phase 5's `/records/*` (Business records), and Phase 6's `/blog/*` (Blog), and Phase 7's `/help-answers/*` (Help answers)). Staff layout from the admin mockups: yellow "CHARIS STAFF AREA" strip, brown bar, grey work surface. There is one staff role, **admin**. Admins sign in with email and password (no Google) plus a second factor (ARCHITECTURE §5.4); other accounts are turned away.
 - `packages/shared/`: only what both apps need: CSS tokens and base styles, shared components, Supabase client factory, typed RPC wrappers, generated database types, money/date/status helpers, and the on-screen invoice view.
 - `packages/blog/`: one file, `marks.ts`, the pure blog marks reader with no imports of its own. The admin preview and the website re-export it, so both read posts the same way (owner, 10 December 2026, ARCHITECTURE §B12 D1). It is not a workspace and holds nothing else.
 - **Apps never import from each other.** The portal build must contain no admin code, and the website's `src` imports nothing from `packages/shared`.
