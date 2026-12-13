@@ -2,6 +2,7 @@ import { Confirm } from '@charis/shared/components/Confirm'
 import { shortDate, today } from '@charis/shared/lib/dates'
 import { money, parseNaira } from '@charis/shared/lib/money'
 import { useState, type ReactElement, type SubmitEvent } from 'react'
+import { FormRow } from '@charis/shared/components/Layout'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Load } from '../ui/Load'
 import { AreaInput, DateInput, MoneyInput } from '../ui/Inputs'
@@ -9,7 +10,7 @@ import { useNotice } from '../ui/notice'
 import { useLoan, useLoans, useSettings, type LoanDetail, type Method, type Reply } from './data'
 import { useLocked } from './EntryForm'
 import {
-  Amount, arriveWith, StaleNotice, useBase, downloadCsv, HistoryList, loanWords, useNames, historyRows, LoanBadge, LockedPanel, Pills, Reason, ReceiptPicker, RecordsPage, ReplyPanel, reasonError, SavedFiles, saveBlocked, SearchPayee, SendAgain, useReceipts, VoidedBadge,
+  Amount, arriveWith, CardLine, StaleNotice, useBase, downloadCsv, HistoryList, loanWords, useNames, historyRows, LoanBadge, LockedPanel, Pills, Reason, ReceiptPicker, RecordsPage, ReplyPanel, reasonError, SavedFiles, saveBlocked, SearchPayee, SendAgain, useReceipts, VoidedBadge,
 } from './parts'
 import { useSender } from './requests'
 import { fileProblemWords, futureDate, lenderLocked, loanVoidedWords, methodWords, pickDate, pickMethod, savedWords, sayWhy, tooLong, typeAmount, what } from './words'
@@ -20,27 +21,28 @@ const nairaText = (kobo: number): string => (kobo / 100).toFixed(2)
 export const Loans = (): ReactElement => {
   const loans = useLoans()
   return (
-    <RecordsPage title="Loans">
-      <div className="actions"><Link className="button" to="/records/loans/new">+ Record a loan</Link></div>
+    <RecordsPage title="Loans" action={<Link className="button" to="/records/loans/new">+ Record a loan</Link>}>
       <Load query={loans}>{(l) => (
-        <section className="work-panel">
-          <dl className="sm-totals"><div><dt>Total still owed</dt><dd>{money(l.total_owed_kobo)}</dd></div></dl>
-          <div className="actions"><button type="button" className="button button-secondary" onClick={() => {
-            downloadCsv('loans.csv', [['Lender', 'Received on', 'Received', 'Principal repaid', 'Interest paid', 'Still owed', 'Status'],
-              ...l.rows.map((x) => [x.lender, x.received_on, { amount: x.voided ? 0 : x.amount_kobo }, { amount: x.principal_repaid_kobo }, { amount: x.interest_paid_kobo }, { amount: x.owed_kobo }, loanWords[x.status]])])
-          }}>Download CSV</button></div>
-          {l.rows.length === 0 ? <p>No loans recorded yet.</p> : (
-            <table className="table sm-table">
+        <section className="work-panel table-scope" aria-label="Loans">
+          <div className="panel-head">
+            <dl className="totals"><div><dt>Total still owed</dt><dd>{money(l.total_owed_kobo)}</dd></div></dl>
+            <button type="button" className="button-link" onClick={() => {
+              downloadCsv('loans.csv', [['Lender', 'Received on', 'Received', 'Principal repaid', 'Interest paid', 'Still owed', 'Status'],
+                ...l.rows.map((x) => [x.lender, x.received_on, { amount: x.voided ? 0 : x.amount_kobo }, { amount: x.principal_repaid_kobo }, { amount: x.interest_paid_kobo }, { amount: x.owed_kobo }, loanWords[x.status]])])
+            }}>Download CSV</button>
+          </div>
+          {l.rows.length === 0 ? <p className="muted">No loans recorded yet. Add the first with + Record a loan.</p> : (
+            <table className="table table-cards table-wide">
               <thead><tr><th>Lender</th><th>Received</th><th className="amount">Amount</th><th className="amount">Repaid</th><th className="amount">Interest paid</th><th className="amount">Still owed</th><th>Status</th></tr></thead>
               <tbody>{l.rows.map((x) => (
-                <tr key={x.id}>
-                  <td data-label="Lender"><Link to={`/records/loans/${x.id}`}>{x.lender}</Link></td>
-                  <td data-label="Received">{shortDate(x.received_on)}</td>
-                  <td data-label="Amount" className="amount"><Amount kobo={x.amount_kobo} voided={x.voided} /></td>
-                  <td data-label="Repaid" className="amount">{money(x.principal_repaid_kobo)}</td>
-                  <td data-label="Interest paid" className="amount">{money(x.interest_paid_kobo)}</td>
-                  <td data-label="Still owed" className="amount">{money(x.owed_kobo)}</td>
-                  <td data-label="Status"><LoanBadge status={x.status} /></td>
+                <tr key={x.id} className={x.voided ? 'row-muted' : undefined}>
+                  <td><Link className="name" to={`/records/loans/${x.id}`}>{x.lender}</Link><CardLine phone={[shortDate(x.received_on), `Borrowed ${money(x.amount_kobo)}`]} /></td>
+                  <td className="card-hide">{shortDate(x.received_on)}</td>
+                  <td className="amount card-hide"><Amount kobo={x.amount_kobo} voided={x.voided} /></td>
+                  <td className="amount card-hide">{money(x.principal_repaid_kobo)}</td>
+                  <td className="amount card-hide">{money(x.interest_paid_kobo)}</td>
+                  <td className="amount"><span className="card-only">Owed </span>{money(x.owed_kobo)}</td>
+                  <td className="card-status"><LoanBadge status={x.status} /></td>
                 </tr>
               ))}</tbody>
             </table>
@@ -111,21 +113,24 @@ const LoanForm = ({ editing, lenders, staffNames, firstRepayment, onDone, hold =
     return <SendAgain sender={sender} onAnswer={(r) => { answer(r, typeof w['amount_kobo'] === 'number' ? w['amount_kobo'] : 0, typeof w['new_lender_name'] === 'string' ? w['new_lender_name'] : 'the lender', typeof w['received_on'] === 'string' ? w['received_on'] : v.date) }} words={<p>Loan {typeof sender.waiting.args['amount_kobo'] === 'number' ? money(sender.waiting.args['amount_kobo']) : ''}</p>} />
   }
   return (
-    <form className="stack" noValidate onSubmit={submit}>
+    <form className="form" noValidate onSubmit={submit}>
       {lockedMonth !== null && <LockedPanel month={lockedMonth} what={editing === null ? 'new' : 'loan'} />}
       {hasRepayments
         ? <p>Lender: {editing.lender}. <span className="field-help">{lenderLocked}</span></p>
         : <SearchPayee label="Lender" value={v.lender} change={(lender) => { set({ lender }) }} names={lenders.map((l) => l.name)} error={errors['lender']} help="Pick a lender, or type a new name." />}
-      <DateInput label="Date received" value={v.date} max={today()} change={(date) => { set({ date }) }} error={errors['received_on']} />
-      <MoneyInput label="Amount borrowed (₦)" value={v.amount} change={(amount) => { set({ amount }) }} error={errors['amount_kobo']} help="If the lender kept a fee, type the full amount borrowed and record the fee as an expense, Bank charges, the same day." />
+      <FormRow>
+        <DateInput label="Date received" value={v.date} max={today()} change={(date) => { set({ date }) }} error={errors['received_on']} />
+        <MoneyInput label="Amount borrowed (₦)" value={v.amount} change={(amount) => { set({ amount }) }} error={errors['amount_kobo']} />
+      </FormRow>
+      <p className="field-help">If the lender kept a fee, type the full amount borrowed and record the fee as an expense, Bank charges, the same day.</p>
       <Pills label="How was it received?" options={methodOptions} value={v.method} change={(method) => { set({ method }) }} error={errors['method']} />
       <AreaInput label="Interest and terms" value={v.terms} change={(terms) => { set({ terms }) }} error={errors['terms_note']} />
-      {editing === null && <ReceiptPicker receipts={receipts} label="Agreement files (up to 3, PDF, JPG or PNG, 10 MB each)" />}
+      {editing === null && <ReceiptPicker receipts={receipts} label="Agreement files" />}
       {errors['files'] !== undefined && <span className="field-error">{errors['files']}</span>}
       {editing !== null && <Reason label="Why are you changing it? (needed)" value={v.reason} change={(reason) => { set({ reason }) }} error={errors['reason']} />}
       <ReplyPanel sender={sender} context={{ locked: editing === null ? 'new' : 'loan' }} />
       <div className="actions">
-        <button type="submit" className="button" disabled={sender.busy || stale || hold || lockedMonth !== null || block !== undefined}>{editing === null ? 'Save loan' : 'Save changes'}</button>
+        <button data-bottom-cta type="submit" className="button" disabled={sender.busy || stale || hold || lockedMonth !== null || block !== undefined}>{editing === null ? 'Save loan' : 'Save changes'}</button>
         {hold && !stale && <span className="field-help">Wait for the change above to finish, or reload the page. What you typed is kept.</span>}
         {stale && <span className="field-help">Reload the page to see the change, then edit again.</span>}
         {block !== undefined && <span className="field-help">{block}</span>}
@@ -142,7 +147,7 @@ const useLenders = (): Readonly<{ lenders: readonly Readonly<{ id: string; name:
 
 export const NewLoan = (): ReactElement => {
   const { lenders, staff, ready } = useLenders()
-  return <RecordsPage title="Record a loan"><section className="work-panel">{ready ? <LoanForm editing={null} lenders={lenders} staffNames={staff} firstRepayment={null} /> : <p role="status" className="muted">Loading…</p>}</section></RecordsPage>
+  return <RecordsPage title="Record a loan" back={{ to: '/records/loans', words: 'Loans' }}><section className="work-panel panel-form">{ready ? <LoanForm editing={null} lenders={lenders} staffNames={staff} firstRepayment={null} /> : <p role="status" className="muted">Loading…</p>}</section></RecordsPage>
 }
 
 const LoanBody = ({ l }: Readonly<{ l: LoanDetail }>): ReactElement => {
@@ -167,13 +172,17 @@ const LoanBody = ({ l }: Readonly<{ l: LoanDetail }>): ReactElement => {
       <ReplyPanel sender={sender} context={{ locked: 'loan', voidLoan: true }} />
       {sender.reply?.result !== 'stale' && <StaleNotice stale={base.stale} last={l.last} />}
       {sender.waiting !== null && sender.reply === null && <SendAgain sender={sender} onAnswer={base.answer} words={<p>A change to this loan</p>} />}
-      <div className="tiles">
+      <div className="tiles loan-tiles panel-form">
         <div className="tile"><span className="tile-label">Received</span><span className="tile-count">{money(l.amount_kobo)}</span></div>
         <div className="tile"><span className="tile-label">Principal repaid</span><span className="tile-count">{money(l.principal_repaid_kobo)}</span></div>
         <div className="tile"><span className="tile-label">Interest paid</span><span className="tile-count">{money(l.interest_paid_kobo)}</span></div>
         <div className="tile tile-waiting"><span className="tile-label">Still owed</span><span className="tile-count">{money(l.owed_kobo)}</span></div>
       </div>
-      <section className="work-panel">
+      <section className="work-panel panel-form" aria-labelledby="loan-details">
+        <div className="panel-head">
+          <h2 id="loan-details">Details</h2>
+          <button type="button" className="button button-secondary" aria-expanded={editing} disabled={blocked} onClick={() => { setEditing(!editing) }}>Edit loan</button>
+        </div>
         <dl className="facts">
           <dt>Status</dt><dd><LoanBadge status={l.status} /></dd>
           <dt>Lender</dt><dd>{l.lender}</dd>
@@ -181,37 +190,36 @@ const LoanBody = ({ l }: Readonly<{ l: LoanDetail }>): ReactElement => {
           <dt>Method</dt><dd>{methodWords[l.method]}</dd>
           <dt>Interest and terms</dt><dd>{l.terms_note ?? 'None'}</dd>
         </dl>
-        <div className="actions">
-          {l.voided ? <><button type="button" className="button" disabled>+ Record a repayment</button><span className="field-help">{loanVoidedWords}</span></>
-            : <Link className="button" to={`/records/entries/new?kind=loan_repayment&loan=${l.id}`}>+ Record a repayment</Link>}
-          <button type="button" className="button button-secondary" disabled={blocked} onClick={() => { setEditing(!editing) }}>Edit loan</button>
-        </div>
-        {editing && !l.voided && lockedMonth === null && <LoanForm editing={l} lenders={lenders} staffNames={staff} firstRepayment={live[0]?.paid_on ?? null} hold={blocked} onDone={() => { base.expect(); setEditing(false) }} />}
+        {editing && !l.voided && lockedMonth === null && <div className="panel-section"><h3>Edit loan</h3><LoanForm editing={l} lenders={lenders} staffNames={staff} firstRepayment={live[0]?.paid_on ?? null} hold={blocked} onDone={() => { base.expect(); setEditing(false) }} /></div>}
       </section>
-      <section className="work-panel">
-        <h2>Repayments</h2>
-        {l.repayments.length === 0 ? <p>No repayments yet.</p> : (
-          <table className="table sm-table">
-            <thead><tr><th>Date</th><th>What</th><th className="amount">Paid</th><th className="amount">Interest part</th><th className="amount">Still owed after</th></tr></thead>
+      <section className="work-panel panel-form" aria-labelledby="loan-repayments">
+        <div className="panel-head">
+          <h2 id="loan-repayments">Repayments</h2>
+          {l.voided ? <span className="actions"><span className="field-help">{loanVoidedWords}</span><button type="button" className="button" disabled>+ Record a repayment</button></span>
+            : <Link className="button" to={`/records/entries/new?kind=loan_repayment&loan=${l.id}`}>+ Record a repayment</Link>}
+        </div>
+        {l.repayments.length === 0 ? <p className="muted">No repayments yet.</p> : (
+          <table className="table table-cards">
+            <thead><tr><th>What</th><th>Date</th><th className="amount">Paid</th><th className="amount">Interest part</th><th className="amount">Still owed after</th></tr></thead>
             <tbody>{l.repayments.map((r) => (
-              <tr key={r.id}>
-                <td data-label="Date">{shortDate(r.paid_on)}</td>
-                <td data-label="What"><Link to={`/records/entries/${r.id}`}>{what(r)}</Link>{r.voided && <> <VoidedBadge /></>}</td>
-                <td data-label="Paid" className="amount"><Amount kobo={r.amount_kobo} voided={r.voided} /></td>
-                <td data-label="Interest part" className="amount">{money(r.interest_kobo ?? 0)}</td>
-                <td data-label="Still owed after" className="amount">{money(r.owed_after_kobo)}</td>
+              <tr key={r.id} className={r.voided ? 'row-muted' : undefined}>
+                <td><Link className="name" to={`/records/entries/${r.id}`}>{what(r)}</Link>{r.voided && <> <VoidedBadge /></>}<CardLine phone={[shortDate(r.paid_on), `Interest ${money(r.interest_kobo ?? 0)}`, `Owed after ${money(r.owed_after_kobo)}`]} /></td>
+                <td className="card-hide">{shortDate(r.paid_on)}</td>
+                <td className="amount"><Amount kobo={r.amount_kobo} voided={r.voided} /></td>
+                <td className="amount card-hide">{money(r.interest_kobo ?? 0)}</td>
+                <td className="amount card-hide">{money(r.owed_after_kobo)}</td>
               </tr>
             ))}</tbody>
           </table>
         )}
       </section>
-      <section className="work-panel">
+      <section className="work-panel panel-form">
         <h2>Agreement files</h2>
         <SavedFiles files={l.files} blocked={blocked} busy={sender.busy} onRemove={(f, why) => { void sender.send('br_remove_file', base.key, { file_id: f.id, expected_version: base.version, reason: why }).then(base.answer) }} />
-        <ReceiptPicker receipts={receipts} disabled={blocked} label="Add files (up to 3 in all, PDF, JPG or PNG, 10 MB each)" />
-        {receipts.items.length > 0 && <div className="actions"><button type="button" className="button" disabled={sender.busy || blocked || block !== undefined || receipts.paths.length === 0} onClick={() => { void sender.send('br_add_files', key, { entry_id: null, loan_id: l.id, expected_version: base.version, paths: receipts.paths }).then((r) => { base.answer(r); if (r?.result === 'done') receipts.reset(); setKey(crypto.randomUUID()) }) }}>Add to this loan</button>{block !== undefined && <span className="field-help">{block}</span>}</div>}
+        <ReceiptPicker receipts={receipts} disabled={blocked} label="Add files" help="Up to 3 in all, PDF, JPG or PNG, 10 MB each." />
+        {receipts.items.length > 0 && <div className="actions"><button type="button" className="button" data-bottom-cta disabled={sender.busy || blocked || block !== undefined || receipts.paths.length === 0} onClick={() => { void sender.send('br_add_files', key, { entry_id: null, loan_id: l.id, expected_version: base.version, paths: receipts.paths }).then((r) => { base.answer(r); if (r?.result === 'done') receipts.reset(); setKey(crypto.randomUUID()) }) }}>Add to this loan</button>{block !== undefined && <span className="field-help">{block}</span>}</div>}
       </section>
-      <section className="work-panel">
+      <section className="work-panel panel-form">
         <h2>Void loan</h2>
         {live.length > 0 ? <p className="field-help">This loan has repayments, so it can't be voided. Void its repayments first, then the loan.</p> : (
           <>
@@ -234,5 +242,5 @@ export const LoanPage = (): ReactElement => {
   const { id = '' } = useParams()
   const loan = useLoan(id)
   const heading = loan.data === undefined || loan.data === null ? 'Loan' : `Loan from ${loan.data.lender}`
-  return <RecordsPage title={heading}><Load query={loan}>{(l) => (l === null ? <p>This loan doesn't exist.</p> : <LoanBody l={l} />)}</Load></RecordsPage>
+  return <RecordsPage title={heading} back={{ to: '/records/loans', words: 'Loans' }}><Load query={loan}>{(l) => (l === null ? <p>This loan doesn't exist.</p> : <LoanBody l={l} />)}</Load></RecordsPage>
 }

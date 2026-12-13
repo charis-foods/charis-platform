@@ -19,8 +19,8 @@ export const creditForm = (root: Page | Locator): CreditForm => {
   const fields = {
     reference: root.getByLabel('Bank reference'),
     date: root.getByLabel('Credit date'),
-    whole: root.getByLabel('Whole credit on the statement (₦)'),
-    amount: root.getByLabel('Amount for this invoice (₦)'),
+    whole: root.getByLabel('Whole credit (₦)'),
+    amount: root.getByLabel('For this invoice (₦)'),
     checked: root.getByLabel(/I have checked/).last(),
   }
   const fill = ({ amount, whole = amount, reference = randomUUID(), date = lagosToday() }: Credit): Promise<void> => step(`Enter a bank credit of ₦${whole}, ₦${amount} for this invoice, dated ${date}`, async () => {

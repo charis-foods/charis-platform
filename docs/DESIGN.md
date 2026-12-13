@@ -51,7 +51,7 @@ A § number with no letter is a core section; §W5 is section 5 of Part W. Requi
 | Section title (`h2`, 700) | 30px | 20-22px | 22-24px |
 | Text in body copy | 16px; lead 18-20px | 16px | 16px |
 | Field text | 16px | 16px | 16px |
-| Field label | 15px, 700 | 15px, 700 | same |
+| Field label | 14px, 700 | 14px, 700 | same |
 | Table cells | 15px | 15px | same |
 | Help text, errors, small labels | 14px | 14px | same |
 | Badges and table headings | 13px | 13px | same |
@@ -186,7 +186,7 @@ The panel's colour says what the person should do, so it may differ from the bad
 | `--shadow-menu` | `0 0 2px 1px rgb(197, 197, 197)` | Mobile dropdown menu |
 
 - **Page side padding (extension, except the 10%):** portal `10%`, admin `6%`, both `20px` at 649px and below.
-- **Spacing scale (extension):** from the mockups. Of these, the website itself uses 10, 20, 40 and 80px: 4, 6, 8, 10, 12, 14, 16, 18, 20, 24, 28, 32, 40, 48, 56, 80px. Usual gaps are 6px label to field, 12px in a group, 18-20px between fields or cards and 28px between page sections. Portal pages have 48px above and 80px below; admin pages 28px and 64px.
+- **Spacing scale (extension):** from the mockups. Of these, the website itself uses 10, 20, 40 and 80px: 4, 6, 8, 10, 12, 14, 16, 18, 20, 24, 28, 32, 40, 48, 56, 80px. Usual gaps are 6px label to field, 12px in a group, 18-20px between fields or cards and 28px between page sections. Portal pages have 48px above and 120px below; admin pages 28px and 120px, so Ask Charis never covers the last control (§8.1 rule 9).
 - **Portal page background:** `--charis-cream-soft` on sign-in, register, finish or complete profile, account messages and terms; `--surface` everywhere else.
 - **Touch targets (extension):** at least 44px high for buttons, fields, menu items and icon links, the staff strip's Sign out included. A checkbox or radio counts with its label. Links inside text and the plain text links in the grey strip and footer are exempt.
 - **Phones:** cards and panels go to `--radius-lg` with `22px 18px` padding, forms to one column, and pill buttons to full width.
@@ -279,7 +279,7 @@ The panel's colour says what the person should do, so it may differ from the bad
 ### Cards
 - White background, radius 40px, `--shadow-card`, 1px white border. Hover as described in section 3.
 - Title Nunito 600 24px. Description 16px `#696666` (use this instead of the site's `#9A9A9A`, for contrast).
-- Use them for product tiles and order summaries. For dense admin lists, use tables instead (PRD 14.2).
+- Use them for product tiles and order summaries. For dense admin lists, use tables instead (PRD 14.2). No admin list is a stack of cards above 649px; see the layout rules (§8.1).
 
 ### Form fields (from the contact form)
 - The fields sit on a yellow `#FFD336` panel with radius 40px.
@@ -289,6 +289,7 @@ The panel's colour says what the person should do, so it may differ from the bad
 - **Portal changes (PRD 14.2 / DES-07 / DES-08):**
   - On **white** pages (most portal forms), use a white field with `1px solid #696666` (`--text-body`, 5.69:1), radius 15px, padding 12–16px, Nunito 16px, minimum height 48px (44px in admin).
   - Add a **visible label above every field**. The site only uses placeholders.
+  - Fields are sized by what they hold (`--w-xs` 8rem to `--w-form` 40rem); forms are one column at most 40rem (§8.1 rules 1 and 2).
   - Focus follows section 8.
   - Show errors under the field in bold 14px `#C62828`, linked with `aria-describedby`; the field gets `aria-invalid` and a 2px `--error` border. Other entries stay.
   - **On a yellow panel** the field is white with a 1px `--charis-brown` border and 400 16px text, the error is a white chip (radius 15px, padding `4px 10px`), help text is `--text-strong`, and the submit button is `--charis-gold` with bold black 18px text.
@@ -408,7 +409,14 @@ Copies of the logo and icons are in `brand/` in this repo.
   --shadow-soft: 2px 2px 20px 2px rgb(204, 204, 204);
   --shadow-menu: 0 0 2px 1px rgb(197, 197, 197);
 
+  --w-xs: 8rem;
+  --w-s: 14rem;
+  --w-m: 20rem;
+  --w-l: 28rem;
+  --w-form: 40rem;
+
   --page-padding-x: 10%;
+  --page-bleed: 12.5%;
 }
 
 body {
@@ -421,23 +429,38 @@ body {
 button, input, select, textarea { font: inherit; }
 
 @media (max-width: 649px) {
-  :root { --page-padding-x: 20px; }
+  :root { --page-padding-x: 20px; --page-bleed: 20px; }
 }
 ```
 
-The admin sets `--page-padding-x: 6%` in its own stylesheet, inside `@media (min-width: 650px)`, so phones keep 20px.
+The admin sets `--page-padding-x: 6%` and `--page-bleed: calc(6% / 0.88)` in its own stylesheet, inside `@media (min-width: 650px)`, so phones keep 20px. `--page-bleed` is the page padding measured against the page's own width, so a sticky footer bar (§8.1 rule 10) can reach both edges of the window.
 
 ## 8. Staff admin and focus
 
 ### Staff admin (DES-09, `docs/mockups/admin/`)
 - **Yellow strip:** `--charis-yellow`, 14px 700 `--text-strong`, "CHARIS STAFF AREA: distributors can't see this", then who is signed in and Sign out. The menu also has Sign out on phones.
 - **Brown bar:** `--charis-brown`, padding `14px 6%`, the logo (48px) on a white 15px tile, a yellow "Staff admin" badge, and white 600 links with a yellow underline: Queues, Orders, Applications, Distributors, then the later sections in the order §B3.1 lists, Notifications, Settings (Orders after Queues: owner, 10 December 2026). The Queues page is titled "Queues".
-- **Page:** `--surface-alt`, with white panels: 1px `--border`, radius 40px, 24px padding, no shadow.
+- **Page:** `--surface-alt`, with white panels: 1px `--border`, radius 20px (`--radius-lg`), 24px padding, no shadow.
 - **Queue tiles:** white, radius 20px, label 14px 700, count 32px 900, age 13px 700. The chosen queue has a 2px brown border and cream background. Over 24 hours the age is `--error` and says "over 24 hours". Overdue counts from the delivery date. Upcoming and completed have no age, and neither has the supermarket "invoices needing a new version" tile, which shows its count and reason only (owner, 10 December 2026) (ARCHITECTURE 4.2).
 - **Alerts** (unsent emails, bank account not ready) use the error panel with a button to the screen that fixes it.
 - Internal and customer text are separate labelled fields, and the label says who sees it.
 - At 649px and below the bar links move to a menu, as in the portal.
 - **Navigation:** the main links are in the brown bar (ARCHITECTURE 4.2). The side nav in ARCHITECTURE 3 is the list of sections beside the Settings panels (`AdminSettings.dc.html`): 44px links, the chosen one cream with brown text; on phones it sits above the panel.
+
+### 8.1 Layout rules for the admin and portal (owner approved the mockups, 13 December 2026)
+
+These ten rules apply to every admin page and every portal form. They use only the §7 values plus the width tokens.
+
+1. **A field is as wide as what it holds.** `--w-xs` 8rem (numbers: lead time, order, quantity), `--w-s` 14rem (phone, date, money, references, RC number, TIN), `--w-m` 20rem (selects, branch label, area), `--w-l` 28rem (names, email, website, search, title), `--w-form` 40rem (text areas, street address, notes, the form column). `.field` is at most `--w-l` unless given `.field-xs`, `.field-s`, `.field-m` or `.field-full`. Money and number fields are right aligned with tabular figures.
+2. **Forms are one column, at most 40rem, left aligned.** Two or three short fields that belong together sit on one `.form-row`, aligned on the input line (subgrid over label, control, help, error). Labels in a row stay short; detail goes in help text. Sections of a long form are `h3` blocks in the same panel with a 1px `--border-soft` line, not a new card each.
+3. **Labels and controls.** Label 14px 700 `--text-strong`, 6px above its control; help and errors 14px under it. Panel titles (`h2`) 20px 700. Admin controls 44px high, padding `0 14px`, text 16px, radius 15px; portal fields 48px. Ticks and radios: 20px box, 15px label, the whole line a 44px target, in rows or two columns when more than four.
+4. **Filter bars are one wrapping row** (`.filters`): search `--w-l` (18rem when four or more filters share the row), selects 10rem to 13rem, dates 10rem, the Search button sized to its words at the end, Clear as a link button. Status filters that are really views are tabs above the row, with counts. On phones the filters go behind a **Filters** button (§W3.1), each control full width.
+5. **Lists are dense tables** (`.table` in one white panel): headings 13px 700 `--text-body`, cells 15px with 12px padding, 1px `--border-soft` lines, hover `--charis-cream`. The first column is the record's name as a bold brown link with one 14px second line; statuses as §2 badges; money right aligned; dates as "13 Dec 2026". Row actions are link buttons in the last column, right aligned (destructive in `--error`), never a full button per row and never named after the row except through `aria-label`. Simple lists show text in each row; **Rename** turns only that row into a `--w-m` field with Save and Cancel. "Showing 20 of 48" and paging under the table. A table becomes compact cards (`.table-cards`) only at 649px and below, or, for a wide table (`.table-wide` inside a `.table-scope`), when the space it sits in is under 860px. A card has at most three short lines: the name line, one muted summary line of the other facts joined with " · ", then the status badge and the row actions.
+6. **Buttons are ranked and sized to their words.** One primary (filled brown) per form at the bottom left; others secondary (white, brown border) or link buttons (no box, brown 15px 700 underlined, 44px target). Destructive actions are `--error` link buttons that open a confirm. No button is full width above 649px. A page's main action sits at the right of the title row. Choice tabs inside a panel are a compact segmented control (44px, 15px 600, the chosen one brown).
+7. **Panels are as wide as what they hold.** Admin panels: white, 1px `--border`, 24px padding, no shadow, radius 20px. A form panel is about 44rem; a table panel is full width; a side preview or summary is 360px and sticky; two-panel pages use `minmax(0, 44rem) 360px` or two equal columns. Empty sections are one muted line in the panel they belong to.
+8. **Facts, not sentences.** Read-only details use `.facts` (160px label column). Money breakdowns are table columns or a `.totals` row.
+9. **Ask Charis never covers a control at rest.** The pill stays as §F3.1 and Part H. Admin and portal pages end with 120px bottom padding; every form's primary button, its "I have checked" tick and any sticky footer bar carry `data-bottom-cta`; sticky footer bars keep their buttons on the left and leave 220px clear on the right. Long table rows may pass under the pill while scrolling.
+10. **Sticky footers stick to the window:** `position: sticky; bottom: 0` as the last child of the page, full width, white with a 1px `--border` top line, never between panels or over a field.
 
 ### Focus (both apps)
 - Every control: `:focus-visible { outline: 2px solid var(--charis-brown); outline-offset: 3px; }`. Inside the brown bar, the solid brown panel and the solid green panel the outline is white.
@@ -699,7 +722,7 @@ Form sections, each a white panel with an h3:
 5. **Charis distributor link** — "Linked distributor account (optional)": search by name or dealer reference among **approved** accounts only. Choosing one fills in the business name only if it is empty, and shows "Nothing else is copied from their account. Type the shop's contact details yourself." There is no copy button. A linked account has **Remove link**, available at any time.
 6. **Notes** — Internal note field, labelled **"Internal note (staff only, never shown on the website)"** with a lock icon.
 
-Footer bar (sticky at the bottom of the form): **Save draft** (outlined), **Save and publish** (pill CTA), and, for a draft that was never published, **Delete draft** (text button, `--error` text) opening a dialog "Delete this draft? It is removed from the list and cannot be restored here. Its history is kept in Charis's records." with **Cancel** and **Delete draft**. For a hidden outlet: **Save changes** (outlined) and **Publish on website** (pill CTA), with the same publish checks. For a published outlet: **Save changes** (pill) and **Hide from website** (text button, opens a dialog asking for a reason: "No longer stocks Charis", "Shop has closed", "Details being checked", or "Other", which shows a required text field; **Hide outlet** stays disabled until a reason is chosen and, for Other, typed). Buttons are disabled while a save is in flight.
+Footer bar (sticky at the bottom of the window, last on the page, buttons on the left): **Save draft** (outlined), **Save and publish** (pill CTA), and, for a draft that was never published, **Delete draft** (text button, `--error` text) opening a dialog "Delete this draft? It is removed from the list and cannot be restored here. Its history is kept in Charis's records." with **Cancel** and **Delete draft**. For a hidden outlet: **Save changes** (outlined) and **Publish on website** (pill CTA), with the same publish checks. For a published outlet: **Save changes** (pill) and **Hide from website** (text button, opens a dialog asking for a reason: "No longer stocks Charis", "Shop has closed", "Details being checked", or "Other", which shows a required text field; **Hide outlet** stays disabled until a reason is chosen and, for Other, typed). Buttons are disabled while a save is in flight.
 
 - Duplicate (AC-25.3): when the save is refused because another outlet in the same town has the same name and neither has a branch label, a yellow-tint panel above the footer says "There's already a 'Wide Choice Supermarket' in Port Harcourt. Add a branch label, or confirm this is a different business." with a link to the other outlet and a checkbox "This is a different business". Saving again with it ticked records the confirmation.
 - Publish blocked: list every problem the server returns at the top of the form, in the words in architecture §W4.1, each linking to its field. The same list appears when **Save changes** on a published outlet is refused.
@@ -826,7 +849,7 @@ Example figures in this document and the mockups (prices, quantities, delivery c
 
 ### S1. Look and shared parts
 
-- **Staff admin** keeps the Phase 1 look exactly as §8 sets it: yellow "CHARIS STAFF AREA" strip, brown bar, `--surface-alt` page, white panels with 1px `--border`, radius 40px, 24px padding and no shadow, dense tables, field text 16px, Nunito throughout. The mockups' grey `#F1F1EF`, 15px panels and 15px fields are not used.
+- **Staff admin** keeps the Phase 1 look exactly as §8 sets it: yellow "CHARIS STAFF AREA" strip, brown bar, `--surface-alt` page, white panels with 1px `--border`, radius 20px (`--radius-lg`), 24px padding and no shadow, dense tables, field text 16px, Nunito throughout. The mockups' grey `#F1F1EF`, 15px panels and 15px fields are not used.
 - **Portal** keeps the Phase 1 portal look: white and cream pages, roomy cards (`--radius-xl`, `--shadow-card`), one clear next step per screen.
 - **Money** uses the shared formatter (`Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN' })`, CLAUDE.md), right-aligned in tables, with tabular figures (`font-variant-numeric: tabular-nums`). Figures in this document leave out the kobo for reading.
 - **Status badges.** Every badge uses one of the styles in docs/DESIGN.md "Status styles" (background, text, border and icon from that table); no other style is used, and the cream-and-clock "Payment under review" style is **not** used for supermarket money, so it keeps meaning only a distributor receipt under review. Two badges sit side by side on every supermarket order:
@@ -1352,7 +1375,7 @@ All names, amounts and dates in this document and the mockups are made-up exampl
 
 ### R1. Look and shared parts
 
-- **Staff admin look** exactly as §8: yellow "CHARIS STAFF AREA: distributors can't see this" strip, brown bar with the logo on a white tile and the yellow "Staff admin" badge, `--surface-alt` page, white panels (1px `--border`, radius 40px, 24px padding, no shadow), Nunito throughout, page titles 34px 900 (28px on phone screens), field text 16px, 44px controls.
+- **Staff admin look** exactly as §8: yellow "CHARIS STAFF AREA: distributors can't see this" strip, brown bar with the logo on a white tile and the yellow "Staff admin" badge, `--surface-alt` page, white panels (1px `--border`, radius 20px (`--radius-lg`), 24px padding, no shadow), Nunito throughout, page titles 34px 900 (28px on phone screens), field text 16px, 44px controls.
 - **Components** from §4: the standard button (radius 15px, 600; secondary and destructive styles), tabs and filters as 44px pills with the chosen one brown with white text, tables with 13px 700 headings, native date fields with the Lagos limits (no date after today), native checkboxes and selects.
 - **Menu.** The brown bar gains **Business records** after **Supermarkets**. The section has its own links in the side nav style of Settings (44px links, the chosen one cream with brown text; on phones a select above the page): Monthly report, Entries, Salaries, Loans, Reports, Months, Categories and payees.
 - **Money** uses the shared formatter (`packages/shared/lib/money.ts`), so amounts show kobo ("₦95,000.00"), right-aligned in tables, tabular figures. Money fields are text fields with `inputmode="decimal"` and "(₦)" in the label. The CSV uses the same amounts.
@@ -1593,7 +1616,7 @@ Covers the website's blog (`/blog`, posts, author pages, share tags, sitemap and
 
 #### B3.1 Look
 
-As §8 and the Phase 5 screens: the yellow strip "CHARIS STAFF AREA: distributors can't see this", then "Signed in as {name}" and Sign out; the brown bar with the logo on a white tile, the "Staff admin" badge and the links (Orders after Queues: owner, 10 December 2026) Queues, Orders, Applications, Distributors, Outlets, Website answers, **Blog**, Supermarkets, Business records, Notifications, Settings; the `--surface-alt` page; white panels (1px `--border`, 40px radius, 24px padding, no shadow); page titles 34px 900; tables with 13px 700 `#696666` headings; 44px controls; standard buttons with 15px radius.
+As §8 and the Phase 5 screens: the yellow strip "CHARIS STAFF AREA: distributors can't see this", then "Signed in as {name}" and Sign out; the brown bar with the logo on a white tile, the "Staff admin" badge and the links (Orders after Queues: owner, 10 December 2026) Queues, Orders, Applications, Distributors, Outlets, Website answers, **Blog**, Supermarkets, Business records, Notifications, Settings; the `--surface-alt` page; white panels (1px `--border`, radius 20px (`--radius-lg`), 24px padding, no shadow); page titles 34px 900; tables with 13px 700 `#696666` headings; 44px controls; standard buttons with 15px radius.
 
 Status badges use main DESIGN status styles, text plus colour: **Live** (success: `--success` background, white text), **Draft** (waiting: `--surface-alt` with a 1px border, `--text-strong`), **Taken down** (neutral: `--charis-cream` with a 1px `--charis-brown` border, brown text).
 

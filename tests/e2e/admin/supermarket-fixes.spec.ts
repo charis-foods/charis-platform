@@ -9,10 +9,10 @@ import { smDb } from '../framework/supermarkets'
 
 const unique = (words: string): string => `${words} ${randomUUID().slice(0, 8)}`
 const openPanel = async (page: Page, name: string): Promise<Locator> => {
-  const found = page.locator('main details, main section.next-step', { has: page.locator('summary, h3', { hasText: new RegExp(`^(Next step: )?${name}$`) }) })
+  const found = page.locator('main section.sm-action-panel', { has: page.locator(':scope > h3, :scope > .panel-head > h3', { hasText: new RegExp(`^(Next step: )?${name}$`) }) })
   await expect(async () => {
     await expect(found).toHaveCount(1)
-    if (await found.evaluate((el) => el.tagName === 'DETAILS' && !el.hasAttribute('open'))) await found.locator('summary').click({ timeout: 2000 })
+    if (await found.isHidden()) await page.locator(`main button[aria-controls="${await found.getAttribute('id') ?? ''}"]`).click({ timeout: 2000 })
     await expect(found.locator('.form').first()).toBeVisible({ timeout: 2000 })
   }).toPass({ timeout: 20_000 })
   return found
@@ -132,7 +132,7 @@ test('closing a distributor shows the shares it forfeits, and after reopening st
   await step('Reopen the account and restore the forfeited share', async () => {
     await admin.confirm('Reopen account', 'Yes, reopen account')
     await expect(admin.page.getByRole('heading', { name: 'Close account' })).toBeVisible()
-    const restore = admin.main.locator('.credit', { hasText: 'Shares forfeited when this account closed' })
+    const restore = admin.main.locator('.restore-close', { hasText: 'Account closed' })
     await restore.getByLabel('Reason', { exact: true }).fill('Closed by mistake')
     const yes = restore.getByRole('button', { name: 'Yes, restore' })
     await expect(async () => {
@@ -175,7 +175,7 @@ test('staff set and correct a delivery date, change an order, apply held credit 
 
   await step('A blank delivery charge is refused, not saved as ₦0', async () => {
     const charge = await openPanel(admin.page, 'Change delivery charge')
-    await charge.getByLabel('Delivery charge (Charis\'s cost, not on the invoice)').fill('')
+    await charge.getByLabel('Delivery charge (₦)').fill('')
     await expect(charge.getByText('Enter an amount in naira, or 0.')).toBeVisible()
     await charge.getByRole('button', { name: 'Change delivery charge' }).click()
     await expect(charge.getByRole('button', { name: 'Yes, change it' })).toHaveCount(0)

@@ -320,6 +320,14 @@
 }
 
 
+@media (max-width: 1023px) {
+  .helpBox__button--away {
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
 @media (max-width: 649px) {
   .helpBox__button {
     right: 16px;

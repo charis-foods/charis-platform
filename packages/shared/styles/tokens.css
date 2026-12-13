@@ -33,9 +33,16 @@
   --shadow-soft: 2px 2px 20px 2px rgb(204, 204, 204);
   --shadow-menu: 0 0 2px 1px rgb(197, 197, 197);
 
+  --w-xs: 8rem;
+  --w-s: 14rem;
+  --w-m: 20rem;
+  --w-l: 28rem;
+  --w-form: 40rem;
+
   --page-padding-x: 10%;
+  --page-bleed: 12.5%;
 }
 
 @media (max-width: 649px) {
-  :root { --page-padding-x: 20px; }
+  :root { --page-padding-x: 20px; --page-bleed: 20px; }
 }

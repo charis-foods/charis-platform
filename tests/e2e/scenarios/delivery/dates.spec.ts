@@ -63,7 +63,7 @@ test('delivery cannot be recorded for a future day or before the order, and the 
   await staff.dashboard.open('upcoming')
   await expect(staff.link(`Record delivery ${number}`)).toHaveCount(0)
   await staff.dashboard.open('completed')
-  await expect(staff.link(`Open ${number}`)).toBeVisible()
+  await expect(staff.link(number, true)).toBeVisible()
   const invoice = portal.invoice(id)
   await invoice.open()
   await expect(invoice.article).toBeVisible()

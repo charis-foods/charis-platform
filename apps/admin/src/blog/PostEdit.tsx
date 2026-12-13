@@ -1,5 +1,6 @@
 import { Answered, NotAllowed, Refused } from '@charis/shared/lib/call'
 import { Confirm } from '@charis/shared/components/Confirm'
+import { FormRow } from '@charis/shared/components/Layout'
 import { portalUrl, websiteUrl } from '@charis/shared/links'
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react'
@@ -206,7 +207,7 @@ const Editor = ({ post, mine, choices }: EditorProps): ReactElement => {
         </Confirm>
       )}
       {status === 'unpublished' && <button type="button" className="button" data-bottom-cta disabled={busy} onClick={save}>Save changes</button>}
-      {status !== 'published' && !asking && <button ref={focusPublish} type="button" className={status === 'draft' ? 'button button-start' : 'button button-secondary'} disabled={busy} onClick={startPublish}>{publishLabel}</button>}
+      {status !== 'published' && !asking && <button ref={focusPublish} type="button" className={status === 'draft' ? 'button' : 'button button-secondary'} data-bottom-cta disabled={busy} onClick={startPublish}>{publishLabel}</button>}
       {asking && (
         <div className="confirm" role="group" aria-label={`Confirm: ${publishLabel}`} tabIndex={-1} ref={focusAsk} onKeyDown={(event) => { if (event.key === 'Escape' && !busy) closePublish() }}>
           <p>Publish this post? "{title}" by {authorName} will be on foodsfromcharis.com/blog for everyone within about 10 minutes. Its address, {shownAddress(slug ?? '')}, can't be changed after this.</p>
@@ -221,7 +222,7 @@ const Editor = ({ post, mine, choices }: EditorProps): ReactElement => {
   const more = (
     <>
       {status !== 'published' && missing.length > 0 && <p className="blog-meta">To publish, add: {missing.join(', ')}.</p>}
-      {status === 'draft' && <button type="button" className="button button-secondary" onClick={() => { setTab('preview'); postField.current?.scrollIntoView({ block: 'start' }) }}>Preview</button>}
+      {status === 'draft' && <button type="button" className="button-link" onClick={() => { setTab('preview'); postField.current?.scrollIntoView({ block: 'start' }) }}>Preview</button>}
       {status === 'draft' && version !== null && (
         <Confirm action="Delete draft" confirm="Delete" cancel="Keep it" destructive busy={busy} check={() => true} run={remove}>
           <p>Delete this draft? It has never been published. This can't be undone.</p>
@@ -244,7 +245,7 @@ const Editor = ({ post, mine, choices }: EditorProps): ReactElement => {
           </Confirm>
         </>
       )}
-      {post !== null && status === 'unpublished' && <Link className="button button-secondary" to={`/blog/${id}/history`}>View history</Link>}
+      {post !== null && status === 'unpublished' && <Link className="button-link" to={`/blog/${id}/history`}>View history</Link>}
     </>
   )
 
@@ -259,7 +260,7 @@ const Editor = ({ post, mine, choices }: EditorProps): ReactElement => {
           </div>
         )}
       </div>
-      <div className="columns blog-columns">
+      <div className="layout-form-side blog-columns">
         <div className="stack">
           <Work>
             <div className="blog-title-field"><TextInput label="Title" help={`3 to 90 characters. Shown on the blog and when the post is shared. ${count(fields.title, 90)}`} value={fields.title} change={set('title')} error={err('title')} disabled={locked} /></div>
@@ -273,15 +274,13 @@ const Editor = ({ post, mine, choices }: EditorProps): ReactElement => {
               {cover.words !== null && <span className="field-error" role="alert">{cover.words}</span>}
               {err('cover_path') !== undefined && <span id={`cover-${id}-error`} className="field-error">{err('cover_path')}</span>}
             </div>
-            <TextInput label="Describe the cover picture" help={'For people who can\'t see it. For example, "Cartons of Charis foods on shelves in our store room."'} value={fields.cover_alt} change={set('cover_alt')} error={err('cover_alt')} disabled={locked} />
-            <TextInput label="Short summary" help={`10 to 200 characters. Shown under the title on the blog and in shared links. ${count(fields.summary, 200)}`} value={fields.summary} change={set('summary')} error={err('summary')} disabled={locked} />
-            <div className="blog-pair">
-              <div className="stack blog-tight">
-                <SelectInput label="Author" help="Staff with a blog profile." value={fields.author_id} change={set('author_id')} options={authorOptions} error={err('author_id')} disabled={locked} />
-                {mine === null && <p className="blog-meta"><Link to="/blog/profile">Save your blog profile first.</Link></p>}
-              </div>
+            <TextInput label="Describe the cover picture" size="full" help={'For people who can\'t see it. For example, "Cartons of Charis foods on shelves in our store room."'} value={fields.cover_alt} change={set('cover_alt')} error={err('cover_alt')} disabled={locked} />
+            <TextInput label="Short summary" size="full" help={`10 to 200 characters. Shown under the title on the blog and in shared links. ${count(fields.summary, 200)}`} value={fields.summary} change={set('summary')} error={err('summary')} disabled={locked} />
+            <FormRow>
+              <SelectInput label="Author" help="Staff with a blog profile." value={fields.author_id} change={set('author_id')} options={authorOptions} error={err('author_id')} disabled={locked} />
               <SelectInput label="Topic" value={fields.topic} change={set('topic')} options={[['', 'Choose a topic'], ...topics]} error={err('topic')} disabled={locked} />
-            </div>
+            </FormRow>
+            {mine === null && <p className="blog-meta"><Link to="/blog/profile">Save your blog profile first.</Link></p>}
             {fields.topic === 'distributors-and-supermarkets' && (
               <div className="panel panel-neutral blog-reminder">
                 <p>Link to the For distributors page, For supermarkets page or the terms rather than writing earnings, delivery or terms here. Those pages are kept up to date.</p>
@@ -296,7 +295,7 @@ const Editor = ({ post, mine, choices }: EditorProps): ReactElement => {
               </div>
               {tab === 'write' ? (
                 <>
-                  {fields.body === '' && <button type="button" className="button button-secondary" disabled={locked} onClick={() => { set('body')('## About this recipe\n\nDescribe the dish.\n\n## Ingredients\n\n- List ingredients and amounts.\n\n## Method\n\n1. Write the steps.\n\n## Serving\n\nExplain how to serve it.'); area.current?.focus() }}>Start a recipe</button>}
+                  {fields.body === '' && <button type="button" className="button button-secondary button-start" disabled={locked} onClick={() => { set('body')('## About this recipe\n\nDescribe the dish.\n\n## Ingredients\n\n- List ingredients and amounts.\n\n## Method\n\n1. Write the steps.\n\n## Serving\n\nExplain how to serve it.'); area.current?.focus() }}>Start a recipe</button>}
                   <Toolbar area={area} body={fields.body} change={set('body')} disabled={locked} />
                   <textarea ref={area} className="blog-body" aria-labelledby={`post-${id}`} aria-describedby={`post-${id}-help${err('body') === undefined ? '' : ` post-${id}-error`}`} aria-invalid={err('body') === undefined ? undefined : true} value={fields.body} readOnly={locked} onChange={(event) => { set('body')(event.target.value) }} />
                 </>
@@ -315,7 +314,7 @@ const Editor = ({ post, mine, choices }: EditorProps): ReactElement => {
               <dt>Read time</dt><dd>{readMinutes(fields.body)} min read</dd>
               <dt>Address</dt><dd>{slug === null ? 'Made from the title when you save.' : shownAddress(slug)}<br /><span className="blog-meta">{status === 'draft' ? 'Follows the title until you publish.' : 'Fixed now it has been published.'}</span></dd>
             </dl>
-            <div className="blog-buttons"><div className="blog-main-wide">{main}</div>{more}</div>
+            <div className="blog-buttons"><div className="blog-main-wide actions">{main}</div>{more}</div>
           </Work>
           <Work title="What readers will see">
             <p className="blog-meta">When the link is shared on WhatsApp or Facebook:</p>
@@ -323,7 +322,7 @@ const Editor = ({ post, mine, choices }: EditorProps): ReactElement => {
             <p className="blog-meta">On the blog:</p>
             <BlogCard title={fields.title} summary={fields.summary} cover={fields.cover_path} coverAlt={fields.cover_alt} topic={fields.topic} author={author === null ? null : { name: author.name, photo: author.photo_path }} minutes={readMinutes(fields.body)} />
           </Work>
-          {post !== null && <Link className="blog-history-link" to={`/blog/${id}/history`}>History</Link>}
+          {post !== null && <Link className="button-link blog-history-link" to={`/blog/${id}/history`}>History</Link>}
         </div>
       </div>
       <div className="blog-bar">{main}</div>
@@ -335,8 +334,7 @@ const New = (): ReactElement => {
   const mine = useMyAuthor()
   const choices = useChoices()
   return (
-    <Page title="New post">
-      <Link to="/blog">← Blog posts</Link>
+    <Page title="New post" back={{ to: '/blog', words: 'Blog posts' }}>
       <Load query={mine}>{(me) => <Load query={choices}>{(list) => <Editor post={null} mine={me} choices={list} />}</Load>}</Load>
     </Page>
   )
@@ -351,8 +349,7 @@ const Existing = ({ id }: Readonly<{ id: string }>): ReactElement => {
   if (post.data !== undefined && post.data !== null) held.current = post.data
   const shown = held.current
   return (
-    <Page title="Blog post" heading={shown?.title ?? 'Blog post'}>
-      <Link to="/blog">← Blog posts</Link>
+    <Page title="Blog post" heading={shown?.title ?? 'Blog post'} back={{ to: '/blog', words: 'Blog posts' }}>
       {shown === null
         ? <Load query={post}>{() => <Work><p>There is no such post. <Link to="/blog">Back to all blog posts</Link></p></Work>}</Load>
         : <Load query={mine}>{(me) => <Load query={choices}>{(list) => <Editor key={shown.id} post={shown} mine={me} choices={list} />}</Load>}</Load>}

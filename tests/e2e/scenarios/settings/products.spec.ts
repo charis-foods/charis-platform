@@ -64,7 +64,7 @@ test('products: add, image, variant, price, restriction, show to distributors', 
   await settings.open('history')
   const priced = admin.page.getByRole('row').filter({ hasText: `Distributor price: ${name}, 1 kg` }).first()
   await expect(priced).toContainText('Distributor price: ₦1,999.15')
-  await expect(priced.getByRole('cell').nth(3)).toHaveText('None')
+  await expect(priced.getByRole('cell').nth(3)).toHaveText(/(^|: )None$/, { useInnerText: true })
   await expect(admin.page.getByRole('row').filter({ hasText: `Variant: ${name}, 1 kg` }).first()).toContainText('Sold per: Carton')
   const history = await admin.page.getByRole('region', { name: 'Change history table' }).innerText()
   expect(history.replace(/[\w.+-]+@[\w.-]+/g, '')).not.toMatch(/price kobo|variant id|[0-9a-f]{8}-[0-9a-f]{4}-/)

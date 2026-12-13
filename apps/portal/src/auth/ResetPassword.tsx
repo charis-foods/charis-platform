@@ -35,7 +35,7 @@ export const ResetPassword = (): ReactElement => {
         </Field>
         {send.isSuccess && <div className="panel panel-neutral" role="status">If that email has an account, a reset link is on its way.</div>}
         {send.isError && <div className="panel panel-error" role="alert">{tooManyTries(send.error) ? tooMany : noConnection}</div>}
-        <button type="submit" className="button button-large" disabled={send.isPending}>Send reset link</button>
+        <button data-bottom-cta type="submit" className="button button-large" disabled={send.isPending}>Send reset link</button>
       </form>
       <p className="small centre"><Link to="/sign-in">Back to sign in</Link></p>
     </Narrow>

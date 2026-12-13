@@ -1,0 +1,34 @@
+.sm-inline { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.sm-inline p { margin: 0; }
+.sm-products legend { margin-bottom: 12px; font-size: 16px; }
+.table-scroll { max-width: 100%; overflow-x: auto; }
+.table td.card-name { min-width: 11rem; }
+
+.sm-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; }
+.sm-action { display: contents; }
+.sm-actions > .next-step { order: -1; flex: 1 1 100%; margin-bottom: 12px; }
+.sm-action-panel { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.sm-actions .sm-action-panel:not(.next-step) { order: 1; flex: 1 1 100%; margin-top: 8px; padding-top: 16px; border-top: 1px solid var(--border-soft); }
+.sm-action-panel[hidden] { display: none; }
+.sm-action-panel h3 { margin: 0; }
+.sm-action-panel .form { gap: 16px; }
+.row-form > td { background: var(--charis-cream); }
+.row-form .sm-action-panel { padding: 4px 0; }
+
+.sm-lines td { vertical-align: top; }
+.sm-lines .field { max-width: var(--w-l); }
+.sm-summary { display: flex; flex-direction: column; gap: 16px; }
+.sm-summary .table td, .sm-summary .table th { padding: 8px 0; }
+.sm-summary .table tr:hover { background: none; }
+.sm-summary .table .total td { border-top: 2px solid var(--border); font-weight: 700; }
+
+@media (max-width: 649px) {
+  .sm-lines tr { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 12px; padding: 12px 0; border-bottom: 1px solid var(--border-soft); }
+  .sm-lines, .sm-lines tbody { display: block; width: 100%; }
+  .sm-lines thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .sm-lines td { display: block; padding: 0; border: 0; }
+  .sm-lines td.sm-line-product { flex: 1 1 100%; }
+}
+.sm-nav { margin: 0; }
+.sm-nav .chip { display: inline-flex; align-items: center; text-decoration: none; }
+.sm-nav .chip[aria-current="page"] { border-color: var(--charis-brown); background: var(--charis-brown); color: var(--surface); }

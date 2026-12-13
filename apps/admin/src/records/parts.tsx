@@ -1,6 +1,6 @@
 import { Badge } from '@charis/shared/components/Badge'
 import { Confirm } from '@charis/shared/components/Confirm'
-import { Field } from '@charis/shared/components/Field'
+import { Field, type FieldSize } from '@charis/shared/components/Field'
 import { lagosTime, today } from '@charis/shared/lib/dates'
 import { money } from '@charis/shared/lib/money'
 import type { Look } from '@charis/shared/lib/status'
@@ -40,12 +40,12 @@ const arrivedSchema = z.object({ notice: z.object({ look: z.enum(['success', 'wa
 export type Arrived = z.infer<typeof arrivedSchema>
 export const arriveWith = (look: 'success' | 'waiting', words: string): Arrived => ({ notice: { look, words } })
 
-export const RecordsPage = ({ title, heading, children }: Readonly<{ title: string; heading?: ReactNode; children: ReactNode }>): ReactElement => {
+export const RecordsPage = ({ title, heading, back, action, children }: Readonly<{ title: string; heading?: ReactNode; back?: Readonly<{ to: string; words: string }>; action?: ReactNode; children: ReactNode }>): ReactElement => {
   const location = useLocation()
   const state: unknown = location.state
   const arrived = arrivedSchema.safeParse(state)
   return (
-    <Page title={title} heading={heading ?? title}>
+    <Page title={title} heading={heading ?? title} {...(back === undefined ? {} : { back })} {...(action === undefined ? {} : { action })}>
       <div className="settings records">
         <SectionNav />
         <div className="stack">
@@ -165,9 +165,9 @@ export type HistoryRow = Readonly<{ key: string; action: string; by: string; at:
 const actionWords: Readonly<Record<string, string>> = {
   recorded: 'Recorded', created: 'Added', edited: 'Changed', voided: 'Voided', switched_off: 'Switched off', switched_on: 'Switched on', file_added: 'Receipt added', file_removed: 'Receipt removed',
 }
-export const HistoryList = ({ rows, title = 'History' }: Readonly<{ rows: readonly HistoryRow[]; title?: string }>): ReactElement => (
-  <section className="work-panel">
-    <h2>{title}</h2>
+export const HistoryList = ({ rows, title = 'History', inline = false }: Readonly<{ rows: readonly HistoryRow[]; title?: string; inline?: boolean }>): ReactElement => (
+  <section className={inline ? 'stack records-history' : 'work-panel panel-form'}>
+    {inline ? <h3>{title}</h3> : <h2>{title}</h2>}
     {rows.length === 0 ? <p className="muted">Nothing changed yet.</p> : (
       <ol className="plain-list">
         {rows.map((r) => <li key={r.key}><strong>{actionWords[r.action] ?? r.action}</strong> by {r.by}, {lagosTime(r.at)}{r.reason !== null && r.reason !== '' && <>: “{r.reason}”</>}{r.detail}</li>)}
@@ -255,15 +255,16 @@ export const useReceipts = (requestKey: string, room = 3): Receipts => {
 
 const stateWords = { waiting: 'Waiting', uploading: 'Uploading…', uploaded: 'Uploaded', error: '' } as const
 
-export const ReceiptPicker = ({ receipts, disabled = false, label = 'Receipts (up to 3, PDF, JPG or PNG, 10 MB each)' }: Readonly<{ receipts: Receipts; disabled?: boolean; label?: string }>): ReactElement => {
+export const ReceiptPicker = ({ receipts, disabled = false, label = 'Receipts', help = 'Up to 3 files, PDF, JPG or PNG, 10 MB each.' }: Readonly<{ receipts: Receipts; disabled?: boolean; label?: string; help?: string }>): ReactElement => {
   const id = useId()
   return (
     <div className="field">
       <span className="field-label" id={`${id}-label`}>{label}</span>
       <label className="picker" htmlFor={id}>
         <span>Choose files or take a photo</span>
-        <input id={id} type="file" multiple accept="image/jpeg,image/png,application/pdf" disabled={disabled || receipts.items.length >= 3} aria-labelledby={`${id}-label`} onChange={(event) => { receipts.choose(event.target.files); event.target.value = '' }} />
+        <input id={id} type="file" multiple accept="image/jpeg,image/png,application/pdf" disabled={disabled || receipts.items.length >= 3} aria-labelledby={`${id}-label`} aria-describedby={`${id}-help`} onChange={(event) => { receipts.choose(event.target.files); event.target.value = '' }} />
       </label>
+      <span className="field-help" id={`${id}-help`}>{help}</span>
       {receipts.refused.map((words) => <span key={words} className="field-error">{words}</span>)}
       {receipts.items.length > 0 && (
         <ul className="plain-list files">
@@ -271,7 +272,7 @@ export const ReceiptPicker = ({ receipts, disabled = false, label = 'Receipts (u
             <li key={i.id} className="file-row">
               <span className="file-name">{i.name}</span><span className="muted">{size(i.size)}</span>
               <span className={i.state === 'error' ? 'field-error' : 'muted'}>{i.state === 'error' ? i.error : stateWords[i.state]}</span>
-              <button type="button" className="button button-secondary" onClick={() => { receipts.remove(i.id) }}>Remove</button>
+              <button type="button" className="button-link" aria-label={`Remove ${i.name}`} onClick={() => { receipts.remove(i.id) }}>Remove</button>
             </li>
           ))}
         </ul>
@@ -304,7 +305,7 @@ export const SavedFiles = ({ files, blocked, onRemove, busy }: Readonly<{ files:
         <li key={f.id} className="file-card">
           <div className="file-row">
             {f.present
-              ? <button type="button" className="link-button" disabled={opening === f.id || shown[f.id] !== undefined} onClick={() => { open(f) }}>{fileName(f, n)}</button>
+              ? <button type="button" className="button-link" disabled={opening === f.id || shown[f.id] !== undefined} onClick={() => { open(f) }}>{fileName(f, n)}</button>
               : <span><span className="field-error">File missing</span> {fileName(f, n)}</span>}
             <span className="muted">Added by {f.added_by}, {lagosTime(f.added_at)}</span>
           </div>
@@ -328,10 +329,10 @@ export const SavedFiles = ({ files, blocked, onRemove, busy }: Readonly<{ files:
 
 export const FieldNote = ({ children }: Readonly<{ children: ReactNode }>): ReactElement => <span className="field-help">{children}</span>
 
-export const SearchPayee = ({ label, value, change, names, error, help }: Readonly<{ label: string; value: string; change: (value: string) => void; names: readonly string[]; error?: string | undefined; help?: string }>): ReactElement => {
+export const SearchPayee = ({ label, value, change, names, error, help, size }: Readonly<{ label: string; value: string; change: (value: string) => void; names: readonly string[]; error?: string | undefined; help?: string; size?: FieldSize }>): ReactElement => {
   const list = useId()
   return (
-    <Field label={label} error={error} help={help}>
+    <Field label={label} error={error} help={help} size={size}>
       {(props) => (
         <>
           <input {...props} type="text" autoComplete="off" list={list} maxLength={120} value={value} onChange={(event) => { change(event.target.value) }} />
@@ -341,3 +342,19 @@ export const SearchPayee = ({ label, value, change, names, error, help }: Readon
     </Field>
   )
 }
+
+export const CardLine = ({ shown = null, phone = [] }: Readonly<{ shown?: ReactNode; phone?: readonly string[] }>): ReactElement | null => {
+  const extra = phone.filter((p) => p !== '')
+  const has = shown !== null && shown !== '' && shown !== false
+  if (!has && extra.length === 0) return null
+  return (
+    <span className={has ? 'second-line' : 'second-line card-only'}>
+      {has && shown}
+      {extra.length > 0 && <span className="card-only">{has ? ' · ' : ''}{extra.join(' · ')}</span>}
+    </span>
+  )
+}
+
+export const RowNote = ({ span, children }: Readonly<{ span: number; children: ReactNode }>): ReactElement => (
+  <tr className="row-note"><td colSpan={span}><div className="stack">{children}</div></td></tr>
+)

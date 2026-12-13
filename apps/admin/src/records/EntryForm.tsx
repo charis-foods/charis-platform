@@ -1,6 +1,7 @@
 import { shortDate, today } from '@charis/shared/lib/dates'
 import { money, parseNaira } from '@charis/shared/lib/money'
 import { useState, type ReactElement, type SubmitEvent } from 'react'
+import { FormRow } from '@charis/shared/components/Layout'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Load } from '../ui/Load'
 import { DateInput, MoneyInput, SelectInput, TextInput, Tick } from '../ui/Inputs'
@@ -146,25 +147,27 @@ const Form = ({ settings, loans, locked, editing, start }: Readonly<{ settings: 
   const loanOptions = [['', 'Pick the loan'] as const, ...loans.filter((l) => !l.voided).map((l) => [l.id, `${l.lender}, ${shortDate(l.received_on)} (still owed ${money(l.owed_kobo)})`] as const)]
   const was = (words: string | null): string | undefined => (editing === null || words === null ? undefined : `Was ${words}`)
   return (
-    <form className="stack" noValidate onSubmit={submit}>
+    <form className="form" noValidate onSubmit={submit}>
       {editing === null
         ? <Pills label="What is it?" options={newKinds.map((k) => [k, kindWords[k]] as const)} value={kind !== '' && isNewKind(kind) ? kind : ''} change={(k) => { set({ kind: k }) }} error={errors['kind']} />
         : <p><strong>What kind it is can't change: {kindWords[editing.kind]}.</strong> To change it, void this entry and record it again.</p>}
       {editing === null && <p className="muted">Salaries are recorded on <Link to="/records/salaries">Salaries</Link>, and new loans on <Link to="/records/loans/new">Loans</Link>.</p>}
       {oldMonth !== null && <LockedPanel month={oldMonth} what="entry" />}
-      <DateInput label="Date paid" value={v.date} max={today()} change={(date) => { set({ date }) }} error={errors['paid_on']} help={was(editing === null ? null : shortDate(editing.paid_on))} />
+      <FormRow>
+        <DateInput label="Date paid" value={v.date} max={today()} change={(date) => { set({ date }) }} error={errors['paid_on']} help={was(editing === null ? null : shortDate(editing.paid_on))} />
+        <MoneyInput label="Amount (₦)" value={v.amount} change={(amount) => { set({ amount }) }} error={errors['amount_kobo']} help={was(editing === null ? null : money(editing.amount_kobo))} />
+      </FormRow>
       {lockedMonth !== null && oldMonth === null && <LockedPanel month={lockedMonth} what={editing === null ? 'new' : 'entry'} />}
-      <MoneyInput label="Amount (₦)" value={v.amount} change={(amount) => { set({ amount }) }} error={errors['amount_kobo']} help={was(editing === null ? null : money(editing.amount_kobo))} />
       {kind === 'loan_repayment' && (editing === null
-        ? <SelectInput label="Loan" value={v.loan} options={loanOptions} change={(l) => { set({ loan: l }) }} error={errors['loan_id']} />
+        ? <SelectInput label="Loan" size="l" value={v.loan} options={loanOptions} change={(l) => { set({ loan: l }) }} error={errors['loan_id']} />
         : <p>Loan: {loan === undefined ? 'This loan' : `${loan.lender}, ${shortDate(loan.received_on)}`}. To change the loan, void this and record it again.</p>)}
       {kind === 'loan_repayment' && <MoneyInput label="Interest part (₦, needed)" value={v.interest} change={(interest) => { set({ interest }) }} error={errors['interest_kobo']} help={was(editing === null ? null : money(editing.interest_kobo ?? 0))} />}
       {kind === 'salary' && editing !== null && <p>{editing.payee ?? 'This person'}, {what({ kind: 'salary', note: null, salary_month: editing.salary_month })}, People › Salaries and wages. To change the person or month, void this and record it again.</p>}
-      {showsCategory && <SelectInput label="Category" value={v.category} options={categoryOptions(settings, kind, editing?.category_id ?? null)} change={(category) => { set({ category }) }} error={errors['category_id']} help={was(editing === null ? null : `${editing.group ?? ''} › ${editing.category ?? ''}`)} />}
+      {showsCategory && <SelectInput label="Category" size="l" value={v.category} options={categoryOptions(settings, kind, editing?.category_id ?? null)} change={(category) => { set({ category }) }} error={errors['category_id']} help={was(editing === null ? null : `${editing.group ?? ''} › ${editing.category ?? ''}`)} />}
       {showsPayee && <SearchPayee label={kind === 'other_income' ? 'Received from' : 'Paid to'} value={v.payee} change={(payee) => { set({ payee }) }} names={payees} error={errors['payee']} help={editing === null ? 'Pick a name, or type a new one. A new name is added with the entry.' : `Pick a name, or type a new one. Was ${editing.payee ?? 'None'}`} />}
       {(kind === 'owner_in' || kind === 'owner_out') && <FieldNote>Owner money has no category. It shows in the cash view only.</FieldNote>}
       <Pills label="How was it paid?" options={methodOptions} value={v.method} change={(method) => { set({ method }) }} error={errors['method']} help={was(editing === null ? null : methodWords[editing.method])} />
-      {kind !== 'salary' && <TextInput label="Reference" value={v.reference} change={(reference) => { set({ reference }) }} error={errors['reference']} help={was(editing === null ? null : editing.reference ?? 'None')} />}
+      {kind !== 'salary' && <TextInput label="Reference" size="s" value={v.reference} change={(reference) => { set({ reference }) }} error={errors['reference']} help={was(editing === null ? null : editing.reference ?? 'None')} />}
       <TextInput label={showsCategory && isOther(settings, v.category) ? 'Note (needed for Other)' : 'Note'} value={v.note} change={(note) => { set({ note }) }} error={errors['note']} help={was(editing === null ? null : editing.note ?? 'None')} />
       {editing === null && <ReceiptPicker receipts={receipts} />}
       {errors['files'] !== undefined && <span className="field-error">{errors['files']}</span>}
@@ -181,7 +184,7 @@ const Form = ({ settings, loans, locked, editing, start }: Readonly<{ settings: 
         <button type="submit" className="button" data-bottom-cta disabled={sender.busy || stale || lockedMonth !== null || oldMonth !== null || blocked !== undefined || (matches.length > 0 && !different)}>{editing === null ? 'Save entry' : 'Save changes'}</button>
         {stale && <span className="field-help">Reload the page to see the change, then edit again.</span>}
         {blocked !== undefined && <span className="field-help">{blocked}</span>}
-        <Link className="button button-secondary" to={editing === null ? '/records/entries' : `/records/entries/${editing.id}`}>Cancel</Link>
+        <Link className="button-link" to={editing === null ? '/records/entries' : `/records/entries/${editing.id}`}>Cancel</Link>
       </div>
     </form>
   )
@@ -205,8 +208,8 @@ export const NewEntry = (): ReactElement => {
   const asked = kindSchema.safeParse(params.get('kind'))
   const kind: Kind | '' = asked.success && isNewKind(asked.data) ? asked.data : ''
   return (
-    <RecordsPage title="Record an entry">
-      <section className="work-panel">
+    <RecordsPage title="Record an entry" back={{ to: '/records/entries', words: 'Entries' }}>
+      <section className="work-panel panel-form">
         <Load query={settings}>{(s) => <Load query={loans}>{(l) => {
           const wanted = params.get('loan') ?? ''
           const loan = l.rows.find((x) => x.id === wanted && !x.voided)
@@ -224,8 +227,8 @@ export const EditEntry = (): ReactElement => {
   const loans = useLoans()
   const locked = useLocked()
   return (
-    <RecordsPage title="Edit an entry">
-      <section className="work-panel">
+    <RecordsPage title="Edit an entry" back={{ to: `/records/entries/${id}`, words: 'Back to the entry' }}>
+      <section className="work-panel panel-form">
         <Load query={entry}>{(e) => e === null ? <p>This entry doesn't exist.</p> : e.kind === 'loan_received'
           ? <p>Change this on the loan. <Link to={`/records/loans/${e.loan_id ?? ''}`}>Open the loan</Link></p>
           : e.voided ? <p>Voided. Record it again to change it or add a receipt.</p>

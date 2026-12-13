@@ -12,10 +12,10 @@ import { billShop } from '../pages/admin/billing'
 
 const unique = (words: string): string => `${words} ${randomUUID().slice(0, 8)}`
 const openPanel = async (page: Page, name: string): Promise<Locator> => {
-  const found = page.locator('main details, main section.next-step', { has: page.locator('summary, h3', { hasText: new RegExp(`^(Next step: )?${name}$`) }) })
+  const found = page.locator('main section.sm-action-panel', { has: page.locator(':scope > h3, :scope > .panel-head > h3', { hasText: new RegExp(`^(Next step: )?${name}$`) }) })
   await expect(async () => {
     await expect(found).toHaveCount(1)
-    if (await found.evaluate((el) => el.tagName === 'DETAILS' && !el.hasAttribute('open'))) await found.locator('summary').click({ timeout: 2000 })
+    if (await found.isHidden()) await page.locator(`main button[aria-controls="${await found.getAttribute('id') ?? ''}"]`).click({ timeout: 2000 })
     await expect(found.locator('.form').first()).toBeVisible({ timeout: 2000 })
   }).toPass({ timeout: 20_000 })
   return found
@@ -60,7 +60,7 @@ test('a payment makes the invoice copy out of date until staff issue a new one; 
     await admin.field('Branch', true).selectOption(shop)
     await admin.field('Product and size').selectOption(syrup)
     await admin.field('Quantity').fill('10')
-    await admin.field('Delivery charge (Charis\'s cost, not on the invoice)').fill('0')
+    await admin.field('Delivery charge (₦)').fill('0')
     await admin.confirm('Save and issue invoice', 'Yes, issue the invoice')
     await expect(admin.page).toHaveURL(/\/supermarkets\/orders\/[0-9a-f-]{36}$/)
   })
@@ -113,7 +113,7 @@ test('a payment makes the invoice copy out of date until staff issue a new one; 
     for (const part of ['Part paid', 'First issued', 'This version issued', 'This version replaces version 1', 'Do not pay version 1.', 'Received: ₦0.00 to ₦50,000.00', 'If you have paid since then, ask Charis for an updated copy before paying.']) expect(text).toContain(part)
     expect(text).not.toContain('Payment received')
     await admin.goto('/supermarkets/orders?tab=q_new_version')
-    await expect(admin.main.getByText('No orders here.').or(admin.main.locator('a.row-link')).first()).toBeVisible()
+    await expect(admin.main.getByText('No orders here.').or(admin.main.locator('table a.name')).first()).toBeVisible()
     await expect(admin.main.getByText(invoiceNumber)).toHaveCount(0)
   })
 
@@ -139,7 +139,7 @@ test('a payment makes the invoice copy out of date until staff issue a new one; 
     await admin.field('Branch', true).selectOption(shop)
     await admin.field('Product and size').selectOption(syrup)
     await admin.field('Quantity').fill('2')
-    await admin.field('Delivery charge (Charis\'s cost, not on the invoice)').fill('0')
+    await admin.field('Delivery charge (₦)').fill('0')
     await admin.confirm('Save and issue invoice', 'Yes, issue the invoice')
     await expect(admin.page).toHaveURL(/\/supermarkets\/orders\/[0-9a-f-]{36}$/)
     const cancel = await openPanel(admin.page, 'Cancel')
@@ -152,11 +152,11 @@ test('a payment makes the invoice copy out of date until staff issue a new one; 
     await admin.goto(`/supermarkets/accounts/${sql(`select id from public.sm_accounts where name = '${account}'`)}`)
     await admin.button('Statement', true).click()
     const table = admin.main.getByRole('table')
-    await expect(table.locator('td[data-label="Reference"]', { hasText: `Transfer ${reference}` })).toBeVisible()
+    await expect(table.locator('td[data-label="Reference"]', { hasText: `Transfer ${reference}` })).toHaveCount(1)
     await expect(table.locator('td[data-label="Branch"]').first()).toHaveText('Ada-George')
     await expect(table.locator('td[data-label="Invoice"]').first()).toHaveText(invoiceNumber)
     await expect(table.locator('td[data-label="Balance"]')).toHaveText(['₦140,000.00 owed', '₦90,000.00 owed', '₦90,000.00 owed', '₦118,000.00 owed', '₦90,000.00 owed'])
-    await expect(table.locator('td[data-label="Charge"]', { hasText: 'Credit ₦28,000.00' })).toBeVisible()
+    await expect(table.locator('td[data-label="Charge"]', { hasText: 'Credit ₦28,000.00' })).toHaveCount(1)
     await expect(table).toContainText('cancelled, nothing owed')
     await expect(table).not.toContainText('-₦')
     await expect(table).not.toContainText('Payment received')
@@ -184,7 +184,7 @@ test('a payment makes the invoice copy out of date until staff issue a new one; 
     await expect(admin.page.getByText(/^Issue an updated copy before sending/).first()).toBeVisible()
     await admin.goto('/supermarkets/orders?tab=q_new_version')
     await expect(admin.main).toContainText('Fully paid orders are left out unless their LPO number changed')
-    await expect(admin.main.getByText('No orders here.').or(admin.main.locator('a.row-link')).first()).toBeVisible()
+    await expect(admin.main.getByText('No orders here.').or(admin.main.locator('table a.name')).first()).toBeVisible()
     await expect(admin.main.getByText(invoiceNumber)).toHaveCount(0)
   })
 })

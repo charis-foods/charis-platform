@@ -206,6 +206,7 @@ test('Help answers: add a Staff answer with a link, see the price refusal, and f
   await admin.field('Answer').fill('Open Outlets, choose the shop and press Print labels.')
   await admin.button('Save').click()
   await expect(admin.page).toHaveURL(/\/help-answers$/)
+  if (isPhone(admin.page)) await admin.page.getByRole('button', { name: 'Filters', exact: true }).click()
   await admin.field('Audience').selectOption({ label: 'Staff' })
   await admin.field('Search questions and answers').fill(token)
   await expect(admin.main.locator('.answer-row')).toHaveCount(1)
@@ -217,6 +218,35 @@ test('the Ask Charis button never covers the main button on a phone', async ({ a
   await admin.as()
   await admin.goto('/help-answers/new')
   await neverCovers(admin.page)
+})
+
+test('on a phone the Ask Charis button steps aside while a field is being typed in, and comes back on blur', async ({ admin }) => {
+  test.skip(!isPhone(admin.page), 'Phone only')
+  await admin.as()
+  await admin.goto('/help-answers/new')
+  const help = helpBox(admin.page)
+  await expect(help.button).toBeVisible()
+  await expect(admin.page.getByLabel('Main question')).toBeEditable()
+  await admin.page.getByRole('group', { name: 'Audience' }).getByRole('radio').first().check()
+  await expect(admin.page.getByLabel('Link', { exact: true })).toBeEnabled()
+  await step('A text field, a text area and a select each hide it while focused', async () => {
+    for (const field of [admin.page.getByLabel('Main question'), admin.page.getByLabel('Answer', { exact: true }), admin.page.getByLabel('Link', { exact: true })]) {
+      await field.focus()
+      await expect(field).toBeFocused()
+      await expect(help.button).toBeHidden()
+      await field.blur()
+      await expect(help.button).toBeVisible()
+    }
+  })
+  await step('Moving from one field to the next keeps it hidden', async () => {
+    await admin.page.getByLabel('Main question').focus()
+    await admin.page.getByLabel('Other ways people ask').focus()
+    await expect(help.button).toBeHidden()
+  })
+  await step('A tick is not typing, so it shows again', async () => {
+    await admin.page.getByRole('checkbox', { name: 'Show as a suggested question' }).focus()
+    await expect(help.button).toBeVisible()
+  })
 })
 
 const answersRequests = (page: Page): string[] => {

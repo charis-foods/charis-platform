@@ -32,7 +32,7 @@
 .header-link:hover { border-bottom-color: var(--charis-yellow); }
 .header-link[aria-current="page"] { border-bottom-color: var(--charis-brown); }
 
-.page { display: flex; flex-direction: column; gap: 28px; padding: 48px var(--page-padding-x) 80px; }
+.page { display: flex; flex-direction: column; gap: 28px; padding: 48px var(--page-padding-x) 120px; }
 .page-soft { background: var(--charis-cream-soft); }
 .page h1 { font-size: 48px; font-weight: 900; line-height: 1.12; }
 .page p { font-size: 18px; }

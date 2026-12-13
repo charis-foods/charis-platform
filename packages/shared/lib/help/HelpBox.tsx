@@ -53,6 +53,17 @@ const readItems = (user: string): readonly Item[] => {
 
 const phoneQuery = '(max-width: 649px)'
 const isPhone = (): boolean => typeof window !== 'undefined' && window.matchMedia(phoneQuery).matches
+const tabletQuery = '(max-width: 1023px)'
+const notTyped = new Set(['checkbox', 'radio', 'button', 'submit', 'reset', 'file', 'range', 'color', 'image', 'hidden'])
+const typingIn = (el: Element | null): boolean => {
+  if (el === null || el.closest('.helpBox__box') !== null) return false
+  if (el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement) return true
+  return el instanceof HTMLInputElement && !notTyped.has(el.type)
+}
+const keyboardUp = (): boolean => {
+  const view = window.visualViewport
+  return view !== null && window.innerHeight - view.height > 150
+}
 
 const greeting = 'Hi, ask how to do something or what something means.'
 const note = "Answers are written by the Charis team. Ask Charis is not a person. Questions you send are read by Charis staff and kept for up to 180 days after the reply. Don't type passwords or bank details."
@@ -83,6 +94,7 @@ const Box = ({ db, user, links, placeholder, onSignIn }: Omit<Props, 'user' | 's
   const [text, setText] = useState('')
   const [fieldError, setFieldError] = useState<string | null>(null)
   const [lift, setLift] = useState(0)
+  const [typing, setTyping] = useState(false)
   const [questions, setQuestions] = useState<Questions>({ state: 'loading' })
   const button = useRef<HTMLButtonElement>(null)
   const field = useRef<HTMLInputElement>(null)
@@ -151,6 +163,24 @@ const Box = ({ db, user, links, placeholder, onSignIn }: Omit<Props, 'user' | 's
     document.body.style.overflow = 'hidden'
     return () => { document.body.style.overflow = was; window.scrollTo(0, y) }
   }, [open])
+
+  useEffect(() => {
+    let timer = 0
+    const check = (): void => { setTyping(window.matchMedia(tabletQuery).matches && (typingIn(document.activeElement) || keyboardUp())) }
+    const later = (): void => { window.clearTimeout(timer); timer = window.setTimeout(check, 0) }
+    check()
+    document.addEventListener('focusin', check)
+    document.addEventListener('focusout', later)
+    window.addEventListener('resize', check)
+    window.visualViewport?.addEventListener('resize', check)
+    return () => {
+      window.clearTimeout(timer)
+      document.removeEventListener('focusin', check)
+      document.removeEventListener('focusout', later)
+      window.removeEventListener('resize', check)
+      window.visualViewport?.removeEventListener('resize', check)
+    }
+  }, [])
 
   useEffect(() => {
     let frame = 0
@@ -366,7 +396,7 @@ const Box = ({ db, user, links, placeholder, onSignIn }: Omit<Props, 'user' | 's
       <button
         ref={button}
         type="button"
-        className="helpBox__button"
+        className={typing && !open ? 'helpBox__button helpBox__button--away' : 'helpBox__button'}
         style={{ transform: lift === 0 ? undefined : `translateY(-${String(lift)}px)` }}
         onKeyDown={(event) => { if (event.key === 'Escape' && open) { event.preventDefault(); close() } }}
         aria-label={label}
