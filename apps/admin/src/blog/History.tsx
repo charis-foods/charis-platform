@@ -44,10 +44,9 @@ export const History = (): ReactElement => {
   const events = usePostEvents(id)
   const names = useAuthorNames()
   return (
-    <Page title="Post history" heading={post.data?.title === undefined ? 'Post history' : `History: ${post.data.title}`}>
-      {post.data !== null && <Link to={`/blog/${id}`}>← Back to the post</Link>}
+    <Page title="Post history" heading={post.data?.title === undefined ? 'Post history' : `History: ${post.data.title}`} back={post.data === null ? { to: '/blog', words: 'Blog posts' } : { to: `/blog/${id}`, words: 'Back to the post' }}>
       {post.data === null ? <Work><p>There is no such post. <Link to="/blog">Back to all blog posts</Link></p></Work> : (
-      <Work>
+      <section className="work-panel panel-fit panel-m" aria-label="Post history">
         <p className="muted">Newest first. Times are Nigerian time. History can't be edited or deleted.</p>
         <Load query={events}>
           {(list) => list.length === 0 ? <p>Nothing here yet.</p> : (
@@ -66,7 +65,7 @@ export const History = (): ReactElement => {
             </ul>
           )}
         </Load>
-      </Work>
+      </section>
       )}
     </Page>
   )

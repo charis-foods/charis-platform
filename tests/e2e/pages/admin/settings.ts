@@ -24,8 +24,8 @@ export const settings = (page: Page): Settings => {
     save: base.button('Save', true),
     panel: (title) => page.locator('.work-panel').filter({ has: page.getByRole('heading', { name: title }) }),
     product: (name) => page.locator('details').filter({ hasText: name }),
-    variant: (product, label) => product.locator('fieldset.credit').filter({ has: page.locator('legend', { hasText: new RegExp(`^${label}$`) }) }),
-    zone: (name) => page.locator('fieldset.credit').filter({ hasText: name }),
+    variant: (product, label) => product.locator('fieldset.variant').filter({ has: page.locator('legend', { hasText: new RegExp(`^${label}$`) }) }),
+    zone: (name) => page.getByRole('row').filter({ has: page.getByRole('cell', { name, exact: true }) }),
     price: (product, size) => page.getByRole('region', { name: 'Prices table' }).getByRole('row').filter({ has: page.getByRole('rowheader', { name: new RegExp(`^${product}, ${size}`) }) }),
     bankAccount: (bank, name, number) => step(`Save the bank account ${bank}, ${name}, ${number}`, async () => {
       await base.field('Bank', true).fill(bank)

@@ -83,7 +83,7 @@ export const Register = (): ReactElement => {
         <h2 id="register-title">Apply to become a distributor</h2>
         <p className="hint">All fields are required.</p>
         <ApplicationFields entries={entries} errors={errors} disabled={apply.isPending} change={(changes) => { setEntries((now) => ({ ...now, ...changes })) }} email={(
-          <Field label="Email" error={emailError}>
+          <Field label="Email" size="m" error={emailError}>
             {(props) => <input {...props} type="email" autoComplete="email" disabled={apply.isPending} value={email} onChange={(event) => { setEmail(event.target.value) }} />}
           </Field>
         )} />

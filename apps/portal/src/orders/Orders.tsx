@@ -33,7 +33,7 @@ export const OrderCard = ({ order: o }: Readonly<{ order: Order }>): ReactElemen
       </div>
       <div className="actions">
         {step !== null && <Link className="button" to={step.to} aria-label={`${step.label}, ${o.order_number}`}>{step.label}</Link>}
-        <Link className="button button-secondary" to={`/orders/${o.id}`} aria-label={`View order ${o.order_number}`}>View order</Link>
+        <Link className="button-link" to={`/orders/${o.id}`} aria-label={`View order ${o.order_number}`}>View order</Link>
       </div>
     </li>
   )

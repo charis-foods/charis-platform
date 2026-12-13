@@ -1,10 +1,11 @@
 import { lagosTime } from '@charis/shared/lib/dates'
+import { Filters } from '@charis/shared/components/Layout'
 import { useState, type ReactElement } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { SelectInput, TextInput } from '../ui/Inputs'
 import { Load } from '../ui/Load'
 import { useSaid } from './useSaid'
-import { Page, Work } from '../ui/Page'
+import { Page } from '../ui/Page'
 import { cardPath, pictureUrl, statusWords, topics, topicWords, usePosts, type PostListItem, type PostStatus } from './data'
 import './blog.css'
 
@@ -17,19 +18,24 @@ const matches = (p: PostListItem, text: string): boolean => {
   return t === '' || [p.title, p.summary ?? ''].some((part) => part.toLowerCase().includes(t))
 }
 
-const PostRow = ({ post: p }: Readonly<{ post: PostListItem }>): ReactElement => (
-  <li className="blog-row">
-    <span className="blog-row-cover">{p.cover_path === null ? <span className="blog-thumb blog-share-empty" aria-hidden /> : <img className="blog-thumb" src={pictureUrl(cardPath(p.cover_path))} alt="" />}</span>
-    <span className="blog-row-title">
-      <Link to={`/blog/${p.id}`}>{p.title}</Link>
-      <span className="blog-meta">{p.status_line}</span>
-    </span>
-    <span className="blog-row-cell"><span className="blog-row-label">Status</span><StatusBadge status={p.status} /></span>
-    <span className="blog-row-cell"><span className="blog-row-label">Topic</span>{p.topic === null ? 'None' : topicWords[p.topic] ?? p.topic}</span>
-    <span className="blog-row-cell"><span className="blog-row-label">Author</span>{p.author_name ?? 'None'}</span>
-    <span className="blog-row-cell blog-meta"><span className="blog-row-label">Last change</span>{lagosTime(p.last_changed_at ?? p.updated_at)}</span>
-  </li>
-)
+const PostRow = ({ post: p }: Readonly<{ post: PostListItem }>): ReactElement => {
+  const topicShown = p.topic === null ? 'No topic' : topicWords[p.topic] ?? p.topic
+  const changed = lagosTime(p.last_changed_at ?? p.updated_at)
+  return (
+    <tr className="blog-row">
+      <td className="wide-only blog-row-cover">{p.cover_path === null ? <span className="blog-thumb blog-share-empty" aria-hidden /> : <img className="blog-thumb" src={pictureUrl(cardPath(p.cover_path))} alt="" />}</td>
+      <td>
+        <Link className="name" to={`/blog/${p.id}`}>{p.title}</Link>
+        <span className="second-line">{p.status_line}</span>
+        <span className="second-line phone-only">{topicShown} · {p.author_name ?? 'No author'} · {changed}</span>
+      </td>
+      <td><StatusBadge status={p.status} /></td>
+      <td className="wide-only">{p.topic === null ? 'None' : topicWords[p.topic] ?? p.topic}</td>
+      <td className="wide-only">{p.author_name ?? 'None'}</td>
+      <td className="wide-only blog-meta">{changed}</td>
+    </tr>
+  )
+}
 
 export const Posts = (): ReactElement => {
   const [search, setSearch] = useSearchParams()
@@ -47,32 +53,32 @@ export const Posts = (): ReactElement => {
     })
   }
   return (
-    <Page title="Blog posts">
-      <p className="muted">Posts on foodsfromcharis.com/blog. Changes show on the website within about 10 minutes.</p>
-      <div className="actions">
-        <Link className="button button-start" to="/blog/new">New post</Link>
-        <Link className="button button-secondary" to="/blog/profile">My blog profile</Link>
-      </div>
-      <Work>
-        <div className="search">
+    <Page title="Blog posts" action={<div className="actions"><Link className="button-link" to="/blog/profile">My blog profile</Link><Link className="button" to="/blog/new">+ New post</Link></div>}>
+      <p className="lead">Posts on foodsfromcharis.com/blog. Changes show on the website within about 10 minutes.</p>
+      <section className="work-panel" aria-label="Blog posts">
+        <Filters>
+          <TextInput label="Search titles and summaries" type="search" value={text} change={setText} />
           <SelectInput label="Show" value={show} change={(v) => { set('show', v) }} options={shows} />
           <SelectInput label="Topic" value={topic} change={(v) => { set('topic', v) }} options={[['', 'All topics'], ...topics]} />
-          <div role="search"><TextInput label="Search titles and summaries" type="search" value={text} change={setText} /></div>
-        </div>
+        </Filters>
         <Load query={all}>
           {(list) => {
-            if (list.length === 0) return <div className="stack"><p>Nothing here yet.</p><Link className="button button-start" to="/blog/new">New post</Link></div>
+            if (list.length === 0) return <div className="stack"><p className="muted">Nothing here yet.</p><Link className="button" to="/blog/new">New post</Link></div>
             const found = list.filter((p) => (show === '' || p.status === show) && (topic === '' || p.topic === topic) && matches(p, text))
             return (
               <>
-                {found.length > 0 && <div className="blog-head" aria-hidden><span>Cover</span><span>Title</span><span>Status</span><span>Topic</span><span>Author</span><span>Last change</span></div>}
-                <ul className="plain-list blog-list">{found.map((p) => <PostRow key={p.id} post={p} />)}</ul>
-                <p className="muted" role="status">{found.length === 1 ? '1 post.' : `${String(found.length)} posts.`}</p>
+                {found.length === 0 ? <p className="muted">No posts match. Change the search or the filters.</p> : (
+                  <table className="table table-cards table-compact blog-table">
+                    <thead><tr><th scope="col" className="wide-only"><span className="visually-hidden">Cover</span></th><th scope="col">Title</th><th scope="col">Status</th><th scope="col" className="wide-only">Topic</th><th scope="col" className="wide-only">Author</th><th scope="col" className="wide-only">Last change</th></tr></thead>
+                    <tbody>{found.map((p) => <PostRow key={p.id} post={p} />)}</tbody>
+                  </table>
+                )}
+                <div className="table-foot"><span role="status">{found.length === 1 ? '1 post.' : `${String(found.length)} posts.`}</span></div>
               </>
             )
           }}
         </Load>
-      </Work>
+      </section>
     </Page>
   )
 }
