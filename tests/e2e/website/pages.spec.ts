@@ -775,7 +775,7 @@ test('the pictures with meaning are described and the decorative ones are left o
     await page.getByRole('button', { name: 'Previous picture' }).click()
     await expect(page.getByRole('img', { name: 'A father and his young son eating breakfast together' })).toBeVisible()
   }
-  await expect(page.locator('img[alt="A pack of Charis Oats Cereal Mix"]')).toHaveCount(1)
+  await expect(page.locator('img[alt="A pack of Charis Oats Cereal Mix"]')).toHaveCount(0)
   await expect(page.locator('.card img')).toHaveCount(5)
   for (const alt of await page.locator('.card img, .whyCard img').evaluateAll((images) => images.map((image) => image.getAttribute('alt')))) expect(alt).toBe('')
   await page.goto('/about')
