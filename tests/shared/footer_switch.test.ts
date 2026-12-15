@@ -16,8 +16,8 @@ const column = (footer: ReactElement, name: string): readonly (readonly [string,
 
 const company = (footer: ReactElement): readonly (readonly [string, string])[] => column(footer, 'Company')
 
-test('both footer switches are off until launch', () => {
-  expect([websiteSwitch, portalSwitch]).toEqual([false, false])
+test('both footer sign-in switches are on since launch', () => {
+  expect([websiteSwitch, portalSwitch]).toEqual([true, true])
 })
 
 test('the website blog switch is on and the portal blog switch stays off until launch', () => {
@@ -26,8 +26,8 @@ test('the website blog switch is on and the portal blog switch stays off until l
 
 test('the website footer adds Distributor sign in after Become a distributor only when switched on', () => {
   expect(company(createElement(WebsiteFooter))).toEqual([['About Us', '/about'], ['Blog', '/blog'], ['Contact Us', '/contact']])
-  expect(column(createElement(WebsiteFooter), 'Work with us').map(([label]) => label)).toEqual(['Where To Buy', 'Distributors', 'Supermarkets', 'Become a distributor'])
-  expect(column(createElement(WebsiteFooter, { signIn: true }), 'Work with us')).toEqual([
+  expect(column(createElement(WebsiteFooter, { signIn: false }), 'Work with us').map(([label]) => label)).toEqual(['Where To Buy', 'Distributors', 'Supermarkets', 'Become a distributor'])
+  expect(column(createElement(WebsiteFooter), 'Work with us')).toEqual([
     ['Where To Buy', '/where'],
     ['Distributors', '/distributors'],
     ['Supermarkets', '/supermarkets'],
@@ -37,8 +37,8 @@ test('the website footer adds Distributor sign in after Become a distributor onl
 })
 
 test('the portal footer adds Distributors, Supermarkets and Distributor sign in only when switched on', () => {
-  expect(company(createElement(PortalFooter)).map(([label]) => label)).toEqual(['About Us', 'Where To Buy', 'Become a distributor', 'Contact Us'])
-  const on = company(createElement(PortalFooter, { launched: true }))
+  expect(company(createElement(PortalFooter, { launched: false })).map(([label]) => label)).toEqual(['About Us', 'Where To Buy', 'Become a distributor', 'Contact Us'])
+  const on = company(createElement(PortalFooter))
   expect(on.map(([label]) => label)).toEqual(['About Us', 'Where To Buy', 'Distributors', 'Supermarkets', 'Become a distributor', 'Distributor sign in', 'Contact Us'])
   expect(on.find(([label]) => label === 'Distributors')?.[1]).toMatch(/\/distributors$/)
   expect(on.find(([label]) => label === 'Supermarkets')?.[1]).toMatch(/\/supermarkets$/)
@@ -64,8 +64,8 @@ test('the header About menu shows Blog to /blog only when the blog switch is on'
 })
 
 test('the portal footer shows Blog after About Us, to the website blog, only when its blog switch is on', () => {
-  expect(company(createElement(PortalFooter, { blog: false })).map(([label]) => label)).toEqual(['About Us', 'Where To Buy', 'Become a distributor', 'Contact Us'])
-  const on = company(createElement(PortalFooter, { blog: true }))
+  expect(company(createElement(PortalFooter, { blog: false, launched: false })).map(([label]) => label)).toEqual(['About Us', 'Where To Buy', 'Become a distributor', 'Contact Us'])
+  const on = company(createElement(PortalFooter, { blog: true, launched: false }))
   expect(on.map(([label]) => label)).toEqual(['About Us', 'Blog', 'Where To Buy', 'Become a distributor', 'Contact Us'])
   expect(on[1]?.[1]).toMatch(/^(https:\/\/foodsfromcharis\.com|http:\/\/localhost:5175)\/blog$/)
   expect(on[0]?.[1].replace(/\/about$/, '/blog')).toBe(on[1]?.[1])

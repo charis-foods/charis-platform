@@ -53,7 +53,8 @@ test('every link goes where DESIGN.md says, and there are no others', async ({ p
     ['Distributor portal', '/'], ['Sign in', '/sign-in'], ['Become a distributor', '/register'],
     ['Premium Date Fruit Syrup', 'https://foodsfromcharis.com/product/syrup'], ['Multi Grain Cereal', 'https://foodsfromcharis.com/product/grain'], ['Multi Grain Whole Meal', 'https://foodsfromcharis.com/product/meal'],
     ['Oats Cereal Mix', 'https://foodsfromcharis.com/product/oats'], ['Dates Seed Tea', 'https://foodsfromcharis.com/product/date'],
-    ['About Us', 'https://foodsfromcharis.com/about'], ['Where To Buy', 'https://foodsfromcharis.com/where'], ['Become a distributor', '/register'], ['Contact Us', 'https://foodsfromcharis.com/contact'], ['Terms and privacy', '/terms'],
+    ['About Us', 'https://foodsfromcharis.com/about'], ['Where To Buy', 'https://foodsfromcharis.com/where'], ['Distributors', 'https://foodsfromcharis.com/distributors'], ['Supermarkets', 'https://foodsfromcharis.com/supermarkets'],
+    ['Become a distributor', '/register'], ['Distributor sign in', '/sign-in'], ['Contact Us', 'https://foodsfromcharis.com/contact'], ['Terms and privacy', '/terms'],
   ])
   await expect(page.locator('body')).not.toContainText(/Blog|Social|©|reserved|Designed by/)
   await expect(page.locator('.strip')).toHaveText('HomeOur ProductsAbout UsWhere To Buy')
@@ -105,7 +106,7 @@ test('the phone menu works by keyboard', async ({ page }) => {
 test('every stop by keyboard is named and shows a brown ring', async ({ page }) => {
   await page.goto('/nowhere')
   const stops = await tabStops(page)
-  expect(stops).toHaveLength(isPhone(page) ? 16 : 17)
+  expect(stops).toHaveLength(isPhone(page) ? 19 : 20)
   for (const stop of stops) expect(stop).toEqual({ name: expect.stringMatching(/\w/), outline: 'solid 2px', colour: 'rgb(77, 70, 55)' })
 })
 
