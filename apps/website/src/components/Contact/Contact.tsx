@@ -11,7 +11,7 @@ export default function Contact(): ReactElement {
       <p className="contact__content">
         Learn more about functional and wholesome foods from Charis
       </p>
-      <Link data-aos="fade-up" className="contact__button" to="/contact">
+      <Link className="contact__button" to="/contact">
         <div className="contact__buttonIcon"></div>
         <span className="contact__buttonText">Contact Us</span>
       </Link>

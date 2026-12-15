@@ -82,17 +82,21 @@
   
   .productsSroller__content{
     pointer-events: none;
-    margin-top: -50px;
-    flex-wrap: wrap;
-    padding: 0;
-    display: flex;
+    margin-top: -30px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
     overflow: visible;
-    width: 100vw;
-    margin-left: -100px;
-    padding: 50px;
+    width: auto;
+    padding: 20px;
     margin-inline: 0px;
     height: fit-content;
     transform: translateX(0px);
+  }
+
+  .productsSroller__content > .productsScrollerCard{
+    width: auto;
+    margin: 0;
   }
 }
 @media screen and (max-width: 649px) {

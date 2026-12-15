@@ -233,30 +233,26 @@ The panel's colour says what the person should do, so it may differ from the bad
 - At 649px and below the links move into a menu opened by a 44px or larger button with a label and `aria-expanded`. The menu is white with `--shadow-menu`. The menu shows the cart as "Cart (n)". On phones, Cart also stays visible in the header outside the menu, with the number of lines when the cart is not empty, and after "Added to your cart." the Products page offers a **View cart** link (PR #78, 10 December 2026). Pending and approved distributors sign out with the button on Profile (`Profile.dc.html`), which shows even while Profile is loading or has failed to load, so there is always a way to sign out (AC-01.4).
 
 ### Footer
-- Background `#F8F8F8`. On the website, five short columns (owner, 6 December 2026: more columns, fewer rows), 40px apart with 6% side padding; three columns from 650 to 1000px; on phones a two-column grid with the brand across the top:
+- Background `#F8F8F8`. Two short link lists, no product list (owner, 15 December 2026: each product is already in the header's Products menu, and "Become a distributor" repeated Distributors). On the website, four columns 40px apart with 6% side padding; three columns from 650 to 1000px; on phones the brand across the top, then Explore and Work with us side by side, then Social across the bottom:
   1. Logo (150px), "Charis Foods" (Nunito 700 32px), "Functional and wholesome foods." (400 16px)
-  2. **Products:** Premium Date Fruit Syrup, Multi Grain Cereal, Multi Grain Whole Meal, Oats Cereal Mix, Dates Seed Tea
-  3. **Company:** About Us, Blog, Contact Us
-  4. **Work with us:** Where To Buy, Distributors, Supermarkets, Become a distributor, and Distributor sign in at launch (ARCHITECTURE §F2)
+  2. **Explore:** Our Products (`/#products`), Where To Buy, About Us, Blog, Contact Us
+  3. **Work with us:** Distributors, Supermarkets, Distributor sign in (ARCHITECTURE §F2). The Distributors page carries the Apply button, so the footer has no "Become a distributor".
   5. **Social:** Instagram, Facebook, Twitter as 40px yellow circles (12px apart on phones)
-- The portal footer keeps its own **Discover** and **Company** columns (Company: About Us, Blog, Where To Buy, Become a distributor, Contact Us, with Phase 4's Distributors, Supermarkets and Distributor sign in); it is not changed by the website's five columns. Phase 6: Blog shows only when the blog switch is on (the website's is on since 7 December 2026, the portal's stays off until launch step 9), going to `/blog` on the website and to `https://foodsfromcharis.com/blog` after About Us on the portal (§B2.4). In the portal, each social circle sits inside a 44px link.
+- The portal footer has the same two lists (owner, 15 December 2026), with website addresses: **Explore** (Our Products, Where To Buy, About Us, Blog when its blog switch is on, Contact Us) and **Work with us** (Distributors, Supermarkets, Distributor sign in; before launch only Become a distributor), then Terms and privacy. Phase 6: Blog shows only when the blog switch is on (the website's is on since 7 December 2026, the portal's stays off until launch step 9), going to `/blog` on the website and to `https://foodsfromcharis.com/blog` after About Us on the portal (§B2.4). In the portal, each social circle sits inside a 44px link.
 - Bottom line: copyright, Nunito 400 16px.
-- The footer is content height on the site (owner, 6 December 2026: the full-screen footer and the "Designed by" credit were removed) and in the portal, because a full-screen footer gets in the way. Links, and nothing else (four wait for Charis; Phase 4 adds Distributors and Supermarkets after Where To Buy and Distributor sign in after Become a distributor, all switched on at launch step 9, ARCHITECTURE §F2):
+- **Footers on phones (≤649px; owner, 15 December 2026):** the brand block on top, then Explore and Work with us side by side, then Social (website). The site footer keeps 104px under its last line so the Ask Charis pill never covers it.
+- The footer is content height on the site (owner, 6 December 2026: the full-screen footer and the "Designed by" credit were removed) and in the portal, because a full-screen footer gets in the way. Links, and nothing else (Distributors, Supermarkets and Distributor sign in switched on at launch step 9, ARCHITECTURE §F2; product links and Become a distributor removed, owner, 15 December 2026):
 
 | Link | Address |
 |---|---|
-| Premium Date Fruit Syrup | `https://foodsfromcharis.com/product/syrup` |
-| Multi Grain Cereal | `https://foodsfromcharis.com/product/grain` |
-| Multi Grain Whole Meal | `https://foodsfromcharis.com/product/meal` |
-| Oats Cereal Mix | `https://foodsfromcharis.com/product/oats` |
-| Dates Seed Tea | `https://foodsfromcharis.com/product/date` |
-| About Us | `https://foodsfromcharis.com/about` |
+| Our Products | `https://foodsfromcharis.com/#products` |
 | Where To Buy | `https://foodsfromcharis.com/where` |
-| Become a distributor | `https://distributors.foodsfromcharis.com/register` |
+| About Us | `https://foodsfromcharis.com/about` |
 | Contact Us | `https://foodsfromcharis.com/contact` |
-| Distributors (Phase 4, behind the launch switch) | `https://foodsfromcharis.com/distributors` |
-| Supermarkets (Phase 4, behind the launch switch) | `https://foodsfromcharis.com/supermarkets` |
-| Distributor sign in (Phase 4, behind the launch switch) | `/sign-in` |
+| Distributors | `https://foodsfromcharis.com/distributors` |
+| Supermarkets | `https://foodsfromcharis.com/supermarkets` |
+| Distributor sign in | `https://distributors.foodsfromcharis.com/sign-in` (portal: `/sign-in`) |
+| Become a distributor (portal only, before launch) | `/register` |
 | Blog (Phase 6, behind the blog switch: website on since 7 December 2026, portal off until launch step 9) | website: `/blog` (an in-app link); portal: `https://foodsfromcharis.com/blog`. The old `http://blog.charisfood.com` link is removed (owner, 6 December 2026, PRD Part B FR-63) |
 | Instagram | `https://www.instagram.com/charisfoodng/` **Left out until confirmed** |
 | Facebook | `https://www.facebook.com/charisfoodng/` **Left out until confirmed** |
@@ -1256,7 +1252,7 @@ Order and wording from PRD FR-41.
 - **Conversation**: scrolls; 16px padding.
   - Charis's messages: left, `--charis-cream` background, `--text-strong` 16px, 24px radius with the bottom-left corner 6px.
   - Visitor's messages: right, `--charis-brown` background, white 16px, bottom-right corner 6px.
-  - Buttons under an answer: the site's brown pills with a 34px `--charis-yellow` circle and arrow, white 15px Nunito 600 text, at least 44px tall, wrapping.
+  - Buttons under an answer: white pills with a 1.5px `--charis-brown` border, a 34px `--charis-yellow` circle and arrow, brown 15px Nunito 600 text, at least 44px tall, wrapping. They are outlined so they never look like the visitor's own brown messages (owner, 15 December 2026).
   - Suggested questions and "Did you mean" items: white pills (1px `#DCDCDC`, fully rounded) with a small yellow dot, one per line, full width, left-aligned text, at least 44px tall.
   - A live shops answer shows up to three small rows (shop name 16px bold, area and town 14px `--text-body`) inside the message, then **See all shops**.
 - **Typing area**: pinned to the bottom, 1px `--border` top line; a visible label "Type your question" (13px Nunito 700, `--text-strong`) above a 16px text field, placeholder "e.g. How do I become a distributor?" in `--text-body`; a 46px `--charis-yellow` round Send button with a dark arrow (like the products scroller's arrow), accessible name "Send".
