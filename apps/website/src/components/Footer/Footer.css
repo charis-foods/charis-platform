@@ -161,11 +161,6 @@
     padding-bottom: 104px;
   }
 
-  .footer__top{
-    grid-template-columns: minmax(0, 1fr);
-    gap: 28px;
-  }
-
   .footer__name{
     margin-top: 20px;
   }
@@ -174,19 +169,8 @@
     margin-top: 12px;
   }
 
-  .footer__top > nav.footer__column{
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    align-items: start;
-    gap: 12px 24px;
-  }
-
-  .footer__top > nav.footer__column .footer__columnTitle{
+  .footer__top > .footer__column:last-child{
     grid-column: 1 / -1;
-  }
-
-  .footer__top > nav.footer__column .footerColumnRow{
-    margin-top: 0;
   }
 
   .footer__middle{

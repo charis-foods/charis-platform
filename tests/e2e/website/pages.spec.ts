@@ -25,7 +25,6 @@ const products = [
   { path: '/product/date', name: 'Dates Seed Tea', image: 'Box of Charis Dates Seed Tea' },
 ] as const
 
-const portalRegister = 'https://distributors.foodsfromcharis.com/register'
 const portalSignIn = 'https://distributors.foodsfromcharis.com/sign-in'
 
 const brokenImages = (page: Page): Promise<string[]> =>
@@ -716,11 +715,12 @@ test('the header, footer, logo and product cards are real links the keyboard can
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL(/\/where$/)
   const footer = page.locator('footer')
-  for (const [name, href] of [['Premium Date Fruit Syrup', '/product/syrup'], ['Multi Grain Cereal', '/product/grain'], ['Multi Grain Whole Meal', '/product/meal'], ['Oats Cereal Mix', '/product/oats'], ['Dates Seed Tea', '/product/date'], ['About Us', '/about'], ['Blog', '/blog'], ['Where To Buy', '/where'], ['Distributors', '/distributors'], ['Supermarkets', '/supermarkets'], ['Become a distributor', portalRegister], ['Distributor sign in', portalSignIn], ['Contact Us', '/contact']] as const) {
+  for (const [name, href] of [['Our Products', '/#products'], ['Where To Buy', '/where'], ['About Us', '/about'], ['Blog', '/blog'], ['Contact Us', '/contact'], ['Distributors', '/distributors'], ['Supermarkets', '/supermarkets'], ['Distributor sign in', portalSignIn]] as const) {
     await expect(footer.getByRole('link', { name, exact: true })).toHaveAttribute('href', href)
   }
-  await expect(footer.getByRole('navigation', { name: 'Company' }).getByRole('link')).toHaveText(['About Us', 'Blog', 'Contact Us'])
-  await expect(footer.getByRole('navigation', { name: 'Work with us' }).getByRole('link')).toHaveText(['Where To Buy', 'Distributors', 'Supermarkets', 'Become a distributor', 'Distributor sign in'])
+  await expect(footer.getByRole('navigation', { name: 'Explore' }).getByRole('link')).toHaveText(['Our Products', 'Where To Buy', 'About Us', 'Blog', 'Contact Us'])
+  await expect(footer.getByRole('navigation', { name: 'Work with us' }).getByRole('link')).toHaveText(['Distributors', 'Supermarkets', 'Distributor sign in'])
+  await expect(footer.getByRole('link', { name: 'Become a distributor' })).toHaveCount(0)
   await expect(footer.getByRole('link', { name: 'Blog', exact: true })).not.toHaveAttribute('target', /.+/)
   await expect(footer.getByRole('link', { name: 'Charis Foods home' })).toHaveAttribute('href', '/')
   for (const social of ['Instagram', 'Facebook', 'Twitter', 'LinkedIn']) await expect(footer.getByRole('link', { name: `Charis Foods on ${social}` })).toBeVisible()
@@ -981,5 +981,24 @@ test('legacy page text stays still and reduced motion removes picture transition
       const style = getComputedStyle(element)
       return style.transitionDuration !== '0s' || style.animationName !== 'none' || style.opacity !== '1' || style.transform !== 'none'
     }).map((element) => element.getAttribute('class')))).toEqual([])
+  }
+})
+
+test('on a phone, product pages keep every product card inside the screen and show the Contact Us button (owner, 15 December 2026)', async ({ page }) => {
+  test.skip(!isPhone(page), 'on desktop the products row scrolls sideways')
+  for (const product of products) {
+    await page.goto(product.path)
+    const width = await page.evaluate(() => document.documentElement.clientWidth)
+    const cards = page.locator('.productsSroller__content .productsScrollerCard')
+    await expect(cards).toHaveCount(4)
+    for (const box of await cards.evaluateAll((all) => all.map((card) => card.getBoundingClientRect()).map(({ left, right }) => ({ left, right })))) {
+      expect(box.left).toBeGreaterThanOrEqual(0)
+      expect(box.right).toBeLessThanOrEqual(width)
+    }
+    const contact = page.locator('.contact .contact__button')
+    await contact.scrollIntoViewIfNeeded()
+    await expect(contact).toBeVisible()
+    expect(await contact.evaluate((link) => getComputedStyle(link).opacity)).toBe('1')
+    await expect(contact).not.toHaveAttribute('data-aos', /.*/)
   }
 })
