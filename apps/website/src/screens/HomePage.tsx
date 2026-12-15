@@ -1,6 +1,5 @@
 import { useEffect, type ReactElement } from 'react'
 import { useLocation } from 'react-router-dom'
-import About from '../components/About/About'
 import Contact from '../components/Contact/Contact'
 import Footer from '../components/Footer/Footer'
 import Home from '../components/Home/Home'
@@ -24,10 +23,9 @@ export default function HomePage(): ReactElement {
         <div id="products">
           <Products />
         </div>
-        <About />
         <Why />
-        <HomeWhere />
         <HomeWork />
+        <HomeWhere />
         <div className="homeContact">
           <Contact />
         </div>

@@ -112,6 +112,10 @@
 
 .footer__bottom {
   display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
   align-self: center;
   font-family: "Nunito";
   font-style: normal;
@@ -163,4 +167,8 @@
     text-align: center;
   }
 
+}
+.footer__legal {
+  font-size: 13px;
+  color: var(--text-body);
 }

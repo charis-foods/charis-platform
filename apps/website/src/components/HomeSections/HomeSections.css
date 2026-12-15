@@ -37,3 +37,7 @@
     transition: none !important;
   }
 }
+
+.homeContact .contact {
+  margin-bottom: 40px;
+}
