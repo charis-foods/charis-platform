@@ -93,6 +93,7 @@ export default function Footer({ signIn = showFooterSignIn, blog = showFooterBlo
 
       <div className="footer__bottom">
         <span>Charis Foods &copy; {year}. All rights reserved.</span>
+        <span className="footer__legal">Charis Foods is a registered trade mark of Pisonville Resources Ltd.</span>
       </div>
     </footer>
   );

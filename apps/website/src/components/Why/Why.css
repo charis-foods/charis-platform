@@ -45,3 +45,19 @@
     margin-bottom: 0px;
   }
 }
+
+.why {
+  background-color: var(--charis-cream);
+  padding-block: 72px 24px;
+  margin-bottom: 0;
+}
+
+.why .whyCard {
+  background-color: #ffffff;
+}
+
+@media screen and (max-width: 649px) {
+  .why {
+    padding-block: 56px 32px;
+  }
+}
