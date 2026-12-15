@@ -254,7 +254,7 @@ test('the contact page shows only Phone and Email at the top, and the switch lin
     expect(Math.abs(phone.left - (width - email.right))).toBeLessThan(2)
   }
   await expect(page.locator('.contactUs__items').getByRole('link', { name: '+234 703 873 6024' })).toHaveAttribute('href', 'tel:+2347038736024')
-  await expect(page.locator('.contactUs__items').getByRole('link', { name: 'admin@foodsfromcharis.com' })).toHaveAttribute('href', 'mailto:admin@foodsfromcharis.com')
+  await expect(page.locator('.contactUs__items').getByRole('link', { name: 'enquiries@foodsfromcharis.com' })).toHaveAttribute('href', 'mailto:enquiries@foodsfromcharis.com')
   for (const link of await page.locator('.contactUs__items').getByRole('link').all()) expect((await link.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44)
 })
 
@@ -316,7 +316,7 @@ for (const [label, status] of [['a 500 reply', 500], ['a reply that does not con
     await page.route('https://api.web3forms.com/submit', async (route) => { await route.fulfill({ status, contentType: 'application/json', body: '{"success":false}' }) })
     await fillStockist(page)
     await stockist(page).getByRole('button', { name: 'Send enquiry' }).click()
-    await expect(stockist(page).getByText('Something went wrong. Please try again, or email us directly at admin@foodsfromcharis.com.')).toBeVisible()
+    await expect(stockist(page).getByText('Something went wrong. Please try again, or email us directly at enquiries@foodsfromcharis.com.')).toBeVisible()
     for (const [field, value] of Object.entries(typed)) await expect(stockist(page).getByLabel(field)).toHaveValue(value)
     await expect(stockist(page).getByRole('button', { name: 'Send enquiry' })).toBeEnabled()
   })
