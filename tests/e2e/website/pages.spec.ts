@@ -173,7 +173,7 @@ test('the contact form sends the message and clears the fields', async ({ page }
   await page.getByRole('button', { name: 'Submit' }).click()
   await expect(page.getByText('Thanks for reaching out.', { exact: false })).toBeVisible()
   for (const label of Object.keys(general)) await expect(contactForm(page).getByLabel(label)).toHaveValue('')
-  expect(sent).toEqual([{ access_key: '41f64529-b77b-4187-ba14-99d8ff6dda8a', name: 'Ada Test', email: 'ada@example.test', subject: 'Stock', message: 'Where can I buy oats?' }])
+  expect(sent).toEqual([{ access_key: 'ceabcdae-91e6-4f29-8935-ef48c511e1a1', name: 'Ada Test', email: 'ada@example.test', subject: 'Stock', message: 'Where can I buy oats?' }])
 })
 
 test('the general form will not send until its fields are right, with errors beside each field', async ({ page }) => {
@@ -208,7 +208,7 @@ test('the general form will not send until its fields are right, with errors bes
   await form.getByLabel('Message').fill('Where can I buy oats?')
   await form.getByRole('button', { name: 'Submit' }).click()
   await expect(page.getByText('Thanks for reaching out.', { exact: false })).toBeVisible()
-  expect(sent).toEqual([{ access_key: '41f64529-b77b-4187-ba14-99d8ff6dda8a', name: 'Ada Test', email: 'ada@example.test', subject: 'New message from Charis Foods website', message: 'Where can I buy oats?' }])
+  expect(sent).toEqual([{ access_key: 'ceabcdae-91e6-4f29-8935-ef48c511e1a1', name: 'Ada Test', email: 'ada@example.test', subject: 'New message from Charis Foods website', message: 'Where can I buy oats?' }])
 })
 
 test('a contact form whose reply does not confirm sending says so', async ({ page }) => {
@@ -299,7 +299,7 @@ test('the stockist form sends every field with its subject and clears on success
   await expect(stockist(page).getByText('Thank you. We will contact you soon.')).toBeVisible()
   for (const label of Object.keys(typed)) await expect(stockist(page).getByLabel(label)).toHaveValue('')
   expect(sent).toEqual([{
-    access_key: '41f64529-b77b-4187-ba14-99d8ff6dda8a',
+    access_key: 'ceabcdae-91e6-4f29-8935-ef48c511e1a1',
     subject: 'Stockist enquiry: Ada Mart',
     business_name: 'Ada Mart',
     name: 'Ada Test',
