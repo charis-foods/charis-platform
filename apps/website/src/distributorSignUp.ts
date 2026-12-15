@@ -4,4 +4,4 @@ export const portalRegister = `${portal}/register`;
 
 export const portalSignIn = `${portal}/sign-in`;
 
-export const showFooterSignIn = false;
+export const showFooterSignIn = true;
