@@ -3,7 +3,7 @@ import type { ReactElement } from 'react'
 import { Link } from 'react-router-dom'
 import { websiteUrl } from '@charis/shared/links'
 
-export const showFooterSignIn = false
+export const showFooterSignIn = true
 
 export const showFooterBlog = false
 
