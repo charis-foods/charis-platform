@@ -119,9 +119,10 @@ test('the Products menu opens each product page', async ({ page }) => {
   }
 })
 
-test('the home page ends with Why, Where To Buy, Work with Charis and Contact Us, each opening its page', async ({ page }) => {
+test('the home page ends with Why, Work with Charis, Where To Buy and Contact Us, each opening its page', async ({ page }) => {
   await page.goto('/')
-  const order = await page.evaluate(() => ['.why__header', '#home-where', '#home-work', '.homeContact .contact', 'footer'].map((selector) => document.querySelector(selector)?.getBoundingClientRect().top ?? -1))
+  await expect(page.locator('main .about')).toHaveCount(0)
+  const order = await page.evaluate(() => ['.why__header', '#home-work', '#home-where', '.homeContact .contact', 'footer'].map((selector) => document.querySelector(selector)?.getBoundingClientRect().top ?? -1))
   expect(order.every((top, index) => top >= 0 && (index === 0 || top > (order[index - 1] ?? 0)))).toBe(true)
   await expect(page.locator('.why .contact')).toHaveCount(0)
   await expect(page.getByRole('heading', { level: 2, name: 'Find Charis near you' })).toBeVisible()
@@ -725,6 +726,7 @@ test('the header, footer, logo and product cards are real links the keyboard can
   for (const social of ['Instagram', 'Facebook', 'Twitter', 'LinkedIn']) await expect(footer.getByRole('link', { name: `Charis Foods on ${social}` })).toBeVisible()
   const year = new Intl.DateTimeFormat('en-NG', { year: 'numeric', timeZone: 'Africa/Lagos' }).format(new Date())
   await expect(footer.getByText(`Charis Foods © ${year}. All rights reserved.`, { exact: true })).toBeVisible()
+  await expect(footer.getByText('Charis Foods is a registered trade mark of Pisonville Resources Ltd.', { exact: true })).toBeVisible()
   await expect(footer.getByText('Touchcore')).toHaveCount(0)
   await page.goto('/')
   const card = page.locator('#products').getByRole('link', { name: /Oats Cereal Mix/ })
@@ -773,7 +775,7 @@ test('the pictures with meaning are described and the decorative ones are left o
     await page.getByRole('button', { name: 'Previous picture' }).click()
     await expect(page.getByRole('img', { name: 'A father and his young son eating breakfast together' })).toBeVisible()
   }
-  await expect(page.locator('img[alt="A pack of Charis Oats Cereal Mix"]')).toHaveCount(1)
+  await expect(page.locator('img[alt="A pack of Charis Oats Cereal Mix"]')).toHaveCount(0)
   await expect(page.locator('.card img')).toHaveCount(5)
   for (const alt of await page.locator('.card img, .whyCard img').evaluateAll((images) => images.map((image) => image.getAttribute('alt')))) expect(alt).toBe('')
   await page.goto('/about')
