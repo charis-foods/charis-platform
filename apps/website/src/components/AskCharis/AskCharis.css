@@ -181,11 +181,11 @@
   align-items: center;
   gap: 8px;
   min-height: 44px;
-  padding: 5px 16px 5px 5px;
-  border: 0;
+  padding: 4px 15px 4px 4px;
+  border: 1.5px solid var(--charis-brown);
   border-radius: var(--radius-pill);
-  background: var(--charis-brown);
-  color: var(--surface);
+  background: var(--surface);
+  color: var(--charis-brown);
   font-family: "Nunito", sans-serif;
   font-size: 15px;
   font-weight: 600;
