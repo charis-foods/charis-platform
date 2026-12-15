@@ -157,6 +157,22 @@
     grid-column: 1 / -1;
   }
 
+  .footer{
+    padding-bottom: 104px;
+  }
+
+  .footer__name{
+    margin-top: 20px;
+  }
+
+  .footer__leftBottom{
+    margin-top: 12px;
+  }
+
+  .footer__top > .footer__column:last-child{
+    grid-column: 1 / -1;
+  }
+
   .footer__middle{
     display: none;
   }

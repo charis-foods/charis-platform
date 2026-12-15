@@ -84,7 +84,7 @@
   .terms-section h2 { font-size: 30px; }
   .terms-list { gap: 18px; padding-left: 22px; }
   .footer { gap: 28px; padding-top: 40px; }
-  .footer-columns { grid-template-columns: 1fr 1fr; gap: 24px 16px; }
+  .footer-columns { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px 20px; }
   .footer-brand { grid-column: 1 / -1; }
   .footer-column { gap: 10px; }
 }
