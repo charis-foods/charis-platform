@@ -91,6 +91,13 @@ test('a portal email links to the portal, and an email without a path has no lin
   expect(sent.map(({ email }) => email.text)).toEqual(['Body\n\nhttp://localhost:5173/orders', 'Body'])
 })
 
+test('portal emails come from EMAIL_FROM_PORTAL when it is set; staff emails always from EMAIL_FROM', async () => {
+  await run(addJob({ ...goodPayload, app: 'portal', path: '/orders' }), { EMAIL_FROM_PORTAL: 'orders@example.test' })
+  await run(addJob(), { EMAIL_FROM_PORTAL: 'orders@example.test' })
+  await run(addJob({ ...goodPayload, app: 'portal', path: '/orders' }))
+  expect(sent.map(({ email }) => email.from)).toEqual(['orders@example.test', 'portal@example.test', 'portal@example.test'])
+})
+
 test('the same email triggered five times at once, and again later, is sent once', async () => {
   const id = addJob()
   expect(await Promise.all(Array.from({ length: 5 }, () => run(id)))).toEqual([204, 204, 204, 204, 204])
@@ -214,6 +221,7 @@ test.each([
   ['an unknown mode', { EMAIL_MODE: 'other' }],
   ['an unknown environment', { APP_ENV: 'staging' }],
   ['a bad sender', { EMAIL_FROM: 'nobody' }],
+  ['a bad portal sender', { EMAIL_FROM_PORTAL: 'nobody' }],
   ['a bad address', { ADMIN_URL: 'javascript:alert(1)' }],
 ] as const)('refused settings: %s', async (_name, changes) => {
   const id = addJob()
