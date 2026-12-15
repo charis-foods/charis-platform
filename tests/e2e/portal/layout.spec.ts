@@ -106,7 +106,7 @@ test('the phone menu works by keyboard', async ({ page }) => {
 test('every stop by keyboard is named and shows a brown ring', async ({ page }) => {
   await page.goto('/nowhere')
   const stops = await tabStops(page)
-  expect(stops).toHaveLength(isPhone(page) ? 16 : 17)
+  expect(stops).toHaveLength(isPhone(page) ? 19 : 20)
   for (const stop of stops) expect(stop).toEqual({ name: expect.stringMatching(/\w/), outline: 'solid 2px', colour: 'rgb(77, 70, 55)' })
 })
 
