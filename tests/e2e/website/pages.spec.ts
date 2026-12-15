@@ -26,6 +26,7 @@ const products = [
 ] as const
 
 const portalRegister = 'https://distributors.foodsfromcharis.com/register'
+const portalSignIn = 'https://distributors.foodsfromcharis.com/sign-in'
 
 const brokenImages = (page: Page): Promise<string[]> =>
   page.locator('img:visible').evaluateAll((images) => images.flatMap((image) => image instanceof HTMLImageElement && image.complete && image.naturalWidth === 0 ? [image.src] : []))
@@ -715,13 +716,12 @@ test('the header, footer, logo and product cards are real links the keyboard can
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL(/\/where$/)
   const footer = page.locator('footer')
-  for (const [name, href] of [['Premium Date Fruit Syrup', '/product/syrup'], ['Multi Grain Cereal', '/product/grain'], ['Multi Grain Whole Meal', '/product/meal'], ['Oats Cereal Mix', '/product/oats'], ['Dates Seed Tea', '/product/date'], ['About Us', '/about'], ['Blog', '/blog'], ['Where To Buy', '/where'], ['Distributors', '/distributors'], ['Supermarkets', '/supermarkets'], ['Become a distributor', portalRegister], ['Contact Us', '/contact']] as const) {
+  for (const [name, href] of [['Premium Date Fruit Syrup', '/product/syrup'], ['Multi Grain Cereal', '/product/grain'], ['Multi Grain Whole Meal', '/product/meal'], ['Oats Cereal Mix', '/product/oats'], ['Dates Seed Tea', '/product/date'], ['About Us', '/about'], ['Blog', '/blog'], ['Where To Buy', '/where'], ['Distributors', '/distributors'], ['Supermarkets', '/supermarkets'], ['Become a distributor', portalRegister], ['Distributor sign in', portalSignIn], ['Contact Us', '/contact']] as const) {
     await expect(footer.getByRole('link', { name, exact: true })).toHaveAttribute('href', href)
   }
   await expect(footer.getByRole('navigation', { name: 'Company' }).getByRole('link')).toHaveText(['About Us', 'Blog', 'Contact Us'])
-  await expect(footer.getByRole('navigation', { name: 'Work with us' }).getByRole('link')).toHaveText(['Where To Buy', 'Distributors', 'Supermarkets', 'Become a distributor'])
+  await expect(footer.getByRole('navigation', { name: 'Work with us' }).getByRole('link')).toHaveText(['Where To Buy', 'Distributors', 'Supermarkets', 'Become a distributor', 'Distributor sign in'])
   await expect(footer.getByRole('link', { name: 'Blog', exact: true })).not.toHaveAttribute('target', /.+/)
-  await expect(footer.getByRole('link', { name: 'Distributor sign in' })).toHaveCount(0)
   await expect(footer.getByRole('link', { name: 'Charis Foods home' })).toHaveAttribute('href', '/')
   for (const social of ['Instagram', 'Facebook', 'Twitter', 'LinkedIn']) await expect(footer.getByRole('link', { name: `Charis Foods on ${social}` })).toBeVisible()
   const year = new Intl.DateTimeFormat('en-NG', { year: 'numeric', timeZone: 'Africa/Lagos' }).format(new Date())
