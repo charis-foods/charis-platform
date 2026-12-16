@@ -153,8 +153,8 @@ export default function ContactUs(): ReactElement {
             <span className="contactUs__itemContentText">
               We usually respond within 24 hours on working days
             </span>
-            <a className="contactUs__itemContentText contactUs__itemContentText2 contactUs__itemLink" href="mailto:admin@foodsfromcharis.com">
-              admin@foodsfromcharis.com
+            <a className="contactUs__itemContentText contactUs__itemContentText2 contactUs__itemLink" href="mailto:enquiries@foodsfromcharis.com">
+              enquiries@foodsfromcharis.com
             </a>
           </div>
         </div>
@@ -235,7 +235,7 @@ export default function ContactUs(): ReactElement {
             {shown === "error" && (
               <p className="contact__formStatus contact__formStatusError" ref={statusMessage} tabIndex={-1}>
                 Something went wrong. Please try again, or email us directly at
-                admin@foodsfromcharis.com.
+                enquiries@foodsfromcharis.com.
               </p>
             )}
           </div>

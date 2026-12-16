@@ -173,7 +173,7 @@ test('the contact form sends the message and clears the fields', async ({ page }
   await page.getByRole('button', { name: 'Submit' }).click()
   await expect(page.getByText('Thanks for reaching out.', { exact: false })).toBeVisible()
   for (const label of Object.keys(general)) await expect(contactForm(page).getByLabel(label)).toHaveValue('')
-  expect(sent).toEqual([{ access_key: '41f64529-b77b-4187-ba14-99d8ff6dda8a', name: 'Ada Test', email: 'ada@example.test', subject: 'Stock', message: 'Where can I buy oats?' }])
+  expect(sent).toEqual([{ access_key: 'ceabcdae-91e6-4f29-8935-ef48c511e1a1', name: 'Ada Test', email: 'ada@example.test', subject: 'Stock', message: 'Where can I buy oats?' }])
 })
 
 test('the general form will not send until its fields are right, with errors beside each field', async ({ page }) => {
@@ -208,7 +208,7 @@ test('the general form will not send until its fields are right, with errors bes
   await form.getByLabel('Message').fill('Where can I buy oats?')
   await form.getByRole('button', { name: 'Submit' }).click()
   await expect(page.getByText('Thanks for reaching out.', { exact: false })).toBeVisible()
-  expect(sent).toEqual([{ access_key: '41f64529-b77b-4187-ba14-99d8ff6dda8a', name: 'Ada Test', email: 'ada@example.test', subject: 'New message from Charis Foods website', message: 'Where can I buy oats?' }])
+  expect(sent).toEqual([{ access_key: 'ceabcdae-91e6-4f29-8935-ef48c511e1a1', name: 'Ada Test', email: 'ada@example.test', subject: 'New message from Charis Foods website', message: 'Where can I buy oats?' }])
 })
 
 test('a contact form whose reply does not confirm sending says so', async ({ page }) => {
@@ -254,7 +254,7 @@ test('the contact page shows only Phone and Email at the top, and the switch lin
     expect(Math.abs(phone.left - (width - email.right))).toBeLessThan(2)
   }
   await expect(page.locator('.contactUs__items').getByRole('link', { name: '+234 703 873 6024' })).toHaveAttribute('href', 'tel:+2347038736024')
-  await expect(page.locator('.contactUs__items').getByRole('link', { name: 'admin@foodsfromcharis.com' })).toHaveAttribute('href', 'mailto:admin@foodsfromcharis.com')
+  await expect(page.locator('.contactUs__items').getByRole('link', { name: 'enquiries@foodsfromcharis.com' })).toHaveAttribute('href', 'mailto:enquiries@foodsfromcharis.com')
   for (const link of await page.locator('.contactUs__items').getByRole('link').all()) expect((await link.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44)
 })
 
@@ -299,7 +299,7 @@ test('the stockist form sends every field with its subject and clears on success
   await expect(stockist(page).getByText('Thank you. We will contact you soon.')).toBeVisible()
   for (const label of Object.keys(typed)) await expect(stockist(page).getByLabel(label)).toHaveValue('')
   expect(sent).toEqual([{
-    access_key: '41f64529-b77b-4187-ba14-99d8ff6dda8a',
+    access_key: 'ceabcdae-91e6-4f29-8935-ef48c511e1a1',
     subject: 'Stockist enquiry: Ada Mart',
     business_name: 'Ada Mart',
     name: 'Ada Test',
@@ -316,7 +316,7 @@ for (const [label, status] of [['a 500 reply', 500], ['a reply that does not con
     await page.route('https://api.web3forms.com/submit', async (route) => { await route.fulfill({ status, contentType: 'application/json', body: '{"success":false}' }) })
     await fillStockist(page)
     await stockist(page).getByRole('button', { name: 'Send enquiry' }).click()
-    await expect(stockist(page).getByText('Something went wrong. Please try again, or email us directly at admin@foodsfromcharis.com.')).toBeVisible()
+    await expect(stockist(page).getByText('Something went wrong. Please try again, or email us directly at enquiries@foodsfromcharis.com.')).toBeVisible()
     for (const [field, value] of Object.entries(typed)) await expect(stockist(page).getByLabel(field)).toHaveValue(value)
     await expect(stockist(page).getByRole('button', { name: 'Send enquiry' })).toBeEnabled()
   })
