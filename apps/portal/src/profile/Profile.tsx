@@ -15,6 +15,7 @@ import { useState, type ReactElement, type SubmitEvent } from 'react'
 import { z } from 'zod'
 import { useAccount } from '../auth/account'
 import { ApplicationFields } from '../auth/Application'
+import { clearChanged } from '../auth/clearErrors'
 import { db } from '../auth/client'
 import { useProfile, type Profile as Saved } from '../data/data'
 import { Load } from '../data/Load'
@@ -72,7 +73,7 @@ const DetailsForm = ({ saved }: Readonly<{ saved: Saved }>): ReactElement => {
   }
   return (
     <form ref={form} className="form" noValidate onSubmit={submit}>
-      <ApplicationFields entries={entries} errors={errors} disabled={save.isPending} change={(changes) => { save.reset(); setEntries((now) => ({ ...now, ...changes })) }} email={<Field label="Email" size="m" help="Change it in Email below.">{(props) => <input {...props} readOnly value={saved.email} />}</Field>} note="Changes apply to new orders only. Invoices you already have keep the details they were issued with." />
+      <ApplicationFields entries={entries} errors={errors} disabled={save.isPending} change={(changes) => { save.reset(); setErrors((now) => clearChanged(now, changes)); setEntries((now) => ({ ...now, ...changes })) }} email={<Field label="Email" size="m" help="Change it in Email below.">{(props) => <input {...props} readOnly value={saved.email} />}</Field>} note="Changes apply to new orders only. Invoices you already have keep the details they were issued with." />
       {save.isSuccess && <div className="panel panel-success" role="status">Saved. New orders will use these details.{phoneChanged ? ' Charis will keep calling your previous number until our team has checked this new one. We\'ll email you when it\'s confirmed.' : ''}</div>}
       {save.isError && save.error instanceof NotAllowed && <div className="panel panel-waiting" role="status">{wrong ? 'That is not your password. ' : ''}To change your phone number, sign in again: enter your password and save. What you typed is kept. <ResetLink email={saved.email} /><Field label="Your password" size="m">{(props) => <input {...props} type="password" autoComplete="current-password" value={password} onChange={(event) => { setPassword(event.target.value) }} />}</Field></div>}
       {save.isError && !(save.error instanceof Refused) && !(save.error instanceof NotAllowed) && <div className="panel panel-error" role="alert">{tooManyTries(save.error) ? tooMany : isAuthApiError(save.error) ? 'We couldn\'t sign you in just now. Try again in a few minutes, or reset your password.' : noConnection}</div>}
