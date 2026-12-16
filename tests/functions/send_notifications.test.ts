@@ -3,10 +3,11 @@ import { createServer, type Server } from 'node:http'
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest'
 import { z } from 'zod'
 import { handle } from '../../supabase/functions/send-notifications/handler.ts'
+import { renderHtml } from '../../supabase/functions/send-notifications/render.ts'
 import { local, sql } from '../auth/local'
 
 const secret = 'test-webhook-secret-for-the-handler'
-const sentSchema = z.strictObject({ from: z.string(), to: z.array(z.string()), subject: z.string(), text: z.string() })
+const sentSchema = z.strictObject({ from: z.string(), to: z.array(z.string()), subject: z.string(), text: z.string(), html: z.string() })
 type Sent = Readonly<{ key: string; authorization: string; email: z.infer<typeof sentSchema> }>
 type Answer = Readonly<{ status: number; body?: string; delayMs?: number; hangUp?: boolean; location?: string }>
 
@@ -82,13 +83,16 @@ test('an accepted email is sent once, with its own key and link', async () => {
   const id = addJob()
   expect(await run(id)).toBe(204)
   expect(result(id)).toBe('sent at')
-  expect(sent).toEqual([{ key: id, authorization: 'Bearer re_test', email: { from: 'portal@example.test', to: ['owner@example.test'], subject: 'Subject', text: 'Body\n\nhttp://localhost:5174/applications' } }])
+  expect(sent).toEqual([{ key: id, authorization: 'Bearer re_test', email: { from: 'portal@example.test', to: ['owner@example.test'], subject: 'Subject', text: 'Body\n\nhttp://localhost:5174/applications', html: renderHtml({ app: 'admin', subject: 'Subject', text: 'Body', link: 'http://localhost:5174/applications', path: '/applications' }) } }])
 })
 
 test('a portal email links to the portal, and an email without a path has no link', async () => {
   await run(addJob({ ...goodPayload, app: 'portal', path: '/orders' }))
   await run(addJob({ app: 'admin', subject: 'Subject', text: 'Body' }))
   expect(sent.map(({ email }) => email.text)).toEqual(['Body\n\nhttp://localhost:5173/orders', 'Body'])
+  expect(sent[0]?.email.html).toContain('href="http://localhost:5173/orders"')
+  expect(sent[0]?.email.html).toContain('See your order')
+  expect(sent[1]?.email.html).not.toContain('If the button')
 })
 
 test('portal emails come from EMAIL_FROM_PORTAL when it is set; staff emails always from EMAIL_FROM', async () => {
