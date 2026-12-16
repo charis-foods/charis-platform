@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { renderHtml } from './render.ts'
 
 export type Dependencies = Readonly<{ env: (name: string) => string | undefined; timeoutMs: number }>
 
@@ -84,13 +85,13 @@ type Send = Extract<Settings, { EMAIL_MODE: 'send' }>
 // Emails to distributors and supermarkets (portal links) come from an address people can reply to; staff and owner emails keep EMAIL_FROM (owner, 15 December 2026).
 const sender = (job: Job, settings: Send): string => job.payload.app === 'portal' ? (settings.EMAIL_FROM_PORTAL ?? settings.EMAIL_FROM) : settings.EMAIL_FROM
 
-const attempt = async (job: Job, text: string, settings: Send, timeoutMs: number): Promise<Outcome> => {
+const attempt = async (job: Job, text: string, html: string, settings: Send, timeoutMs: number): Promise<Outcome> => {
   try {
     const response = await fetch(`${settings.RESEND_BASE_URL}/emails`, {
       method: 'POST',
       redirect: 'error',
       headers: { authorization: `Bearer ${settings.RESEND_API_KEY}`, 'content-type': 'application/json', 'idempotency-key': job.id },
-      body: JSON.stringify({ from: sender(job, settings), to: [job.recipient], subject: job.payload.subject, text }),
+      body: JSON.stringify({ from: sender(job, settings), to: [job.recipient], subject: job.payload.subject, text, html }),
       signal: AbortSignal.timeout(timeoutMs),
     })
     const body = parseJson(await response.text())
@@ -106,7 +107,9 @@ const deliver = async (job: Job, dependencies: Dependencies, stillTrue: () => Pr
   const settings = readSettings(dependencies.env)
   if (typeof settings === 'string') return { outcome: 'failed', error: settings }
   const { app, path, text: body } = job.payload
-  const text = path === undefined ? body : `${body}\n\n${app === 'admin' ? settings.ADMIN_URL : settings.PORTAL_URL}${path}`
+  const link = path === undefined ? undefined : `${app === 'admin' ? settings.ADMIN_URL : settings.PORTAL_URL}${path}`
+  const text = link === undefined ? body : `${body}\n\n${link}`
+  const html = renderHtml({ app, subject: job.payload.subject, text: body, ...(link === undefined ? {} : { link }), ...(path === undefined ? {} : { path }) })
   switch (settings.EMAIL_MODE) {
     case 'fail':
       return { outcome: 'failed', error: 'EMAIL_MODE is fail' }
@@ -114,10 +117,10 @@ const deliver = async (job: Job, dependencies: Dependencies, stillTrue: () => Pr
       console.log(JSON.stringify({ email: job.id, to: job.recipient, subject: job.payload.subject, text }))
       return { outcome: 'sent' }
     case 'send': {
-      const first = await attempt(job, text, settings, dependencies.timeoutMs)
+      const first = await attempt(job, text, html, settings, dependencies.timeoutMs)
       if (first.outcome !== 'unknown') return first
       if (!(await stillTrue())) return { outcome: 'unknown', error: `${first.error}, and it was not tried again because it is out of date (a newer email replaced it, or what it said is no longer true)` }
-      const second = await attempt(job, text, settings, dependencies.timeoutMs)
+      const second = await attempt(job, text, html, settings, dependencies.timeoutMs)
       return second.outcome === 'sent' ? second : { outcome: 'unknown', error: second.error }
     }
   }

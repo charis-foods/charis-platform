@@ -356,6 +356,18 @@ Copies of the logo and icons are in `brand/` in this repo.
 - Icons on the site come from **react-icons** (`bs`, `fi`, `bi`, `md`, `ti`, `ri` sets). Use react-icons in both apps for the same look.
 - The site uses **react-router-dom v6**, which is fine to reuse.
 
+## 5a. Emails (owner, 16 December 2026)
+
+Every platform email and every Supabase Auth email uses one design, built in `supabase/functions/send-notifications/render.ts` and previewed in the "Charis emails: new look" page. Email apps ignore most CSS, so it is table layout with inline styles, 600px wide, Nunito with Segoe UI, Helvetica and Arial behind it.
+
+- Page `#F8F8F8`; white card, radius 24px, 1px `#EFE9D8` border (no radius on phones).
+- Header: `--charis-cream` band with the logo (`apps/website/public/email/charis-logo.png`, the wordmark from `CharisLogo.svg` on cream, shown at 140×63) and, on the right, "Distributor portal" or "Staff admin" (13px, 700, capitals, `--charis-brown`), then a 6px `--charis-yellow` line.
+- The subject as the heading (27px, 800, `--text-strong`; 24px on phones); "Dear …," or "Hello," in 17px 700; paragraphs 16px, line height 1.6, `#4F4B45`.
+- "From Charis: …" (a message staff typed): cream box with a 4px yellow left edge, radius 12px, the label "Message from Charis" (12px, 800, capitals).
+- The link: the website's pill CTA (§4) in `--charis-brown` with a yellow circle and arrow, and words that say where it goes ("See your order", "Open My supermarkets", "Open the staff admin"); under it, in 13px, the address to copy.
+- Sign-off "Thank you, / **The Charis team**"; footer in 13px muted text with why the person gets the email and foodsfromcharis.com; under the card, the trade mark line.
+- A code (Auth reauthentication) sits in a cream box with a dashed yellow border, 32px 800, spaced letters.
+
 ## 6. Things on the website NOT to copy
 
 - Clickable `<div>`s used as links and buttons. In the portal, use real `<a>` and `<button>` elements (keyboard access, PRD DES-08).
