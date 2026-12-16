@@ -61,6 +61,7 @@
 .field input:read-only { background: var(--surface-alt); color: var(--text-strong); }
 .field :is(input, select, textarea):disabled { border-color: var(--border); background: var(--surface-alt); color: var(--text-body); opacity: 1; }
 .field-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 14px; }
+.field-required { color: var(--text-strong); font-weight: 700; }
 .field input, .field select, .field textarea { width: 100%; }
 .field [aria-invalid="true"] { border: 2px solid var(--error); }
 .field-help { font-size: 14px; color: var(--text-body); }

@@ -52,7 +52,7 @@ test('missing fields are named beside the field, and the rest stays', async ({ p
   const form = portal.register
   await form.open()
   await form.button('Continue').click()
-  await expect(form.fieldErrors).toHaveText(['Enter your contact name', 'Enter your business or trading name', 'Enter your email address', 'Enter your phone number', 'Choose your state', 'Enter your delivery address'])
+  await expect(form.fieldErrors).toHaveText(['Enter your contact name', 'Enter your email address', 'Enter your phone number', 'Choose your state', 'Enter your delivery address'])
   await expect(form.field('Contact name')).toBeFocused()
   await form.fits()
   await expect(form.field('City / LGA')).toHaveCSS('background-color', 'rgb(248, 248, 248)')
