@@ -6,6 +6,7 @@ import { useState, type ReactElement, type SubmitEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { Narrow, Page } from '../layout/Page'
 import { ApplicationFields } from './Application'
+import { clearChanged } from './clearErrors'
 import { db } from './client'
 import { noEntries, normalEmail, saveDraft } from './draft'
 import { alreadyRegistered, checkEmail, emailJustSent, linkOnItsWay, noConnection, tooMany, tooManyTries } from '@charis/shared/auth/messages'
@@ -82,9 +83,9 @@ export const Register = (): ReactElement => {
       <form ref={form} className="panel-yellow form" aria-labelledby="register-title" noValidate onSubmit={submit}>
         <h2 id="register-title">Apply to become a distributor</h2>
         <p className="hint">All fields are required.</p>
-        <ApplicationFields entries={entries} errors={errors} disabled={apply.isPending} change={(changes) => { setEntries((now) => ({ ...now, ...changes })) }} email={(
+        <ApplicationFields entries={entries} errors={errors} disabled={apply.isPending} change={(changes) => { setErrors((now) => clearChanged(now, changes)); setEntries((now) => ({ ...now, ...changes })) }} email={(
           <Field label="Email" size="m" error={emailError}>
-            {(props) => <input {...props} type="email" autoComplete="email" disabled={apply.isPending} value={email} onChange={(event) => { setEmail(event.target.value) }} />}
+            {(props) => <input {...props} type="email" autoComplete="email" disabled={apply.isPending} value={email} onChange={(event) => { setEmailError(undefined); setEmail(event.target.value) }} />}
           </Field>
         )} />
         {apply.isError && <div className="panel panel-error" role="alert">{tooManyTries(apply.error) ? tooMany : noConnection}</div>}
