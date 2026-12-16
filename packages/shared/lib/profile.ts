@@ -17,12 +17,16 @@ const profileSchema = z.object({
 export type ProfileEntries = Readonly<Record<keyof Profile, string>>
 const codeSchema = z.enum(['required', 'too_long', 'invalid'])
 
+const blank = (value: string): boolean => !/[\p{L}\p{N}]/u.test(value)
+
 export const checkProfile = (entries: ProfileEntries): Readonly<{ profile: Profile } | { errors: FieldErrors }> => {
-  const result = profileSchema.safeParse(entries)
+  const noBusiness = blank(entries.business_name)
+  const result = profileSchema.safeParse(noBusiness ? { ...entries, business_name: entries.contact_name } : entries)
   if (result.success) return { profile: result.data }
   const errors: FieldErrors = {}
   for (const issue of result.error.issues) {
     const field = profileSchema.keyof().parse(issue.path[0])
+    if (field === 'business_name' && noBusiness) continue
     errors[field] ??= codeSchema.parse(issue.message)
   }
   return { errors }

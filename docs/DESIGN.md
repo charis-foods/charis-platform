@@ -56,6 +56,8 @@ A § number with no letter is a core section; §W5 is section 5 of Part W. Requi
 | Help text, errors, small labels | 14px | 14px | same |
 | Badges and table headings | 13px | 13px | same |
 
+Required fields on the distributor application (register, finish your application, Profile): a black `*` (`--text-strong`, 700) after the label, hidden from screen readers (the control carries `aria-required`), and one line "* Required" above the first field. Business or trading name has no `*` and the help "If you leave this blank, we use your contact name." (owner, 15 December 2026).
+
 Field text is never below 16px, because iPhones zoom in on smaller fields. Some admin mockups draw 15px; use 16px.
 
 ## 2. Colours
