@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-const WEB3FORMS_ACCESS_KEY = "41f64529-b77b-4187-ba14-99d8ff6dda8a";
+const WEB3FORMS_ACCESS_KEY = "ceabcdae-91e6-4f29-8935-ef48c511e1a1";
 const WEB3FORMS_ENDPOINT = "https://api.web3forms.com/submit";
 const WEB3FORMS_TIMEOUT_MS = 15000;
 
