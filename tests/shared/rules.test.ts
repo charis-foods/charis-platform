@@ -34,7 +34,9 @@ test.each(['+234 803 123 4567', '(0803) 123-4567', '234 0803 123 4567', '0803'])
 })
 
 test('every wrong field is found at once', () => {
-  expect(checkProfile({ contact_name: '', business_name: '', phone: '1', location_id: '', delivery_address: '' })).toEqual({ errors: { contact_name: 'required', business_name: 'required', phone: 'invalid', location_id: 'required', delivery_address: 'required' } })
+  expect(checkProfile({ contact_name: '', business_name: '', phone: '1', location_id: '', delivery_address: '' })).toEqual({ errors: { contact_name: 'required', phone: 'invalid', location_id: 'required', delivery_address: 'required' } })
+  expect(checkProfile({ ...good, contact_name: 'Ada Obi', business_name: '  ' })).toEqual({ profile: { ...good, contact_name: 'Ada Obi', business_name: 'Ada Obi', location_id: 1 } })
+  expect(checkProfile({ ...good, business_name: 'x'.repeat(161) })).toEqual({ errors: { business_name: 'too_long' } })
 })
 
 test('the terms version on screen is one the database accepts', () => {
