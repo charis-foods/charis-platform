@@ -110,7 +110,7 @@ test('every wrong field is reported at once', async () => {
   const { token } = await newToken()
   const reply = await rpc(fieldErrorsSchema, 'register_distributor', { profile: { contact_name: ' ', phone: '123', location_id: 999999, delivery_address: 'x'.repeat(301) }, terms_version: 'old' }, token)
   expect(reply.status).toBe(400)
-  expect(JSON.parse(reply.data.details)).toEqual({ contact_name: 'required', business_name: 'required', phone: 'invalid', location_id: 'invalid', delivery_address: 'too_long', terms_version: 'invalid' })
+  expect(JSON.parse(reply.data.details)).toEqual({ contact_name: 'required', phone: 'invalid', location_id: 'invalid', delivery_address: 'too_long', terms_version: 'invalid' })
   expect(await status(token)).toMatchObject({ status: 'no_profile' })
 })
 

@@ -142,10 +142,10 @@ The configurable lead time must remain at least seven days. Admin can choose a l
 
 A visitor selects "Become a distributor", creates an account, and completes their business profile.
 
-Required profile information:
+Profile information (the form marks each required field with a black *):
 
 - Contact name.
-- Business or trading name.
+- Business or trading name (optional: if it is left blank, the contact name is saved in its place; owner, 15 December 2026).
 - Email.
 - Phone number.
 - State or FCT.

@@ -82,9 +82,8 @@ export const Register = (): ReactElement => {
       </section>
       <form ref={form} className="panel-yellow form" aria-labelledby="register-title" noValidate onSubmit={submit}>
         <h2 id="register-title">Apply to become a distributor</h2>
-        <p className="hint">All fields are required.</p>
         <ApplicationFields entries={entries} errors={errors} disabled={apply.isPending} change={(changes) => { setErrors((now) => clearChanged(now, changes)); setEntries((now) => ({ ...now, ...changes })) }} email={(
-          <Field label="Email" size="m" error={emailError}>
+          <Field label="Email" size="m" required error={emailError}>
             {(props) => <input {...props} type="email" autoComplete="email" disabled={apply.isPending} value={email} onChange={(event) => { setEmailError(undefined); setEmail(event.target.value) }} />}
           </Field>
         )} />
