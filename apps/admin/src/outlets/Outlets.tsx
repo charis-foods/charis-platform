@@ -32,6 +32,7 @@ export const OutletRow = ({ outlet: o }: Readonly<{ outlet: Outlet }>): ReactEle
     </td>
     <td data-label="Last change" className="card-hide">{o.last_changed_at === null ? <span className="muted">None</span> : lagosDay(o.last_changed_at)}{o.last_changed_by !== null && <span className="second-line">{o.last_changed_by}</span>}</td>
     <RowActions>
+      <Link className="button-link" to={`/outlets/${o.id}`} aria-label={`Edit ${o.name ?? 'outlet'}`}>Edit</Link>
       {o.status === 'published' && o.state_slug !== null && o.town_slug !== null
         && <a className="button-link" href={`${websiteWhere}?state=${o.state_slug}&town=${o.town_slug}`} target="_blank" rel="noreferrer" aria-label={`View on website: ${o.name ?? 'outlet'} (opens in new tab)`}>View on website ↗</a>}
     </RowActions>
