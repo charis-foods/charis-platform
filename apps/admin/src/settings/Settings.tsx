@@ -140,19 +140,21 @@ const VariantForm = ({ productId, variant, zones, done }: Readonly<{ productId: 
   }
   return (
     <fieldset className="panel-section variant">
-      <legend>{variant === null ? 'New variant' : variant.label}</legend>
+      <legend>{variant === null ? 'Add a size' : variant.label}</legend>
+      {variant === null && <p className="muted">A size is the pack you sell, for example a 500 ml bottle or a 1 kg pouch. If the product comes in only one pack, add just that one. Press Add variant to save it.</p>}
       {variant !== null && <p className="muted">Each part below has its own Save button and saves only that part.</p>}
       {action.notice}
       <FormRow>
-        <TextInput label="Size or variant" size="m" value={v.label} change={(label) => { set({ label }) }} error={say(e, 'label', e['label'] === 'taken' ? 'This product already has that variant' : 'Enter the size or variant')} />
-        <SelectInput label="Sold per" size="s" options={units} value={v.unit} change={(unit) => { const found = unitSchema.safeParse(unit); set({ unit: found.success ? found.data : '' }) }} error={say(e, 'ordering_unit', 'Choose how it is sold')} />
+        <TextInput label="Size or variant" size="m" help={'The pack, as written on it. For example "500 ml bottle" or "1 kg pouch".'} value={v.label} change={(label) => { set({ label }) }} error={say(e, 'label', e['label'] === 'taken' ? 'This product already has that variant' : 'Enter the size or variant')} />
+        <SelectInput label="Sold per" size="m" help="How distributors order it: one at a time (Unit), by the pack or by the carton." options={units} value={v.unit} change={(unit) => { const found = unitSchema.safeParse(unit); set({ unit: found.success ? found.data : '' }) }} error={say(e, 'ordering_unit', 'Choose how it is sold')} />
       </FormRow>
       <FormRow>
-        <TextInput label="Units in each" number mode="numeric" value={v.units} change={(value) => { set({ units: value }) }} error={say(e, 'units_per_ordering_unit', 'Enter a whole number')} />
-        <TextInput label="Minimum" number mode="numeric" value={v.min} change={(min) => { set({ min }) }} error={say(e, 'min_qty', 'Enter a whole number')} />
-        <TextInput label="Step" number mode="numeric" value={v.step} change={(step) => { set({ step }) }} error={say(e, 'qty_increment', 'Enter a whole number')} />
+        <TextInput label="Units in each" size="s" help="How many bottles or pouches are in one pack or carton. Enter 1 if sold one at a time." number mode="numeric" value={v.units} change={(value) => { set({ units: value }) }} error={say(e, 'units_per_ordering_unit', 'Enter a whole number')} />
+        <TextInput label="Minimum" size="s" help="The fewest a distributor can order in one go, for example 5 cartons." number mode="numeric" value={v.min} change={(min) => { set({ min }) }} error={say(e, 'min_qty', 'Enter a whole number')} />
+        <TextInput label="Step" size="s" help="Order in multiples of this. 1 allows any number; 5 allows 5, 10, 15 and so on." number mode="numeric" value={v.step} change={(step) => { set({ step }) }} error={say(e, 'qty_increment', 'Enter a whole number')} />
       </FormRow>
       {variant !== null && <Tick checked={v.available} change={(available) => { set({ available }) }} error={say(e, 'price_kobo', 'Set a distributor price first')}>Available to order</Tick>}
+      {variant !== null && <p className="muted">Tick to let distributors order this size, then press Save ordering rules. It needs a distributor price first.</p>}
       <button type="button" data-bottom-cta className="button button-secondary" disabled={action.busy} onClick={save}>{variant === null ? 'Add variant' : 'Save ordering rules'}{variant === null ? null : <span className="visually-hidden"> for {variant.label}</span>}</button>
       {variant !== null && (
         <>
@@ -195,7 +197,7 @@ const ProductForm = ({ product, zones, done }: Readonly<{ product: Product | nul
       {action.notice}
       <FormRow>
         <TextInput label="Product name" value={v.name} change={(name) => { set({ name }) }} error={say(action.errors, 'name', 'Enter the name')} />
-        <TextInput label="Category" size="s" value={v.category} change={(category) => { set({ category }) }} error={say(action.errors, 'category', 'Enter the category')} />
+        <TextInput label="Category" size="s" help={'A group name, for example "Cereal".'} value={v.category} change={(category) => { set({ category }) }} error={say(action.errors, 'category', 'Enter the category')} />
       </FormRow>
       <AreaInput label="Description" value={v.description} change={(description) => { set({ description }) }} />
       {v.image !== '' && <img className="thumb" src={`${projectUrl}/storage/v1/object/public/product-images/${v.image}`} alt="" />}
@@ -204,6 +206,7 @@ const ProductForm = ({ product, zones, done }: Readonly<{ product: Product | nul
       {upload.isSuccess && <p role="status">Uploaded. Press Save to use it.</p>}
       {upload.isError && <div className="panel panel-error" role="alert">The image was not uploaded. Use a JPG or PNG up to 10 MB.</div>}
       {product !== null && <Tick checked={v.active} change={(active) => { set({ active }) }}>Shown to distributors</Tick>}
+      {product !== null && <p className="muted">Tick to show this product in the distributor shop, then press Save product. Its sizes below still need to be available to order.</p>}
       <button type="button" data-bottom-cta className="button" disabled={action.busy || upload.isPending} onClick={save}>{product === null ? 'Add product' : 'Save product'}</button>
       {product !== null && [...product.product_variants].sort((a, b) => a.label.localeCompare(b.label)).map((variant) => <VariantForm key={variant.id} productId={product.id} variant={variant} zones={zones} />)}
       {product !== null && <VariantForm key={`new-${String(product.product_variants.length)}`} productId={product.id} variant={null} zones={zones} />}
@@ -219,7 +222,15 @@ const Products = (): ReactElement => {
       {(list) => (
         <>
           <Panel title="Products">
-            <p className="muted">A variant cannot be made available without a unit, units in each, minimum, step and a distributor price. Set prices in <Link to="/settings/prices">Prices</Link>.</p>
+            <div className="muted">
+              <p><strong>How to put a product on sale</strong></p>
+              <ol>
+                <li>Add the product at the bottom of this page: name, group and picture.</li>
+                <li>Open it and add each pack you sell (a size), with how it is packed and the smallest order. Press Add variant.</li>
+                <li>Set its price in <Link to="/settings/prices">Prices</Link>.</li>
+                <li>Come back, tick Available to order on the size and Shown to distributors on the product, and save each.</li>
+              </ol>
+            </div>
             {list.length === 0 ? <p className="muted">No products yet. Add the first below.</p> : (
               <ul className="product-list" aria-label="Products">
                 {list.map((p) => (

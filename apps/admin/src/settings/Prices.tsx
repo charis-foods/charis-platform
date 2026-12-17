@@ -122,6 +122,7 @@ export const Prices = (): ReactElement => {
   const smPrices = useSmPrices()
   return (
     <Panel title="Prices">
+      <p className="muted">Each product size has two prices: what a distributor pays, and what a supermarket pays. Type the price in naira and press its Save button.</p>
       <p className="muted">Prices are per ordering unit. The same supermarket price applies to every supermarket. A change applies to new orders only; orders already entered keep their prices.</p>
       <p className="muted">Margin is the supermarket price less the distributor price. A linked distributor earns it on each unit, less their part of the delivery charge. Every price change is kept in the <Link to="/settings/history">change history</Link>.</p>
       <Load query={products}>
