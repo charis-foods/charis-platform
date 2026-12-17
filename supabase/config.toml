@@ -53,6 +53,22 @@ double_confirm_changes = true
 secure_password_change = true
 require_current_password = true
 otp_expiry = 3600
+# Charis-styled Auth emails, written by scripts/email-auth-templates.ts (owner, 16 December 2026). Paste the same HTML into production (ARCHITECTURE §11.1).
+[auth.email.template.confirmation]
+subject = "Confirm your email for Charis"
+content_path = "./supabase/templates/confirmation.html"
+
+[auth.email.template.recovery]
+subject = "Choose a new password for Charis"
+content_path = "./supabase/templates/recovery.html"
+
+[auth.email.template.email_change]
+subject = "Confirm your new email for Charis"
+content_path = "./supabase/templates/email_change.html"
+
+[auth.email.template.reauthentication]
+subject = "Your Charis confirmation code"
+content_path = "./supabase/templates/reauthentication.html"
 
 [auth.sms]
 enabled = false
