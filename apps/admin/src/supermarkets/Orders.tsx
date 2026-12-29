@@ -148,6 +148,7 @@ export const linesFor = (lines: readonly Line[]): { variant_id: string; qty: num
 
 export const chargeLabel = 'Delivery charge (₦)'
 export const chargeHelp = "Charis's cost, not on the invoice."
+export const newChargeHelp = "Optional. Charis's cost, not on the invoice. Leave it empty if delivery costs Charis nothing."
 export const carriesLabel = 'Distributor carries (₦)'
 export const lpoLabel = "Supermarket's order number (LPO)"
 export const lpoHelp = 'Optional. As the supermarket wrote it, up to 60 characters. It prints on the invoice.'
@@ -183,7 +184,7 @@ export const NewOrder = (): ReactElement => {
     return { total, margin }
   }, [lines, prices.data])
   const zero = (text: string): boolean => /^[\s₦]*0+(?:\.0+)?\s*$/.test(text)
-  const chargeBad = charge.trim() === '' || (!zero(charge) && kobo(charge) === null)
+  const chargeBad = charge.trim() !== '' && !zero(charge) && kobo(charge) === null
   const partBad = linked && part.trim() !== '' && !zero(part) && kobo(part) === null
   const chargeKobo = charge.trim() === '' || zero(charge) ? 0 : kobo(charge) ?? 0
   const partKobo = !linked ? 0 : part.trim() === '' ? Math.min(Math.floor(chargeKobo / 2), totals.margin) : zero(part) ? 0 : kobo(part) ?? 0
@@ -217,7 +218,7 @@ export const NewOrder = (): ReactElement => {
             <div className="panel-section">
               <TextInput label={lpoLabel} size="m" value={lpo} change={setLpo} error={lpoError(lpo, fieldError(run.errors, 'lpo_number'))} help={lpoHelp} />
               <FormRow>
-                <MoneyInput label={chargeLabel} help={chargeHelp} value={charge} change={setCharge} error={chargeBad && charge.trim() !== '' ? 'Check this.' : chargeBad && tried ? 'Fill this in. Enter 0 if delivery costs Charis nothing.' : fieldError(run.errors, 'delivery_charge')} />
+                <MoneyInput label={chargeLabel} help={newChargeHelp} value={charge} change={setCharge} error={chargeBad ? 'Check this.' : fieldError(run.errors, 'delivery_charge')} />
                 {linked && <MoneyInput label={carriesLabel} value={part} change={setPart} error={partBad ? 'Check this.' : fieldError(run.errors, 'distributor_part')}
                   help={`Leave empty for the suggested half, ${money(suggested)}. Up to ${money(chargeKobo)} (the charge) and no more than their margin, ${money(totals.margin)}.`} />}
               </FormRow>

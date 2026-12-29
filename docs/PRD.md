@@ -1135,7 +1135,7 @@ A new **Supermarkets** section in the side nav, with **Accounts**, **Orders**, *
 
 #### FR-32: Enter and change an order
 
-- **AC-32.1:** Staff pick an active account, one of its branches, and products and quantities, and enter the delivery charge and, for a linked branch, the distributor's part of it (§S5.3). The total and the share are shown before saving.
+- **AC-32.1:** Staff pick an active account, one of its branches, and products and quantities, and enter the delivery charge (optional: left empty it is ₦0, owner, 29 December 2026) and, for a linked branch, the distributor's part of it (§S5.3). The total and the share are shown before saving.
 - **AC-32.2:** Saving issues invoice version 1. A double-click or a repeated save creates one order.
 - **AC-32.3:** Before delivery and before any money is recorded, lines can be changed with a reason. Each change issues a new invoice version (§S6.3).
 - **AC-32.4:** A save from a screen that is out of date is refused with "Changed by … at …, reload" and keeps what was typed.
