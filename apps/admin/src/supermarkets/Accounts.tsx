@@ -103,7 +103,7 @@ const BranchRow = ({ branch: b }: Readonly<{ branch: SmBranch }>): ReactElement 
           <Link className="name" to={`/outlets/${b.outlet_id}`}>{shop}</Link>
           <span className="second-line card-hide">{b.town ?? ''}</span>
           <span className="card-line">{b.town ?? ''} · Earns: {earns} · Owes {money(b.owed_kobo)}</span>
-          {b.incomplete && <span className="field-error">The shop needs a name, town, street address and phone before it can take orders.</span>}
+          {b.incomplete && <span className="field-error">The shop needs a name, town and street address before it can take orders. Add them in Outlets.</span>}
         </td>
         <td>{where}</td>
         <td className="num">{b.order_count}</td>

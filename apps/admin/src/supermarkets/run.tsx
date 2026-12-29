@@ -38,7 +38,7 @@ const fieldWords: Readonly<Record<string, string>> = {
   above_share: 'A line is more than the share still unpaid (a share is paid only once). The figures on screen are refreshed: check them and try again.', above_adjustment: 'An adjustment is larger than what is owed back. The figures on screen are refreshed: check them and try again.', total_not_positive: 'The payout must be above ₦0. The figures on screen are refreshed: check them and try again.', written_off: 'A written-off order earns no share, so it cannot be paid.', no_shares: 'No share is left on this payout. To take the whole payout off, void it instead.',
   already_billed: 'This shop is already billed. Stop it buying from Charis first, then choose the head office.',
   too_many_branches: 'An account with several branches can\'t switch to "each branch pays".', already_a_branch: 'This shop is already a branch of an account.', branch_account_has_one: 'A "branch pays" account has one branch. Make another account.',
-  not_active: 'The account is closed.', not_a_branch: 'Choose one of this account\'s branches.', branch_incomplete: 'The shop needs a name, town, street address and phone first.', closed: 'The account is closed.',
+  not_active: 'The account is closed.', not_a_branch: 'Choose one of this account\'s branches.', branch_incomplete: 'The shop needs a name, town and street address first. Add them in Outlets.', closed: 'The account is closed.',
 }
 
 const invalidWords: Readonly<Record<string, string>> = {
