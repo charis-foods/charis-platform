@@ -1858,4 +1858,4 @@ Nothing changes in the portal's look. Prices shown are the distributor's price u
 
 ### P8. Mockups
 
-`docs/mockups/prices/`: `BasePrices` (Settings › Prices with own price counts), `DistributorPrices` (a distributor's Prices tab, desktop), `SupermarketPricesPhone` (a supermarket's Prices tab at 375px with a linked distributor's margin), `ApproveWithPrices` (approving an application with Set their own prices now open).
+`docs/mockups/prices/`: `BasePrices` (Settings › Prices with own price counts), `Main` (a distributor's Prices tab, desktop), `SupermarketPricesPhone` (a supermarket's Prices tab at 375px with a linked distributor's margin), `ApproveWithPrices` (approving an application with Set their own prices now open).

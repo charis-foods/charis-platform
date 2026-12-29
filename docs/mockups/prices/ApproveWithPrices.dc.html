@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Staff admin: approve a distributor with own prices</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;900&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#4D4637}a:hover{color:#2D2D2D}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid #4D4637;outline-offset:2px}
+.nv{padding:10px 12px;border-radius:10px;color:#2D2D2D;text-decoration:none}
+th{padding:8px 8px;text-align:left;color:#696666;font-size:13px;font-weight:700}td{padding:12px 8px;border-top:1px solid #EEEEEE;vertical-align:top}
+.fld{font:600 15px Nunito,sans-serif;border:1px solid #9A9A9A;border-radius:12px;padding:10px 12px;width:130px;min-height:44px;box-sizing:border-box}
+</style>
+</helmet>
+<div style="font-family: Nunito, system-ui, sans-serif; color: #2D2D2D; background: #F1F1EF; min-height: 100vh">
+  <div style="background: #FFD336; font-weight: 700; font-size: 13px; letter-spacing: 0.12em; text-align: center; padding: 6px">CHARIS STAFF AREA</div>
+  <header style="background: #4D4637; color: #FFFFFF; display: flex; flex-wrap: wrap; align-items: center; gap: 20px; padding: 12px 32px">
+    <span style="display: inline-flex; background: #FFFFFF; border-radius: 10px; padding: 4px 8px"><img src="/_blob/bbf0da8f3304d55729e298fc7b5c53cb" alt="Charis" style="height: 34px; width: auto"></span>
+    <span style="background: #FFD336; color: #2D2D2D; font-weight: 700; font-size: 13px; border-radius: 100px; padding: 4px 12px">Staff admin</span>
+    <span style="flex: 1"></span><span style="font-size: 15px">Signed in as Femi Olusile</span><a href="#" style="color: #FFFFFF; font-weight: 600">Sign out</a>
+  </header>
+  <div style="display: flex; flex-wrap: wrap; gap: 24px; padding: 24px 32px; align-items: flex-start">
+    <nav aria-label="Staff" style="flex: 1 1 200px; max-width: 220px; background: #FFFFFF; border-radius: 15px; padding: 10px; display: flex; flex-direction: column; gap: 2px; font-weight: 600; font-size: 15px">
+      <a class="nv" href="#">Queues</a><a class="nv" href="#">Orders</a>
+      <a class="nv" href="#" aria-current="page" style="background: #FFF6D6; box-shadow: inset 3px 0 0 #FFD336">Applications</a>
+      <a class="nv" href="#">Distributors</a><a class="nv" href="#">Outlets</a><a class="nv" href="#">Supermarkets</a><a class="nv" href="#">Settings</a>
+    </nav>
+    <main style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+      <div>
+        <a href="#" style="font-size: 14px; font-weight: 600">← Applications</a>
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 6px">
+          <h1 style="margin: 0; font-size: 30px">Ade Foods Ventures</h1>
+          <span style="display: inline-block; border-radius: 100px; padding: 3px 10px; font-weight: 700; font-size: 13px; background: #FFF1C2; color: #4D4637">Waiting for approval</span>
+        </div>
+        <p style="margin: 4px 0 0; color: #696666">Adaeze Okafor · 0803 123 4567 · Ikeja, Lagos · applied 28 Dec 2026</p>
+      </div>
+      <section style="background: #FFFFFF; border-radius: 15px; padding: 20px; display: flex; flex-direction: column; gap: 16px">
+        <fieldset style="border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px">
+          <legend style="font-size: 20px; font-weight: 700; padding: 0; margin-bottom: 8px">Which prices does Ade Foods Ventures pay?</legend>
+          <label style="display: flex; gap: 10px; align-items: center; font-size: 16px"><input type="radio" name="which"> Base prices</label>
+          <label style="display: flex; gap: 10px; align-items: center; font-size: 16px"><input type="radio" name="which" checked> Set their own prices now</label>
+        </fieldset>
+        <p style="margin: 0; color: #696666">Rows left on Use base price follow the base price list. You can change any price later on their Prices tab.</p>
+        <div style="overflow-x: auto">
+          <table style="width: 100%; border-collapse: collapse; font-size: 15px; min-width: 640px">
+            <thead><tr><th scope="col">Product</th><th scope="col">Base price</th><th scope="col">They pay</th></tr></thead>
+            <tbody>
+              <tr>
+                <td><strong>Premium Date Fruit Syrup, 1 litre bottle</strong><br><span style="color: #696666; font-size: 14px">Carton of 12</span></td>
+                <td style="color: #696666">₦20,000.00</td>
+                <td><div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+                  <label style="display: flex; gap: 8px; align-items: center"><input type="radio" name="a1"> Use base price</label>
+                  <label style="display: flex; gap: 8px; align-items: center"><input type="radio" name="a1" checked> Own price</label>
+                  <label style="display: flex; gap: 6px; align-items: center"><span>₦</span><input class="fld" value="18,500.00" aria-label="Own price for Premium Date Fruit Syrup, per carton"></label>
+                </div></td>
+              </tr>
+              <tr>
+                <td><strong>Multi Grain Cereal, 600 g pouch</strong><br><span style="color: #696666; font-size: 14px">Carton of 20</span></td>
+                <td style="color: #696666">₦16,000.00</td>
+                <td><div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+                  <label style="display: flex; gap: 8px; align-items: center"><input type="radio" name="a2" checked> Use base price</label>
+                  <label style="display: flex; gap: 8px; align-items: center"><input type="radio" name="a2"> Own price</label>
+                </div></td>
+              </tr>
+              <tr>
+                <td><strong>Oats Cereal Mix, 500 g pouch</strong><br><span style="color: #696666; font-size: 14px">Carton of 20</span></td>
+                <td style="color: #696666">₦14,000.00</td>
+                <td><div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+                  <label style="display: flex; gap: 8px; align-items: center"><input type="radio" name="a3"> Use base price</label>
+                  <label style="display: flex; gap: 8px; align-items: center"><input type="radio" name="a3" checked> Own price</label>
+                  <label style="display: flex; gap: 6px; align-items: center"><span>₦</span><input class="fld" value="" aria-label="Own price for Oats Cereal Mix, per carton" aria-invalid="true" aria-describedby="err3" style="border-color: #B3261E"></label>
+                </div>
+                <p id="err3" style="margin: 6px 0 0; color: #B3261E; font-weight: 600; font-size: 14px">Enter a price above ₦0, in naira and kobo.</p></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div style="border-top: 1px solid #EEEEEE; padding-top: 16px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+          <button type="button" style="font: 700 16px Nunito, sans-serif; background: #4D4637; color: #FFFFFF; border: 0; border-radius: 12px; padding: 12px 20px; min-height: 48px; cursor: pointer">Approve</button>
+          <button type="button" style="font: 600 15px Nunito, sans-serif; background: #FFFFFF; color: #4D4637; border: 1px solid #4D4637; border-radius: 12px; padding: 11px 16px; min-height: 48px; cursor: pointer">Decline</button>
+          <span style="color: #696666">Approves Ade Foods Ventures with 2 own prices.</span>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":990}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
