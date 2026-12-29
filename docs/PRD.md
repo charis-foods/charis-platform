@@ -19,6 +19,7 @@ This is the one requirements document for the whole Charis platform: the public 
 | Part R | Business records | admin | Phase 5 | core; Part S (supermarket payments and payouts, which the reports read) |
 | Part B | Blog | website, admin | Phase 6 | core; Part F (text rules and the public-function pattern); Part W (the draft, publish and delete-draft pattern) |
 | Part H | Help in the admin and the portal | admin, portal | Phase 7 | core; Part F (Ask Charis's matching and answer rules) |
+| Part P | Customer prices | admin, portal | Phase 8 | core; Part S (supermarket prices and distributor shares) |
 
 A § number with no letter is a core section; §W5 is section 5 of Part W. Requirement numbers (FR, AC, DASH, NOT, DES) are unchanged and unique across the parts. Every core rule applies to every part, and the core wins on anything shared by several parts. **Which document wins:** for the core, `docs/ARCHITECTURE.md` wins on wording and behaviour, `docs/DESIGN.md` on colour, size and state (only its verified values are used), and the mockups on layout. Where a part states its own rule, that rule applies to its screens: in Part F the PRD wins on wording and behaviour; in Parts W, S and R the written design wins over the mockups where they differ; Part B's blog home follows DESIGN §B2.1's owner decision over its mockup.
 
@@ -2351,3 +2352,155 @@ FR-74 only. No email to staff for a new question; the admin home tile shows the 
 ### H12. Architecture and design
 
 Screens and styles are in DESIGN Part H and the mockups in `docs/mockups/help/`. How it is built is in ARCHITECTURE Part H.
+
+---
+
+## Part P: Customer prices
+
+Covers **prices set for one distributor or one supermarket**, on top of the base price lists of the core (distributor prices) and Part S (supermarket prices). Built as Phase 8. Its sections are numbered §P1, §P2 and so on.
+
+**Product Requirements Document** | Draft v1 | 29 December 2026 (v1: the owner's request of 29 December 2026, §P11. Proposals marked **Proposed** wait for the owner.)
+
+### P1. Product objective
+
+Charis agrees different prices with different customers. Today every distributor pays the same distributor price and every supermarket the same supermarket price (§S5.2). Staff need to keep those as **base prices** and, for any distributor or supermarket, either use the base price or set that customer's **own price** for a product size: when the customer is approved, and at any time after, including when a new product is added.
+
+### P2. Words used in this document
+
+- **Base price:** the price in Settings › Prices today. There are two base lists: the **base distributor price** and the **base supermarket price**, per product size.
+- **Own price:** a price for one product size that applies to one customer only: one distributor account, or one supermarket account (a head office and every shop billed to it, or one shop that pays for itself).
+- **Price used:** the customer's own price for that size if it has one, otherwise the base price. Orders, invoices, the portal and distributor shares all use the price used.
+- **Customer:** a distributor account or a supermarket account.
+
+### P3. Scope
+
+**In:** own prices per distributor and per supermarket account, per product size; a price step when approving a distributor and when a shop starts buying from Charis; a Prices tab on each distributor's and supermarket's admin page; setting own prices for chosen customers when a size is added or priced; showing which customers have their own price on the base price list; history of every change; the price used in the portal, on orders, invoices, receipts and distributor shares.
+
+**Out:** discounts or price changes on one order (§S5.2 stays: an order uses the price list, never a price typed on the order); percentages or formulas ("10% off base"); prices that start or end on a date; quantity breaks ("₦19,000 from 50 cartons"); price groups (one price for a list of customers at once); customers seeing the base price or that their price is their own; any change to how delivery charges work.
+
+### P4. Roles and permissions
+
+| Action | Distributor | Admin |
+|---|---|---|
+| See their own price used | Yes, once approved (core rule: prices hidden until approval) | Yes, for every customer |
+| See the base price, or whether a price is their own | No | Yes |
+| Set, change or remove a customer's own price | No | Yes |
+| See the history of own prices | No | Yes |
+
+Supermarkets have no login (Part S), so only staff ever see their prices.
+
+### P5. Core rules
+
+#### P5.1 Which price is used
+
+- **Rule:** for a customer and a product size, the price used is that customer's own price if it has one, otherwise the base price. There is no other source.
+- A distributor sees one price per size in the portal: the price used. Nothing says "special" or shows the base price.
+- A supermarket order line takes the supermarket account's price used. The shop's head office decides: every shop billed to one head office gets that account's prices.
+- **Proposed:** a size with **no base price** can still be sold to a customer who has their own price for it. It shows in that distributor's portal, or on that supermarket's orders, and nowhere else. (This lets Charis add a product for one customer only.) A size needs a base price to be sold to everyone else, as today.
+- The core rules for distributors stay: a size is orderable only when it is available, has its ordering rules, and has a price used for that distributor.
+
+#### P5.2 Prices on orders and invoices never change afterwards
+
+- Unchanged from the core and §S5.2: an invoice snapshots the prices it was issued with. Changing, adding or removing an own price, or a base price, affects only orders placed or entered after the change.
+- A distributor's cart is priced again at checkout (core rule), so a cart filled before a price change is charged the price used at checkout, and the checkout review says the total changed.
+- A supermarket order line added later takes the price used when the line is added (§S5.2).
+
+#### P5.3 Own prices stay put when the base price changes
+
+- **Proposed:** an own price is a fixed amount. When staff change a base price, own prices do not move. The base price list shows how many customers have their own price for that size, so staff can review them.
+- Removing a customer's own price puts that customer back on the base price for that size.
+
+#### P5.4 Distributor shares on linked supermarket shops
+
+- §S6.6 stays: the margin on a line is (supermarket price − distributor price) × quantity, and a share is never negative.
+- **Proposed:** the supermarket price in that sum is the **supermarket account's price used**, and the distributor price is the **linked distributor's price used**. A distributor with their own lower price therefore earns more on that line.
+- Both prices are fixed on the order line when the line is entered, as today, so later price changes never change an existing share.
+- The order entry screen and the price screens warn when a supermarket's price used is not above the linked distributor's price used (as §S6.6 does for base prices).
+
+#### P5.5 When customers close or come back
+
+- A closed distributor or supermarket keeps its own prices. If it is reopened, they apply again.
+- **Proposed:** when a product size is retired, its own prices stay in history but are no longer shown on the customer's Prices tab.
+
+### P6. Admin requirements
+
+#### FR-75: Base prices stay where they are
+
+- **AC-75.1:** Settings › Prices keeps both base prices per size, with the heading "Base prices" and the line "Every distributor and supermarket pays these, unless you set their own price on their page."
+- **AC-75.2:** Next to each base price, a link "{n} customers have their own price" (hidden when none) opens a list of those customers, their price and a link to their Prices tab.
+- **AC-75.3:** Changing a base price warns when customers have their own price for that size: "{n} customers have their own price for this size. It doesn't change."
+
+#### FR-76: A customer's Prices tab
+
+- **AC-76.1:** Every distributor's admin page and every supermarket's page has a **Prices** tab listing every product size that can be sold: product and size, the base price, the price used, and whether it is the base price or their own.
+- **AC-76.2:** Each row has **Use base price** (the default) or **Own price** with a naira field. Choosing Own price and saving sets it; choosing Use base price and saving removes it.
+- **AC-76.3:** Saving shows "Saved. New orders for {customer} use this price. Invoices already issued don't change."
+- **AC-76.4:** A price must be a whole number of kobo above zero and below the core's price limit, checked as base prices are today (₦1,999.15 saves, 0 and 19.999 are refused).
+- **AC-76.5:** On a supermarket's Prices tab, each row with a linked distributor shows that distributor's price used and the margin, with the §S6.6 warning when it isn't above zero.
+- **AC-76.6:** A head-office supermarket's tab says "These prices apply to all {n} shops billed to {name}."
+- **AC-76.7:** A filter shows "Own prices only".
+
+#### FR-77: Price step when approving a distributor
+
+- **AC-77.1:** Approving an application asks "Which prices does {business} pay?" with **Base prices** (chosen first) or **Set their own prices now**.
+- **AC-77.2:** Set their own prices now shows the same table as the Prices tab, filled with the base prices, before **Approve**. Rows left on Use base price stay on the base price.
+- **AC-77.3:** Approval and the own prices are saved together: if either fails, nothing is saved, and the screen says which row needs fixing.
+- **AC-77.4:** Own prices can be set or changed on the Prices tab at any time after approval.
+
+#### FR-78: Price step when a shop starts buying from Charis
+
+- **AC-78.1:** When staff tick **This shop buys from Charis** and choose **It is a new supermarket and pays its own invoices**, the billing section gains "Which prices does it pay?" with **Base supermarket prices** (chosen first) or **Set its own prices now**, working as AC-77.2 and AC-77.3.
+- **AC-78.2:** When the shop is added as a branch of an existing head office, it takes that head office's prices, and the screen says so: "It pays {head office}'s prices."
+
+#### FR-79: Own prices when a product size is added or priced
+
+- **AC-79.1:** On Settings › Prices, each size has **Set own prices for customers**, which opens a list of all open distributors and supermarkets with Use base price or Own price for each, so a new product can be priced for several customers in one go.
+- **AC-79.2:** A size with no base price can be saved with own prices only (§P5.1, Proposed). The list shows "Only customers with their own price can buy this."
+
+#### FR-80: History
+
+- **AC-80.1:** Every own price set, changed or removed is in Change history and on the customer's Prices tab history: who, when, the customer, the size, the old and new price, and "Back to base price" for a removal.
+- **AC-80.2:** Each order line's price stays as issued (core), and the admin order screen shows "Own price" beside a line that used one.
+
+### P7. Distributor portal requirements
+
+#### FR-81: Prices in the portal
+
+- **AC-81.1:** The portal's products, cart, checkout and invoice use the distributor's price used. No word in the portal shows whether a price is their own or base.
+- **AC-81.2:** A size the distributor can buy only through their own price (§P5.1) shows like any other product.
+- **AC-81.3:** A distributor can never read another distributor's prices, base prices or which customers have own prices (RLS limits rows: own prices are kept in their own table, and only the portal's price view reads them, per caller).
+
+### P8. Supermarket orders
+
+#### FR-82: Prices on supermarket orders
+
+- **AC-82.1:** New supermarket order lines use the account's price used (§P5.1) and the linked distributor's price used for the margin (§P5.4).
+- **AC-82.2:** The supermarket invoice and receipt look exactly as today: they show the price charged, never "base" or "own".
+
+### P9. Notifications
+
+None. Customers are not emailed about price changes (Charis tells them by phone, as today). **Proposed:** revisit after launch.
+
+### P10. Release quality requirements and definition of done
+
+- pgTAP: the price used for each case (no own price, own price, removed own price, closed and reopened customer, size with no base price, head office and its shops); a distributor reading only their own price; checkout and supermarket orders charging the price used; a share using both prices used; a price change never altering an issued invoice; approval and own prices saving together or not at all.
+- Playwright at desktop and 375px: approve a distributor with two own prices and see them in the portal; set a supermarket's own price and enter an order with it; remove an own price and see the base price again; the base price list's "{n} customers" link.
+- Done when all the above pass in CI, reviewers agree, and the owner has answered §P12.
+
+### P11. Owner's request (29 December 2026)
+
+- "all supermarkets and distributors we should be able to add pricing for them.. we can have what we have as a base price.. but we should be able to set prices per distributor and per supermarket.. Before approval of a supermarket or a distributor or when we add the products for them.. we can use the base price or set up a new price for them. This is a new stage.. so write the PRD and the design for this."
+
+### P12. Questions for the owner
+
+| # | Question | Proposed |
+|---|---|---|
+| P-Q1 | Can a size be sold only to customers with their own price, with no base price (§P5.1)? | Yes |
+| P-Q2 | When a base price changes, should own prices stay as they are (§P5.3)? | Yes, stay |
+| P-Q3 | On a linked supermarket shop, is the distributor's share worked out from their own distributor price (§P5.4)? | Yes |
+| P-Q4 | Should a supermarket's shops billed to one head office always share its prices, or can one shop have its own? | Share the head office's |
+| P-Q5 | Should a distributor be told by email when their price changes? | No, by phone as today |
+
+### P13. Architecture and design
+
+Screens are in DESIGN Part P and the mockups in `docs/mockups/prices/`. ARCHITECTURE Part P is written once the owner has answered §P12.

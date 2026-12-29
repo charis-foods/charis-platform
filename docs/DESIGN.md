@@ -17,6 +17,7 @@ This is the one design reference for the whole Charis platform: the public websi
 | Part R | Business records | admin | Phase 5 | core; Part S (supermarket payments and payouts, which the reports read) |
 | Part B | Blog | website, admin | Phase 6 | core; Part F (text rules and the public-function pattern); Part W (the draft, publish and delete-draft pattern) |
 | Part H | Help in the admin and the portal | admin, portal | Phase 7 | core; Part F (Ask Charis's matching and answer rules) |
+| Part P | Customer prices | admin, portal | Phase 8 | core; Part S (supermarket prices and distributor shares) |
 
 A § number with no letter is a core section; §W5 is section 5 of Part W. Requirement numbers (FR, AC, DASH, NOT, DES) are unchanged and unique across the parts. Every core rule applies to every part, and the core wins on anything shared by several parts. **Which document wins:** for the core, `docs/ARCHITECTURE.md` wins on wording and behaviour, `docs/DESIGN.md` on colour, size and state (only its verified values are used), and the mockups on layout. Where a part states its own rule, that rule applies to its screens: in Part F the PRD wins on wording and behaviour; in Parts W, S and R the written design wins over the mockups where they differ; Part B's blog home follows §B2.1's owner decision over its mockup; in Part H the written design wins over the mockups.
 
@@ -1788,3 +1789,73 @@ As §F5 for the box and §8 for the admin screens: keyboard alone, focus returns
 ### H7. Mockups
 
 `docs/mockups/help/`: `AdminHelpBox` (admin page with the box open, a matched answer and its link), `PortalHelpPhone` (portal at 375px, no match and Send to the Charis team), `YourQuestions` (the tab with waiting, answered and closed items), `AdminHelpAnswers` (the list), `AdminHelpAnswerEdit` (the form with preview), `AdminHelpQuestions` (questions for the team with a reply open). Where they differ from this part, this part wins.
+
+---
+
+## Part P: Customer prices
+
+Covers the base price list, each customer's Prices tab, the price step when approving a distributor or starting a supermarket, and own prices when a size is priced. Requirements: PRD Part P. Mockups: `docs/mockups/prices/`.
+
+**Status:** Draft v1, 29 December 2026, for the owner's review. Uses only the core tokens and components (§1 to §4); nothing new.
+
+### P1. Words on screen
+
+- Staff see **Base price**, **Own price** and **Price used**. The word "variant" is not used on these screens: a row is named "{product}, {size}" (for example "Premium Date Fruit Syrup, 1 litre bottle").
+- Prices are always NGN in the core money format, with the unit: "₦24,000.00 per carton".
+- Distributors never see any of these words (PRD AC-81.1).
+
+### P2. Settings › Prices (base prices)
+
+- Page title "Prices", first line "Base prices. Every distributor and supermarket pays these, unless you set their own price on their page." in the muted text style.
+- One row per size, as today: product and size, the unit line ("Carton of 12"), **Base distributor price** and **Base supermarket price** fields, each with its **Save**.
+- Under a row with own prices: a link "{n} customers have their own price" in the core link style. It opens an inline list (not a new page): customer name, Distributor or Supermarket as a neutral pill, their price, and "Open their prices".
+- Each row also has **Set own prices for customers** (secondary button). It opens the customer list for that size (§P5).
+- Saving a base price with own prices for that size shows the waiting panel: "{n} customers have their own price for this size. It doesn't change."
+
+### P3. A customer's Prices tab
+
+On a distributor's page (Distributors › open one) and a supermarket's page (Supermarkets › open one), a new tab **Prices** after the existing tabs.
+
+- **Top line** (muted): for a distributor, "What {business} pays. Leave Use base price to follow the base price list."; for a head office, "These prices apply to all {n} shops billed to {name}."
+- **Filter:** the core pill filter, **All sizes** and **Own prices only**.
+- **Table** (desktop), one row per sellable size:
+
+| Column | Shows |
+|---|---|
+| Product | product and size, with the unit line under it |
+| Base price | the base price for this kind of customer, muted |
+| This customer pays | a two-option control: **Use base price** or **Own price**; Own price shows the naira field (prefilled with the base price) |
+| Status | the neutral pill "Base price" or the info pill "Own price" (text plus colour, §2 status styles) |
+| | **Save** for the row |
+
+- **Supermarket rows with a linked distributor** add a second line under the price: "Linked distributor {name} pays ₦{x}. Margin ₦{y} per {unit}." When the margin is ₦0 or less, the line uses the warning text style: "No margin: {name} earns nothing on this size."
+- **Saved:** the success panel above the table, "Saved. New orders for {customer} use this price. Invoices already issued don't change."
+- **Errors** beside the field, as everywhere: "Enter a price above ₦0, in naira and kobo."
+- **Phone (375px):** each row becomes a card: product and size, base price, the two options stacked, the field full width, the Save button full width. No side scrolling.
+- **History** link at the bottom: "See price changes" opens Change history filtered to this customer.
+
+### P4. Price step on approval and on a new supermarket
+
+- **Approving a distributor** (Applications › open one): above the Approve button, the fieldset **Which prices does {business} pay?** with two radio buttons, **Base prices** (chosen) and **Set their own prices now**. The second opens the same table as §P3 inside the panel. The Approve button keeps its label; the line under it says "Approves {business} with base prices" or "Approves {business} with {n} own prices".
+- **A shop starting to buy from Charis** (Outlets › open one › Buys from Charis), when **It is a new supermarket and pays its own invoices** is chosen: the same fieldset with **Base supermarket prices** and **Set its own prices now**, under the billing fields and above Save. When **Add it as a branch** is chosen, the line "It pays {head office}'s prices." instead.
+- If a row is wrong, nothing is saved: the error panel at the top says "Check the prices marked below. Nothing was saved yet." and the field shows its error.
+
+### P5. Own prices for one size (from Settings › Prices)
+
+- Opened from **Set own prices for customers**. A panel titled "{product}, {size}: own prices".
+- A search box "Find a distributor or supermarket" and the pill filter **All**, **Distributors**, **Supermarkets**.
+- One row per open customer: name, the kind pill, **Use base price** or **Own price** with the field, and its Save. Customers with an own price are listed first.
+- For a size with no base price, the top line in the warning style: "Only customers with their own price can buy this."
+
+### P6. Portal
+
+Nothing changes in the portal's look. Prices shown are the distributor's price used, with no extra words or badges.
+
+### P7. Supermarket order screen
+
+- Each line's price is the account's price used. A line that uses an own price shows the info pill "Own price" next to the price (staff only).
+- The margin line for a linked shop uses the linked distributor's price used, with the §S6.6 warning as today.
+
+### P8. Mockups
+
+`docs/mockups/prices/`: `BasePrices` (Settings › Prices with own price counts), `DistributorPrices` (a distributor's Prices tab, desktop), `SupermarketPricesPhone` (a supermarket's Prices tab at 375px with a linked distributor's margin), `ApproveWithPrices` (approving an application with Set their own prices now open).
