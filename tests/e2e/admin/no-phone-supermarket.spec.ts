@@ -34,7 +34,7 @@ const pdfText = async (bytes: Buffer): Promise<string> => {
   return pages.join(' ').replace(/\s+/g, ' ')
 }
 
-test('a new supermarket with no phone and no billing contact takes an order, and its invoice PDF works', async ({ admin }) => {
+test('a new supermarket with no phone and no billing contact takes an order with no delivery charge typed, and its invoice PDF works', async ({ admin }) => {
   test.setTimeout(180_000)
   const [account, shopName] = [unique('E2E No Phone Cash and Carry'), unique('E2E No Phone Shop')]
   const syrup = smDb.setPrices()
@@ -78,13 +78,14 @@ test('a new supermarket with no phone and no billing contact takes an order, and
     await admin.field('Branch', true).selectOption(shop)
     await admin.field('Product and size').selectOption(syrup)
     await admin.field('Quantity').fill('3')
-    await admin.field('Delivery charge (₦)').fill('0')
+    await expect(admin.field('Delivery charge (₦)')).toHaveValue('')
     await admin.confirm('Save and issue invoice', 'Yes, issue the invoice')
     await expect(admin.page).toHaveURL(/\/supermarkets\/orders\/[0-9a-f-]{36}$/)
   })
   const order = smDb.order(account)
   const invoiceNumber = sql(`select invoice_number from public.sm_orders where id = '${order}'`)
   expect(sql(`select count(*) from public.sm_invoices where order_id = '${order}'`)).toBe('1')
+  expect(sql(`select delivery_charge_kobo || ' ' || distributor_part_kobo from public.sm_orders where id = '${order}'`)).toBe('0 0')
 
   await step('The invoice PDF is made and reads correctly without a contact or phone', async () => {
     await waitForPdf(admin.page)
