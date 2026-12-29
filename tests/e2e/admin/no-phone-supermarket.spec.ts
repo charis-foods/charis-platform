@@ -112,6 +112,13 @@ test('a new supermarket with no phone and no billing contact takes an order with
     await expect(admin.field('Quantity')).toHaveValue('')
     await admin.page.reload()
     await expect(admin.field('Quantity')).toHaveValue('')
+  })
+
+  await step('An empty tab says where the order is', async () => {
+    await admin.goto(`/supermarkets/orders?tab=unpaid&q=${encodeURIComponent(account)}`)
+    await expect(admin.text('No orders here. Other orders are in To deliver (1).')).toBeVisible()
+    await admin.button('To deliver (1)', true).click()
+    await expect(admin.main.getByText(account).first()).toBeVisible()
     await admin.goto(`/supermarkets/orders/${order}`)
   })
   const invoiceNumber = sql(`select invoice_number from public.sm_orders where id = '${order}'`)

@@ -71,11 +71,11 @@ export const OrderTable = ({ orders, label = 'Orders' }: Readonly<{ orders: read
   )
 }
 
-export const OrderList = ({ filter, label = 'Orders' }: Readonly<{ filter: OrderFilter; label?: string }>): ReactElement => {
+export const OrderList = ({ filter, label = 'Orders', elsewhere }: Readonly<{ filter: OrderFilter; label?: string; elsewhere?: ReactElement | null }>): ReactElement => {
   const list = useSmOrders(filter)
   return (
     <Load query={list}>
-      {(orders) => orders.length === 0 ? <p className="muted">No orders here.</p> : <>{orders.length === 500 && <p className="panel panel-waiting" role="status">Showing the latest 500. Narrow the search or the dates to see older orders.</p>}<OrderTable orders={orders} label={label} /></>}
+      {(orders) => orders.length === 0 ? <p className="muted">No orders here.{elsewhere === undefined || elsewhere === null ? null : <> {elsewhere}</>}</p> : <>{orders.length === 500 && <p className="panel panel-waiting" role="status">Showing the latest 500. Narrow the search or the dates to see older orders.</p>}<OrderTable orders={orders} label={label} /></>}
     </Load>
   )
 }
@@ -92,6 +92,8 @@ export const Orders = (): ReactElement => {
   const queue = queueTabs[filter.tab]
   const views: (readonly [string, ReactElement])[] = tabs.map(([key, words]) => [key, <>{words}{counts.data?.[key] === undefined ? null : <> <span className="count">{counts.data[key]}</span></>}</>] as const)
   if (queue !== undefined) views.push([filter.tab, <>{queue}</>])
+  const others = tabs.filter(([key]) => key !== 'all' && key !== filter.tab && (counts.data?.[key] ?? 0) > 0)
+  const elsewhere = filter.tab === 'all' || others.length === 0 ? null : <>Other orders are in {others.map(([key, words], n) => <span key={key}>{n === 0 ? '' : n === others.length - 1 ? ' and ' : ', '}<button type="button" className="button-link" onClick={() => { set('tab', key) }}>{words} ({String(counts.data?.[key] ?? 0)})</button></span>)}.</>
   return (
     <Page title="Supermarkets" heading="Supermarket orders" action={<Link className="button" to="/supermarkets/orders/new">+ New order</Link>}>
       <SmNav />
@@ -107,7 +109,7 @@ export const Orders = (): ReactElement => {
           <button type="button" className="button-link" onClick={clear}>Clear</button>
         </Filters>
         {filter.tab === 'q_new_version' && <p className="panel panel-neutral">These invoice copies have old payment or bank details while money is still owed, or an old LPO number. Open an order to see what changed, then issue an updated copy before sending it. Fully paid orders are left out unless their LPO number changed; a paid order's page still offers an updated copy when you need to send one.</p>}
-        <OrderList filter={filter} />
+        <OrderList filter={filter} elsewhere={elsewhere} />
       </section>
     </Page>
   )
