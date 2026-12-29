@@ -155,7 +155,7 @@ const VariantForm = ({ productId, variant, zones, done }: Readonly<{ productId: 
       </FormRow>
       {variant !== null && <Tick checked={v.available} change={(available) => { set({ available }) }} error={say(e, 'price_kobo', 'Set a distributor price first')}>Available to order</Tick>}
       {variant !== null && <p className="muted">Tick to let distributors order this size, then press Save ordering rules. It needs a distributor price first.</p>}
-      <button type="button" data-bottom-cta className="button button-secondary" disabled={action.busy} onClick={save}>{variant === null ? 'Add variant' : 'Save ordering rules'}{variant === null ? null : <span className="visually-hidden"> for {variant.label}</span>}</button>
+      <button type="button" data-bottom-cta className="button" disabled={action.busy} onClick={save}>{variant === null ? 'Add variant' : 'Save ordering rules'}{variant === null ? null : <span className="visually-hidden"> for {variant.label}</span>}</button>
       {variant !== null && (
         <>
           <p className="muted">The distributor and supermarket prices are set in <Link to="/settings/prices">Prices</Link>.</p>
