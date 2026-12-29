@@ -16,7 +16,7 @@ export const receiptSchema = z.object({
   version_no: z.int().positive(),
   lpo_number: z.string().nullable(),
   charis_tin: z.string().nullable(),
-  account: z.object({ account_ref: z.string(), name: z.string(), contact_name: z.string(), phone: z.string(), email: z.string().nullable(), billing_address: z.string(), state: z.string() }),
+  account: z.object({ account_ref: z.string(), name: z.string(), contact_name: z.string().nullable(), phone: z.string().nullable(), email: z.string().nullable(), billing_address: z.string(), state: z.string() }),
   branch: z.object({ name: z.string(), branch_label: z.string().nullable(), address: z.string(), town: z.string().nullable(), state: z.string().nullable() }),
   seller: z.object({ legal_name: z.string(), rc_number: z.string().nullable(), address: z.string().nullable(), phone: z.string().nullable(), email: z.string().nullable() }),
   total_kobo: kobo,
@@ -92,7 +92,7 @@ export const renderReceipt = async (given: Receipt, assets: Assets): Promise<Uin
 
   const columns: readonly (readonly [string, readonly string[]])[] = [
     ['From', [receipt.seller.legal_name, text(receipt.seller.rc_number), tinWords(receipt.charis_tin), text(receipt.seller.address), phoneWords(receipt.seller.phone), text(receipt.seller.email)].filter((row) => row !== '')],
-    ['Received from', [receipt.account.name, receipt.account.contact_name, receipt.account.billing_address, receipt.account.state, phoneWords(receipt.account.phone), text(receipt.account.email)].filter((row) => row !== '')],
+    ['Received from', [receipt.account.name, text(receipt.account.contact_name), receipt.account.billing_address, receipt.account.state, phoneWords(receipt.account.phone), text(receipt.account.email)].filter((row) => row !== '')],
     ['Branch', [[receipt.branch.name, text(receipt.branch.branch_label)].filter((row) => row !== '').join(', '), receipt.branch.address, [text(receipt.branch.town), text(receipt.branch.state)].filter((row) => row !== '').join(', ')].filter((row) => row !== '')],
   ]
   const section = drawPartyColumns(pdf, page, y, columns, regular, bold)

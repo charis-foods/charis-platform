@@ -25,7 +25,7 @@ const OwedRow = ({ r }: Readonly<{ r: SmOwed }>): ReactElement => {
       <tr>
         <td className="card-name">
           <Link className="name" to={`/supermarkets/accounts/${r.account_id}`}>{r.name}</Link>
-          <span className="second-line card-hide">{r.account_ref} · {phoneShown(r.phone_e164)}</span>
+          <span className="second-line card-hide">{r.phone_e164 === null ? r.account_ref : `${r.account_ref} · ${phoneShown(r.phone_e164)}`}</span>
           <span className="card-line">Owes {money(r.owed_kobo)} · {invoices} · oldest {shortDate(r.oldest_delivered_on)}, {days}</span>
         </td>
         <td>{r.state}</td>

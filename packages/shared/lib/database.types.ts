@@ -1837,14 +1837,14 @@ isOneToOne: false
                   ]
                 },"sm_accounts": {
                   Row: {
-                    "account_ref": string,"billing_address": string,"billing_mode": string,"contact_name": string,"created_at": string,"email": string | null,"id": string,"internal_note": string | null,"name": string,"phone_e164": string,"state": string,"status": string,"updated_at": string,"version": number
+                    "account_ref": string,"billing_address": string,"billing_mode": string,"contact_name": string | null,"created_at": string,"email": string | null,"id": string,"internal_note": string | null,"name": string,"phone_e164": string | null,"state": string,"status": string,"updated_at": string,"version": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "account_ref"?: string,"billing_address": string,"billing_mode": string,"contact_name": string,"created_at": string,"email"?: string | null,"id"?: string,"internal_note"?: string | null,"name": string,"phone_e164": string,"state": string,"status"?: string,"updated_at": string,"version"?: number
+                    "account_ref"?: string,"billing_address": string,"billing_mode": string,"contact_name"?: string | null,"created_at": string,"email"?: string | null,"id"?: string,"internal_note"?: string | null,"name": string,"phone_e164"?: string | null,"state": string,"status"?: string,"updated_at": string,"version"?: number
                   }
                   Update: {
-                    "account_ref"?: string,"billing_address"?: string,"billing_mode"?: string,"contact_name"?: string,"created_at"?: string,"email"?: string | null,"id"?: string,"internal_note"?: string | null,"name"?: string,"phone_e164"?: string,"state"?: string,"status"?: string,"updated_at"?: string,"version"?: number
+                    "account_ref"?: string,"billing_address"?: string,"billing_mode"?: string,"contact_name"?: string | null,"created_at"?: string,"email"?: string | null,"id"?: string,"internal_note"?: string | null,"name"?: string,"phone_e164"?: string | null,"state"?: string,"status"?: string,"updated_at"?: string,"version"?: number
                   }
                   Relationships: [
                     
@@ -2840,7 +2840,7 @@ isOneToOne: false
                   ]
                 },"admin_sm_accounts": {
                   Row: {
-                    "account_ref": string,"balance_kobo": number | null,"billing_address": string,"billing_mode": string,"branch_count": number | null,"contact_name": string,"created_at": string,"credit_kobo": number | null,"email": string | null,"id": string,"internal_note": string | null,"last_order_at": string | null,"name": string,"open_orders": number | null,"owed_kobo": number | null,"phone_e164": string,"state": string,"status": string,"updated_at": string,"version": number
+                    "account_ref": string,"balance_kobo": number | null,"billing_address": string,"billing_mode": string,"branch_count": number | null,"contact_name": string | null,"created_at": string,"credit_kobo": number | null,"email": string | null,"id": string,"internal_note": string | null,"last_order_at": string | null,"name": string,"open_orders": number | null,"owed_kobo": number | null,"phone_e164": string | null,"state": string,"status": string,"updated_at": string,"version": number
                   }
                   ComputedFields: never
                   Insert: {
@@ -3080,7 +3080,7 @@ isOneToOne: false
                   ]
                 },"admin_sm_owed": {
                   Row: {
-                    "account_id": string,"account_ref": string,"days_since": number | null,"distributor_ids": (string)[] | null,"name": string,"oldest_delivered_on": string | null,"owed_kobo": number | null,"phone_e164": string,"state": string,"unpaid_count": number | null
+                    "account_id": string,"account_ref": string,"days_since": number | null,"distributor_ids": (string)[] | null,"name": string,"oldest_delivered_on": string | null,"owed_kobo": number | null,"phone_e164": string | null,"state": string,"unpaid_count": number | null
                   }
                   ComputedFields: never
                   Relationships: [

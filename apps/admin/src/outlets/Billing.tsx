@@ -13,7 +13,7 @@ type Fields = Readonly<{ name: string; contact_name: string; phone: string; emai
 type Errors = Readonly<Record<string, string>>
 
 const fromShop = (o: Outlet): Fields => ({ name: o.name ?? '', contact_name: '', phone: phoneShown(o.phone_e164), email: o.email ?? '', billing_address: o.address ?? '', state: o.state ?? '', internal_note: '' })
-const fromAccount = (a: SmAccount): Fields => ({ name: a.name, contact_name: a.contact_name, phone: phoneShown(a.phone_e164), email: a.email ?? '', billing_address: a.billing_address, state: a.state, internal_note: a.internal_note ?? '' })
+const fromAccount = (a: SmAccount): Fields => ({ name: a.name, contact_name: a.contact_name ?? '', phone: phoneShown(a.phone_e164), email: a.email ?? '', billing_address: a.billing_address, state: a.state, internal_note: a.internal_note ?? '' })
 
 const BillingFields = ({ f, set, errors }: Readonly<{ f: Fields; set: (key: keyof Fields) => (value: string) => void; errors: Errors }>): ReactElement => {
   const states = useStates()
@@ -21,8 +21,8 @@ const BillingFields = ({ f, set, errors }: Readonly<{ f: Fields; set: (key: keyo
     <>
       <TextInput label="Name on invoices" value={f.name} change={set('name')} error={fieldError(errors, 'name')} />
       <FormRow>
-        <TextInput label="Billing contact" value={f.contact_name} change={set('contact_name')} error={fieldError(errors, 'contact_name')} />
-        <TextInput label="Billing phone" type="tel" size="s" value={f.phone} change={set('phone')} error={fieldError(errors, 'phone')} />
+        <TextInput label="Billing contact (optional)" value={f.contact_name} change={set('contact_name')} error={fieldError(errors, 'contact_name')} />
+        <TextInput label="Billing phone (optional)" type="tel" size="s" value={f.phone} change={set('phone')} error={fieldError(errors, 'phone')} />
       </FormRow>
       <TextInput label="Billing email (optional)" type="email" value={f.email} change={set('email')} error={fieldError(errors, 'email')} />
       <AreaInput label="Billing address" value={f.billing_address} change={set('billing_address')} error={fieldError(errors, 'billing_address')} />

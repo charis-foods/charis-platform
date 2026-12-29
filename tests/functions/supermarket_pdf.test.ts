@@ -52,6 +52,15 @@ test('phones print the way the screens show them', async () => {
   expect(text).not.toContain('+234')
 })
 
+test('a supermarket with no billing contact or phone gets an invoice without them', async () => {
+  expect(supermarketSchema.safeParse({ ...sample, account: { ...sample.account, contact_name: null, phone: null } }).success).toBe(true)
+  const text = await textOf({ account: { ...sample.account, contact_name: null, phone: null } })
+  for (const part of ['Bill to', 'Wide Choice Supermarket', '5 Trans Amadi', 'Rivers', 'Amount due ₦92,000.00']) expect(text).toContain(part)
+  expect(text).not.toContain('Mr Obi')
+  expect(text).not.toContain('0801 000 0009')
+  expect(text).not.toMatch(/null|undefined/)
+})
+
 test('the closing line suits a PDF that staff email or WhatsApp', async () => {
   const text = await textOf({ seller: { ...sample.seller, phone: '+2348031234599' } })
   expect(text).toContain('Pay only into the account printed on this invoice. If anyone asks you to pay into a different account, do not pay: call Charis on 0803 123 4599 first.')
