@@ -78,14 +78,45 @@ test('a new supermarket with no phone and no billing contact takes an order with
     await admin.field('Branch', true).selectOption(shop)
     await admin.field('Product and size').selectOption(syrup)
     await admin.field('Quantity').fill('3')
+    await admin.field("Supermarket's order number (LPO)").fill('LPO-77')
+  })
+
+  await step('Leaving the page and coming back keeps the unsaved order', async () => {
+    await admin.goto('/supermarkets/orders')
+    await admin.goto('/supermarkets/orders/new')
+    await expect(admin.text(/^Your unsaved order from .+ is back\./)).toBeVisible()
+    await expect(admin.field('Account', true)).toHaveValue(accountId)
+    await expect(admin.field('Branch', true)).toHaveValue(shop)
+    await expect(admin.field('Product and size')).toHaveValue(syrup)
+    await expect(admin.field('Quantity')).toHaveValue('3')
+    await expect(admin.field("Supermarket's order number (LPO)")).toHaveValue('LPO-77')
+    await admin.page.reload()
+    await expect(admin.field('Quantity')).toHaveValue('3')
+  })
+
+  await step('The kept order is saved with its invoice and no delivery charge typed', async () => {
     await expect(admin.field('Delivery charge (₦)')).toHaveValue('')
     await admin.confirm('Save and issue invoice', 'Yes, issue the invoice')
     await expect(admin.page).toHaveURL(/\/supermarkets\/orders\/[0-9a-f-]{36}$/)
   })
   const order = smDb.order(account)
+
+  await step('After the invoice is issued, a new order starts empty; Start again clears a half-typed one', async () => {
+    await admin.goto('/supermarkets/orders/new')
+    await expect(admin.field('Account', true)).toHaveValue('')
+    await expect(admin.field('Quantity')).toHaveValue('')
+    await admin.field('Quantity').fill('5')
+    await admin.page.reload()
+    await expect(admin.field('Quantity')).toHaveValue('5')
+    await admin.button('Start again', true).click()
+    await expect(admin.field('Quantity')).toHaveValue('')
+    await admin.page.reload()
+    await expect(admin.field('Quantity')).toHaveValue('')
+    await admin.goto(`/supermarkets/orders/${order}`)
+  })
   const invoiceNumber = sql(`select invoice_number from public.sm_orders where id = '${order}'`)
   expect(sql(`select count(*) from public.sm_invoices where order_id = '${order}'`)).toBe('1')
-  expect(sql(`select delivery_charge_kobo || ' ' || distributor_part_kobo from public.sm_orders where id = '${order}'`)).toBe('0 0')
+  expect(sql(`select delivery_charge_kobo || ' ' || distributor_part_kobo || ' ' || coalesce(lpo_number, '') from public.sm_orders where id = '${order}'`)).toBe('0 0 LPO-77')
 
   await step('The invoice PDF is made and reads correctly without a contact or phone', async () => {
     await waitForPdf(admin.page)

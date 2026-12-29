@@ -3,13 +3,15 @@ import { Filters, FormRow, Segmented } from '@charis/shared/components/Layout'
 import { Confirm } from '@charis/shared/components/Confirm'
 import { lagosDay, shortDate } from '@charis/shared/lib/dates'
 import { money } from '@charis/shared/lib/money'
-import { useMemo, useState, type ReactElement } from 'react'
+import { useEffect, useMemo, useState, type ReactElement } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { kobo } from '../ui/check'
 import { DateInput, MoneyInput, SelectInput, TextInput } from '../ui/Inputs'
 import { Load } from '../ui/Load'
 import { Page } from '../ui/Page'
 import { phoneShown, branchName, deliveryWords, forgetKey, keyFor, paymentWords, readBack, send, shareLabel, useApprovedDistributors, useSmAccounts, useSmBranches, useSmOrders, useSmPrices, useSmTabCounts, useStates, type OrderFilter, type SmOrder } from './data'
+import { useAccount } from '../auth/account'
+import { dropDraft, emptyDraft, keepDraft, loadDraft } from './draft'
 import { fieldError, useRun } from './run'
 import './supermarkets.css'
 import { SmNav } from './SmNav'
@@ -157,18 +159,34 @@ export const lpoError = (typed: string, refused: string | undefined): string | u
 
 type Frozen = Readonly<{ request: { account_id: string; outlet_id: string; lines: { variant_id: string; qty: number }[]; delivery_charge: number; distributor_part: number; lpo_number: string | null }; shown_prices: Record<string, { sm: number | null; dist: number | null }>; shown_distributor: string | null; shown_branch_version: number; total: number; margin: number }>
 
+const draftTime = (at: number): string => new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Lagos', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(at))
+
 export const NewOrder = (): ReactElement => {
   const navigate = useNavigate()
   const accounts = useSmAccounts()
   const prices = useSmPrices()
-  const [account, setAccount] = useState('')
+  const me = useAccount()
+  const userId = me.state === 'staff' ? me.userId : ''
+  const [restored] = useState(() => (userId === '' ? null : loadDraft(userId)))
+  const start = restored ?? emptyDraft()
+  const [account, setAccount] = useState(start.account)
   const branches = useSmBranches(account === '' ? '00000000-0000-0000-0000-000000000000' : account)
-  const [branch, setBranch] = useState('')
-  const [lines, setLines] = useState<readonly Line[]>([{ key: 1, variant: '', qty: '' }])
-  const [charge, setCharge] = useState('')
-  const [part, setPart] = useState('')
-  const [lpo, setLpo] = useState('')
+  const [branch, setBranch] = useState(start.branch)
+  const [lines, setLines] = useState<readonly Line[]>(start.lines)
+  const [charge, setCharge] = useState(start.charge)
+  const [part, setPart] = useState(start.part)
+  const [lpo, setLpo] = useState(start.lpo)
+  const [showRestored, setShowRestored] = useState(restored !== null)
+  const [issued, setIssued] = useState(false)
+  useEffect(() => { if (userId !== '' && !issued) keepDraft(userId, { account, branch, lines: [...lines], charge, part, lpo }) }, [userId, issued, account, branch, lines, charge, part, lpo])
+  const startAgain = (): void => {
+    const blank = emptyDraft()
+    if (userId !== '') dropDraft(userId)
+    setAccount(blank.account); setBranch(blank.branch); setLines(blank.lines); setCharge(blank.charge); setPart(blank.part); setLpo(blank.lpo)
+    setTried(false); setShowRestored(false); run.reset()
+  }
   const run = useRun('Invoice issued.')
+  const [tried, setTried] = useState(false)
   const chosen = (branches.data ?? []).find((b) => b.outlet_id === branch)
   const linked = chosen !== undefined && chosen.distributor_id !== null && chosen.distributor_status === 'approved'
   const totals = useMemo(() => {
@@ -189,7 +207,6 @@ export const NewOrder = (): ReactElement => {
   const chargeKobo = charge.trim() === '' || zero(charge) ? 0 : kobo(charge) ?? 0
   const partKobo = !linked ? 0 : part.trim() === '' ? Math.min(Math.floor(chargeKobo / 2), totals.margin) : zero(part) ? 0 : kobo(part) ?? 0
   const account_ = (accounts.data ?? []).find((a) => a.id === account)
-  const [tried, setTried] = useState(false)
   const suggested = Math.min(Math.floor(chargeKobo / 2), totals.margin)
   const [snap, setSnap] = useState<Frozen | null>(null)
   const freeze = (): Frozen | null => {
@@ -203,6 +220,10 @@ export const NewOrder = (): ReactElement => {
       <div className="layout-form-side">
         <section className="work-panel">
           <div className="form">
+            <p className="muted sm-draft-note" role="status">
+              {showRestored && restored !== null ? `Your unsaved order from ${draftTime(restored.savedAt)} is back. ` : 'What you type here is kept on this computer until you save, so you can leave and come back. '}
+              <button type="button" className="button-link" onClick={startAgain}>Start again</button>
+            </p>
             <FormRow>
               <SelectInput label="Account" size="l" value={account} change={(v) => { setAccount(v); setBranch('') }} error={tried && account === '' ? 'Choose an account.' : fieldError(run.errors, 'account_id')}
                 options={[['', 'Choose an account'], ...(accounts.data ?? []).filter((a) => a.status === 'active' && a.branch_count > 0).map((a) => [a.id, `${a.name} (${a.account_ref})`] as const)]} />
@@ -258,7 +279,7 @@ export const NewOrder = (): ReactElement => {
                 const outcome = await send('create_sm_order', { idem_key: idem, ...sent.request, shown_prices: sent.shown_prices, shown_distributor: sent.shown_distributor, shown_branch_version: sent.shown_branch_version })
                 if (readBack(outcome.kind)) await forgetKey('sm-new-order', sent.request)
                 return outcome
-              }, (reply) => { if (typeof reply.id === 'string') void navigate(`/supermarkets/orders/${reply.id}`) })
+              }, (reply) => { if (typeof reply.id === 'string') { setIssued(true); if (userId !== '') dropDraft(userId); void navigate(`/supermarkets/orders/${reply.id}`) } })
             }}>
             {snap !== null && <p>Invoice total {money(snap.total)}, delivery charge {money(snap.request.delivery_charge)}{snap.shown_distributor !== null ? `, distributor carries ${money(snap.request.distributor_part)}, distributor share ${money(Math.max(0, snap.margin - snap.request.distributor_part))}` : ''}.</p>}
           </Confirm>
