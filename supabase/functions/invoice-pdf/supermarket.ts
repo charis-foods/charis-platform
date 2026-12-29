@@ -16,7 +16,7 @@ export const supermarketSchema = z.object({
   version_no: z.int().positive(),
   issued_at: z.iso.datetime({ offset: true }),
   cancelled: z.boolean(),
-  account: z.object({ account_ref: z.string(), name: z.string(), contact_name: z.string(), phone: z.string(), email: z.string().nullable(), billing_address: z.string(), state: z.string() }),
+  account: z.object({ account_ref: z.string(), name: z.string(), contact_name: z.string().nullable(), phone: z.string().nullable(), email: z.string().nullable(), billing_address: z.string(), state: z.string() }),
   branch: z.object({ name: z.string(), branch_label: z.string().nullable(), address: z.string(), town: z.string().nullable(), state: z.string().nullable(), phone: z.string().nullable() }),
   seller: z.object({ legal_name: z.string(), rc_number: z.string().nullable(), address: z.string().nullable(), phone: z.string().nullable(), email: z.string().nullable() }),
   lines: z.array(lineSchema.extend({ line_total_kobo: kobo })),
@@ -144,7 +144,7 @@ export const renderSupermarket = async (given: Supermarket, assets: Assets): Pro
 
   const columns: readonly (readonly [string, readonly string[]])[] = [
     ['Seller', [invoice.seller.legal_name, text(invoice.seller.rc_number), tinWords(invoice.charis_tin), text(invoice.seller.address), phoneWords(invoice.seller.phone), text(invoice.seller.email)].filter((row) => row !== '')],
-    ['Bill to', [invoice.account.name, invoice.account.contact_name, invoice.account.billing_address, invoice.account.state, phoneWords(invoice.account.phone), text(invoice.account.email)].filter((row) => row !== '')],
+    ['Bill to', [invoice.account.name, text(invoice.account.contact_name), invoice.account.billing_address, invoice.account.state, phoneWords(invoice.account.phone), text(invoice.account.email)].filter((row) => row !== '')],
     [invoice.delivered_on === null ? 'Deliver to' : 'Delivered to', [[invoice.branch.name, text(invoice.branch.branch_label)].filter((row) => row !== '').join(', '), invoice.branch.address, [text(invoice.branch.town), text(invoice.branch.state)].filter((row) => row !== '').join(', ')].filter((row) => row !== '')],
   ]
   const section = drawPartyColumns(pdf, page, y, columns, regular, bold)

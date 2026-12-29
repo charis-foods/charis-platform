@@ -46,7 +46,7 @@ const eventSchema = z.object({ id: z.number(), type: z.string(), actor_id: z.uui
 export type SmEvent = z.infer<typeof eventSchema>
 
 const accountSchema = z.object({
-  id: z.uuid(), account_ref: z.string(), name: z.string(), billing_mode: z.enum(['branch', 'head_office']), contact_name: z.string(), phone_e164: z.string(), email: z.string().nullable(),
+  id: z.uuid(), account_ref: z.string(), name: z.string(), billing_mode: z.enum(['branch', 'head_office']), contact_name: z.string().nullable(), phone_e164: z.string().nullable(), email: z.string().nullable(),
   billing_address: z.string(), state: z.string(), internal_note: z.string().nullable(), status: z.enum(['active', 'closed']), version: z.number(), created_at: when, updated_at: when,
   branch_count: z.number(), owed_kobo: z.number(), credit_kobo: z.number(), balance_kobo: z.number(), last_order_at: when.nullable(), open_orders: z.number(),
 })
@@ -61,7 +61,7 @@ const unlinkSchema = z.object({ event_id: z.number(), outlet_id: z.uuid(), accou
 export type SmUnlink = z.infer<typeof unlinkSchema>
 const closeSchema = z.object({ event_id: z.number(), distributor_id: z.uuid(), at: when, reopened_at: when.nullable(), forfeited_count: z.number(), forfeited_kobo: z.number(), orders_meanwhile: z.number() })
 export type SmClose = z.infer<typeof closeSchema>
-const owedSchema = z.object({ account_id: z.uuid(), name: z.string(), account_ref: z.string(), state: z.string(), phone_e164: z.string(), owed_kobo: z.number(), unpaid_count: z.number(), oldest_delivered_on: day, days_since: z.number(), distributor_ids: z.array(z.uuid()).nullable() })
+const owedSchema = z.object({ account_id: z.uuid(), name: z.string(), account_ref: z.string(), state: z.string(), phone_e164: z.string().nullable(), owed_kobo: z.number(), unpaid_count: z.number(), oldest_delivered_on: day, days_since: z.number(), distributor_ids: z.array(z.uuid()).nullable() })
 export type SmOwed = z.infer<typeof owedSchema>
 const payoutRowSchema = z.object({
   distributor_id: z.uuid(), business_name: z.string(), dealer_ref: z.string(), approval_status: z.string(), phone: z.string(), trusted_phone: z.string().nullable(), trusted_phone_set_at: when.nullable(), distributor_version: z.number(),
