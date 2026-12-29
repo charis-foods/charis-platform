@@ -48,8 +48,8 @@ th{padding:8px 8px;text-align:left;color:#696666;font-size:13px;font-weight:700}
         </fieldset>
         <p style="margin: 0; color: #696666">Rows left on Use base price follow the base price list. You can change any price later on their Prices tab.</p>
         <div style="overflow-x: auto">
-          <table style="width: 100%; border-collapse: collapse; font-size: 15px; min-width: 640px">
-            <thead><tr><th scope="col">Product</th><th scope="col">Base price</th><th scope="col">They pay</th></tr></thead>
+          <table style="width: 100%; border-collapse: collapse; font-size: 15px; min-width: 860px">
+            <thead><tr><th scope="col">Product</th><th scope="col">Base wholesale</th><th scope="col">Wholesale price</th><th scope="col">Middleman price</th></tr></thead>
             <tbody>
               <tr>
                 <td><strong>Premium Date Fruit Syrup, 1 litre bottle</strong><br><span style="color: #696666; font-size: 14px">Carton of 12</span></td>
@@ -59,6 +59,10 @@ th{padding:8px 8px;text-align:left;color:#696666;font-size:13px;font-weight:700}
                   <label style="display: flex; gap: 8px; align-items: center"><input type="radio" name="a1" checked> Own price</label>
                   <label style="display: flex; gap: 6px; align-items: center"><span>₦</span><input class="fld" value="18,500.00" aria-label="Own price for Premium Date Fruit Syrup, per carton"></label>
                 </div></td>
+                <td><div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+                  <label style="display: flex; gap: 8px; align-items: center"><input type="radio" name="m1" checked> Use base price</label>
+                  <label style="display: flex; gap: 8px; align-items: center"><input type="radio" name="m1"> Own price</label>
+                </div></td>
               </tr>
               <tr>
                 <td><strong>Multi Grain Cereal, 600 g pouch</strong><br><span style="color: #696666; font-size: 14px">Carton of 20</span></td>
@@ -66,6 +70,10 @@ th{padding:8px 8px;text-align:left;color:#696666;font-size:13px;font-weight:700}
                 <td><div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
                   <label style="display: flex; gap: 8px; align-items: center"><input type="radio" name="a2" checked> Use base price</label>
                   <label style="display: flex; gap: 8px; align-items: center"><input type="radio" name="a2"> Own price</label>
+                </div></td>
+                <td><div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+                  <label style="display: flex; gap: 8px; align-items: center"><input type="radio" name="m2" checked> Use base price</label>
+                  <label style="display: flex; gap: 8px; align-items: center"><input type="radio" name="m2"> Own price</label>
                 </div></td>
               </tr>
               <tr>
@@ -77,6 +85,10 @@ th{padding:8px 8px;text-align:left;color:#696666;font-size:13px;font-weight:700}
                   <label style="display: flex; gap: 6px; align-items: center"><span>₦</span><input class="fld" value="" aria-label="Own price for Oats Cereal Mix, per carton" aria-invalid="true" aria-describedby="err3" style="border-color: #B3261E"></label>
                 </div>
                 <p id="err3" style="margin: 6px 0 0; color: #B3261E; font-weight: 600; font-size: 14px">Enter a price above ₦0, in naira and kobo.</p></td>
+                <td><div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+                  <label style="display: flex; gap: 8px; align-items: center"><input type="radio" name="m3" checked> Use base price</label>
+                  <label style="display: flex; gap: 8px; align-items: center"><input type="radio" name="m3"> Own price</label>
+                </div></td>
               </tr>
             </tbody>
           </table>
@@ -84,14 +96,14 @@ th{padding:8px 8px;text-align:left;color:#696666;font-size:13px;font-weight:700}
         <div style="border-top: 1px solid #EEEEEE; padding-top: 16px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
           <button type="button" style="font: 700 16px Nunito, sans-serif; background: #4D4637; color: #FFFFFF; border: 0; border-radius: 12px; padding: 12px 20px; min-height: 48px; cursor: pointer">Approve</button>
           <button type="button" style="font: 600 15px Nunito, sans-serif; background: #FFFFFF; color: #4D4637; border: 1px solid #4D4637; border-radius: 12px; padding: 11px 16px; min-height: 48px; cursor: pointer">Decline</button>
-          <span style="color: #696666">Approves Ade Foods Ventures with 2 own prices.</span>
+          <span style="color: #696666">Approves Ade Foods Ventures with 2 own wholesale prices and base middleman prices.</span>
         </div>
       </section>
     </main>
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":990}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1080}}'>
 class Component extends DCLogic {
   renderVals() { return {}; }
 }

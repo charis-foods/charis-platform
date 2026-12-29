@@ -1796,7 +1796,7 @@ As §F5 for the box and §8 for the admin screens: keyboard alone, focus returns
 
 Covers the base price list, each customer's Prices tab, the price step when approving a distributor or starting a supermarket, and own prices when a size is priced. Requirements: PRD Part P. Mockups: `docs/mockups/prices/`.
 
-**Status:** Draft v1, 29 December 2026, for the owner's review. Uses only the core tokens and components (§1 to §4); nothing new.
+**Status:** Draft v2, 29 December 2026, for the owner's review (v2: wholesale and middleman distributor prices). Uses only the core tokens and components (§1 to §4); nothing new.
 
 ### P1. Words on screen
 
@@ -1807,7 +1807,7 @@ Covers the base price list, each customer's Prices tab, the price step when appr
 ### P2. Settings › Prices (base prices)
 
 - Page title "Prices", first line "Base prices. Every distributor and supermarket pays these, unless you set their own price on their page." in the muted text style.
-- One row per size, as today: product and size, the unit line ("Carton of 12"), **Base distributor price** and **Base supermarket price** fields, each with its **Save**.
+- One row per size: product and size, the unit line ("Carton of 12"), and three fields, each with its **Save**: **Base wholesale price** (hint: "What distributors pay for their own orders."), **Base middleman price** (hint: "Used for a distributor's earnings on linked supermarkets.") and **Base supermarket price**.
 - Under a row with own prices: a link "{n} customers have their own price" in the core link style. It opens an inline list (not a new page): customer name, Distributor or Supermarket as a neutral pill, their price, and "Open their prices".
 - Each row also has **Set own prices for customers** (secondary button). It opens the customer list for that size (§P5).
 - Saving a base price with own prices for that size shows the waiting panel: "{n} customers have their own price for this size. It doesn't change."
@@ -1818,6 +1818,7 @@ On a distributor's page (Distributors › open one) and a supermarket's page (Su
 
 - **Top line** (muted): for a distributor, "What {business} pays. Leave Use base price to follow the base price list."; for a head office, "These prices apply to all {n} shops billed to {name}."
 - **Filter:** the core pill filter, **All sizes** and **Own prices only**.
+- **On a distributor's tab**, each row has two choice blocks side by side, **Wholesale price** and **Middleman price**, each with Use base price or Own price and its base price shown muted. One **Save** saves both for the row.
 - **Table** (desktop), one row per sellable size:
 
 | Column | Shows |
@@ -1828,7 +1829,7 @@ On a distributor's page (Distributors › open one) and a supermarket's page (Su
 | Status | the neutral pill "Base price" or the info pill "Own price" (text plus colour, §2 status styles) |
 | | **Save** for the row |
 
-- **Supermarket rows with a linked distributor** add a second line under the price: "Linked distributor {name} pays ₦{x}. Margin ₦{y} per {unit}." When the margin is ₦0 or less, the line uses the warning text style: "No margin: {name} earns nothing on this size."
+- **Supermarket rows with a linked distributor** add a second line under the price: "Linked distributor {name}: middleman price ₦{x}. Margin ₦{y} per {unit}." When the margin is ₦0 or less, the line uses the warning text style: "No margin: {name} earns nothing on this size."
 - **Saved:** the success panel above the table, "Saved. New orders for {customer} use this price. Invoices already issued don't change."
 - **Errors** beside the field, as everywhere: "Enter a price above ₦0, in naira and kobo."
 - **Phone (375px):** each row becomes a card: product and size, base price, the two options stacked, the field full width, the Save button full width. No side scrolling.

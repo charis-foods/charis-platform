@@ -2359,16 +2359,20 @@ Screens and styles are in DESIGN Part H and the mockups in `docs/mockups/help/`.
 
 Covers **prices set for one distributor or one supermarket**, on top of the base price lists of the core (distributor prices) and Part S (supermarket prices). Built as Phase 8. Its sections are numbered §P1, §P2 and so on.
 
-**Product Requirements Document** | Draft v1 | 29 December 2026 (v1: the owner's request of 29 December 2026, §P11. Proposals marked **Proposed** wait for the owner.)
+**Product Requirements Document** | Draft v1 | 29 December 2026 (v2: two kinds of distributor price, wholesale and middleman, owner 29 December 2026. v1: the owner's request of 29 December 2026, §P11. Proposals marked **Proposed** wait for the owner.)
 
 ### P1. Product objective
 
-Charis agrees different prices with different customers. Today every distributor pays the same distributor price and every supermarket the same supermarket price (§S5.2). Staff need to keep those as **base prices** and, for any distributor or supermarket, either use the base price or set that customer's **own price** for a product size: when the customer is approved, and at any time after, including when a new product is added.
+Charis agrees different prices with different customers. Today every distributor pays the same distributor price and every supermarket the same supermarket price (§S5.2). Charis has two kinds of distributor (owner, 29 December 2026): **wholesale** distributors, who buy in bulk and resell, and **middleman** distributors, who earn on the supermarkets Charis links to them (Part S). Each kind needs its own price. Staff need to keep all of these as **base prices** and, for any distributor or supermarket, either use the base price or set that customer's **own price** for a product size: when the customer is approved, and at any time after, including when a new product is added.
 
 ### P2. Words used in this document
 
-- **Base price:** the price in Settings › Prices today. There are two base lists: the **base distributor price** and the **base supermarket price**, per product size.
-- **Own price:** a price for one product size that applies to one customer only: one distributor account, or one supermarket account (a head office and every shop billed to it, or one shop that pays for itself).
+- **Base price:** the price in Settings › Prices. There are three base lists, per product size:
+  - **Base wholesale price:** what a distributor pays when they order and pay for goods in the portal (today's distributor price).
+  - **Base middleman price:** the distributor price used to work out a middleman's earnings on a linked supermarket shop: earnings = (supermarket price − middleman price) × quantity, as §S6.6.
+  - **Base supermarket price:** what a supermarket pays (§S5.2).
+- **Wholesale and middleman:** how a distributor earns, not two kinds of account. A distributor can do either or both (Part F): the wholesale price applies to their own orders, the middleman price to their earnings on linked shops.
+- **Own price:** a price for one product size that applies to one customer only: one distributor account (an own wholesale price, an own middleman price, or both), or one supermarket account (a head office and every shop billed to it, or one shop that pays for itself).
 - **Price used:** the customer's own price for that size if it has one, otherwise the base price. Orders, invoices, the portal and distributor shares all use the price used.
 - **Customer:** a distributor account or a supermarket account.
 
@@ -2393,7 +2397,7 @@ Supermarkets have no login (Part S), so only staff ever see their prices.
 
 #### P5.1 Which price is used
 
-- **Rule:** for a customer and a product size, the price used is that customer's own price if it has one, otherwise the base price. There is no other source.
+- **Rule:** for a customer, a product size and a kind of price (wholesale, middleman or supermarket), the price used is that customer's own price of that kind if it has one, otherwise the base price of that kind. There is no other source.
 - A distributor sees one price per size in the portal: the price used. Nothing says "special" or shows the base price.
 - A supermarket order line takes the supermarket account's price used. The shop's head office decides: every shop billed to one head office gets that account's prices.
 - **Proposed:** a size with **no base price** can still be sold to a customer who has their own price for it. It shows in that distributor's portal, or on that supermarket's orders, and nowhere else. (This lets Charis add a product for one customer only.) A size needs a base price to be sold to everyone else, as today.
@@ -2413,7 +2417,9 @@ Supermarkets have no login (Part S), so only staff ever see their prices.
 #### P5.4 Distributor shares on linked supermarket shops
 
 - §S6.6 stays: the margin on a line is (supermarket price − distributor price) × quantity, and a share is never negative.
-- **Proposed:** the supermarket price in that sum is the **supermarket account's price used**, and the distributor price is the **linked distributor's price used**. A distributor with their own lower price therefore earns more on that line.
+- **Decision (owner, 29 December 2026: two types of pricing for distributors):** the distributor price in that sum is the **middleman price**, not the wholesale price.
+- **Proposed:** the supermarket price in that sum is the **supermarket account's price used**, and the middleman price is the **linked distributor's middleman price used**. A distributor with their own lower middleman price therefore earns more on that line.
+- **Proposed:** at launch of Part P, the base middleman price starts equal to today's distributor price, so no existing share changes until staff change it.
 - Both prices are fixed on the order line when the line is entered, as today, so later price changes never change an existing share.
 - The order entry screen and the price screens warn when a supermarket's price used is not above the linked distributor's price used (as §S6.6 does for base prices).
 
@@ -2426,13 +2432,13 @@ Supermarkets have no login (Part S), so only staff ever see their prices.
 
 #### FR-75: Base prices stay where they are
 
-- **AC-75.1:** Settings › Prices keeps both base prices per size, with the heading "Base prices" and the line "Every distributor and supermarket pays these, unless you set their own price on their page."
+- **AC-75.1:** Settings › Prices shows the three base prices per size (**Base wholesale price**, **Base middleman price**, **Base supermarket price**), with the heading "Base prices" and the line "Every distributor and supermarket pays these, unless you set their own price on their page."
 - **AC-75.2:** Next to each base price, a link "{n} customers have their own price" (hidden when none) opens a list of those customers, their price and a link to their Prices tab.
 - **AC-75.3:** Changing a base price warns when customers have their own price for that size: "{n} customers have their own price for this size. It doesn't change."
 
 #### FR-76: A customer's Prices tab
 
-- **AC-76.1:** Every distributor's admin page and every supermarket's page has a **Prices** tab listing every product size that can be sold: product and size, the base price, the price used, and whether it is the base price or their own.
+- **AC-76.1:** Every distributor's admin page and every supermarket's page has a **Prices** tab listing every product size that can be sold: product and size, the base price, the price used, and whether it is the base price or their own. A distributor's tab has two columns of choices per size: **Wholesale price** (what they pay for their orders) and **Middleman price** (used for their supermarket earnings).
 - **AC-76.2:** Each row has **Use base price** (the default) or **Own price** with a naira field. Choosing Own price and saving sets it; choosing Use base price and saving removes it.
 - **AC-76.3:** Saving shows "Saved. New orders for {customer} use this price. Invoices already issued don't change."
 - **AC-76.4:** A price must be a whole number of kobo above zero and below the core's price limit, checked as base prices are today (₦1,999.15 saves, 0 and 19.999 are refused).
@@ -2443,7 +2449,7 @@ Supermarkets have no login (Part S), so only staff ever see their prices.
 #### FR-77: Price step when approving a distributor
 
 - **AC-77.1:** Approving an application asks "Which prices does {business} pay?" with **Base prices** (chosen first) or **Set their own prices now**.
-- **AC-77.2:** Set their own prices now shows the same table as the Prices tab, filled with the base prices, before **Approve**. Rows left on Use base price stay on the base price.
+- **AC-77.2:** Set their own prices now shows the same table as the Prices tab (wholesale and middleman), filled with the base prices, before **Approve**. Rows left on Use base price stay on the base price.
 - **AC-77.3:** Approval and the own prices are saved together: if either fails, nothing is saved, and the screen says which row needs fixing.
 - **AC-77.4:** Own prices can be set or changed on the Prices tab at any time after approval.
 
@@ -2489,6 +2495,7 @@ None. Customers are not emailed about price changes (Charis tells them by phone,
 
 ### P11. Owner's request (29 December 2026)
 
+- "and we have 2 types of distributors wholesale and middle man distributor.. so we should have 2 types of pricing for distributors.."
 - "all supermarkets and distributors we should be able to add pricing for them.. we can have what we have as a base price.. but we should be able to set prices per distributor and per supermarket.. Before approval of a supermarket or a distributor or when we add the products for them.. we can use the base price or set up a new price for them. This is a new stage.. so write the PRD and the design for this."
 
 ### P12. Questions for the owner
@@ -2500,6 +2507,9 @@ None. Customers are not emailed about price changes (Charis tells them by phone,
 | P-Q3 | On a linked supermarket shop, is the distributor's share worked out from their own distributor price (§P5.4)? | Yes |
 | P-Q4 | Should a supermarket's shops billed to one head office always share its prices, or can one shop have its own? | Share the head office's |
 | P-Q5 | Should a distributor be told by email when their price changes? | No, by phone as today |
+| P-Q6 | Is wholesale or middleman a kind of distributor account (chosen at approval), or just two prices every distributor has, since a distributor can do either or both? | Two prices every distributor has; no account type |
+| P-Q7 | Should the base middleman price start equal to today's distributor price, so no share changes at launch? | Yes |
+| P-Q8 | Can a distributor see their middleman price in the portal (for example on My supermarkets), or only their earnings? | Only their earnings, as today |
 
 ### P13. Architecture and design
 
