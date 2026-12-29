@@ -203,10 +203,10 @@ export const NewOrder = (): ReactElement => {
         <section className="work-panel">
           <div className="form">
             <FormRow>
-              <SelectInput label="Account" size="l" value={account} change={(v) => { setAccount(v); setBranch('') }} error={fieldError(run.errors, 'account_id')}
+              <SelectInput label="Account" size="l" value={account} change={(v) => { setAccount(v); setBranch('') }} error={tried && account === '' ? 'Choose an account.' : fieldError(run.errors, 'account_id')}
                 options={[['', 'Choose an account'], ...(accounts.data ?? []).filter((a) => a.status === 'active' && a.branch_count > 0).map((a) => [a.id, `${a.name} (${a.account_ref})`] as const)]} />
-              <SelectInput label="Branch" size="l" value={branch} change={setBranch} error={fieldError(run.errors, 'outlet_id')}
-                options={[['', 'Choose a branch'], ...(branches.data ?? []).map((b) => [b.outlet_id, `${branchName(b.name, b.branch_label)} · ${b.town ?? ''}${b.incomplete ? ' (needs a street address and phone in Outlets)' : ''}`, b.incomplete] as const)]} />
+              <SelectInput label="Branch" size="l" value={branch} change={setBranch} error={tried && account !== '' && branch === '' ? ((branches.data ?? []).some((b) => !b.incomplete) ? 'Choose a branch.' : 'None of this account\'s shops can take orders yet. Each needs a town and street address in Outlets.') : fieldError(run.errors, 'outlet_id')}
+                options={[['', 'Choose a branch'], ...(branches.data ?? []).map((b) => [b.outlet_id, `${branchName(b.name, b.branch_label)} · ${b.town ?? ''}${b.incomplete ? ' (needs a town and street address in Outlets)' : ''}`, b.incomplete] as const)]} />
             </FormRow>
             {chosen !== undefined && <p className="muted">{chosen.distributor_id === null ? 'No distributor. Charis keeps all the margin and carries the whole delivery charge.'
               : linked ? <>Earns on orders: <strong>{chosen.distributor_name}</strong></>
@@ -246,6 +246,7 @@ export const NewOrder = (): ReactElement => {
             <p className="muted">The figures are a preview; the database works them out again on save.</p>
           </div>
           {run.panel}
+          {tried && !(account !== '' && branch !== '' && chosen !== undefined && !chargeBad && !partBad && lpo.trim().length <= 60 && linesOk(lines)) && <p role="alert" className="panel panel-error">Not saved yet. Fix the fields marked in red above, then press Save and issue invoice again.</p>}
           <Confirm action="Save and issue invoice" confirm="Yes, issue the invoice" bottomCta busy={run.busy} check={() => { setTried(true); return account !== '' && branch !== '' && chosen !== undefined && !chargeBad && !partBad && lpo.trim().length <= 60 && linesOk(lines) }}
             onOpen={(open) => { setSnap(open ? freeze() : null) }}
             run={() => {
