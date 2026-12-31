@@ -98,7 +98,7 @@ test('products: add a product with a picked size, pack and price in one Save, th
   await portal.products.search(name)
   await expect(portal.text('₦1,999.15 per carton')).toBeVisible()
   await expect(portal.text('Carton of 12')).toBeVisible()
-  await expect(portal.text('500 ml bottle')).toHaveCount(0)
+  await expect(portal.page.locator('.variant').filter({ hasText: '500 ml bottle' })).toContainText('Currently unavailable. Check back soon.')
   await expect.poll(() => photoLoaded(portal.page.locator('.product-photo img'))).toBe(true)
   await portal.fits()
 })
