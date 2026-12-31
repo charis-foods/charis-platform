@@ -35,6 +35,7 @@ export const smDb = {
     afterTest(() => {
       sql(`begin;
         delete from public.variant_sm_prices where variant_id = '${variant}';
+        delete from public.variant_mm_prices where variant_id = '${variant}';
         delete from public.variant_prices where variant_id = '${variant}';
         delete from public.product_variants where id = '${variant}' and not exists (select 1 from public.sm_order_lines l where l.variant_id = '${variant}');
         delete from public.products where id = '${product}' and not exists (select 1 from public.product_variants v where v.product_id = '${product}');
@@ -44,6 +45,7 @@ export const smDb = {
       insert into public.products (id, name, category, description, active) values ('${product}', 'Premium Date Fruit Syrup (test ${product.slice(0, 8)})', 'TEST supermarket', 'TEST', false);
       insert into public.product_variants (id, product_id, label, ordering_unit, units_per_ordering_unit, available, min_qty, qty_increment) values ('${variant}', '${product}', 'TEST 500 ml', 'carton', 12, true, 1, 1);
       insert into public.variant_prices (variant_id, price_kobo) values ('${variant}', ${dist});
+      insert into public.variant_mm_prices (variant_id, price_kobo) values ('${variant}', ${dist});
       insert into public.variant_sm_prices (variant_id, price_kobo) values ('${variant}', ${dist} + 400000);
       commit;`)
     return variant

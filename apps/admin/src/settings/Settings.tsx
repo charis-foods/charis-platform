@@ -2,30 +2,24 @@ import { Badge } from '@charis/shared/components/Badge'
 import { Confirm } from '@charis/shared/components/Confirm'
 import { Field } from '@charis/shared/components/Field'
 import { FormRow, RowActions } from '@charis/shared/components/Layout'
-import { actedSchema, call, type Act } from '@charis/shared/lib/call'
+import { actedSchema, call } from '@charis/shared/lib/call'
 import { lagosTime } from '@charis/shared/lib/dates'
 import { parseNaira } from '@charis/shared/lib/money'
-import { unitSchema } from '@charis/shared/lib/status'
-import { useMutation } from '@tanstack/react-query'
-import { useEffect, useId, useRef, useState, type ReactElement } from 'react'
-import { Link, Navigate, NavLink, useParams } from 'react-router-dom'
+import { useId, useRef, useState, type ReactElement } from 'react'
+import { Navigate, NavLink, useParams } from 'react-router-dom'
 import { useAccount } from '../auth/account'
-import { db, projectUrl } from '../auth/client'
-import { acts, useAdmins, useBankReady, useHistory, useNames, usePlaces, useProducts, useSettings, useZones, type Product, type Settings as Saved, type Zone } from '../data'
+import { acts, useAdmins, useBankReady, useHistory, useNames, usePlaces, useProducts, useSettings, useZones, type Settings as Saved, type Zone } from '../data'
 import { needed, say } from '../ui/check'
 import { AreaInput, Facts, MoneyInput, SelectInput, TextInput, Tick } from '../ui/Inputs'
 import { Load } from '../ui/Load'
 import { Page } from '../ui/Page'
-import { useNotice } from '../ui/notice'
-import { SectionSaves, useSaveSections, useSectionSave } from '../ui/sectionSaves'
 import { useAction } from '../ui/useAction'
-import { naira, reloaded } from './form'
+import { naira } from './form'
 import { historyRow, type HistoryChange, type HistoryNames } from './history'
 import { Panel } from './Panel'
-import { Prices } from './Prices'
 import './settings.css'
 
-const sections = [['general', 'General'], ['bank', 'Bank account'], ['products', 'Products'], ['prices', 'Prices'], ['zones', 'Delivery zones'], ['places', 'Places'], ['admins', 'Admins'], ['history', 'Change history']] as const
+const sections = [['general', 'General'], ['bank', 'Bank account'], ['zones', 'Delivery zones'], ['places', 'Places'], ['admins', 'Admins'], ['history', 'Change history']] as const
 
 const whole = (text: string): number | null => (/^\d{1,6}$/.test(text.trim()) && Number(text) > 0 ? Number(text) : null)
 
@@ -104,167 +98,6 @@ const Bank = ({ saved }: Readonly<{ saved: Saved }>): ReactElement => {
         <p className="muted">Only the lead developer can approve a different account. Every attempt is recorded.</p>
       </div>
     </Panel>
-  )
-}
-
-type Variant = Product['product_variants'][number]
-const units = [['', 'Choose'], ['unit', 'Unit'], ['pack', 'Pack'], ['carton', 'Carton']] as const
-
-const rulesOf = (variant: Variant | null): Readonly<{ label: string; unit: string; units: string; min: string; step: string; available: boolean }> =>
-  ({ label: variant?.label ?? '', unit: variant?.ordering_unit ?? '', units: variant?.units_per_ordering_unit?.toString() ?? '', min: variant?.min_qty?.toString() ?? '', step: variant?.qty_increment?.toString() ?? '', available: variant?.available ?? false })
-
-const VariantForm = ({ productId, variant, zones, done }: Readonly<{ productId: string; variant: Variant | null; zones: readonly Zone[]; done?: () => void }>): ReactElement => {
-  const [v, setV] = useState(rulesOf(variant))
-  const [ruleVersion, setRuleVersion] = useState(variant?.version ?? null)
-  const action = useAction((acted) => { if (typeof acted.version === 'number') setRuleVersion(acted.version); done?.() })
-  const restrict = useAction()
-  const { show } = useNotice()
-  const handledRules = useRef<unknown>(null)
-  useEffect(() => {
-    if (variant === null) return
-    if (action.result?.result === 'stale' && handledRules.current !== action.result) {
-      handledRules.current = action.result
-      setV(rulesOf(variant))
-      setRuleVersion(variant.version)
-      show({ look: 'waiting', words: reloaded })
-    }
-  }, [action.result, variant, show])
-  const set = (changes: Partial<typeof v>): void => { setV((now) => ({ ...now, ...changes })) }
-  const e = action.errors
-  const save = async (): Promise<boolean> => {
-    const missing = { ...needed({ label: v.label }) }
-    action.setErrors(missing)
-    if (Object.keys(missing).length > 0) return false
-    const fields = { label: v.label, ordering_unit: unitSchema.safeParse(v.unit).data ?? null, units_per_ordering_unit: whole(v.units), min_qty: whole(v.min), qty_increment: whole(v.step), available: v.available }
-    const act: Act = (client) => variant === null ? call(client, actedSchema, 'create_variant', { product_id: productId, fields }) : call(client, actedSchema, 'update_variant', { id: variant.id, fields, expected_version: ruleVersion })
-    return action.runAsync(act)
-  }
-  const blank = rulesOf(variant)
-  useSectionSave({ changed: () => (variant === null ? [v.label, v.unit, v.units, v.min, v.step].some((x) => x.trim() !== '') : JSON.stringify(v) !== JSON.stringify(blank)), save })
-  return (
-    <fieldset className="panel-section variant">
-      <legend>{variant === null ? 'Add a size' : variant.label}</legend>
-      {variant === null && <p className="muted">A size is the pack you sell, for example a 500 ml bottle or a 1 kg pouch. If the product comes in only one pack, add just that one. Press Save product at the bottom to save it.</p>}
-      {action.notice}
-      <FormRow>
-        <TextInput label="Size or variant" size="m" help={'The pack, as written on it. For example "500 ml bottle" or "1 kg pouch".'} value={v.label} change={(label) => { set({ label }) }} error={say(e, 'label', e['label'] === 'taken' ? 'This product already has that variant' : 'Enter the size or variant')} />
-        <SelectInput label="Sold per" size="m" help="How distributors order it: one at a time (Unit), by the pack or by the carton." options={units} value={v.unit} change={(unit) => { const found = unitSchema.safeParse(unit); set({ unit: found.success ? found.data : '' }) }} error={say(e, 'ordering_unit', 'Choose how it is sold')} />
-      </FormRow>
-      <FormRow>
-        <TextInput label="Units in each" size="s" help="How many bottles or pouches are in one pack or carton. Enter 1 if sold one at a time." number mode="numeric" value={v.units} change={(value) => { set({ units: value }) }} error={say(e, 'units_per_ordering_unit', 'Enter a whole number')} />
-        <TextInput label="Minimum" size="s" help="The fewest a distributor can order in one go, for example 5 cartons." number mode="numeric" value={v.min} change={(min) => { set({ min }) }} error={say(e, 'min_qty', 'Enter a whole number')} />
-        <TextInput label="Step" size="s" help="Order in multiples of this. 1 allows any number; 5 allows 5, 10, 15 and so on." number mode="numeric" value={v.step} change={(step) => { set({ step }) }} error={say(e, 'qty_increment', 'Enter a whole number')} />
-      </FormRow>
-      {variant !== null && <Tick checked={v.available} change={(available) => { set({ available }) }} error={say(e, 'price_kobo', 'Set a distributor price first')}>Available to order</Tick>}
-      {variant !== null && <p className="muted">Tick to let distributors order this size, then press Save product at the bottom. It needs a distributor price first.</p>}
-      {variant !== null && (
-        <>
-          <p className="muted">The distributor and supermarket prices are set in <Link to="/settings/prices">Prices</Link>.</p>
-          {zones.length > 0 && (
-            <fieldset className="ticks" disabled={restrict.busy}>
-              <legend>Cannot be delivered to (saved when ticked)</legend>
-              {restrict.notice}
-              {zones.map((z) => <Tick key={z.id} checked={variant.variant_restrictions.some(({ zone_id }) => zone_id === z.id)} change={(restricted) => { restrict.run((client) => call(client, actedSchema, 'set_variant_restriction', { variant_id: variant.id, zone_id: z.id, restricted })) }}>{z.state}{z.locations === null ? '' : `, ${z.locations.city_lga}`}</Tick>)}
-            </fieldset>
-          )}
-        </>
-      )}
-    </fieldset>
-  )
-}
-
-type ProductProps = Readonly<{ product: Product | null; zones: readonly Zone[]; done?: () => void }>
-
-const ProductForm = (props: ProductProps): ReactElement => <SectionSaves><ProductFields {...props} /></SectionSaves>
-
-const ProductFields = ({ product, zones, done }: ProductProps): ReactElement => {
-  const saveSizes = useSaveSections()
-  const [sizesBusy, setSizesBusy] = useState(false)
-  const [sizesFailed, setSizesFailed] = useState(false)
-  const [v, setV] = useState({ name: product?.name ?? '', category: product?.category ?? '', description: product?.description ?? '', image: product?.image_path ?? '', active: product?.active ?? false })
-  const action = useAction(done)
-  const set = (changes: Partial<typeof v>): void => { setV((now) => ({ ...now, ...changes })) }
-  const upload = useMutation({
-    mutationFn: async (file: File) => {
-      const path = `${crypto.randomUUID()}.${file.type === 'image/png' ? 'png' : 'jpg'}`
-      const { error } = await db.storage.from('product-images').upload(path, file, { contentType: file.type })
-      if (error !== null) throw error
-      return path
-    },
-    onSuccess: (image) => { set({ image }) },
-  })
-  const save = async (): Promise<void> => {
-    const missing = needed({ name: v.name, category: v.category })
-    action.setErrors(missing)
-    if (Object.keys(missing).length > 0) return
-    setSizesBusy(true)
-    setSizesFailed(false)
-    const sizes = await saveSizes()
-    setSizesBusy(false)
-    setSizesFailed(!sizes)
-    if (!sizes) return
-    const fields = { name: v.name, category: v.category, description: v.description, image_path: v.image, active: v.active }
-    // Only the sizes changed: the product itself is left as it is, so its form is not reloaded.
-    if (product !== null && fields.name === product.name && fields.category === product.category && fields.description === (product.description ?? '') && fields.image_path === (product.image_path ?? '') && fields.active === product.active) return
-    action.run((client) => product === null ? call(client, actedSchema, 'create_product', { fields }) : call(client, actedSchema, 'update_product', { id: product.id, fields, expected_version: product.version }))
-  }
-  return (
-    <div className="form">
-      {action.notice}
-      <FormRow>
-        <TextInput label="Product name" value={v.name} change={(name) => { set({ name }) }} error={say(action.errors, 'name', 'Enter the name')} />
-        <TextInput label="Category" size="s" help={'A group name, for example "Cereal".'} value={v.category} change={(category) => { set({ category }) }} error={say(action.errors, 'category', 'Enter the category')} />
-      </FormRow>
-      <AreaInput label="Description" value={v.description} change={(description) => { set({ description }) }} />
-      {v.image !== '' && <img className="thumb" src={`${projectUrl}/storage/v1/object/public/product-images/${v.image}`} alt="" />}
-      <div className="field"><label htmlFor={`image-${product?.id ?? 'new'}`}>Image (JPG or PNG)</label><input id={`image-${product?.id ?? 'new'}`} type="file" accept="image/jpeg,image/png" onChange={(event) => { const file = event.target.files?.[0]; if (file !== undefined) upload.mutate(file) }} /></div>
-      {upload.isPending && <p role="status">Uploading…</p>}
-      {upload.isSuccess && <p role="status">Uploaded. Press Save to use it.</p>}
-      {upload.isError && <div className="panel panel-error" role="alert">The image was not uploaded. Use a JPG or PNG up to 10 MB.</div>}
-      {product !== null && <Tick checked={v.active} change={(active) => { set({ active }) }}>Shown to distributors</Tick>}
-      {product !== null && <p className="muted">Tick to show this product in the distributor shop. Its sizes below still need to be available to order. Save product at the bottom saves the product and every size together.</p>}
-      {product !== null && [...product.product_variants].sort((a, b) => a.label.localeCompare(b.label)).map((variant) => <VariantForm key={variant.id} productId={product.id} variant={variant} zones={zones} />)}
-      {product !== null && <VariantForm key={`new-${String(product.product_variants.length)}`} productId={product.id} variant={null} zones={zones} />}
-      {sizesFailed && <p className="field-error" role="alert">Not saved yet. Fix the size marked in red above, then press Save product again.</p>}
-      <div className="actions"><button type="button" data-bottom-cta className="button" disabled={action.busy || upload.isPending || sizesBusy} onClick={() => { void save() }}>{product === null ? 'Add product' : 'Save product'}</button></div>
-    </div>
-  )
-}
-
-const Products = (): ReactElement => {
-  const products = useProducts()
-  const zones = useZones()
-  return (
-    <Load query={products}>
-      {(list) => (
-        <>
-          <Panel title="Products">
-            <div className="muted">
-              <p><strong>How to put a product on sale</strong></p>
-              <ol>
-                <li>Add the product at the bottom of this page: name, group and picture.</li>
-                <li>Open it and add each pack you sell (a size), with how it is packed and the smallest order. Press Save product.</li>
-                <li>Set its price in <Link to="/settings/prices">Prices</Link>.</li>
-                <li>Come back, tick Available to order on the size and Shown to distributors on the product, and press Save product.</li>
-              </ol>
-            </div>
-            {list.length === 0 ? <p className="muted">No products yet. Add the first below.</p> : (
-              <ul className="product-list" aria-label="Products">
-                {list.map((p) => (
-                  <li key={p.id}>
-                    <details className="product-row">
-                      <summary><strong>{p.name}</strong><span className="muted">{p.category}</span>{!p.active && <Badge words="Hidden" look="awaiting" />}</summary>
-                      <ProductForm key={p.version} product={p} zones={zones.data ?? []} />
-                    </details>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Panel>
-          <Panel title="Add product" form><ProductForm key={`new-${String(list.length)}`} product={null} zones={[]} /></Panel>
-        </>
-      )}
-    </Load>
   )
 }
 
@@ -465,8 +298,6 @@ export const Settings = (): ReactElement => {
   if (!sections.some(([key]) => key === section)) return <Navigate to="/settings/general" replace />
   const inner = (): ReactElement => {
     switch (section) {
-      case 'products': return <Products />
-      case 'prices': return <Prices />
       case 'zones': return <Zones />
       case 'places': return <Places />
       case 'admins': return <Admins />

@@ -18,11 +18,11 @@ create function pg_temp.record() returns text language sql as $$
   from public.price_changes where variant_id = '00000000-0000-4000-8000-000000000b01' and at > '2000-01-01' and reason is distinct from 'Started equal to the distributor price (Part P launch)'
 $$;
 
--- The middleman list starts equal to the wholesale list, and follows it until the admin can edit it (Decision P-Q7).
+-- The middleman list starts equal to the wholesale list, and is edited on its own from PR 2 (Decision P-Q7).
 select is((select string_agg(variant_id::text || '=' || price_kobo, ',' order by variant_id) from public.variant_mm_prices),
   (select string_agg(variant_id::text || '=' || price_kobo, ',' order by variant_id) from public.variant_prices), 'the middleman list equals the wholesale list');
 update public.variant_prices set price_kobo = 4900000 where variant_id = '00000000-0000-4000-8000-000000000b01';
-select is((select price_kobo from public.variant_mm_prices where variant_id = '00000000-0000-4000-8000-000000000b01'), 4900000::bigint, 'and follows it for now');
+select is((select price_kobo from public.variant_mm_prices where variant_id = '00000000-0000-4000-8000-000000000b01'), 4800000::bigint, 'and no longer follows it (Part P PR 2)');
 update public.variant_prices set price_kobo = 4800000 where variant_id = '00000000-0000-4000-8000-000000000b01';
 
 -- Who can read what (AC-81.3).

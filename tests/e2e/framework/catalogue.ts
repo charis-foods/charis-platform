@@ -7,6 +7,7 @@ export type TestProduct = Readonly<{ product: string; variant: string }>
 
 const removeOrHide = (category: string): void => {
   sql(`update public.products set active = false where category = '${category}'`)
+  for (const table of ['variant_mm_prices', 'variant_sm_prices', 'variant_restrictions']) sql(`delete from public.${table} where variant_id in (select v.id from public.product_variants v join public.products p on p.id = v.product_id where p.category = '${category}' and not exists (select 1 from public.order_items i where i.variant_id = v.id) and not exists (select 1 from public.sm_order_lines l where l.variant_id = v.id))`)
   sql(`delete from public.variant_prices where variant_id in (select v.id from public.product_variants v join public.products p on p.id = v.product_id where p.category = '${category}' and not exists (select 1 from public.order_items i where i.variant_id = v.id))`)
   sql(`delete from public.product_variants v using public.products p where p.id = v.product_id and p.category = '${category}' and not exists (select 1 from public.order_items i where i.variant_id = v.id)`)
   sql(`delete from public.products p where p.category = '${category}' and not exists (select 1 from public.product_variants v where v.product_id = p.id)`)
@@ -35,13 +36,14 @@ export const catalogue = {
   },
   addVariant: (product: string, label: string, kobo: number): string => {
     const variant = sql(`insert into public.product_variants (product_id, label, ordering_unit, units_per_ordering_unit, available, min_qty, qty_increment) values ('${product}', '${label}', 'carton', 12, true, 1, 1) returning id`).split('\n')[0] ?? ''
-    sql(`insert into public.variant_prices (variant_id, price_kobo) values ('${variant}', ${String(kobo)})`)
+    sql(`insert into public.variant_prices (variant_id, price_kobo) values ('${variant}', ${String(kobo)}); insert into public.variant_mm_prices (variant_id, price_kobo) values ('${variant}', ${String(kobo)})`)
     return variant
   },
   dropSmPriceAfter: (variant: string): void => { afterTest(() => { sql(`delete from public.variant_sm_prices where variant_id = '${variant}'`) }) },
   retireAfter: (name: string): void => { afterTest(() => { sql(`update public.products set active = false, name = name || ' (old)' where name = '${name}'`) }) },
   variantAvailable: (name: string): string => sql(`select v.available from public.product_variants v join public.products p on p.id = v.product_id where p.name = '${name}'`),
   restrictions: (name: string): string => sql(`select count(*) from public.variant_restrictions r join public.product_variants v on v.id = r.variant_id join public.products p on p.id = v.product_id where p.name = '${name}'`),
+  prices: (name: string): string => sql(`select concat_ws(' ', (select price_kobo from public.variant_prices x where x.variant_id = v.id), (select price_kobo from public.variant_mm_prices x where x.variant_id = v.id), (select price_kobo from public.variant_sm_prices x where x.variant_id = v.id)) from public.product_variants v join public.products p on p.id = v.product_id where p.name = '${name}'`),
   shown: (name: string): string => sql(`select active from public.products where name = '${name}'`),
   productName: (id: string): string => sql(`select name from public.products where id = '${id}'`),
   imagePath: (id: string): string => sql(`select image_path from public.products where id = '${id}'`),

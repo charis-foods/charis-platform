@@ -61,7 +61,8 @@ export const invoiceWords = (wording: Wording): Badge => {
   }
 }
 
-export const unitSchema = z.enum(['unit', 'pack', 'carton'])
+export const unitSchema = z.enum(['unit', 'pack', 'carton', 'box', 'bag', 'crate'])
 export type Unit = z.infer<typeof unitSchema>
-export const unitWords = (unit: Unit, units: number): string => (units > 1 ? `${unit === 'pack' ? 'Pack' : unit === 'carton' ? 'Carton' : 'Unit'} of ${String(units)}` : unit === 'pack' ? 'Pack' : unit === 'carton' ? 'Carton' : 'Unit')
-export const unitsOf = (unit: Unit, qty: number): string => `${String(qty)} ${unit}${qty === 1 ? '' : 's'}`
+export const unitName: Readonly<Record<Unit, string>> = { unit: 'Unit', pack: 'Pack', carton: 'Carton', box: 'Box', bag: 'Bag', crate: 'Crate' }
+export const unitWords = (unit: Unit, units: number): string => (units > 1 ? `${unitName[unit]} of ${String(units)}` : unitName[unit])
+export const unitsOf = (unit: Unit, qty: number): string => `${String(qty)} ${unit}${qty === 1 ? '' : unit === 'box' ? 'es' : 's'}`

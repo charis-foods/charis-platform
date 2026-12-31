@@ -54,4 +54,5 @@ insert into public.product_variants (id, product_id, label, ordering_unit, units
   ('00000000-0000-4000-8000-00000000b003', '00000000-0000-4000-8000-00000000a003', 'TEST 50 g', 'pack', 6, false, 1, 1);
 insert into public.variant_prices (variant_id, price_kobo) values
   ('00000000-0000-4000-8000-00000000b001', 1000000), ('00000000-0000-4000-8000-00000000b002', 750050), ('00000000-0000-4000-8000-00000000b003', 100000);
+insert into public.variant_mm_prices (variant_id, price_kobo) select variant_id, price_kobo from public.variant_prices on conflict (variant_id) do nothing;
 insert into public.delivery_zones (state, charge_kobo, enabled) values ('Lagos', 250000, true), ('FCT', 500000, true);

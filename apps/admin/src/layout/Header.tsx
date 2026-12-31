@@ -10,6 +10,7 @@ const items = [
   { to: '/orders', label: 'Orders', className: 'bar-link' },
   { to: '/applications', label: 'Applications', className: 'bar-link' },
   { to: '/distributors', label: 'Distributors', className: 'bar-link' },
+  { to: '/products', label: 'Products', className: 'bar-link' },
   { to: '/outlets', label: 'Outlets', className: 'bar-link' },
   { to: '/website-answers', label: 'Website answers', className: 'bar-link' },
   { to: '/help-answers', label: 'Help answers', className: 'bar-link' },

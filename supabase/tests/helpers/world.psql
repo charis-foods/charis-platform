@@ -83,6 +83,7 @@ insert into public.product_variants (id, product_id, label, ordering_unit, units
   ('00000000-0000-4000-8000-000000000b04', '00000000-0000-4000-8000-000000000a03', '1 kg', 'unit', 1, true, 1, 1);
 insert into public.variant_prices (variant_id, price_kobo) values
   ('00000000-0000-4000-8000-000000000b01', 4800000), ('00000000-0000-4000-8000-000000000b02', 3000050), ('00000000-0000-4000-8000-000000000b04', 100);
+insert into public.variant_mm_prices (variant_id, price_kobo) select variant_id, price_kobo from public.variant_prices;
 insert into public.delivery_zones (id, state, location_id, charge_kobo, enabled) values ('00000000-0000-4000-8000-000000000c01', 'Lagos', null, 2500000, true);
 
 create function pg_temp.lock(number text default '0123456789', name text default 'Charis Test Account', bank text default 'Test Bank') returns void language sql as $$
@@ -94,7 +95,7 @@ $$;
 create function pg_temp.sm_order_sql(key uuid, account uuid, outlet text, lines jsonb, charge bigint, part bigint) returns text language sql as $$
   select format('select public.create_sm_order(%L, %L, %L, %L, %s, %s, %L, %L, %s)', key, account, outlet, lines, charge, part,
     (select coalesce(jsonb_object_agg(x ->> 'variant_id', jsonb_build_object('sm', (select p.price_kobo from public.variant_sm_prices p where p.variant_id::text = x ->> 'variant_id'),
-      'dist', (select p.price_kobo from public.variant_prices p where p.variant_id::text = x ->> 'variant_id'))) filter (where x ->> 'variant_id' is not null), '{}') from jsonb_array_elements(case when jsonb_typeof(lines) = 'array' then lines else '[]' end) x),
+      'dist', (select p.price_kobo from public.variant_mm_prices p where p.variant_id::text = x ->> 'variant_id'))) filter (where x ->> 'variant_id' is not null), '{}') from jsonb_array_elements(case when jsonb_typeof(lines) = 'array' then lines else '[]' end) x),
     (select case when d.approval_status = 'approved' then d.id end from public.sm_branches b left join public.distributors d on d.id = b.distributor_id where b.outlet_id::text = sm_order_sql.outlet),
     coalesce((select b.version::text from public.sm_branches b where b.outlet_id::text = sm_order_sql.outlet), 'null'))
 $$;
