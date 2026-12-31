@@ -1073,6 +1073,60 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"own_prices": {
+                  Row: {
+                    "distributor_id": string | null,"id": string,"kind": string,"outlet_id": string | null,"price_kobo": number,"sm_account_id": string | null,"updated_at": string,"updated_by": string,"variant_id": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "distributor_id"?: string | null,"id"?: string,"kind": string,"outlet_id"?: string | null,"price_kobo": number,"sm_account_id"?: string | null,"updated_at": string,"updated_by": string,"variant_id": string,"version"?: number
+                  }
+                  Update: {
+                    "distributor_id"?: string | null,"id"?: string,"kind"?: string,"outlet_id"?: string | null,"price_kobo"?: number,"sm_account_id"?: string | null,"updated_at"?: string,"updated_by"?: string,"variant_id"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "own_prices_distributor_id_fkey"
+      columns: ["distributor_id"]
+isOneToOne: false
+      referencedRelation: "distributors"
+      referencedColumns: ["id"]
+    },
+                    {
+      foreignKeyName: "own_prices_sm_account_id_fkey"
+      columns: ["sm_account_id"]
+isOneToOne: false
+      referencedRelation: "sm_accounts"
+      referencedColumns: ["id"]
+    },
+                    {
+      foreignKeyName: "own_prices_outlet_id_fkey"
+      columns: ["outlet_id"]
+isOneToOne: false
+      referencedRelation: "sm_branches"
+      referencedColumns: ["outlet_id"]
+    },
+                    {
+      foreignKeyName: "own_prices_variant_id_fkey"
+      columns: ["variant_id"]
+isOneToOne: false
+      referencedRelation: "product_variants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"price_changes": {
+                  Row: {
+                    "at": string,"by_admin": string | null,"distributor_id": string | null,"id": number,"kind": string,"new_kobo": number | null,"old_kobo": number | null,"outlet_id": string | null,"reason": string | null,"scope": string,"sm_account_id": string | null,"variant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "at": string,"by_admin"?: string | null,"distributor_id"?: string | null,"id"?: number,"kind": string,"new_kobo"?: number | null,"old_kobo"?: number | null,"outlet_id"?: string | null,"reason"?: string | null,"scope": string,"sm_account_id"?: string | null,"variant_id": string
+                  }
+                  Update: {
+                    "at"?: string,"by_admin"?: string | null,"distributor_id"?: string | null,"id"?: number,"kind"?: string,"new_kobo"?: number | null,"old_kobo"?: number | null,"outlet_id"?: string | null,"reason"?: string | null,"scope"?: string,"sm_account_id"?: string | null,"variant_id"?: string
+                  }
+                  Relationships: [
+                  ]
                 },"order_items": {
                   Row: {
                     "id": number,"line_total_kobo": number,"order_id": string,"ordering_unit": string,"product_name": string,"qty": number,"unit_price_kobo": number,"units_per_ordering_unit": number,"variant_id": string,"variant_label": string
@@ -1725,7 +1779,7 @@ isOneToOne: false
                   ]
                 },"product_variants": {
                   Row: {
-                    "available": boolean,"id": string,"label": string,"min_qty": number | null,"ordering_unit": string | null,"product_id": string,"qty_increment": number | null,"units_per_ordering_unit": number | null,"version": number
+                    "available": boolean,"id": string,"label": string,"min_qty": number | null,"ordering_unit": string | null,"product_id": string,"qty_increment": number | null,"size_amount": number | null,"size_container": string | null,"size_measure": string | null,"units_per_ordering_unit": number | null,"version": number
                   }
                   ComputedFields: never
                   Insert: {
@@ -2587,6 +2641,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"variant_mm_prices": {
+                  Row: {
+                    "id": string,"price_kobo": number,"variant_id": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: string,"price_kobo": number,"variant_id": string,"version"?: number
+                  }
+                  Update: {
+                    "id"?: string,"price_kobo"?: number,"variant_id"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "variant_mm_prices_variant_id_fkey"
+      columns: ["variant_id"]
+isOneToOne: true
+      referencedRelation: "product_variants"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"variant_sm_prices": {
                   Row: {
                     "id": string,"price_kobo": number,"variant_id": string,"version": number
@@ -2652,7 +2726,15 @@ isOneToOne: true
                 }
           }
           Views: {
-            "admin_blog_post_events": {
+            "admin_price_history": {
+                  Row: {
+                    "at": string,"by_name": string,"distributor_id": string | null,"id": number,"kind": string,"new_kobo": number | null,"old_kobo": number | null,"outlet_id": string | null,"product_id": string | null,"product_name": string,"reason": string | null,"scope": string,"size_label": string,"sm_account_id": string | null,"variant_id": string,"whose": string
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                },"admin_blog_post_events": {
                   Row: {
                     "actor_id": string | null,"actor_name": string | null,"at": string,"changes": NonNullable<Json>,"id": number,"post_id": string,"type": string
                   }
@@ -4172,6 +4254,15 @@ isOneToOne: false
                            },
 "set_sm_delivery_date":
 { Args: { "date": string,"expected_version": number,"id": string,"reason": string }; Returns: Json
+                           },
+"save_prices":
+{ Args: { "changes": Json,"reason": string }; Returns: Json
+                           },
+"save_product":
+{ Args: { "expected_version": number,"fields": Json,"product_id": string,"reason": string,"sizes": Json }; Returns: Json
+                           },
+"my_prices":
+{ Args: never; Returns: { "price_kobo": number,"variant_id": string }[]
                            },
 "set_sm_lpo_number":
 { Args: { "expected_version": number,"id": string,"lpo_number": string }; Returns: Json

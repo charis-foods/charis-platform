@@ -24,7 +24,7 @@ export const snapshotSchema = z.object({
   received_kobo: kobo,
   bank: z.object({ bank_name: z.string(), account_name: z.string(), account_number: z.string() }),
   pdf_status: z.enum(['pending', 'ready']),
-  items: z.array(z.object({ product_name: z.string(), variant_label: z.string(), ordering_unit: z.enum(['unit', 'pack', 'carton']), units_per_ordering_unit: z.int(), unit_price_kobo: kobo, qty: z.int(), line_total_kobo: kobo })).min(1),
+  items: z.array(z.object({ product_name: z.string(), variant_label: z.string(), ordering_unit: z.enum(['unit', 'pack', 'carton', 'box', 'bag', 'crate']), units_per_ordering_unit: z.int(), unit_price_kobo: kobo, qty: z.int(), line_total_kobo: kobo })).min(1),
 })
 export type Snapshot = z.infer<typeof snapshotSchema>
 
@@ -33,7 +33,7 @@ export type Assets = Readonly<{ regular: Uint8Array; bold: Uint8Array; logo: Uin
 export const naira = new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN' })
 export const money = (value: number): string => naira.format(value / 100)
 export const day = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Lagos', day: 'numeric', month: 'long', year: 'numeric' })
-export const unitWord = { unit: 'Unit', pack: 'Pack', carton: 'Carton' } as const
+export const unitWord = { unit: 'Unit', pack: 'Pack', carton: 'Carton', box: 'Box', bag: 'Bag', crate: 'Crate' } as const
 
 export const strong = rgb(0.176, 0.176, 0.176)
 export const soft = rgb(0.412, 0.4, 0.4)

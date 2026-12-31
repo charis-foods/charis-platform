@@ -7,6 +7,7 @@ import { adminUrl } from '../../framework/urls'
 import { type Complete, complete, type Schedule, schedule } from './delivery'
 import { type Applications, applications, type Dashboard, dashboard, type DistributorPage, distributorPage, type Notifications, notifications, type OrderList, orderList } from './lists'
 import { type StaffOrder, staffOrder } from './order'
+import { type Products, products } from './products'
 import { type Reconcile, reconcile, type Review, review } from './review'
 import { type Settings, settings } from './settings'
 import { type StaffSignIn, staffSignIn } from './sign-in'
@@ -19,6 +20,7 @@ export type AdminApp = Screen & Readonly<{
   distributors: DistributorPage
   notifications: Notifications
   settings: Settings
+  products: Products
   reconcile: Reconcile
   as: (account?: StaffAccount) => Promise<void>
   goto: (path: string) => Promise<void>
@@ -43,6 +45,7 @@ export const adminApp = (page: Page): AdminApp => {
     distributors: distributorPage(page),
     notifications: notifications(page),
     settings: settings(page),
+    products: products(page),
     reconcile: reconcile(page),
     as: (account = staffOne) => signIn.as(account),
     goto: (path) => step(`Open ${path} in the staff admin`, async () => { await page.goto(`${adminUrl}${path}`) }),

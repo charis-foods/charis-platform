@@ -19,6 +19,9 @@ const review: Load = () => import('./orders/Review').then((m) => <m.Review manua
 const reconcile: Load = () => import('./orders/Review').then((m) => <m.Review manual />)
 const schedule: Load = () => import('./orders/Delivery').then((m) => <m.Schedule />)
 const complete: Load = () => import('./orders/Delivery').then((m) => <m.Complete />)
+const products: Load = () => import('./products/Products').then((m) => <m.Products />)
+const product: Load = () => import('./products/Products').then((m) => <m.ProductPage />)
+const priceHistory: Load = () => import('./products/Products').then((m) => <m.PriceHistory />)
 const outlets: Load = () => import('./outlets/Outlets').then((m) => <m.Outlets />)
 const outlet: Load = () => import('./outlets/OutletEdit').then((m) => <m.OutletEdit />)
 const towns: Load = () => import('./outlets/Places').then((m) => <m.Towns />)
@@ -60,7 +63,7 @@ const notifications: Load = () => import('./notifications/Notifications').then((
 const settings: Load = () => import('./settings/Settings').then((m) => <m.Settings />)
 
 const screens: readonly (readonly [string, Load])[] = [
-  ['/', queues], ['/applications', applications], ['/distributors', distributors], ['/distributors/:id', distributor], ['/orders', orders], ['/orders/:id', order],
+  ['/', queues], ['/applications', applications], ['/distributors', distributors], ['/distributors/:id', distributor], ['/products', products], ['/products/new', product], ['/products/history', priceHistory], ['/products/:id', product], ['/orders', orders], ['/orders/:id', order],
   ['/orders/:id/review', review], ['/orders/:id/reconcile', reconcile], ['/orders/:id/schedule', schedule], ['/orders/:id/complete', complete],
   ['/outlets', outlets], ['/outlets/new', outlet], ['/outlets/towns', towns], ['/outlets/types', outletTypes], ['/outlets/:id', outlet], ['/website-answers', answers], ['/website-answers/new', answer], ['/website-answers/unanswered', unanswered], ['/website-answers/:id', answer], ['/help-answers', helpAnswers], ['/help-answers/new', helpAnswer], ['/help-answers/questions', helpQuestions], ['/help-answers/:id', helpAnswer], ['/blog', blogPosts], ['/blog/new', blogPost], ['/blog/profile', blogProfile], ['/blog/:id', blogPost], ['/blog/:id/history', blogHistory], ['/supermarkets', smOrders], ['/supermarkets/orders', smOrders], ['/supermarkets/orders/new', smNewOrder], ['/supermarkets/orders/:id', smOrder],
   ['/supermarkets/accounts', smAccounts], ['/supermarkets/accounts/new', smAccountNew], ['/supermarkets/accounts/:id', smAccount], ['/supermarkets/owed', smOwed],
@@ -84,7 +87,7 @@ export const AppRoutes = (): ReactElement => {
         <Route path="/sign-in" element={<SignedOutOnly><SignIn /></SignedOutOnly>} />
         <Route path="/reset-password" element={<SignedOutOnly><ResetPassword /></SignedOutOnly>} />
         <Route path="/update-password" element={<UpdatePasswordRoute />} />
-        <Route path="/supermarkets/prices" element={<Navigate to="/settings/prices" replace />} />
+        {['/supermarkets/prices', '/settings/prices', '/settings/products'].map((path) => <Route key={path} path={path} element={<Navigate to="/products" replace />} />)}
         {screens.map(([path, load]) => <Route key={path} path={path} element={<StaffOnly><Later load={load} loading={<Loading />} failed={<ScreenFailed />} /></StaffOnly>} />)}
         <Route path="*" element={<Page title="Page not found"><Work><p>Check the address and try again.</p></Work></Page>} />
       </Routes>

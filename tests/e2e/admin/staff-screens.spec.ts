@@ -1,6 +1,4 @@
-import { randomUUID } from 'node:crypto'
 import { sql } from '../../auth/local'
-import { catalogue } from '../framework/catalogue'
 import { paidInFull } from '../framework/stages'
 import { db } from '../framework/db'
 import { expect, test } from '../framework/fixtures'
@@ -144,40 +142,4 @@ test('more money on an order ready for delivery points to recording the delivery
   await expect(review.link('Record delivery or reschedule')).toHaveAttribute('href', `/orders/${id}/complete`)
   await expect(review.record).toHaveCount(0)
   await review.fits()
-})
-
-test('a variant changed by another admin after the form opened is refused, then shows their values and saves again', async ({ admin }) => {
-  const name = `Stale variant ${randomUUID().slice(0, 8)}`
-  catalogue.retireAfter(name)
-  const variantId = catalogue.addVariant(catalogue.addProduct(name, 'Tests'), '1 kg', 100000)
-  const rules = (): string => sql(`select concat_ws(',', units_per_ordering_unit, min_qty, qty_increment) from public.product_variants where id = '${variantId}'`)
-  await admin.as()
-  await admin.settings.open('products')
-  const product = admin.settings.product(name)
-  await product.locator('summary').click()
-  const variant = admin.settings.variant(product, '1 kg')
-  const reloaded = admin.text('Another admin changed this while you had it open. Their values are shown now. Nothing was saved. Make your change again if you still need it.')
-
-  await step('Ordering rules: another admin saves first, so this save is refused and their values are shown', async () => {
-    await variant.getByLabel('Minimum').fill('6')
-    sql(`update public.product_variants set min_qty = 9, units_per_ordering_unit = 24, version = version + 1 where id = '${variantId}'`)
-    await product.getByRole('button', { name: 'Save product' }).click()
-    await expect(reloaded).toBeVisible()
-    expect(rules()).toBe('24,9,1')
-    await expect(variant.getByLabel('Minimum')).toHaveValue('9')
-    await expect(variant.getByLabel('Units in each')).toHaveValue('24')
-  })
-
-  await step('Ordering rules: a change made again saves, and keeps their other values', async () => {
-    await variant.getByLabel('Step').fill('3')
-    await product.getByRole('button', { name: 'Save product' }).click()
-    await expect(admin.text('Saved.', true).first()).toBeVisible()
-    await expect.poll(rules).toBe('24,9,3')
-  })
-
-  await step('Prices are set on the Prices screen, linked from the variant', async () => {
-    await expect(variant.getByRole('link', { name: 'Prices' })).toHaveAttribute('href', '/settings/prices')
-    await expect(variant.getByLabel(/Distributor price/)).toHaveCount(0)
-    await expect(variant.getByLabel(/Supermarket price/)).toHaveCount(0)
-  })
 })

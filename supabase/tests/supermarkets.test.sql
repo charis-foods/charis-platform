@@ -4,6 +4,7 @@ begin;
 select pg_temp.lock();
 select pg_temp.set_account();
 update public.variant_prices set price_kobo = 2000000 where variant_id = '00000000-0000-4000-8000-000000000b01';
+update public.variant_mm_prices set price_kobo = 2000000 where variant_id = '00000000-0000-4000-8000-000000000b01';
 update public.distributors set trusted_phone = '08031234567', approval_status = 'approved' where email in ('approved@pgtap.test', 'other@pgtap.test');
 update auth.sessions set created_at = '2026-10-01T13:00:00Z' where true;
 

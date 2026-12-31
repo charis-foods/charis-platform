@@ -1,0 +1,19 @@
+.products-table .num, .own-table .num, .history-table .num, .confirm-prices .num { text-align: right; font-variant-numeric: tabular-nums; }
+.size-block { margin: 0 0 16px; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); }
+.size-block.off-sale { border: 2px dashed var(--charis-yellow); }
+.size-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 8px; }
+.size-top h3 { margin: 0; font-size: 17px; }
+.size-top .button-link { margin-left: auto; }
+.size-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 16px; align-items: start; }
+.size-grid .field { min-width: 0; }
+.size-grid .field input, .size-grid .field select { width: 100%; }
+.shows { display: flex; flex-direction: column; gap: 2px; padding-top: 4px; }
+.shows-label { font-weight: 700; color: var(--text-strong); }
+.save-bar { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; padding: 16px; border-top: 1px solid var(--border-soft); }
+.save-bar > .button { align-self: flex-start; }
+.history-filters { display: flex; flex-wrap: wrap; gap: 0 16px; align-items: flex-start; }
+.own-table .pill { margin-left: 6px; }
+@media (max-width: 649px) {
+  .size-grid { grid-template-columns: minmax(0, 1fr); }
+  .save-bar > .button { align-self: stretch; }
+}

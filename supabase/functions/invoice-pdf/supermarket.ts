@@ -7,7 +7,7 @@ import { cream, day, drawPartyColumns, height, inner, line, margin, money, soft,
 const { PDFDocument } = lib
 
 const kobo = z.int()
-const lineSchema = z.object({ product_name: z.string(), variant_label: z.string(), ordering_unit: z.enum(['unit', 'pack', 'carton']), units_per_ordering_unit: z.int(), qty: z.int(), sm_unit_price_kobo: kobo })
+const lineSchema = z.object({ product_name: z.string(), variant_label: z.string(), ordering_unit: z.enum(['unit', 'pack', 'carton', 'box', 'bag', 'crate']), units_per_ordering_unit: z.int(), qty: z.int(), sm_unit_price_kobo: kobo })
 export const supermarketSchema = z.object({
   id: z.uuid(),
   kind: z.literal('supermarket'),
