@@ -1,0 +1,490 @@
+[
+  {
+    "topic": "other",
+    "buttons": [
+      "become_distributor"
+    ],
+    "question": "Is it free to become a distributor?",
+    "other_ways": [
+      "free to register as a distributor",
+      "registering online is free",
+      "any fee to register"
+    ],
+    "answer": "Yes. Registering online is free. Charis reviews every application. Once you are approved, you see prices and order in your distributor account. If you buy and resell, you pay for each order you place."
+  },
+  {
+    "topic": "other",
+    "buttons": [
+      "become_distributor"
+    ],
+    "question": "Who can become a distributor?",
+    "other_ways": [
+      "who is allowed to apply",
+      "individual person as distributor",
+      "need a registered business"
+    ],
+    "answer": "Anyone can become a Charis distributor. Apply, and once Charis approves you, all you need to do is order and pay, or introduce us to a supermarket. You do not need a supermarket of your own."
+  },
+  {
+    "topic": "other",
+    "buttons": [
+      "become_distributor"
+    ],
+    "question": "How do I apply to become a distributor?",
+    "other_ways": [
+      "steps to apply as a distributor",
+      "fill the distributor application form",
+      "apply online as a distributor"
+    ],
+    "answer": "1. Press Become a distributor and fill in your business details and delivery address.\n2. We email you a link. Open it to set your password, agree to the terms and send your application.\n3. You get your permanent dealer reference.\n4. Charis reviews your application and lets you know.\nOnce approved, you see prices and can order."
+  },
+  {
+    "topic": "other",
+    "buttons": [
+      "become_distributor"
+    ],
+    "question": "What happens after I apply?",
+    "other_ways": [
+      "how long does approval take",
+      "application under review",
+      "when will I be approved"
+    ],
+    "answer": "Charis reviews every application. While it is under review you can sign in, browse the products and check your details, but prices and checkout open only after approval. If we need anything else, we contact you by email or phone, and we email you when there is a decision."
+  },
+  {
+    "topic": "other",
+    "buttons": [
+      "distributor_sign_in"
+    ],
+    "question": "How do I sign in to my distributor account?",
+    "other_ways": [
+      "distributor account login page",
+      "log in to my distributor account",
+      "open my distributor account"
+    ],
+    "answer": "Press Distributor sign in and use the email and password you set when you applied. Tick Keep me signed in on this device on your own phone or computer. Forgot it? Use Forgot password? on the sign in page and we email you a link."
+  },
+  {
+    "topic": "other",
+    "buttons": [
+      "distributor_sign_in"
+    ],
+    "question": "I forgot my password",
+    "other_ways": [
+      "reset my account password",
+      "forgot my password",
+      "password not working"
+    ],
+    "answer": "On the sign in page, press Forgot password? and enter your email. Open the link we send you and set a new password. If no email arrives, check your spam folder, or contact us."
+  },
+  {
+    "topic": "other",
+    "buttons": [
+      "become_distributor",
+      "distributors_page"
+    ],
+    "question": "Can I do both, buy to resell and introduce supermarkets?",
+    "other_ways": [
+      "resell and bring supermarkets",
+      "two ways to earn",
+      "both resell and introduce"
+    ],
+    "answer": "Yes. There are two ways to earn with Charis: buy in bulk at distributor prices and resell in your area, or bring Charis to supermarkets and earn on their orders as the middleman, with no stock to buy. Do one, or do both. It's up to you."
+  },
+  {
+    "topic": "other",
+    "buttons": [
+      "distributors_page"
+    ],
+    "question": "What is a dealer reference?",
+    "other_ways": [
+      "what is my dealer reference",
+      "dealer reference number",
+      "permanent dealer reference"
+    ],
+    "answer": "Your dealer reference is your permanent number with Charis. You get it when you apply, and it never changes. Put it, with the invoice number, in the narration of every bank transfer so we can match your payment."
+  },
+  {
+    "topic": "other",
+    "buttons": [
+      "distributors_page",
+      "contact"
+    ],
+    "question": "Where can I sell Charis products?",
+    "other_ways": [
+      "who will I sell to",
+      "sell to shops in my town",
+      "resell to customers in my area"
+    ],
+    "answer": "Approved distributors sell on to shops and customers in their own area, at their own price. When you register, choose your state and your city or LGA, and we confirm whether we deliver there."
+  },
+  {
+    "topic": "other",
+    "buttons": [
+      "distributors_page"
+    ],
+    "question": "Do I need to buy stock to earn from supermarkets?",
+    "other_ways": [
+      "earn without buying stock",
+      "middleman without buying stock",
+      "no stock to buy"
+    ],
+    "answer": "No. When you introduce a supermarket, Charis supplies it directly, and once we link that branch to you, you earn on its orders as the middleman, with no stock to buy. You must be an approved distributor first."
+  },
+  {
+    "topic": "other",
+    "buttons": [
+      "distributors_page",
+      "contact"
+    ],
+    "question": "What if a supermarket returns goods?",
+    "other_ways": [
+      "returned items reduce earnings",
+      "supermarket returns goods",
+      "fewer goods delivered earnings"
+    ],
+    "answer": "Returned items reduce what you earn. If fewer goods are delivered, or some are returned, your earnings on that order go down to match what was actually kept."
+  },
+  {
+    "topic": "buying",
+    "buttons": [
+      "distributor_sign_in"
+    ],
+    "question": "How do I place an order?",
+    "other_ways": [
+      "how to place an order",
+      "place an order online",
+      "order in my distributor account"
+    ],
+    "answer": "Approved distributors order in their distributor account: open Products, set the quantity for each product, add it to your cart and press Place order. You then get an invoice with Charis's bank details to pay. Each product has a minimum order, and any delivery charge is shown when you order."
+  },
+  {
+    "topic": "buying",
+    "buttons": [
+      "distributor_sign_in"
+    ],
+    "question": "Is there a delivery charge?",
+    "other_ways": [
+      "how much is delivery",
+      "delivery charge for my order",
+      "do you charge for delivery"
+    ],
+    "answer": "For distributor orders, any delivery charge depends on where you are and is shown in your distributor account when you order, before you pay. Supermarkets agree delivery with Charis."
+  },
+  {
+    "topic": "buying",
+    "buttons": [
+      "distributor_sign_in",
+      "contact"
+    ],
+    "question": "Can I pay cash on delivery?",
+    "other_ways": [
+      "pay cash on delivery",
+      "pay when goods arrive",
+      "card payment accepted"
+    ],
+    "answer": "Distributor orders are paid by bank transfer using your invoice, before delivery. Upload your receipt in your account and we confirm the payment, then schedule the delivery. Supermarkets pay as agreed with Charis, by bank transfer, cash or cheque."
+  },
+  {
+    "topic": "buying",
+    "buttons": [
+      "distributor_sign_in"
+    ],
+    "question": "I have paid. What happens next?",
+    "other_ways": [
+      "I made the transfer what next",
+      "upload my payment receipt",
+      "after I pay what happens"
+    ],
+    "answer": "Upload your receipt in your distributor account under the order: press I have paid, then Submit payment. Your order shows Payment under review while we check the money has arrived in Charis's bank account. Once it shows Payment confirmed, we set a delivery date, at least 7 days later."
+  },
+  {
+    "topic": "buying",
+    "buttons": [
+      "contact"
+    ],
+    "question": "I ordered by mistake. Can I cancel?",
+    "other_ways": [
+      "cancel my order please",
+      "change my order after placing",
+      "placed the wrong order"
+    ],
+    "answer": "Contact Charis before you pay, and tell us your order or invoice number. If you have already paid, contact us too, and we will help."
+  },
+  {
+    "topic": "buying",
+    "buttons": [
+      "contact"
+    ],
+    "question": "Can I get a refund?",
+    "other_ways": [
+      "refund my money please",
+      "I paid too much",
+      "overpaid my invoice"
+    ],
+    "answer": "Contact Charis with your dealer reference and invoice number, and tell us what happened. Charis records every refund on your order, so you can see it in your account."
+  },
+  {
+    "topic": "buying",
+    "buttons": [
+      "distributor_sign_in",
+      "contact"
+    ],
+    "question": "Where is my order?",
+    "other_ways": [
+      "track my order status",
+      "has my order been delivered",
+      "delivery date of my order"
+    ],
+    "answer": "Sign in to your distributor account and open Orders. Each order shows its status and a timeline of every step, including the delivery date once it is set. If something looks wrong, contact Charis with the order number."
+  },
+  {
+    "topic": "buying",
+    "buttons": [
+      "distributor_sign_in"
+    ],
+    "question": "Do I get an invoice and a receipt?",
+    "other_ways": [
+      "download my invoice",
+      "get a receipt for my order",
+      "invoice for each order"
+    ],
+    "answer": "Yes. Every distributor order gets its own invoice, which you can view and download in your distributor account. It has Charis's bank details, your dealer reference and the invoice number to put in the transfer narration."
+  },
+  {
+    "topic": "supermarkets",
+    "buttons": [
+      "contact_supermarket",
+      "supermarkets_page"
+    ],
+    "question": "How does supplying a supermarket work?",
+    "other_ways": [
+      "how you supply supermarkets",
+      "supply my supermarket with charis",
+      "supermarket supply steps"
+    ],
+    "answer": "1. Tell us about your store using the Supermarket form on our Contact page.\n2. We call you and agree products, quantities and payment terms.\n3. We deliver straight to your branch.\n4. You pay as agreed, by bank transfer, cash or cheque."
+  },
+  {
+    "topic": "supermarkets",
+    "buttons": [
+      "contact_supermarket"
+    ],
+    "question": "Do you supply supermarkets with more than one branch?",
+    "other_ways": [
+      "supermarket with many branches",
+      "head office pays for branches",
+      "supply all our branches"
+    ],
+    "answer": "Yes. Tell us about your stores using the Supermarket form on our Contact page. We agree with you whether each branch pays its own invoices or your head office pays for every branch, and we deliver straight to each branch."
+  },
+  {
+    "topic": "supermarkets",
+    "buttons": [
+      "contact_supermarket"
+    ],
+    "question": "What payment terms do supermarkets get?",
+    "other_ways": [
+      "supermarket payment terms",
+      "supermarket credit terms",
+      "supermarkets pay by cheque"
+    ],
+    "answer": "We agree products, quantities and payment terms with each supermarket when we call you. Supermarkets pay as agreed, by bank transfer, cash or cheque, and every order gets its own invoice."
+  },
+  {
+    "topic": "supermarkets",
+    "buttons": [
+      "where_to_buy"
+    ],
+    "question": "Which stores already sell Charis?",
+    "other_ways": [
+      "stores that sell charis already",
+      "supermarkets that stock charis",
+      "list of stockists"
+    ],
+    "answer": "See the supermarkets and stores that sell Charis Foods today, by town or state, on our Where To Buy page."
+  },
+  {
+    "topic": "products",
+    "buttons": [
+      "contact"
+    ],
+    "question": "What is the Premium Date Fruit Syrup?",
+    "other_ways": [
+      "date fruit syrup",
+      "what is in the syrup",
+      "dates syrup ingredients"
+    ],
+    "answer": "Premium Date Fruit Syrup is natural, extracted from premium quality dates, with no added sugar or preservatives. It is a low glycemic sweetener and a source of calcium and iron. Use it as a sugar replacement in tea and cereals, or as a topping for yoghurt and parfait. Use as directed on the label, and do not use it if the bottle is swollen."
+  },
+  {
+    "topic": "products",
+    "buttons": [
+      "contact"
+    ],
+    "question": "What is the Oats Cereal Mix?",
+    "other_ways": [
+      "oats cereal mix",
+      "what is in the oats",
+      "oats cereal ingredients"
+    ],
+    "answer": "Oats Cereal Mix is an all natural breakfast cereal: a blend of oats, sesame, coconut flakes, cashew nuts, almond nut, flaxseed meal and raisins. It has zero refined sugar, zero high fructose corn syrup and zero preservatives. Eat it as a breakfast cereal, nibble it as a snack, or use it as a topping for yoghurt and ice cream."
+  },
+  {
+    "topic": "products",
+    "buttons": [
+      "contact"
+    ],
+    "question": "What is the Multi Grain Cereal?",
+    "other_ways": [
+      "multigrain cereal ingredients",
+      "what is in the multigrain",
+      "cereal for young children"
+    ],
+    "answer": "Multi Grain Cereal is a natural, sugar-free cereal for children from six months to adulthood. It contains guinea corn, millet, corn, soybeans, crayfish, groundnuts, almond nuts and green banana, and is rich in fibre, with protein, iron, magnesium, potassium and vitamins B6 and B12. It has zero sugar and zero preservatives. Use as directed on the label."
+  },
+  {
+    "topic": "products",
+    "buttons": [
+      "contact"
+    ],
+    "question": "What is the Multi Grain Whole Meal?",
+    "other_ways": [
+      "multi grain whole meal ingredients",
+      "whole meal swallow",
+      "swallow alternative food"
+    ],
+    "answer": "Multi Grain Whole Meal is a low glycemic swallow alternative made with whole grains: millet, sorghum (guinea corn) and unripe plantain. It is a rich source of fibre, antioxidants, prebiotics and nutrients such as magnesium, iron and calcium. Use as directed on the label."
+  },
+  {
+    "topic": "products",
+    "buttons": [
+      "contact"
+    ],
+    "question": "What is the Dates Seed Tea?",
+    "other_ways": [
+      "dates seed tea",
+      "what is in the tea",
+      "tea ingredients spices"
+    ],
+    "answer": "Dates Seed Tea is made from dates seed and wonder spices: turmeric, cinnamon and black seed. Date seeds are rich in antioxidants. Use as directed on the label."
+  },
+  {
+    "topic": "products",
+    "buttons": [
+      "contact"
+    ],
+    "question": "Do your products contain nuts?",
+    "other_ways": [
+      "nut allergy information",
+      "do products have groundnuts",
+      "allergen information products"
+    ],
+    "answer": "Some do. The Oats Cereal Mix contains cashew nuts and almond nut, and the Multi Grain Cereal contains groundnuts, almond nuts, soybeans and crayfish. Always read the ingredients on the label, and contact us if you have a question about an allergy."
+  },
+  {
+    "topic": "products",
+    "buttons": [
+      "contact"
+    ],
+    "question": "Do your products have added sugar?",
+    "other_ways": [
+      "products sugar free",
+      "is there added sugar",
+      "do they have preservatives"
+    ],
+    "answer": "The Date Fruit Syrup has no added sugar or preservatives. The Oats Cereal Mix has zero refined sugar, zero high fructose corn syrup and zero preservatives. The Multi Grain Cereal has zero sugar and zero preservatives. Check each label for the full ingredients."
+  },
+  {
+    "topic": "products",
+    "buttons": [
+      "contact"
+    ],
+    "question": "Are your products good for people watching their sugar?",
+    "other_ways": [
+      "good for diabetics",
+      "low glycemic foods",
+      "watching blood sugar"
+    ],
+    "answer": "The Date Fruit Syrup and the Multi Grain Whole Meal are low glycemic foods, and several products have no added sugar. If you have a health condition, ask your doctor what is right for you. Use as directed on the label."
+  },
+  {
+    "topic": "products",
+    "buttons": [
+      "contact"
+    ],
+    "question": "Can children eat your products?",
+    "other_ways": [
+      "food for babies",
+      "safe for young children",
+      "cereal from six months"
+    ],
+    "answer": "The Multi Grain Cereal is made for children from six months to adulthood. Charis makes wholesome foods for all family members. Read each label, use as directed, and ask your doctor if you are unsure about a young child."
+  },
+  {
+    "topic": "products",
+    "buttons": [
+      "contact"
+    ],
+    "question": "Are your products registered and approved?",
+    "other_ways": [
+      "NAFDAC number please",
+      "is it NAFDAC approved",
+      "food standards compliance"
+    ],
+    "answer": "Charis complies with all food standards, policies and laws, and with good manufacturing practice. Food safety and quality are our number one priority. For a product's registration details, check its label or contact us."
+  },
+  {
+    "topic": "about",
+    "buttons": [
+      "contact"
+    ],
+    "question": "Who is Charis Foods?",
+    "other_ways": [
+      "tell me about charis",
+      "company behind charis",
+      "about your company"
+    ],
+    "answer": "Charis Foods is the go-to brand for functional and wholesome foods for all family members. We produce them using locally sourced raw materials, and our aim is to be the leading brand in functional and wholesome foods globally. Food safety and quality are our number one priority."
+  },
+  {
+    "topic": "about",
+    "buttons": [
+      "contact"
+    ],
+    "question": "How soon will you reply to my message?",
+    "other_ways": [
+      "when will you reply",
+      "sent a message no reply",
+      "how long to reply"
+    ],
+    "answer": "Thanks for reaching out. We get back to you within 24 hours on working days. Use the Contact page to send a message, or call or email us using the details there."
+  },
+  {
+    "topic": "about",
+    "buttons": [
+      "contact"
+    ],
+    "question": "Do you have jobs at Charis?",
+    "other_ways": [
+      "work at charis",
+      "job vacancies at charis",
+      "careers and hiring"
+    ],
+    "answer": "Send us a message on the Contact page and tell us about yourself. We are committed to employee safety and growth."
+  },
+  {
+    "topic": "about",
+    "buttons": [
+      "where_to_buy",
+      "become_distributor"
+    ],
+    "question": "Can I buy just a few for my family?",
+    "other_ways": [
+      "buy for my home use",
+      "buy just one bottle",
+      "buy a small amount"
+    ],
+    "answer": "Find a supermarket or store near you that sells Charis Foods on our Where To Buy page. To buy in quantity at distributor prices, become a distributor."
+  }
+]
