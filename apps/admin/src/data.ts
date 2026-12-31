@@ -188,6 +188,8 @@ export const useWaitingPdfs = (): UseQueryResult<readonly z.infer<typeof waiting
 export const acts = {
   decide: (name: 'approve_distributor' | 'decline_distributor' | 'close_distributor' | 'reopen_distributor', id: string, version: number, message: string, note: string): Act => (client) =>
     call(client, actedSchema, name, { id, expected_version: version, customer_message: message, internal_note: note }),
+  approveWithPrices: (id: string, version: number, note: string, prices: readonly Readonly<{ variant_id: string; kind: string; price_kobo: number }>[]): Act => (client) =>
+    call(client, actedSchema, 'approve_distributor_with_prices', { id, expected_version: version, customer_message: '', internal_note: note, prices: [...prices] }),
   close: (id: string, version: number, message: string, note: string, hide: boolean, shown: readonly string[], forfeit: number | null): Act => (client) =>
     call(client, actedSchema, 'close_distributor', { id, expected_version: version, customer_message: message, internal_note: note, hide_linked_outlets: hide, shown_outlet_ids: [...shown], shown_forfeit_kobo: forfeit }),
   settings: (fields: Readonly<{ lead_time_days: number; contact_phone: string; contact_email: string; seller_legal_name: string; seller_rc_number: string; seller_address: string; charis_tin: string | null; notification_recipients: string[] }>, version: number): Act => (client) =>

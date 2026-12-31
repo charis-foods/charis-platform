@@ -4264,6 +4264,12 @@ isOneToOne: false
 "my_prices":
 { Args: never; Returns: { "price_kobo": number,"variant_id": string }[]
                            },
+"approve_distributor_with_prices":
+{ Args: { "customer_message": string,"expected_version": number,"id": string,"internal_note": string,"prices": Json }; Returns: Json
+                           },
+"save_outlet_billing_with_prices":
+{ Args: { "confirm_duplicate": boolean,"expected_version": number,"fields": Json,"head_account_id": string,"outlet_id": string,"prices": Json }; Returns: Json
+                           },
 "set_sm_lpo_number":
 { Args: { "expected_version": number,"id": string,"lpo_number": string }; Returns: Json
                            },
