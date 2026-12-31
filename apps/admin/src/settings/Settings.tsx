@@ -204,6 +204,8 @@ const ProductFields = ({ product, zones, done }: ProductProps): ReactElement => 
     setSizesFailed(!sizes)
     if (!sizes) return
     const fields = { name: v.name, category: v.category, description: v.description, image_path: v.image, active: v.active }
+    // Only the sizes changed: the product itself is left as it is, so its form is not reloaded.
+    if (product !== null && fields.name === product.name && fields.category === product.category && fields.description === (product.description ?? '') && fields.image_path === (product.image_path ?? '') && fields.active === product.active) return
     action.run((client) => product === null ? call(client, actedSchema, 'create_product', { fields }) : call(client, actedSchema, 'update_product', { id: product.id, fields, expected_version: product.version }))
   }
   return (
