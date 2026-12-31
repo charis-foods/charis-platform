@@ -6,7 +6,8 @@ name: Release
 # supabase db push, then every Edge Function, then release is fast-forwarded to it (Workers Builds deploys all three
 # apps from release), then it waits until the portal's and the website's /version.json show the commit (the admin is behind
 # Cloudflare Access, so it is checked by hand).
-# It never resets, seeds or restores the database: db push only applies migrations production has not had yet.
+# The database is reached with the access token alone (its Database permission is read and write), as release.command
+# did on the Mac, so no database password is stored. It never resets, seeds or restores the database: db push only applies migrations production has not had yet.
 
 on:
   workflow_dispatch:
@@ -31,7 +32,6 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
       PROJECT_REF: ddgcdfzoskajkzucdktk
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -47,7 +47,7 @@ jobs:
             tagged=$(git rev-parse "${{ github.event.release.tag_name }}^{commit}")
             [ "$tagged" = "$sha" ] || { echo "The release tag points at $tagged, but main is at $sha. Make the release from main's latest commit."; exit 1; }
           fi
-          [ -n "$SUPABASE_ACCESS_TOKEN" ] && [ -n "$SUPABASE_DB_PASSWORD" ] || { echo "Add SUPABASE_ACCESS_TOKEN and SUPABASE_DB_PASSWORD to the production environment's secrets."; exit 1; }
+          [ -n "$SUPABASE_ACCESS_TOKEN" ] || { echo "Add SUPABASE_ACCESS_TOKEN to the production environment's secrets."; exit 1; }
           git fetch -q origin release
           git merge-base --is-ancestor origin/release "$sha" || { echo "release has commits main does not have. Stop and ask the lead developer."; exit 1; }
           if [ "$(git rev-parse origin/release)" = "$sha" ]; then echo "release is already at $sha. Migrations and functions are still applied, in case one was missed."; fi
@@ -74,10 +74,10 @@ jobs:
       - name: Show the migrations production has not had yet
         run: |
           npx --no-install supabase link --project-ref "$PROJECT_REF" --yes
-          npx --no-install supabase migration list --remote --password "$SUPABASE_DB_PASSWORD"
+          npx --no-install supabase migration list --remote
 
       - name: Apply new migrations (supabase db push)
-        run: npx --no-install supabase db push --remote --password "$SUPABASE_DB_PASSWORD" --yes
+        run: npx --no-install supabase db push --remote --yes
 
       - name: Deploy the Edge Functions
         run: |
