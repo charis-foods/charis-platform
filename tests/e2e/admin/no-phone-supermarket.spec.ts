@@ -57,6 +57,8 @@ test('a new supermarket with no phone and no billing contact takes an order with
     await admin.field('Billing state').selectOption('Rivers')
     await saveOutletPage(admin)
     await expect(admin.text('Saved. This shop now buys from Charis.')).toBeVisible()
+    // A success message goes away by itself after 8 seconds, so the next save's message is clearly new.
+    await expect(admin.text('Saved. This shop now buys from Charis.')).toBeHidden({ timeout: 12_000 })
   })
   const accountId = sql(`select id from public.sm_accounts where name = '${account}'`)
   expect(sql(`select coalesce(contact_name, 'none') || ' ' || coalesce(phone_e164, 'none') from public.sm_accounts where id = '${accountId}'`)).toBe('none none')
