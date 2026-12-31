@@ -3607,7 +3607,7 @@ Each is a pull request into `main`, tested in CI, released with Actions › Rele
 2. **Products section:** the main menu item, Products list, product page with picked size and pack, one Save, customers with their own price, Price history with CSV. Settings › Products and Prices go.
 3. **Customer prices:** the Prices tab on distributor and supermarket pages, the shop's own prices under Shops, the price step on approval and on a new supermarket, the one-reason confirmation.
 4. **Portal:** reads `my_prices()`; then a migration removes the distributor read of `variant_prices` (a separate release, after the new portal is live).
-5. **Supermarket orders:** the order screen shows the price used, "Own price" beside such lines, and the margin from the middleman price used.
+5. **Supermarket orders:** the order screen shows the price used, "Own price" beside such lines, and the margin from the middleman price used. The new order and change-lines screens read the prices used from `admin_sm_prices_used(account_id, outlet_id)` (staff only), the same `private.sm_line_prices` that `create_sm_order` checks the screen against.
 
 ### P8. Tests
 

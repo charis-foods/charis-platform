@@ -3,13 +3,13 @@ import { Filters, FormRow, Segmented } from '@charis/shared/components/Layout'
 import { Confirm } from '@charis/shared/components/Confirm'
 import { lagosDay, shortDate } from '@charis/shared/lib/dates'
 import { money } from '@charis/shared/lib/money'
-import { useEffect, useMemo, useState, type ReactElement } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactElement } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { kobo } from '../ui/check'
 import { DateInput, MoneyInput, SelectInput, TextInput } from '../ui/Inputs'
 import { Load } from '../ui/Load'
 import { Page } from '../ui/Page'
-import { phoneShown, branchName, deliveryWords, forgetKey, keyFor, paymentWords, readBack, send, shareLabel, useApprovedDistributors, useSmAccounts, useSmBranches, useSmOrders, useSmPrices, useSmTabCounts, useStates, type OrderFilter, type SmOrder } from './data'
+import { phoneShown, branchName, deliveryWords, forgetKey, keyFor, paymentWords, readBack, send, shareLabel, useApprovedDistributors, useSmAccounts, useSmBranches, useSmOrders, useSmPrices, useSmPricesUsed, useSmTabCounts, useStates, type OrderFilter, type PricesUsed, type SmOrder } from './data'
 import { useAccount } from '../auth/account'
 import { dropDraft, emptyDraft, keepDraft, loadDraft } from './draft'
 import { fieldError, useRun } from './run'
@@ -119,14 +119,16 @@ export type Line = Readonly<{ key: number; variant: string; qty: string }>
 
 export const linesOk = (lines: readonly Line[]): boolean => lines.length > 0 && lines.every((l) => l.variant !== '' && /^\d+$/.test(l.qty.trim()) && Number(l.qty) >= 1)
 
-export const LineEditor = ({ lines, change, errors, fixed, showErrors = false }: Readonly<{ lines: readonly Line[]; change: (lines: readonly Line[]) => void; errors: Readonly<Record<string, string>>; fixed?: Readonly<Record<string, number>>; showErrors?: boolean }>): ReactElement => {
+export const LineEditor = ({ lines, change, errors, fixed, used, showErrors = false }: Readonly<{ lines: readonly Line[]; change: (lines: readonly Line[]) => void; errors: Readonly<Record<string, string>>; fixed?: Readonly<Record<string, number>>; used?: PricesUsed | undefined; showErrors?: boolean }>): ReactElement => {
   const prices = useSmPrices()
-  const priced = (prices.data ?? []).filter((p) => p.sm_kobo !== null)
+  const smOf = (id: string, base: number | null): number | null => (used === undefined ? base : used[id]?.sm ?? null)
   return (
     <fieldset className="form sm-products">
       <legend>Products</legend>
       {lines.map((l, n) => {
-        const price = fixed?.[l.variant] ?? priced.find((p) => p.id === l.variant)?.sm_kobo ?? null
+        const listed = (prices.data ?? []).find((p) => p.id === l.variant)
+        const price = fixed?.[l.variant] ?? (listed === undefined ? null : smOf(listed.id, listed.sm_kobo))
+        const own = fixed?.[l.variant] === undefined && used?.[l.variant]?.source === 'own'
         const qty = Number(l.qty)
         const sent = lines.slice(0, n).filter((x) => x.variant !== '').length
         const qtyBad = showErrors && (!/^\d+$/.test(l.qty.trim()) || qty < 1)
@@ -134,9 +136,9 @@ export const LineEditor = ({ lines, change, errors, fixed, showErrors = false }:
         return (
           <FormRow key={l.key}>
             <SelectInput label="Product and size" size="l" value={l.variant} change={(v) => { change(lines.map((x) => (x.key === l.key ? { ...x, variant: v } : x))) }} error={productBad ? 'Choose a product, or remove this row.' : fieldError(errors, `lines.${String(sent)}.variant_id`)}
-              options={[['', 'Choose'], ...(prices.data ?? []).map((p) => [p.id, `${p.product}, ${p.label}${!p.unit_ok ? ' (no ordering unit or pack size: set it in Settings)' : p.sm_kobo === null ? ' (no supermarket price: set it in Settings)' : ''}`, p.sm_kobo === null || !p.unit_ok] as const)]} />
+              options={[['', 'Choose'], ...(prices.data ?? []).map((p) => [p.id, `${p.product}, ${p.label}${!p.unit_ok ? ' (no ordering unit or pack size: set it in Products)' : smOf(p.id, p.sm_kobo) === null ? ' (no supermarket price: set it in Products)' : ''}`, smOf(p.id, p.sm_kobo) === null || !p.unit_ok] as const)]} />
             <TextInput label="Quantity" number mode="numeric" value={l.qty} change={(v) => { change(lines.map((x) => (x.key === l.key ? { ...x, qty: v } : x))) }} error={qtyBad ? 'A whole number, at least 1.' : undefined} />
-            <span className="muted">{price === null ? '' : `${money(price)} each${fixed?.[l.variant] !== undefined ? ' (price on this order)' : ' (supermarket price list)'}`}{price !== null && Number.isInteger(qty) && qty > 0 ? ` · ${money(price * qty)}` : ''}</span>
+            <span className="muted">{price === null ? '' : `${money(price)} each${fixed?.[l.variant] !== undefined ? ' (price on this order)' : own ? '' : ' (supermarket price list)'}`}{price !== null && Number.isInteger(qty) && qty > 0 ? ` · ${money(price * qty)}` : ''}{own && <> <span className="pill">Own price</span></>}</span>
             <button type="button" className="button-link button-link-danger" aria-label={`Remove product line ${String(n + 1)}`} onClick={() => { change(lines.filter((x) => x.key !== l.key)) }}>Remove</button>
           </FormRow>
         )
@@ -191,18 +193,25 @@ export const NewOrder = (): ReactElement => {
   const [tried, setTried] = useState(false)
   const chosen = (branches.data ?? []).find((b) => b.outlet_id === branch)
   const linked = chosen !== undefined && chosen.distributor_id !== null && chosen.distributor_status === 'approved'
+  const used = useSmPricesUsed(account, branch)
+  const priceOf = useCallback((id: string): Readonly<{ sm: number | null; dist: number | null }> => {
+    const u = used.data?.[id]
+    if (u !== undefined) return { sm: u.sm, dist: u.dist }
+    const p = (prices.data ?? []).find((x) => x.id === id)
+    return { sm: p?.sm_kobo ?? null, dist: p?.dist_kobo ?? null }
+  }, [used.data, prices.data])
   const totals = useMemo(() => {
     let total = 0
     let margin = 0
     for (const l of lines) {
-      const p = (prices.data ?? []).find((x) => x.id === l.variant)
+      const p = priceOf(l.variant)
       const qty = Number(l.qty)
-      if (p?.sm_kobo === null || p === undefined || !Number.isInteger(qty) || qty < 1) continue
-      total += p.sm_kobo * qty
-      margin += Math.max(0, p.sm_kobo - (p.dist_kobo ?? p.sm_kobo)) * qty
+      if (p.sm === null || !Number.isInteger(qty) || qty < 1) continue
+      total += p.sm * qty
+      margin += Math.max(0, p.sm - (p.dist ?? p.sm)) * qty
     }
     return { total, margin }
-  }, [lines, prices.data])
+  }, [lines, priceOf])
   const zero = (text: string): boolean => /^[\s₦]*0+(?:\.0+)?\s*$/.test(text)
   const chargeBad = charge.trim() !== '' && !zero(charge) && kobo(charge) === null
   const partBad = linked && part.trim() !== '' && !zero(part) && kobo(part) === null
@@ -214,7 +223,7 @@ export const NewOrder = (): ReactElement => {
   const freeze = (): Frozen | null => {
     if (chosen === undefined) return null
     const request = { account_id: account, outlet_id: branch, lines: linesFor(lines), delivery_charge: chargeKobo, distributor_part: partKobo, lpo_number: lpo.trim() === '' ? null : lpo.trim() }
-    const shown_prices = Object.fromEntries(request.lines.map((l) => { const p = (prices.data ?? []).find((x) => x.id === l.variant_id); return [l.variant_id, { sm: p?.sm_kobo ?? null, dist: p?.dist_kobo ?? null }] }))
+    const shown_prices = Object.fromEntries(request.lines.map((l) => [l.variant_id, priceOf(l.variant_id)]))
     return { request, shown_prices, shown_distributor: linked ? chosen.distributor_id : null, shown_branch_version: chosen.version, total: totals.total, margin: totals.margin }
   }
   return (
@@ -236,7 +245,7 @@ export const NewOrder = (): ReactElement => {
               : linked ? <>Earns on orders: <strong>{chosen.distributor_name}</strong></>
                 : `${chosen.distributor_name ?? 'The distributor'}'s account is closed, so this order earns no share. Link another distributor or none on the account page.`}</p>}
             <div className="panel-section">
-              <LineEditor lines={lines} change={setLines} errors={run.errors} showErrors={tried} />
+              <LineEditor lines={lines} change={setLines} errors={run.errors} showErrors={tried} used={branch === '' ? undefined : used.data} />
             </div>
             <div className="panel-section">
               <TextInput label={lpoLabel} size="m" value={lpo} change={setLpo} error={lpoError(lpo, fieldError(run.errors, 'lpo_number'))} help={lpoHelp} />
@@ -264,6 +273,13 @@ export const NewOrder = (): ReactElement => {
                   <tr><td>Their part of delivery</td><td className="num">−{money(partKobo)}</td></tr>
                   <tr><td>Distributor share</td><td className="num">{money(Math.max(0, totals.margin - partKobo))}</td></tr>
                 </>}
+                {linked && lines.flatMap((l) => {
+                  const p = priceOf(l.variant)
+                  const name = (prices.data ?? []).find((x) => x.id === l.variant)
+                  return p.sm !== null && p.dist !== null && p.sm <= p.dist && name !== undefined ? [
+                    <tr key={`warn-${String(l.key)}`}><td colSpan={2} className="field-error">No margin on {name.product}, {name.label}: the price is {money(p.dist - p.sm)} below the middleman price, so {chosen.distributor_name ?? 'the distributor'} earns nothing on this size.</td></tr>,
+                  ] : []
+                })}
                 <tr><td>Charis carries of delivery</td><td className="num">{money(chargeKobo - partKobo)}</td></tr>
               </tbody>
             </table>

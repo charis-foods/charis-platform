@@ -11,7 +11,7 @@ import { DateInput, Facts, MoneyInput, SelectInput, TextInput, Tick } from '../u
 import { useNames } from '../data'
 import { Load } from '../ui/Load'
 import { Page, Work } from '../ui/Page'
-import { branchName, causeWords, phoneShown, deliveryWords, paymentWords, send, shareLabel, useSmOrder, useSmOrderDetail, useSmOrders, type Reply, type SmOrder, type SmOrderDetail, type SmPayment, type SmSettlement } from './data'
+import { branchName, causeWords, phoneShown, deliveryWords, paymentWords, send, shareLabel, useSmOrder, useSmOrderDetail, useSmOrders, type Reply, type SmOrder, type SmOrderDetail, type SmPayment, type SmSettlement, useSmPricesUsed } from './data'
 import { carriesLabel, chargeHelp, chargeLabel, LineEditor, linesFor, linesOk, lpoError, lpoHelp, lpoLabel, type Line } from './Orders'
 import { Actions, Panel, useToggle } from './Panel'
 import { fieldError, useRun } from './run'
@@ -391,6 +391,7 @@ const Refund = ({ o }: Readonly<{ o: SmOrder }>): ReactElement => {
 }
 
 const ChangeOrder = ({ o, d }: Readonly<{ o: SmOrder; d: SmOrderDetail }>): ReactElement => {
+  const used = useSmPricesUsed(o.account_id, o.outlet_id)
   const live = d.lines.filter((l) => !l.removed)
   const [draft, setDraft] = useState<Readonly<{ version: number; lines: readonly Line[] }> | null>(null)
   const current = draft ?? { version: d.version, lines: live.map((l) => ({ key: l.line_no, variant: l.variant_id, qty: String(l.qty_ordered) })) }
@@ -400,7 +401,7 @@ const ChangeOrder = ({ o, d }: Readonly<{ o: SmOrder; d: SmOrderDetail }>): Reac
   const outdated = draft !== null && (draft.version !== o.version || draft.version !== d.version)
   return (
     <Panel title="Change order">
-      <LineEditor lines={current.lines} change={(lines) => { setDraft({ version: current.version, lines }) }} errors={run.errors} showErrors={tried} fixed={Object.fromEntries(live.map((l) => [l.variant_id, l.sm_unit_price_kobo]))} />
+      <LineEditor lines={current.lines} change={(lines) => { setDraft({ version: current.version, lines }) }} errors={run.errors} showErrors={tried} fixed={Object.fromEntries(live.map((l) => [l.variant_id, l.sm_unit_price_kobo]))} used={used.data} />
       <Reason value={reason} change={setReason} errors={run.errors} />
       {outdated && <div className="panel panel-waiting" role="status">This order changed after you started editing its lines. Your edit is kept below, but it will not be saved over the newer order. <button type="button" className="button-link" onClick={() => { setDraft(null); run.reset() }}>Start again from the current lines</button></div>}
       {run.panel}
@@ -706,7 +707,7 @@ const Body = ({ o, d }: Readonly<{ o: SmOrder; d: SmOrderDetail }>): ReactElemen
             <caption className="visually-hidden">Order lines</caption>
             <thead><tr><th scope="col">Product</th><th scope="col" className="num">Ordered</th><th scope="col" className="num">Delivered</th><th scope="col" className="num">Returned</th><th scope="col" className="num">Unit price</th></tr></thead>
             <tbody>{live.map((l) => <tr key={l.line_no}>
-              <td className="card-name"><strong>{l.product_name}</strong><span className="second-line card-hide">{l.variant_label}</span>
+              <td className="card-name"><strong>{l.product_name}</strong>{l.price_source === 'own' && <> <span className="pill">Own price</span></>}<span className="second-line card-hide">{l.variant_label}</span>
                 <span className="card-line">{l.variant_label} · ordered {l.qty_ordered}{l.qty_delivered === null ? '' : ` · delivered ${String(l.qty_delivered)}`}{l.qty_returned > 0 ? ` · returned ${String(l.qty_returned)}` : ''} · {money(l.sm_unit_price_kobo)} each</span></td>
               <td className="num">{l.qty_ordered}</td><td className="num">{l.qty_delivered ?? <span className="muted">Not yet</span>}</td><td className="num">{l.qty_returned}</td><td className="num">{money(l.sm_unit_price_kobo)}</td>
             </tr>)}</tbody>

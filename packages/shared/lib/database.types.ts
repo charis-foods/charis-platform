@@ -4270,6 +4270,9 @@ isOneToOne: false
 "save_outlet_billing_with_prices":
 { Args: { "confirm_duplicate": boolean,"expected_version": number,"fields": Json,"head_account_id": string,"outlet_id": string,"prices": Json }; Returns: Json
                            },
+"admin_sm_prices_used":
+{ Args: { "account_id": string,"outlet_id": string }; Returns: Json
+                           },
 "set_sm_lpo_number":
 { Args: { "expected_version": number,"id": string,"lpo_number": string }; Returns: Json
                            },
