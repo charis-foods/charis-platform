@@ -14,7 +14,7 @@ on:
     types: [published]
 
 permissions:
-  contents: write
+  contents: read
   actions: read
   checks: read
 
@@ -87,7 +87,14 @@ jobs:
           done
 
       - name: Fast-forward release to main
-        run: git push origin "$SHA:refs/heads/release"
+        # As the owner, with their token: release only accepts the owner's pushes, and GitHub's own token may not push
+        # commits that change files in .github/workflows.
+        env:
+          RELEASE_PUSH_TOKEN: ${{ secrets.RELEASE_PUSH_TOKEN }}
+        run: |
+          set -euo pipefail
+          [ -n "$RELEASE_PUSH_TOKEN" ] || { echo "Add RELEASE_PUSH_TOKEN to the production environment's secrets."; exit 1; }
+          git -c http.https://github.com/.extraheader= push "https://x-access-token:${RELEASE_PUSH_TOKEN}@github.com/${{ github.repository }}.git" "$SHA:refs/heads/release"
 
       - name: Wait for the sites to show this commit
         run: |
