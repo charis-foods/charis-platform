@@ -13,7 +13,7 @@ import { smDb } from '../framework/supermarkets'
 
 const unique = (words: string): string => `${words} ${randomUUID().slice(0, 8)}`
 const savedFor = (who: string): string => `Saved. New orders for ${who} use these prices. Invoices already issued don't change.`
-const row = (page: Page, name: string): Locator => page.getByRole('region', { name: /^Prices for / }).getByRole('row').filter({ has: page.getByRole('rowheader', { name: new RegExp(`^${name}`) }) })
+const row = (page: Page, name: string): Locator => page.getByRole('region', { name: /^Prices for / }).getByRole('row').filter({ has: page.getByRole('rowheader', { name: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`) }) })
 const cell = (r: Locator, label: string): Locator => r.getByRole('group', { name: label })
 const own = (where: string): string => sql(`select coalesce(string_agg(kind || '=' || price_kobo, ' ' order by kind), 'none') from public.own_prices where ${where}`)
 
