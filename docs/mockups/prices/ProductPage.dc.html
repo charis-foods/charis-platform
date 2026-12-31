@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Staff admin: a product with its sizes, prices and customers</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;900&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#4D4637}a:hover{color:#2D2D2D}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #4D4637;outline-offset:3px}header a:focus-visible,header button:focus-visible{outline-color:#FFFFFF}
+.tn{color:#FFFFFF;text-decoration:none;font-weight:600;font-size:16px;padding:10px 8px 8px;border-bottom:3px solid transparent}.tn[aria-current]{border-bottom-color:#FFD336}.tn:hover{color:#FFD336}
+.fld{font:600 15px Nunito,sans-serif;border:1px solid #696666;border-radius:15px;padding:10px 12px;min-height:44px;box-sizing:border-box;background:#FFFFFF}
+.lb{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:14px}
+.hint{font-weight:400;color:#696666;font-size:13px}
+.btn{font:700 15px Nunito,sans-serif;background:#4D4637;color:#FFFFFF;border:0;border-radius:15px;padding:11px 18px;min-height:44px;cursor:pointer}
+.ob{font:600 15px Nunito,sans-serif;background:#FFFFFF;color:#4D4637;border:1px solid #4D4637;border-radius:15px;padding:10px 16px;min-height:44px;cursor:pointer}
+.tag{display:inline-block;white-space:nowrap;border-radius:100px;padding:3px 10px;font-weight:700;font-size:13px}
+.tab{padding:10px 14px;font-weight:700;font-size:15px;color:#696666;text-decoration:none;border-bottom:3px solid transparent}
+.chip{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid #4D4637;border-radius:100px;font:700 15px Nunito,sans-serif;color:#4D4637;background:#FFFFFF;text-decoration:none;white-space:nowrap}.chip[aria-current]{background:#4D4637;color:#FFFFFF}
+</style>
+</helmet>
+<div style="font-family: Nunito, system-ui, sans-serif; color: #2D2D2D; background: #F8F8F8; min-height: 100vh">
+  <div style="background: #FFD336; font-weight: 700; font-size: 13px; padding: 6px 32px; display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center"><span style="display: inline-flex; gap: 6px; align-items: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>CHARIS STAFF AREA: distributors can't see this</span><span style="flex: 1"></span><span style="font-weight: 600">Signed in as Femi Olusile · Admin</span><button type="button" style="font: 700 13px Nunito, sans-serif; background: none; border: 0; text-decoration: underline; color: #2D2D2D; min-height: 32px; cursor: pointer">Sign out</button></div>
+  <header style="background: #4D4637; color: #FFFFFF; padding: 12px 32px 0; display: flex; flex-direction: column; gap: 6px">
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 20px"><span style="display: inline-flex; background: #FFFFFF; padding: 4px 10px; border-radius: 15px"><img src="/_blob/bbf0da8f3304d55729e298fc7b5c53cb" alt="Charis" style="height: 48px; width: auto"></span>
+    <span style="background: #FFD336; color: #2D2D2D; font-weight: 700; font-size: 13px; border-radius: 100px; padding: 4px 12px">Staff admin</span>
+    </div>
+    <nav aria-label="Staff" style="display: flex; flex-wrap: wrap; gap: 0 6px"><a class="tn" href="#">Queues</a><a class="tn" href="#">Orders</a><a class="tn" href="#">Applications</a><a class="tn" href="#">Distributors</a><a class="tn" href="ProductsList.dc.html" aria-current="page">Products</a><a class="tn" href="#">Outlets</a><a class="tn" href="#">Website answers</a><a class="tn" href="#">Help answers</a><a class="tn" href="#">Blog</a><a class="tn" href="#">Supermarkets</a><a class="tn" href="#">Business records</a><a class="tn" href="#">Notifications</a><a class="tn" href="#">Settings</a></nav>
+  </header>
+  <div style="display: flex; flex-wrap: wrap; gap: 24px; padding: 24px 32px; align-items: flex-start">
+    <main style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+      <a href="ProductsList.dc.html" style="font-size: 15px; font-weight: 700; display: inline-flex; align-items: center; min-height: 44px">← Products</a>
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+        <h1 style="margin: 0; font-weight: 900; font-size: 34px">Premium Date Fruit Syrup</h1>
+        <span class="tag" style="background: #E9F4EA; color: #2E7D32; border: 1px solid #2E7D32">On sale: 1 of 2 sizes</span>
+      </div>
+      <nav aria-label="Product" style="display: flex; flex-wrap: wrap; gap: 8px"><a class="chip" href="#" aria-current="page">Product and prices</a><a class="chip" href="PriceHistory.dc.html">Price history</a></nav>
+
+      <section style="background: #FFFFFF; border: 1px solid #DCDCDC; border-radius: 20px; padding: 24px; display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+        <img src="/_blob/2791532ee371bcdf65bbb4f6068844d9" alt="Premium Date Fruit Syrup bottle" style="width: 120px; height: 120px; object-fit: contain; background: #FFF6D6; border-radius: 12px">
+        <div style="flex: 1 1 420px; display: flex; flex-direction: column; gap: 12px">
+          <h2 style="margin: 0; font-size: 20px">About the product</h2>
+          <div style="display: flex; flex-wrap: wrap; gap: 14px">
+            <label class="lb" style="flex: 2 1 240px">Name<input class="fld" value="Premium Date Fruit Syrup"></label>
+            <label class="lb" style="flex: 1 1 160px">Group<input class="fld" value="Sweetener"><span class="hint">For example "Cereal".</span></label>
+          </div>
+          <label class="lb">Description<textarea class="fld" rows="2" style="resize: vertical">Premium dates fruit syrup is 100% natural, extracted from premium quality dates, a low glycemic sweetener.</textarea></label>
+          <div style="display: flex; gap: 10px; flex-wrap: wrap"><button type="button" class="ob">Change photo</button></div>
+        </div>
+      </section>
+
+      <section style="background: #FFFFFF; border: 1px solid #DCDCDC; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+        <div>
+          <h2 style="margin: 0; font-size: 20px">Sizes and base prices</h2>
+          <p style="margin: 4px 0 0; color: #696666">Each size is what one order item is. Everyone pays these base prices unless they have their own price below.</p>
+        </div>
+
+        <div style="border: 1px solid #EEEEEE; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 14px">
+          <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
+            <strong style="font-size: 17px">1 litre bottle</strong><span class="tag" style="background: #E9F4EA; color: #2E7D32; border: 1px solid #2E7D32">On sale</span>
+            <span style="flex: 1"></span><span class="hint" style="font-size: 14px">Last changed 1 Dec 2026 by Femi Olusile</span>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; align-items: start">
+            <label class="lb" style="flex: 0 1 110px">Amount<input class="fld" inputmode="decimal" value="1"><span class="hint">As on the label.</span></label><label class="lb" style="flex: 0 1 120px">Measure<select class="fld"><option>ml</option><option selected>litre</option><option>g</option><option>kg</option></select></label><label class="lb" style="flex: 1 1 150px">Container<select class="fld"><option selected>bottle</option><option>pouch</option><option>pack</option><option>box</option><option>jar</option><option>sachet</option><option>tin</option><option>bag</option></select></label><div class="lb" style="flex: 1 1 220px"><span>Size shows as</span><span style="font-weight: 700; font-size: 16px; min-height: 44px; display: flex; align-items: center; background: #F6F6F4; border-radius: 12px; padding: 0 12px">1 litre bottle</span><span class="hint">Written for you, and used as the size's name everywhere.</span></div>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; align-items: start">
+            <label class="lb" style="flex: 1 1 150px">Sold as<select class="fld"><option>Unit</option><option>Pack</option><option selected>Carton</option><option>Box</option><option>Bag</option><option>Crate</option></select><span class="hint">What one order item is.</span></label><label class="lb" style="flex: 0 1 120px">How many inside<input class="fld" inputmode="numeric" value="12"></label><label class="lb" style="flex: 0 1 140px">Smallest order<input class="fld" value="1"><span class="hint">1 means any amount.</span></label><div class="lb" style="flex: 1 1 220px"><span>Pack shows as</span><span style="font-weight: 700; font-size: 16px; min-height: 44px; display: flex; align-items: center; background: #F6F6F4; border-radius: 12px; padding: 0 12px">Carton of 12 bottles</span><span class="hint">Written for you from the size's container. Pick Unit and the number goes away.</span></div>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; align-items: start">
+            <label class="lb" style="flex: 1 1 180px">Wholesale price (₦)<input class="fld" value="20,000.00"><span class="hint">What distributors pay for their own orders.</span></label>
+            <label class="lb" style="flex: 1 1 180px">Middleman price (₦)<input class="fld" value="20,000.00"><span class="hint">Used for distributors' supermarket earnings.</span></label>
+            <label class="lb" style="flex: 1 1 180px">Supermarket price (₦)<input class="fld" value="24,000.00"><span class="hint">What supermarkets pay.</span></label>
+            <label style="display: flex; gap: 10px; align-items: center; font-weight: 700; font-size: 16px; min-height: 44px; margin-top: 26px"><input type="checkbox" checked style="width: 22px; height: 22px"> On sale</label>
+          </div>
+        </div>
+
+        <div style="border: 2px dashed #C6A42E; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 14px">
+          <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
+            <strong style="font-size: 17px">500 ml bottle</strong><span class="tag" style="background: #FDECEC; color: #C62828; border: 1px solid #C62828">Not on sale: needs a wholesale price</span>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; align-items: start">
+            <label class="lb" style="flex: 0 1 110px">Amount<input class="fld" inputmode="decimal" value="500"></label><label class="lb" style="flex: 0 1 120px">Measure<select class="fld"><option selected>ml</option><option>litre</option><option>g</option><option>kg</option></select></label><label class="lb" style="flex: 1 1 150px">Container<select class="fld"><option selected>bottle</option><option>pouch</option><option>pack</option><option>box</option><option>jar</option><option>sachet</option><option>tin</option><option>bag</option></select></label><div class="lb" style="flex: 1 1 220px"><span>Size shows as</span><span style="font-weight: 700; font-size: 16px; min-height: 44px; display: flex; align-items: center; background: #F6F6F4; border-radius: 12px; padding: 0 12px">500 ml bottle</span></div>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; align-items: start">
+            <label class="lb" style="flex: 1 1 150px">Sold as<select class="fld"><option>Unit</option><option>Pack</option><option selected>Carton</option><option>Box</option><option>Bag</option><option>Crate</option></select></label><label class="lb" style="flex: 0 1 120px">How many inside<input class="fld" inputmode="numeric" value="24"></label><label class="lb" style="flex: 0 1 140px">Smallest order<input class="fld" value="1"></label><div class="lb" style="flex: 1 1 220px"><span>Pack shows as</span><span style="font-weight: 700; font-size: 16px; min-height: 44px; display: flex; align-items: center; background: #F6F6F4; border-radius: 12px; padding: 0 12px">Carton of 24 bottles</span></div>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; align-items: start">
+            <label class="lb" style="flex: 1 1 180px">Wholesale price (₦)<input class="fld" value="" aria-invalid="true" aria-describedby="e1" style="border-color: #C62828"><span id="e1" style="color: #C62828; font-weight: 700; font-size: 13px">Needed before it can go on sale.</span></label>
+            <label class="lb" style="flex: 1 1 180px">Middleman price (₦)<input class="fld" value=""></label>
+            <label class="lb" style="flex: 1 1 180px">Supermarket price (₦)<input class="fld" value="13,000.00"></label>
+            <label style="display: flex; gap: 10px; align-items: center; font-weight: 700; font-size: 16px; min-height: 44px; margin-top: 26px"><input type="checkbox" style="width: 22px; height: 22px"> On sale</label>
+          </div>
+        </div>
+        <div><button type="button" class="ob">+ Add a size</button></div>
+      </section>
+
+      <section style="background: #FFFFFF; border: 1px solid #DCDCDC; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; align-items: center">
+          <div><h2 style="margin: 0; font-size: 20px">Customers with their own price</h2>
+          <p style="margin: 4px 0 0; color: #696666">For this product only. Everyone else pays the base price.</p></div>
+          <button type="button" class="ob">+ Add a customer's price</button>
+        </div>
+        <div style="overflow-x: auto">
+          <table style="width: 100%; border-collapse: collapse; font-size: 15px; min-width: 640px">
+            <thead><tr style="color: #696666; font-size: 13px; text-align: left"><th scope="col" style="padding: 8px">Customer</th><th scope="col" style="padding: 8px">Size</th><th scope="col" style="padding: 8px">Kind</th><th scope="col" style="padding: 8px; text-align: right">Their price</th><th scope="col" style="padding: 8px; text-align: right">Base</th><th scope="col" style="padding: 8px"><span style="position: absolute; left: -9999px">Open</span></th></tr></thead>
+            <tbody>
+              <tr><td style="padding: 10px 8px; border-top: 1px solid #EEEEEE">Ade Foods Ventures <span class="tag" style="background: #FFFFFF; color: #4D4637; border: 1px solid #DCDCDC">Distributor</span></td><td style="padding: 10px 8px; border-top: 1px solid #EEEEEE">1 litre bottle</td><td style="padding: 10px 8px; border-top: 1px solid #EEEEEE">Wholesale</td><td style="padding: 10px 8px; border-top: 1px solid #EEEEEE; text-align: right; font-variant-numeric: tabular-nums"><strong>₦19,000.00</strong></td><td style="padding: 10px 8px; border-top: 1px solid #EEEEEE; color: #696666; text-align: right; font-variant-numeric: tabular-nums">₦20,000.00</td><td style="padding: 10px 8px; border-top: 1px solid #EEEEEE"><a href="PriceChange.dc.html" style="font-weight: 600" aria-label="Change Ade Foods Ventures wholesale price">Change</a></td></tr>
+              <tr><td style="padding: 10px 8px; border-top: 1px solid #EEEEEE">Ade Foods Ventures <span class="tag" style="background: #FFFFFF; color: #4D4637; border: 1px solid #DCDCDC">Distributor</span></td><td style="padding: 10px 8px; border-top: 1px solid #EEEEEE">1 litre bottle</td><td style="padding: 10px 8px; border-top: 1px solid #EEEEEE">Middleman</td><td style="padding: 10px 8px; border-top: 1px solid #EEEEEE; text-align: right; font-variant-numeric: tabular-nums"><strong>₦17,500.00</strong></td><td style="padding: 10px 8px; border-top: 1px solid #EEEEEE; color: #696666; text-align: right; font-variant-numeric: tabular-nums">₦20,000.00</td><td style="padding: 10px 8px; border-top: 1px solid #EEEEEE"><a href="#" style="font-weight: 600" aria-label="Change Ade Foods Ventures middleman price">Change</a></td></tr>
+              <tr><td style="padding: 10px 8px; border-top: 1px solid #EEEEEE">Wide Choice Supermarket <span class="tag" style="background: #FFFFFF; color: #4D4637; border: 1px solid #DCDCDC">Supermarket</span></td><td style="padding: 10px 8px; border-top: 1px solid #EEEEEE">1 litre bottle</td><td style="padding: 10px 8px; border-top: 1px solid #EEEEEE">Supermarket</td><td style="padding: 10px 8px; border-top: 1px solid #EEEEEE; text-align: right; font-variant-numeric: tabular-nums"><strong>₦23,000.00</strong></td><td style="padding: 10px 8px; border-top: 1px solid #EEEEEE; color: #696666; text-align: right; font-variant-numeric: tabular-nums">₦24,000.00</td><td style="padding: 10px 8px; border-top: 1px solid #EEEEEE"><a href="SupermarketPricesPhone.dc.html" style="font-weight: 600" aria-label="Change Wide Choice Supermarket price">Change</a></td></tr>
+              <tr><td style="padding: 10px 8px; border-top: 1px solid #EEEEEE">Wide Choice Trans Amadi <span class="tag" style="background: #FFFFFF; color: #4D4637; border: 1px solid #DCDCDC">Shop of Wide Choice Supermarket</span></td><td style="padding: 10px 8px; border-top: 1px solid #EEEEEE">1 litre bottle</td><td style="padding: 10px 8px; border-top: 1px solid #EEEEEE">Supermarket</td><td style="padding: 10px 8px; border-top: 1px solid #EEEEEE; text-align: right; font-variant-numeric: tabular-nums"><strong>₦22,000.00</strong></td><td style="padding: 10px 8px; border-top: 1px solid #EEEEEE; color: #696666; text-align: right; font-variant-numeric: tabular-nums">₦23,000.00 (head office)</td><td style="padding: 10px 8px; border-top: 1px solid #EEEEEE"><a href="ShopPrices.dc.html" style="font-weight: 600" aria-label="Change Wide Choice Trans Amadi price">Change</a></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <div style="position: sticky; bottom: 0; background: #FFFFFF; border-radius: 15px; box-shadow: 0 -2px 12px rgba(0,0,0,0.08); padding: 14px 20px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center">
+        <button type="button" class="btn" style="padding: 12px 22px">Save product</button>
+        <span style="color: #696666; font-size: 14px">Saves the product and every size, with its prices and On sale, together. A changed saved price asks for a reason first. A size that can't go on sale yet is saved off sale, and says what it needs.</span>
+      </div>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":2240}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

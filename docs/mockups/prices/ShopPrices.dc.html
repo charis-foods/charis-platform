@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Staff admin: a shop's own prices</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;900&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#4D4637}a:hover{color:#2D2D2D}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid #4D4637;outline-offset:3px}header a:focus-visible,header button:focus-visible{outline-color:#FFFFFF}
+.tn{color:#FFFFFF;text-decoration:none;font-weight:600;font-size:16px;padding:10px 8px 8px;border-bottom:3px solid transparent}.tn[aria-current]{border-bottom-color:#FFD336}.tn:hover{color:#FFD336}
+th{padding:8px 8px;text-align:left;color:#696666;font-size:13px;font-weight:700}td{padding:12px 8px;border-top:1px solid #EEEEEE;vertical-align:top}
+.tag{display:inline-block;white-space:nowrap;border-radius:100px;padding:3px 10px;font-weight:700;font-size:13px}
+.fld{font:600 15px Nunito,sans-serif;border:1px solid #696666;border-radius:15px;padding:10px 12px;width:130px;min-height:44px;box-sizing:border-box}
+.btn{font:700 15px Nunito,sans-serif;background:#4D4637;color:#FFFFFF;border:0;border-radius:15px;padding:12px 22px;min-height:44px;cursor:pointer}
+.tab{padding:10px 14px;font-weight:700;font-size:15px;color:#696666;text-decoration:none;border-bottom:3px solid transparent}
+.shop{display:flex;flex-direction:column;gap:4px;text-align:left;font:600 15px Nunito,sans-serif;background:#FFFFFF;color:#2D2D2D;border:1px solid #DCDCDC;border-radius:12px;padding:12px 14px;min-height:44px;cursor:pointer}
+.chip{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid #4D4637;border-radius:100px;font:700 15px Nunito,sans-serif;color:#4D4637;background:#FFFFFF;text-decoration:none;white-space:nowrap}.chip[aria-current]{background:#4D4637;color:#FFFFFF}
+</style>
+</helmet>
+<div style="font-family: Nunito, system-ui, sans-serif; color: #2D2D2D; background: #F8F8F8; min-height: 100vh">
+  <div style="background: #FFD336; font-weight: 700; font-size: 13px; padding: 6px 32px; display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center"><span style="display: inline-flex; gap: 6px; align-items: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>CHARIS STAFF AREA: distributors can't see this</span><span style="flex: 1"></span><span style="font-weight: 600">Signed in as Femi Olusile · Admin</span><button type="button" style="font: 700 13px Nunito, sans-serif; background: none; border: 0; text-decoration: underline; color: #2D2D2D; min-height: 32px; cursor: pointer">Sign out</button></div>
+  <header style="background: #4D4637; color: #FFFFFF; padding: 12px 32px 0; display: flex; flex-direction: column; gap: 6px">
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 20px"><span style="display: inline-flex; background: #FFFFFF; padding: 4px 10px; border-radius: 15px"><img src="/_blob/bbf0da8f3304d55729e298fc7b5c53cb" alt="Charis" style="height: 48px; width: auto"></span>
+    <span style="background: #FFD336; color: #2D2D2D; font-weight: 700; font-size: 13px; border-radius: 100px; padding: 4px 12px">Staff admin</span>
+    </div>
+    <nav aria-label="Staff" style="display: flex; flex-wrap: wrap; gap: 0 6px"><a class="tn" href="#">Queues</a><a class="tn" href="#">Orders</a><a class="tn" href="#">Applications</a><a class="tn" href="#">Distributors</a><a class="tn" href="ProductsList.dc.html">Products</a><a class="tn" href="#">Outlets</a><a class="tn" href="#">Website answers</a><a class="tn" href="#">Help answers</a><a class="tn" href="#">Blog</a><a class="tn" href="#" aria-current="page">Supermarkets</a><a class="tn" href="#">Business records</a><a class="tn" href="#">Notifications</a><a class="tn" href="#">Settings</a></nav>
+  </header>
+  <div style="display: flex; flex-wrap: wrap; gap: 24px; padding: 24px 32px; align-items: flex-start">
+    <main style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+      <div>
+        <a href="#" style="font-size: 15px; font-weight: 700; display: inline-flex; align-items: center; min-height: 44px">← Supermarkets</a>
+        <h1 style="margin: 6px 0 0; font-weight: 900; font-size: 34px">Wide Choice Supermarket</h1>
+        <p style="margin: 4px 0 0; color: #696666">CHR-S-00012 · Head office pays · 2 shops</p>
+      </div>
+      <nav aria-label="Supermarket" style="display: flex; flex-wrap: wrap; gap: 8px"><a class="chip" href="#" aria-current="page">Shops</a><a class="chip" href="#">Statement</a><a class="chip" href="#">Orders</a><a class="chip" href="SupermarketPricesPhone.dc.html">Prices</a></nav>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+        <section aria-label="Shops" style="flex: 1 1 240px; max-width: 300px; display: flex; flex-direction: column; gap: 10px">
+          <button type="button" class="shop" aria-pressed="false"><strong>Wide Choice GRA</strong><span style="color: #696666; font-size: 14px">Old GRA, Port Harcourt</span><span class="tag" style="background: #FFFFFF; color: #4D4637; border: 1px solid #DCDCDC; align-self: flex-start">Head office prices</span></button>
+          <button type="button" class="shop" aria-pressed="true" style="border: 2px solid #4D4637"><strong>Wide Choice Trans Amadi</strong><span style="color: #696666; font-size: 14px">Trans Amadi, Port Harcourt</span><span class="tag" style="background: #FFF6D6; color: #4D4637; border: 1px solid #C6A42E; align-self: flex-start">Own price: 1 size</span></button>
+        </section>
+
+        <section style="flex: 999 1 560px; min-width: 0; background: #FFFFFF; border: 1px solid #DCDCDC; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+          <h2 style="margin: 0; font-size: 22px">Wide Choice Trans Amadi: prices</h2>
+          <p style="margin: 0; color: #696666">This shop pays Wide Choice Supermarket's prices unless you give it its own price for a size. Its invoices still go to the head office.</p>
+          <div style="overflow-x: auto">
+            <table style="width: 100%; border-collapse: collapse; font-size: 15px; min-width: 700px">
+              <thead><tr><th scope="col">Product</th><th scope="col">Head office price</th><th scope="col">This shop pays</th><th scope="col">Linked distributor</th></tr></thead>
+              <tbody>
+                <tr>
+                  <td><strong>Premium Date Fruit Syrup, 1 litre bottle</strong><br><span style="color: #696666; font-size: 14px">Carton of 12 bottles</span><br><span class="tag" style="background: #FFF6D6; color: #4D4637; border: 1px solid #C6A42E">Own price for this shop</span></td>
+                  <td>₦23,000.00<br><span style="color: #696666; font-size: 13px">Head office's own price</span></td>
+                  <td><div style="display: flex; flex-direction: column; gap: 6px">
+                    <label style="display: flex; gap: 8px; align-items: center"><input type="radio" name="ShopSyrup"> Head office price</label>
+                    <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap"><label style="display: flex; gap: 8px; align-items: center; min-width: 110px"><input type="radio" name="ShopSyrup" checked> Own price for this shop</label><label style="display: flex; gap: 6px; align-items: center"><span>₦</span><input class="fld" value="22,000.00" aria-label="Own price for Wide Choice Trans Amadi, Premium Date Fruit Syrup, 1 litre bottle, per carton"></label></div></div></td>
+                  <td style="font-size: 14px">Ade Foods Ventures<br>Middleman price ₦17,500.00<br><strong>Margin ₦4,500.00 per carton</strong></td>
+                </tr>
+                <tr>
+                  <td><strong>Oats Cereal Mix, 500 g pouch</strong><br><span style="color: #696666; font-size: 14px">Carton of 20 pouches</span><br><span class="tag" style="background: #FFFFFF; color: #4D4637; border: 1px solid #DCDCDC">Head office price</span></td>
+                  <td>₦13,000.00<br><span style="color: #696666; font-size: 13px">Head office's own price</span></td>
+                  <td><div style="display: flex; flex-direction: column; gap: 6px">
+                    <label style="display: flex; gap: 8px; align-items: center"><input type="radio" name="ShopOats" checked> Head office price</label>
+                    <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap"><label style="display: flex; gap: 8px; align-items: center; min-width: 110px"><input type="radio" name="ShopOats"> Own price for this shop</label><label style="display: flex; gap: 6px; align-items: center"><span>₦</span><input class="fld" value="" placeholder="Head office price" disabled aria-label="Own price for this shop, not set: uses the head office price" style="background: #F6F6F4; color: #696666"></label></div></div></td>
+                  <td style="font-size: 14px">Ade Foods Ventures<br>Middleman price ₦14,000.00<br><strong style="color: #C62828">No margin: the price is ₦1,000.00 below the middleman price, so Ade Foods Ventures earns nothing on this size.</strong></td>
+                </tr>
+                <tr>
+                  <td><strong>Multi Grain Cereal, 600 g pouch</strong><br><span style="color: #696666; font-size: 14px">Carton of 20 pouches</span><br><span class="tag" style="background: #FFFFFF; color: #4D4637; border: 1px solid #DCDCDC">Head office price</span></td>
+                  <td>₦19,000.00<br><span style="color: #696666; font-size: 13px">Base supermarket price</span></td>
+                  <td><div style="display: flex; flex-direction: column; gap: 6px">
+                    <label style="display: flex; gap: 8px; align-items: center"><input type="radio" name="ShopGrain" checked> Head office price</label>
+                    <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap"><label style="display: flex; gap: 8px; align-items: center; min-width: 110px"><input type="radio" name="ShopGrain"> Own price for this shop</label><label style="display: flex; gap: 6px; align-items: center"><span>₦</span><input class="fld" value="" placeholder="Head office price" disabled aria-label="Own price for this shop, not set: uses the head office price" style="background: #F6F6F4; color: #696666"></label></div></div></td>
+                  <td style="font-size: 14px">Ade Foods Ventures<br>Middleman price ₦16,000.00<br><strong>Margin ₦3,000.00 per carton</strong></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 14px; align-items: center; border-top: 1px solid #EEEEEE; padding-top: 14px">
+            <button type="button" class="btn">Save prices</button>
+            <span style="color: #696666; font-size: 14px">One Save for this shop's prices. A changed saved price asks for a reason first.</span>
+            <span style="flex: 1"></span>
+            <a href="PriceHistory.dc.html" style="font-weight: 600; font-size: 15px">See price changes</a>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1210}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

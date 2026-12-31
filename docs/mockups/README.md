@@ -100,6 +100,10 @@ The portal itself is built in **TypeScript** (React + Vite, `.tsx` files), as se
 | `Phone*.dc.html` | Desktop pages shown at 390px phone width (`PhoneAdmin*` are admin) |
 | `canvas.json` | Where each screen sits on the canvas, plus the notes |
 
+### Prices (`prices/`), Part P
+
+Customer prices (Phase 8): `ProductsList`, `ProductPage`, `Main` (a distributor's Prices tab), `ApproveWithPrices`, `SupermarketPricesPhone`, `ShopPrices`, `PriceChange` (saving changed prices with one reason) and `PriceHistory`. Their logo is `/_blob/bbf0da8f3304d55729e298fc7b5c53cb`, the same Charis logo as `assets/charis-logo.png`.
+
 ### Files and images
 
 - The `.dc.html` files are Claude Design components. They render inside the Design canvas, not as plain web pages. Use them as the design reference when building the real React screens, together with `docs/DESIGN.md`.

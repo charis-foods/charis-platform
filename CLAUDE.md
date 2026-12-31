@@ -10,7 +10,7 @@ There is one source of truth for every app and area: one PRD, one ARCHITECTURE, 
 - `docs/PRD.md`: the requirements. Work one requirement (FR-xx) at a time and check its acceptance criteria.
 - `docs/DESIGN.md`: the verified fonts, colours, components and assets from the public website, and every screen's design. Both apps must look like the website. Use these values; don't invent new ones.
 - `docs/ARCHITECTURE.md`: how the apps, database, functions and deployment fit together, and the build order. Follow it; if something needs to change, update it in the same change.
-- `docs/mockups/`: the agreed screens: `distributor/` for the portal, `admin/` for the admin app, and one folder per area (`where-to-buy/`, `supermarkets/`, `for-pages/`, `business-records/`, `blog/`, `help/`); `docs/mockups/README.md` lists them by app.
+- `docs/mockups/`: the agreed screens: `distributor/` for the portal, `admin/` for the admin app, and one folder per area (`where-to-buy/`, `supermarkets/`, `for-pages/`, `business-records/`, `blog/`, `help/`, `prices/`); `docs/mockups/README.md` lists them by app.
 - Each document has the core sections first (§1 onwards: the platform, distributor ordering and the staff admin), then one part per area, numbered with its letter (§W5 is section 5 of Part W):
   - Part W, Where To Buy: the website's shop finder and the admin Outlets section.
   - Part S, Supermarkets and distributor earnings: the admin Supermarkets section and the portal's My supermarkets and Payouts.
@@ -18,6 +18,7 @@ There is one source of truth for every app and area: one PRD, one ARCHITECTURE, 
   - Part R, Business records: the admin's private ledger of expenses, salaries, loans, machinery, owner money and other income, with monthly profit and cash reports.
   - Part B, Blog: the website's `/blog`, `/blog/{slug}` and `/blog/author/{slug}`, and the admin's Blog section where staff write and publish posts.
   - Part H, Help: the Help box on every signed-in admin and portal page (written answers staff keep, no AI), and the admin's Help answers section where staff keep answers and reply to questions for the team.
+  - Part P, Customer prices: the admin's Products section (sizes, packs and three base prices on one page), each customer's own prices, the price record, and the price used in the portal, orders and distributor shares.
 
 ## Git
 - **Never push to `main`.** Always work on a branch, push the branch and open a pull request into `main`. This holds for every change, however small, including documents.

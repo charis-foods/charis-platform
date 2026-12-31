@@ -39,6 +39,7 @@ This is the one architecture document for the whole Charis platform: the public 
 | Part R | Business records | admin | Phase 5 | core; Part S (supermarket payments and payouts, which the reports read) |
 | Part B | Blog | website, admin | Phase 6 | core; Part F (text rules and the public-function pattern); Part W (the draft, publish and delete-draft pattern) |
 | Part H | Help in the admin and the portal | admin, portal | Phase 7 | core; Part F (Ask Charis's matching and answer rules) |
+| Part P | Customer prices | admin, portal, database | Phase 8 | core; Part S (supermarket prices and distributor shares) |
 
 A § number with no letter is a core section; §W5 is section 5 of Part W. Requirement numbers (FR, AC, DASH, NOT, DES) are unchanged and unique across the parts. Every core rule applies to every part, and the core wins on anything shared by several parts. **Which document wins:** for the core, `docs/ARCHITECTURE.md` wins on wording and behaviour, `docs/DESIGN.md` on colour, size and state (only its verified values are used), and the mockups on layout. Where a part states its own rule, that rule applies to its screens: in Part F the PRD wins on wording and behaviour; in Parts W, S and R the written design wins over the mockups where they differ; Part B's blog home follows DESIGN §B2.1's owner decision over its mockup.
 
@@ -3531,3 +3532,83 @@ Made in this docs change, so the core lists name Phase 7:
 - **§11.1:** the daily check also opens Questions for the team, and on weeks with no open orders the weekly look does; the email owner replies or passes each question on, and their cover does when they are away. The monthly look in PRD §H11 is noted in the weekly-look log. Before launch the adviser confirms whether the privacy notice (`docs/TERMS.md`) needs "questions you send in Help"; if it changes, the terms version changes as core §5.1 says.
 - **§12, §13:** Phase 7 tests (PRD §H10) and stage 13, Phase 7.
 - **§14:** Phase 7's decisions are in PRD §H11.
+
+## Part P: Customer prices
+
+Phase 8. Requirements: PRD Part P. Screens: DESIGN Part P and `docs/mockups/prices/` (the design canvas "Phase 8: customer prices"). This part says how it is built. Every core rule applies; in particular prices and totals are worked out in the database, never trusted from the browser, and every price write goes through an admin function that writes its record in the same transaction.
+
+### P1. How the parts connect
+
+- **Base prices** stay where they are: `variant_prices` (wholesale, today's distributor price) and `variant_sm_prices` (supermarket). One new base list, `variant_mm_prices` (middleman), starts as a copy of `variant_prices` (**Decision** P-Q7).
+- **Own prices** for one customer live in one new table, `own_prices`. A distributor never reads it; the portal reads its prices through one function per caller (§P4).
+- **One function decides every price**, `private.price_used(variant, kind, distributor, account, outlet)`. The portal's price list, `compute_quote` (and so `place_order`), supermarket order lines and distributor shares all call it, so the rule of PRD §P5.1 is written once.
+- **Every change is recorded** in `price_changes`, insert-only, written by the same function call that changes the price.
+- **One Save per screen** (owner, 31 December 2026): the admin sends every changed price on a screen in one call, `save_prices`, which applies all of them or none.
+
+### P2. Data
+
+| Table | Columns | Notes |
+|---|---|---|
+| `variant_mm_prices` | `id`, `variant_id` unique, `price_kobo` 1 to 100,000,000,000, `version` | the base middleman list; same shape and RLS as `variant_prices` but no distributor read policy |
+| `own_prices` | `id`, `variant_id`, `kind` (`wholesale`, `middleman`, `supermarket`), `distributor_id` null, `sm_account_id` null, `outlet_id` null, `price_kobo` 1 to 100,000,000,000, `version`, `updated_at`, `updated_by` | exactly one owner: `wholesale` and `middleman` have `distributor_id`; `supermarket` has either `sm_account_id` (an account, which for a head office covers its shops) or `outlet_id` (one shop billed to a head office, **Decision** P-Q4). Unique per (variant, kind, owner). Admin read only |
+| `price_changes` | `id` bigint identity, `at` (`private.clock_now()`), `by_admin`, `variant_id`, `kind`, `scope` (`base` or `own`), the three owner columns, `old_kobo` null, `new_kobo` null, `reason` null | null `old_kobo`: first price; null `new_kobo` with scope `own`: removed, back to the base price. Insert-only: no update or delete grant to anyone, and a trigger refuses both, so even the service key cannot rewrite it (AC-80.3). Admin read only |
+| `product_variants` (added) | `size_amount` numeric, `size_measure` (`ml`, `litre`, `g`, `kg`), `size_container` (`bottle`, `pouch`, `pack`, `box`, `jar`, `sachet`, `tin`, `bag`), `pack_kind` (`unit`, `pack`, `carton`, `box`, `bag`, `crate`) | the picked size and pack (owner, 31 December 2026). `label` stays the size's name and is written from the picked fields by `save_product`; `ordering_unit` and `units_per_ordering_unit` stay and are written from the pack fields, so orders and invoices read them as today. Existing sizes keep their label until staff set their fields |
+| `order_items`, `sm_order_lines` (added) | `price_source` (`base` or `own`) null | which price a line came from (AC-80.6); null on lines made before Part P |
+
+The admin's Products list counts customers per product from `own_prices` (a distributor, an account and a shop each count once).
+
+### P3. The price used
+
+`private.price_used(v uuid, k text, d uuid, acct uuid, shop uuid) returns table (price_kobo bigint, source text)`, stable, security definer:
+
+- `wholesale`, `middleman`: the distributor's own price of that kind, else the base list of that kind.
+- `supermarket`: the shop's own price (when `shop` is billed to a head office), else the account's own price, else the base supermarket price.
+- No row (no own price and no base price) means the size cannot be sold to that customer.
+
+Callers:
+
+- `compute_quote`: each cart line's `unit_price_kobo` is the distributor's wholesale price used; a line with none is `unavailable`. The line carries `price_source`, which `place_order` stores. The quote hash includes the prices, so a price change between quote and order is caught as today (the checkout review says the total changed).
+- `sm_add_line` and `create_sm_order`: `sm_unit_price_kobo` is the supermarket price used for the order's shop and account; `dist_unit_price_kobo` is the **middleman** price used for the order's linked distributor (**Decision** P-Q3; before Part P it was the wholesale base). Both are fixed on the line, so later changes never move a share.
+- `check_variant` no longer needs a base wholesale price before a size can be available (**Decision** P-Q1): a size is orderable by a distributor only when it has a price used for them, which `compute_quote` and the portal list check per caller.
+
+### P4. Access
+
+| Object | Distributor | Admin | Notes |
+|---|---|---|---|
+| `own_prices`, `variant_mm_prices`, `price_changes` | none | read | written only by `save_prices` |
+| `public.my_prices()` | approved distributor: their wholesale price used for every available size of an active product | none | returns `variant_id`, `price_kobo` only; checks the session (§5.2) and approval; never says whether the price is their own (AC-81.1, AC-81.3) |
+| `variant_prices` distributor read | removed in PR 4, after the portal reads `my_prices()` | read | a distributor must not read base prices (AC-81.3); until PR 4 is live the portal still reads the base list, which equals the price used for everyone with no own price |
+| `public.admin_price_rows(customer)` | none | read | one row per sellable size for a distributor, account or shop: base, own, price used, last change |
+
+### P5. Functions
+
+All admin functions start with `private.require_admin()` (session checked) and refuse with field errors as the core does.
+
+- **`save_prices(changes jsonb, reason text) returns jsonb`.** `changes` is an array of `{variant_id, kind, scope, distributor_id | sm_account_id | outlet_id, price_kobo | null, expected_version}`. For each: check the kobo range (AC-76.4), the owner and kind match, the version (a stale row refuses the whole call with `stale` and nothing is written), then insert, update or delete the base or own price and write one `price_changes` row. A change to a saved price (base or own, including a removal) needs `reason`, 1 to 300 characters after trimming (**Decision** P-Q9); a first price does not. A missing reason refuses the call with `reason: required` and writes nothing. Returns the new versions.
+- **`approve_distributor_with_prices(id, expected_version, customer_message, internal_note, changes jsonb)`**: calls the core approval and `save_prices` in one transaction (AC-77.3). Own prices set here are first prices, so no reason is needed.
+- **`save_outlet_billing` (extended)**: takes optional `changes` for a new account's own supermarket prices (AC-78.1), saved in the same transaction.
+- **`save_product(product jsonb, sizes jsonb)`**: one call for the product page's one Save (owner, 31 December 2026): product fields, each size's picked size and pack, smallest order, step, On sale, and its three base prices (through `save_prices`, with the page's one reason). A size ticked On sale without what it needs is saved off sale and the reply names the missing field (AC-75.5). Replaces `update_product`, `create_variant`, `update_variant` and `update_price` for the new screens; the old functions stay until the old screens are gone, and `update_price` and `set_sm_price` also write a `price_changes` row with the reason "Changed on the old Prices screen", so nothing goes unrecorded in between.
+- **`admin_price_history(filters jsonb)`**: the Price history tab and its CSV (AC-80.5), newest first, Africa/Lagos times.
+- **`public.my_prices()`**: §P4.
+
+### P6. Migration of today's data
+
+One migration, safe for the live apps (everything added; nothing removed until PR 4):
+
+1. Create the tables, triggers and RLS.
+2. Copy `variant_prices` into `variant_mm_prices`, one row per size (P-Q7), and write one `price_changes` row per copied price with the reason "Started equal to the distributor price (Part P launch)".
+3. Fill `pack_kind` from `ordering_unit`. Size fields stay empty; the product page asks for them.
+
+### P7. Build order
+
+Each is a pull request into `main`, tested in CI, released with Actions › Release:
+
+1. **Database:** §P2 to §P6, pgTAP (PRD §P10). Live screens keep working: the old admin still saves through the old functions, which now write the record.
+2. **Products section:** the main menu item, Products list, product page with picked size and pack, one Save, customers with their own price, Price history with CSV. Settings › Products and Prices go.
+3. **Customer prices:** the Prices tab on distributor and supermarket pages, the shop's own prices under Shops, the price step on approval and on a new supermarket, the one-reason confirmation.
+4. **Portal:** reads `my_prices()`; then a migration removes the distributor read of `variant_prices` (a separate release, after the new portal is live).
+5. **Supermarket orders:** the order screen shows the price used, "Own price" beside such lines, and the margin from the middleman price used.
+
+### P8. Tests
+
+pgTAP for every case in PRD §P10 (each price kind with and without own prices, shop over account over base, removed own price, closed and reopened customers, a size with no base price, the record written once per change with its reason, the record refusing update and delete for every role, approval with prices all or nothing, the share from both prices used). Playwright at desktop and 375px for PRD §P10's journeys, plus the one-Save confirmation listing every change.
