@@ -272,7 +272,7 @@ select is(pg_temp.err(pg_temp.save(gen_random_uuid(), pg_temp.f('How do I go out
   ('It is 5,000 per carton.', '{"answer": "no_prices"}'), ('Call 0803 123 4567.', '{"answer": "no_long_numbers"}')) v(a, e);
 select is(pg_temp.save(gen_random_uuid(), pg_temp.f('How do I go out?', repeat('a', 1000))) ->> 'result', 'done', 'an answer of 1000 characters is saved');
 select is(pg_temp.err(pg_temp.save(gen_random_uuid(), pg_temp.f('How do I go in?', 'Press In.', aud, link => l))), e, aud || ' link ' || l || ' is refused') from (values
-  ('staff', 'products', '{"link": "wrong_audience"}'), ('staff', 'profile', '{"link": "wrong_audience"}'), ('distributors', 'outlets', '{"link": "wrong_audience"}'),
+  ('distributors', 'notifications', '{"link": "wrong_audience"}'), ('staff', 'profile', '{"link": "wrong_audience"}'), ('distributors', 'outlets', '{"link": "wrong_audience"}'),
   ('distributors', 'help_answers', '{"link": "wrong_audience"}'), ('staff', 'nowhere', '{"link": "invalid"}')) v(aud, l, e);
 select is(pg_temp.err(pg_temp.save(gen_random_uuid(), pg_temp.f('How do I go in?', 'Press In.', 'everyone'))), '{"audience": "invalid"}', 'an unknown audience is refused');
 select is(pg_temp.save(gen_random_uuid(), pg_temp.f('How do I go in?', 'Press In.', 'distributors', link => 'payouts')) ->> 'result', 'done', 'a link of its own audience is saved');
