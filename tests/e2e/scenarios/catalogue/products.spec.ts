@@ -64,7 +64,7 @@ test('products: add a product with a picked size, pack and price in one Save, th
 
   await step('A size ticked On sale without its pack is saved off sale, saying what it needs', async () => {
     await admin.button('+ Add a size').click()
-    const second = products.size('New size')
+    const second = admin.page.locator('fieldset.size-block').nth(1)
     await second.getByLabel('Amount').fill('500')
     await second.getByLabel('Measure').selectOption('ml')
     await second.getByLabel('Container').selectOption('bottle')

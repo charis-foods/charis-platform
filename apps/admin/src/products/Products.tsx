@@ -5,8 +5,9 @@ import { lagosTime } from '@charis/shared/lib/dates'
 import { money, parseNaira } from '@charis/shared/lib/money'
 import { noConnection } from '@charis/shared/auth/messages'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useId, useState, type ReactElement } from 'react'
-import { Link, NavLink, useNavigate, useParams } from 'react-router-dom'
+import { useEffect, useId, useState, type ReactElement } from 'react'
+import { Link, NavLink, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { z } from 'zod'
 import { db, projectUrl } from '../auth/client'
 import { useZones, type Zone } from '../data'
 import { say } from '../ui/check'
@@ -338,11 +339,14 @@ const ProductForm = ({ product, own, zones, missing, setMissing }: Readonly<{ pr
       setMissing(byId)
       setAsking(false)
       setReason('')
-      show(saved.off_sale.length === 0
-        ? { look: 'success', words: 'Saved. New orders use these prices. Invoices already issued don\'t change.' }
-        : { look: 'waiting', words: `Saved, but ${String(saved.off_sale.length)} ${saved.off_sale.length === 1 ? 'size is' : 'sizes are'} not on sale yet. See the fields marked below.` })
+      const words = saved.off_sale.length === 0
+        ? 'Saved. New orders use these prices. Invoices already issued don\'t change.'
+        : `Saved, but ${String(saved.off_sale.length)} ${saved.off_sale.length === 1 ? 'size is' : 'sizes are'} not on sale yet. See the fields marked below.`
+      const look = saved.off_sale.length === 0 ? 'success' as const : 'waiting' as const
       await client.invalidateQueries()
-      if (product === null) await navigate(`/products/${saved.id}`, { replace: true })
+      // The notice belongs to the page it is shown on, so a new product's page shows it once it opens.
+      if (product === null) await navigate(`/products/${saved.id}`, { replace: true, state: { saved: words, missing: byId } })
+      else show({ look, words })
     },
     onError: (error) => {
       if (error instanceof Refused) {
@@ -407,12 +411,19 @@ const ProductForm = ({ product, own, zones, missing, setMissing }: Readonly<{ pr
   )
 }
 
+const savedState = z.object({ saved: z.string(), missing: z.record(z.string(), z.array(z.string())) })
+
 export const ProductPage = (): ReactElement => {
   const { id } = useParams()
+  const location = useLocation()
+  const { show } = useNotice()
+  const arrived = savedState.safeParse(location.state).data
+  const words = arrived?.saved
+  useEffect(() => { if (words !== undefined) show({ look: words.startsWith('Saved, but') ? 'waiting' : 'success', words }) }, [words, show])
   const products = useCatalogue()
   const own = useOwnPrices()
   const zones = useZones()
-  const [missing, setMissing] = useState<Readonly<Record<string, readonly string[]>>>({})
+  const [missing, setMissing] = useState<Readonly<Record<string, readonly string[]>>>(() => arrived?.missing ?? {})
   const back = { to: '/products', words: 'Products' }
   if (id === undefined || id === 'new') {
     return <Page title="Add a product" back={back}><ProductForm product={null} own={[]} zones={[]} missing={missing} setMissing={setMissing} /></Page>
