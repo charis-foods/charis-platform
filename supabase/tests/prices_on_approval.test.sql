@@ -36,6 +36,14 @@ select is((pg_temp.dist('pending')).approval_status, 'approved', 'the distributo
 select is(pg_temp.own('pending'), 'middleman=4400000 wholesale=4500000', 'and pays their own prices');
 select is((select count(*)::int from public.price_changes where distributor_id = (pg_temp.dist('pending')).id and reason is null and old_kobo is null), 2, 'both are recorded as first prices');
 
+-- A closed customer keeps their own prices, and pays them again once reopened (PRD §P5.1).
+update public.distributors set approval_status = 'closed' where email = 'pending@pgtap.test';
+select is(pg_temp.own('pending'), 'middleman=4400000 wholesale=4500000', 'closing keeps their own prices');
+select is(pg_temp.as_person('pending', 'select count(*) from public.my_prices()'), '0', 'and a closed account reads no prices');
+update public.distributors set approval_status = 'approved' where email = 'pending@pgtap.test';
+select is((select price_kobo || ' ' || source from private.price_used('00000000-0000-4000-8000-000000000b01', 'wholesale', (pg_temp.dist('pending')).id, null, null)), '4500000 own', 'reopened, they pay their own price again');
+select is(pg_temp.as_person('pending', 'select price_kobo from public.my_prices() where variant_id = ''00000000-0000-4000-8000-000000000b01'''), '4500000', 'and the portal shows it');
+
 -- With no prices, it is the core approval.
 update public.distributors set approval_status = 'pending' where email = 'declined@pgtap.test';
 select is(pg_temp.approve('declined', '[]') ->> 'result', 'done', 'no own prices: approved on base prices');

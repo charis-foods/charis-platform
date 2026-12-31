@@ -68,10 +68,22 @@ export const useRead = <T>(key: readonly unknown[], read: () => Promise<T>, ever
   return useQuery({ queryKey: ['mine', user, ...key], queryFn: read, ...(every === undefined ? {} : { refetchInterval: every }) })
 }
 
-const productColumns = 'id, name, category, description, image_path, product_variants(id, label, ordering_unit, units_per_ordering_unit, available, min_qty, qty_increment, variant_prices(price_kobo))'
+const productColumns = 'id, name, category, description, image_path, product_variants(id, label, ordering_unit, units_per_ordering_unit, available, min_qty, qty_increment)'
 
 export const useProfile = (): UseQueryResult<Profile> => useRead(['profile'], async () => profileSchema.parse((await db.from('my_profile').select('*').single().throwOnError()).data))
-export const useProducts = (): UseQueryResult<readonly Product[]> => useRead(['products'], async () => rows(productSchema, await db.from('products').select(productColumns).order('name').throwOnError()))
+const myPriceSchema = z.object({ variant_id: z.uuid(), price_kobo: z.number() })
+
+// Part P, PR 4: each size's price is the one this distributor pays (their own price, or the base price), read from
+// my_prices(). It says nothing about which it is (PRD AC-81.1). A pending distributor gets none.
+export const useProducts = (): UseQueryResult<readonly Product[]> => useRead(['products'], async () => {
+  const [products, mine] = await Promise.all([db.from('products').select(productColumns).order('name').throwOnError(), db.rpc('my_prices').throwOnError()])
+  const prices = new Map(rows(myPriceSchema, mine).map((p) => [p.variant_id, p.price_kobo]))
+  const list = z.array(productSchema.extend({ product_variants: z.array(productSchema.shape.product_variants.element.omit({ variant_prices: true })) })).parse(products.data)
+  return list.map((p) => ({ ...p, product_variants: p.product_variants.map((v) => {
+    const kobo = prices.get(v.id)
+    return { ...v, variant_prices: kobo === undefined ? null : { price_kobo: kobo } }
+  }) }))
+})
 export const useQuote = (): UseQueryResult<Quote> => useRead(['quote'], () => call(db, quoteSchema, 'quote_cart', {}))
 export const useOrders = (enabled = true): UseQueryResult<readonly Order[]> => {
   const user = useUser()
