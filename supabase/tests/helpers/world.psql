@@ -4,6 +4,8 @@ delete from public.notification_jobs where true;
 delete from public.admin_notifications where true;
 delete from public.settings_history where true;
 delete from public.variant_restrictions where true;
+delete from public.own_prices where true;
+delete from public.variant_mm_prices where true;
 delete from public.variant_prices where true;
 delete from public.product_variants where true;
 delete from public.products where true;
