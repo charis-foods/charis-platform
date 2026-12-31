@@ -200,9 +200,9 @@ export const useForfeitPreview = (distributor: string): UseQueryResult<Readonly<
   useRead(['sm-forfeit', distributor], () => call(db, z.object({ count: z.number(), total_kobo: z.number() }), 'admin_sm_forfeit_preview', { distributor_id: distributor }))
 export const useSmPrices = (): UseQueryResult<readonly SmPrice[]> =>
   useRead(['sm-prices'], async () => {
-    const reply = await db.from('product_variants').select('id, label, ordering_unit, units_per_ordering_unit, products(name), variant_prices(price_kobo), variant_sm_prices(price_kobo, version)').order('label').throwOnError()
-    const raw = z.array(z.object({ id: z.uuid(), label: z.string(), ordering_unit: z.string().nullable(), units_per_ordering_unit: z.number().nullable(), products: z.object({ name: z.string() }), variant_prices: z.object({ price_kobo: z.number() }).nullable(), variant_sm_prices: z.object({ price_kobo: z.number(), version: z.number() }).nullable() })).parse(reply.data)
-    return z.array(priceSchema).parse(raw.map((v) => ({ id: v.id, label: v.label, product: v.products.name, dist_kobo: v.variant_prices?.price_kobo ?? null, sm_kobo: v.variant_sm_prices?.price_kobo ?? null, sm_version: v.variant_sm_prices?.version ?? null,
+    const reply = await db.from('product_variants').select('id, label, ordering_unit, units_per_ordering_unit, products(name), variant_mm_prices(price_kobo), variant_sm_prices(price_kobo, version)').order('label').throwOnError()
+    const raw = z.array(z.object({ id: z.uuid(), label: z.string(), ordering_unit: z.string().nullable(), units_per_ordering_unit: z.number().nullable(), products: z.object({ name: z.string() }), variant_mm_prices: z.object({ price_kobo: z.number() }).nullable(), variant_sm_prices: z.object({ price_kobo: z.number(), version: z.number() }).nullable() })).parse(reply.data)
+    return z.array(priceSchema).parse(raw.map((v) => ({ id: v.id, label: v.label, product: v.products.name, dist_kobo: v.variant_mm_prices?.price_kobo ?? null, sm_kobo: v.variant_sm_prices?.price_kobo ?? null, sm_version: v.variant_sm_prices?.version ?? null,
       unit_ok: v.ordering_unit !== null && v.ordering_unit.trim() !== '' && v.units_per_ordering_unit !== null }))
       .sort((a, b) => a.product.localeCompare(b.product) || a.label.localeCompare(b.label)))
   })
