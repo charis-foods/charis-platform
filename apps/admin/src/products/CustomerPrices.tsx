@@ -2,7 +2,7 @@ import { NotAllowed, Refused, call } from '@charis/shared/lib/call'
 import { money, parseNaira } from '@charis/shared/lib/money'
 import { noConnection } from '@charis/shared/auth/messages'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useId, useState, type ReactElement } from 'react'
+import { useEffect, useId, useRef, useState, type ReactElement } from 'react'
 import { Link } from 'react-router-dom'
 import { z } from 'zod'
 import { db } from '../auth/client'
@@ -49,7 +49,11 @@ const replySchema = z.discriminatedUnion('result', [
 const scopeFields = (owner: Owner): Readonly<Record<string, string>> =>
   owner.type === 'distributor' ? { distributor_id: owner.id } : owner.type === 'account' ? { sm_account_id: owner.id } : { outlet_id: owner.id }
 
-export const CustomerPrices = ({ owner }: Readonly<{ owner: Owner }>): ReactElement => {
+/** A first set of own prices picked before the customer is saved (PRD AC-77.2, AC-78.1): no Save of its own. */
+export type Picked = Readonly<{ variant_id: string; kind: Kind; price_kobo: number }>
+export type Collect = Readonly<{ change: (picked: readonly Picked[], bad: number) => void; marked: boolean; refused: readonly Readonly<{ variant_id: string; kind: Kind }>[] }>
+
+export const CustomerPrices = ({ owner, collect }: Readonly<{ owner: Owner; collect?: Collect }>): ReactElement => {
   const products = useCatalogue()
   const own = useOwnPrices()
   return (
@@ -61,7 +65,7 @@ export const CustomerPrices = ({ owner }: Readonly<{ owner: Owner }>): ReactElem
             const head = owner.type === 'shop' ? prices.filter((o) => o.sm_account_id === owner.account.id) : []
             const middle = owner.type === 'distributor' || owner.linked === null ? [] : prices.filter((o) => o.kind === 'middleman' && o.distributor_id === owner.linked?.id)
             const key = mine.map((o) => `${o.id}.${String(o.price_kobo)}`).join('|') + list.map((p) => p.product_variants.map((s) => `${s.id}.${String(s.version)}`).join(',')).join('|')
-            return <PricesForm key={key} owner={owner} products={list} mine={mine} head={head} middle={middle} />
+            return <PricesForm key={key} owner={owner} products={list} mine={collect === undefined ? mine : []} head={head} middle={middle} collect={collect} />
           }}
         </Load>
       )}
@@ -69,7 +73,7 @@ export const CustomerPrices = ({ owner }: Readonly<{ owner: Owner }>): ReactElem
   )
 }
 
-const PricesForm = ({ owner, products, mine, head, middle }: Readonly<{ owner: Owner; products: readonly Product[]; mine: readonly Own[]; head: readonly Own[]; middle: readonly Own[] }>): ReactElement => {
+const PricesForm = ({ owner, products, mine, head, middle, collect }: Readonly<{ owner: Owner; products: readonly Product[]; mine: readonly Own[]; head: readonly Own[]; middle: readonly Own[]; collect: Collect | undefined }>): ReactElement => {
   const client = useQueryClient()
   const { show } = useNotice()
   const kinds = kindsOf(owner)
@@ -108,6 +112,18 @@ const PricesForm = ({ owner, products, mine, head, middle }: Readonly<{ owner: O
     const cell = cells[k]
     return cell?.own === true && typeof priceOf(cell.typed) !== 'number' ? [[k, 'invalid']] : []
   })))
+  const reported = useRef('')
+  useEffect(() => {
+    if (collect === undefined) return
+    const picked = changes.flatMap((c) => (c.next === null ? [] : [{ variant_id: c.line.size.id, kind: c.kind, price_kobo: c.next }]))
+    const bad = Object.keys(check()).length
+    const now = JSON.stringify([picked, bad])
+    if (now === reported.current) return
+    reported.current = now
+    collect.change(picked, bad)
+  })
+  const shownErrors: Readonly<Record<string, string>> = collect === undefined ? errors
+    : { ...(collect.marked ? check() : {}), ...Object.fromEntries(collect.refused.map((r) => [keyOf(r.variant_id, r.kind), 'invalid'])) }
   const save = useMutation({
     mutationFn: () => call(db, replySchema, 'save_prices', {
       changes: changes.map((c) => ({ variant_id: c.line.size.id, kind: c.kind, scope: 'own', ...scopeFields(owner), price_kobo: c.next, expected_version: c.version })),
@@ -193,7 +209,7 @@ const PricesForm = ({ owner, products, mine, head, middle }: Readonly<{ owner: O
                       const margin = typeof price === 'number' && middleman !== null ? price - middleman : null
                       return (
                         <td key={kind} data-label={`${kindWords[kind]} price`}>
-                          <PriceCell name={name} kind={kind} shop={owner.type === 'shop'} base={b} cell={cell} error={errors[k] === undefined ? undefined : priceError} change={(next) => { set(k, next) }} />
+                          <PriceCell name={name} kind={kind} shop={owner.type === 'shop'} base={b} cell={cell} error={shownErrors[k] === undefined ? undefined : priceError} change={(next) => { set(k, next) }} />
                           {owner.type !== 'distributor' && owner.linked !== null && middleman !== null && margin !== null && (
                             margin > 0
                               ? <span className="field-help">Linked distributor {owner.linked.name}: middleman price {money(middleman)}. Margin {money(margin)} per {line.size.ordering_unit ?? 'unit'}.</span>
@@ -209,12 +225,12 @@ const PricesForm = ({ owner, products, mine, head, middle }: Readonly<{ owner: O
           </table>
         </div>
       )}
-      <div className="save-bar">
+      {collect === undefined && <div className="save-bar">
         {failed !== null && <div className="panel panel-error" role="alert">{failed}</div>}
         {asking && locked.length > 0 && <Confirm owner={owner.name} changes={changes} reason={reason} setReason={(v) => { setReason(v); setErrors((now) => Object.fromEntries(Object.entries(now).filter(([f]) => f !== 'reason'))) }} error={errors['reason']} busy={save.isPending} yes={press} no={() => { setAsking(false) }} />}
         {!asking && <button type="button" className="button" data-bottom-cta disabled={save.isPending} onClick={press}>Save prices</button>}
         <p className="muted">One Save for the whole tab. A changed saved price asks for a reason first. <Link to={`/products/history?customer=${encodeURIComponent(owner.name)}`}>See price changes</Link></p>
-      </div>
+      </div>}
     </Work>
   )
 }

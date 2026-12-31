@@ -9,6 +9,7 @@ import { phoneShown, send, useSmAccount, useSmAccounts, useStates, type SmAccoun
 import { fieldError, useRun } from '../supermarkets/run'
 import { useSectionSave } from '../ui/sectionSaves'
 import { useOutletBranch, type Outlet } from './data'
+import { CustomerPrices, type Picked } from '../products/CustomerPrices'
 
 type Fields = Readonly<{ name: string; contact_name: string; phone: string; email: string; billing_address: string; state: string; internal_note: string }>
 type Errors = Readonly<Record<string, string>>
@@ -43,11 +44,24 @@ const Start = ({ outlet }: Readonly<{ outlet: Outlet }>): ReactElement => {
   const run = useRun('Saved. This shop now buys from Charis.')
   const set = (key: keyof Fields) => (value: string): void => { setF({ ...f, [key]: value }) }
   const duplicate = run.reply?.result === 'duplicate'
+  const [which, setWhich] = useState<'base' | 'own'>('base')
+  const [picked, setPicked] = useState<readonly Picked[]>([])
+  const [bad, setBad] = useState(0)
+  const [marked, setMarked] = useState(false)
+  const own = pays === 'self' && which === 'own' && picked.length > 0
+  const refused = Object.keys(run.errors).flatMap((field) => {
+    const at = /^changes\.(\d+)\./.exec(field)
+    const p = at === null ? undefined : picked[Number(at[1])]
+    return p === undefined ? [] : [{ variant_id: p.variant_id, kind: p.kind }]
+  })
   const save = async (confirm: boolean): Promise<boolean> => {
     if (pays === 'head' && head === '') { setHeadMissing(true); return false }
     setHeadMissing(false)
-    return run.goAsync(() => send('save_outlet_billing', { outlet_id: outlet.id, fields: f, head_account_id: pays === 'head' ? head : null, expected_version: null, confirm_duplicate: confirm }))
+    if (pays === 'self' && which === 'own' && bad > 0) { setMarked(true); return false }
+    const args = { outlet_id: outlet.id, fields: f, head_account_id: pays === 'head' ? head : null, expected_version: null, confirm_duplicate: confirm }
+    return run.goAsync(() => (own ? send('save_outlet_billing_with_prices', { ...args, prices: picked.map((x) => ({ variant_id: x.variant_id, price_kobo: x.price_kobo })) }) : send('save_outlet_billing', args)))
   }
+  const headName = accounts.data?.find((a) => a.id === head)?.name
   useSectionSave({ changed: () => on, save: () => save(false) })
   return (
     <section className="work-panel" aria-labelledby={`${outlet.id}-buys`}>
@@ -66,6 +80,19 @@ const Start = ({ outlet }: Readonly<{ outlet: Outlet }>): ReactElement => {
               error={headMissing ? 'Choose the supermarket.' : fieldError(run.errors, 'head_account_id')}
               options={[['', accounts.data === undefined ? 'Loading…' : 'Choose…'], ...(accounts.data ?? []).filter((a) => a.status === 'active').map((a) => [a.id, `${a.name} · ${String(a.branch_count)} ${a.branch_count === 1 ? 'shop' : 'shops'} · ${a.account_ref}`] as const)]} />
           )}
+          {pays === 'self' && (
+            <fieldset className="field price-choice">
+              <legend>Which prices does it pay?</legend>
+              <label className="check"><input type="radio" name={`prices-${outlet.id}`} checked={which === 'base'} onChange={() => { setWhich('base') }} /><span>Base supermarket prices</span></label>
+              <label className="check"><input type="radio" name={`prices-${outlet.id}`} checked={which === 'own'} onChange={() => { setWhich('own') }} /><span>Set its own prices now</span></label>
+            </fieldset>
+          )}
+          {pays === 'self' && which === 'own' && (
+            <CustomerPrices owner={{ type: 'account', id: '', name: f.name.trim() === '' ? 'this supermarket' : f.name, headOffice: false, shops: 1, ownShops: { shops: 0, sizes: 0 }, linked: outlet.distributor_id === null ? null : { id: outlet.distributor_id, name: outlet.distributor_name ?? 'The linked distributor' } }}
+              collect={{ change: (next, wrong) => { setPicked(next); setBad(wrong) }, marked, refused }} />
+          )}
+          {pays === 'self' && which === 'own' && marked && bad > 0 && <div className="panel panel-error" role="alert">Check the prices marked below. Nothing was saved yet.</div>}
+          {pays === 'head' && head !== '' && <p className="muted">It pays {headName ?? 'the head office'}&apos;s prices. You can give this shop its own prices on its supermarket page.</p>}
           {outlet.distributor_id !== null && <p className="muted">{outlet.distributor_name ?? 'Its linked distributor'} will earn on this shop's orders if their account is approved. You can change who earns on its supermarket page.</p>}
           {run.panel}
           {duplicate ? <div className="actions"><button type="button" className="button" disabled={run.busy} onClick={() => { void save(true) }}>It is a different business: save</button></div>

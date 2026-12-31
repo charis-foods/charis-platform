@@ -12,6 +12,7 @@ import { AreaInput, Facts } from '../ui/Inputs'
 import { Load } from '../ui/Load'
 import { Page, Work } from '../ui/Page'
 import { useAction } from '../ui/useAction'
+import { CustomerPrices, type Picked } from '../products/CustomerPrices'
 
 export const accountBadge: Readonly<Record<AccountStatus, Words>> = {
   pending: { words: 'Pending', look: 'review' }, approved: { words: 'Approved', look: 'confirmed' }, declined: { words: 'Declined', look: 'attention' }, closed: { words: 'Closed', look: 'awaiting' },
@@ -60,15 +61,33 @@ const Decision = ({ distributor: d, pin, settled }: Readonly<{ distributor: Dist
     wasBusy.current = action.busy
   }, [action.busy, action.result, settled])
   const locked = action.busy || asking
+  const [which, setWhich] = useState<'base' | 'own'>('base')
+  const [picked, setPicked] = useState<readonly Picked[]>([])
+  const [bad, setBad] = useState(0)
+  const [marked, setMarked] = useState(false)
+  const own = which === 'own' && picked.length > 0
+  const refused = Object.keys(action.errors).flatMap((field) => {
+    const at = /^changes\.(\d+)\./.exec(field)
+    const p = at === null ? undefined : picked[Number(at[1])]
+    return p === undefined ? [] : [{ variant_id: p.variant_id, kind: p.kind }]
+  })
   return (
     <Work title="Decision">
       {action.notice}
       {(d.approval_status === 'pending' || d.approval_status === 'declined') && (
         <>
           <AreaInput bottomCta label="Internal note (admin only)" value={note} change={setNote} disabled={locked} error={say(action.errors, 'internal_note', 'Use at most 2000 characters')} />
-          <Confirm bottomCta action="Approve distributor" confirm="Yes, approve" busy={action.busy} check={() => true} onOpen={setAsking} run={() => { pin(); action.run(acts.decide('approve_distributor', d.id, d.version, '', note)) }}>
+          <fieldset className="field price-choice">
+            <legend>Which prices does {d.business_name} pay?</legend>
+            <label className="check"><input type="radio" name={`prices-${d.id}`} checked={which === 'base'} disabled={locked} onChange={() => { setWhich('base') }} /><span>Base prices</span></label>
+            <label className="check"><input type="radio" name={`prices-${d.id}`} checked={which === 'own'} disabled={locked} onChange={() => { setWhich('own') }} /><span>Set their own prices now</span></label>
+          </fieldset>
+          {which === 'own' && <CustomerPrices owner={{ type: 'distributor', id: d.id, name: d.business_name }} collect={{ change: (next, wrong) => { setPicked(next); setBad(wrong) }, marked, refused }} />}
+          {which === 'own' && marked && bad > 0 && <div className="panel panel-error" role="alert">Check the prices marked below. Nothing was saved yet.</div>}
+          <Confirm bottomCta action="Approve distributor" confirm="Yes, approve" busy={action.busy} check={() => { if (which === 'own' && bad > 0) { setMarked(true); return false } return true }} onOpen={setAsking} run={() => { pin(); action.run(own ? acts.approveWithPrices(d.id, d.version, note, picked) : acts.decide('approve_distributor', d.id, d.version, '', note)) }}>
             <p>Approve <strong>{d.business_name}</strong>, {d.dealer_ref}. They see prices, can order, and are emailed.</p>
             <p>{trusted}</p>
+            <p>{own ? `They pay their own price for ${String(new Set(picked.map((x) => x.variant_id)).size)} ${new Set(picked.map((x) => x.variant_id)).size === 1 ? 'size' : 'sizes'}, and the base price for the rest.` : 'They pay the base prices.'}</p>
           </Confirm>
           <p className="muted">Shows prices, opens checkout and emails the distributor. {d.trusted_phone === null ? `Their phone on file, ${d.phone}, becomes the trusted number for payouts.` : ''} Saved with your name and time.</p>
         </>
