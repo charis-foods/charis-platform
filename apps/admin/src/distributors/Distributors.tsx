@@ -13,6 +13,7 @@ import { needed, say } from '../ui/check'
 import { Emails } from '../ui/Emails'
 import { AreaInput, SelectInput, TextInput } from '../ui/Inputs'
 import { Load } from '../ui/Load'
+import { CustomerPrices } from '../products/CustomerPrices'
 import { useForfeitPreview } from '../supermarkets/data'
 import { DistributorSupermarkets } from '../supermarkets/Payouts'
 import { Page, Work } from '../ui/Page'
@@ -185,10 +186,17 @@ export const DistributorPage = (): ReactElement => {
   const jobs = useJobs({ distributorId: id })
   const reviews = useReviews(id)
   const name = useNames()
+  const [search, setSearch] = useSearchParams()
+  const tab = search.get('tab') === 'prices' ? 'prices' : 'details'
   return (
     <Page title="Distributor" heading={distributor.data?.business_name ?? 'Distributor'} back={{ to: '/distributors', words: 'Distributors' }} status={distributor.data === undefined || distributor.data === null ? undefined : <Badge {...accountBadge[distributor.data.approval_status]} />}>
       <Load query={distributor}>
         {(d) => d === null ? <Work><p>There is no such distributor.</p></Work> : (
+          <>
+          <div className="tabs" role="group" aria-label="Distributor sections">
+            {(['details', 'prices'] as const).map((t) => <button key={t} type="button" className="chip" aria-pressed={tab === t} onClick={() => { setSearch(t === 'details' ? {} : { tab: t }, { replace: true }) }}>{t === 'details' ? 'Details' : 'Prices'}</button>)}
+          </div>
+          {tab === 'prices' ? <CustomerPrices owner={{ type: 'distributor', id: d.id, name: d.business_name }} /> : (
           <div key={d.id} className="layout-halves">
             <div className="stack">
               <Work title="Details"><DistributorFacts distributor={d} more={[['Trusted number for payouts', d.trusted_phone === null ? 'None yet' : `${d.trusted_phone}, set ${lagosTime(d.trusted_phone_set_at ?? d.updated_at)} WAT (${d.trusted_phone_reason ?? 'no reason saved'})`]]} />{d.trusted_phone !== null && d.trusted_phone !== d.phone && <p>Their phone on file is now {d.phone}. Charis still calls {d.trusted_phone} before paying them.</p>}{d.status_message !== null && <p>They are told: “{d.status_message}”</p>}<Matches id={d.id} /></Work>
@@ -205,6 +213,8 @@ export const DistributorPage = (): ReactElement => {
               </Work>
             </div>
           </div>
+          )}
+          </>
         )}
       </Load>
     </Page>
