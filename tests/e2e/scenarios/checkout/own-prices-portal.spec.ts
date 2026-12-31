@@ -30,8 +30,9 @@ test('approved with their own prices, a distributor sees and pays them; taken aw
   })
 
   await step('The portal shows their own price, with no word of base or own', async () => {
-    await portal.signIn.as(who, /./)
+    await portal.signIn.as(who, 'Welcome back, Ada Test')
     await portal.products.open()
+    await expect(portal.main).toContainText('Premium Date Fruit Syrup')
     await expect(portal.products.variant('TEST 500 ml')).toContainText('₦9,500.00 per carton')
     await expect(portal.main).not.toContainText(/own price|base price/i)
     await portal.products.add()
