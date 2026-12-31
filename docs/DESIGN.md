@@ -1791,3 +1791,76 @@ As §F5 for the box and §8 for the admin screens: keyboard alone, focus returns
 ### H7. Mockups
 
 `docs/mockups/help/`: `AdminHelpBox` (admin page with the box open, a matched answer and its link), `PortalHelpPhone` (portal at 375px, no match and Send to the Charis team), `YourQuestions` (the tab with waiting, answered and closed items), `AdminHelpAnswers` (the list), `AdminHelpAnswerEdit` (the form with preview), `AdminHelpQuestions` (questions for the team with a reply open). Where they differ from this part, this part wins.
+
+## Part P: Customer prices
+
+Design canvas: "Phase 8: customer prices" (https://claude.ai/artifact/TKkNBS1M85Se372rNynvAH); copies of its screens are in `docs/mockups/prices/`. Requirements: PRD Part P. Uses only the core tokens and components (§1 to §4) and the live admin's layout: the yellow staff strip, the brown bar with the menu across the top, chip tabs, white panels with a 1px `--border`, and one dark main Save per screen. Where the mockups and this part differ, this part wins.
+
+### P1. Words on screen
+
+- Staff see **Base price**, **Own price** and, for a shop, **Head office price**. A row is named "{product}, {size}" ("Premium Date Fruit Syrup, 1 litre bottle"), with its pack under it ("Carton of 12 bottles"). The word "variant" is not used.
+- Money is NGN in the core format; money columns are right-aligned with tabular figures.
+- Distributors never see any of these words (PRD AC-81.1).
+
+### P2. Products
+
+- **Menu:** Products sits between Distributors and Outlets in the top menu. Settings loses Products and Prices.
+- **Tabs (chips):** **Products** and **Price history**. Top right: **+ Add a product** (main button).
+- **List:** a table with Product (a link), Sizes and Customers with own prices (right-aligned numbers, "None" for zero) and Status: "On sale" and "On sale: {n} of {m} sizes" (success), "Own prices only" (waiting), "Not on sale: {what is missing}" (error), each text plus colour.
+- **A product's page:**
+  - **About the product:** photo, Name, Group (hint "For example \"Cereal\"."), Description, **Change photo** (secondary).
+  - **Sizes and base prices:** one bordered block per size, its fields on a four-column grid so they line up from row to row:
+    - **Size:** Amount (hint "As on the label."), Measure, Container, and **Size shows as** with the name written for staff ("Written for you, and used as the size's name everywhere.").
+    - **Pack:** Sold as (hint "What one order item is."), How many inside, Smallest order (hint "1 means any amount."), and **Pack shows as** ("Written for you from the size's container. Pick Unit and the number goes away.").
+    - **Prices:** Wholesale price (hint "What distributors pay for their own orders."), Middleman price (hint "Used for distributors' supermarket earnings."), Supermarket price (hint "What supermarkets pay."), and the **On sale** tick.
+    - The size's status pill and "Last changed {date} by {name}" sit at the top. A size not on sale has a dashed `--charis-yellow` border, and each missing field says "Needed before it can go on sale." in the error style.
+    - **+ Add a size** (secondary) under the blocks.
+  - **Customers with their own price:** "For this product only. Everyone else pays the base price.", **+ Add a customer's price** (secondary), and a table: customer with a Distributor, Supermarket or "Shop of {head office}" pill, size, kind, their price (bold, right) and base or head office price (muted, right), and **Change** (labelled with the customer).
+  - **One Save:** a full-width bar at the bottom with **Save product** (main) and "Saves the product and every size, with its prices and On sale, together. A changed saved price asks for a reason first."
+- **Phone:** one column; each grid becomes a stack; Save product full width.
+
+### P3. A customer's Prices tab
+
+On a distributor's page and a supermarket's page, a **Prices** chip tab after the existing tabs (a supermarket's: Shops, Statement, Orders, Prices).
+
+- **Top line** (muted): for a distributor, "What {business} pays. Leave Use base price to follow the base price list."; for a head office, "These prices apply to both shops billed to {name}, except where a shop has its own. {n} shop has its own price for {m} size: see it under Shops."
+- **Filter chips:** **All sizes** and **Own prices only ({n})**, counting sizes.
+- **Table**, fixed column widths: Product (size and pack, and a "Base prices" or "Own price" pill), then for a distributor **Wholesale price** and **Middleman price**, each cell: the base price (muted), **Use base price**, and **Own price** with its ₦ box on the same line. The box is greyed out with "Base price" on Use base price, so every row is the same height and the boxes form a column.
+- A size sold only through own prices shows "No base price: sold only to customers with their own price" and **Not sold to them** in place of Use base price.
+- **Supermarket rows with a linked distributor** add "Linked distributor {name}: middleman price ₦{x}. Margin ₦{y} per {pack}." When the margin is not above zero, in the error style: "No margin: the price is ₦{x} below the middleman price, so {name} earns nothing on this size."
+- **One Save:** a bar at the bottom with **Save prices** (main), "One Save for the whole tab. A changed saved price asks for a reason first." and **See price changes**.
+- **Saved:** the success panel, "Saved. New orders for {customer} use these prices. Invoices already issued don't change." It goes after 8 seconds (core).
+- **Errors** beside the field: "Enter a price above ₦0, in naira and kobo."
+- **Phone (375px):** each row is a card: product and size, pack and base price, the choices stacked, the box full width; one Save prices at the end.
+
+### P3a. A shop's own prices
+
+Under **Shops** on a head office's page: the shops as cards ("Head office prices" or "Own price: {n} sizes"), and for the chosen shop a panel "{shop}: prices" with "This shop pays {head office}'s prices unless you give it its own price for a size. Its invoices still go to the head office." The table: Product, Head office price (with "Head office's own price" or "Base supermarket price" under it), This shop pays (**Head office price** or **Own price for this shop** with its box; the greyed box says "Head office price"), and Linked distributor (middleman price and margin). One **Save prices**.
+
+### P4. Price step on approval and on a new supermarket
+
+- **Approving a distributor:** the fieldset **Which prices does {business} pay?** with **Base prices** (chosen) and **Set their own prices now**. The second shows the §P3 table (stacked cells: base, Use base price, Own price with its box). The Approve button keeps its label and confirm.
+- **A shop starting to buy from Charis**, with **It is a new supermarket and pays its own invoices**: the same fieldset with **Base supermarket prices** and **Set its own prices now**, saved by the outlet page's one Save. With **Add it as a branch**: "It pays {head office}'s prices. You can give this shop its own prices on its supermarket page."
+- If a row is wrong, nothing is saved: "Check the prices marked below. Nothing was saved yet." and the field shows its error.
+
+### P5. Saving changed prices, with one reason
+
+- Pressing a screen's Save when any saved price changed or was removed opens, in place above the Save bar (the core's in-place confirmation, not a pop-up), a waiting-style panel: "Save {n} price changes for {customer}?", a table (Product, Kind, Now, New, What happens: "Change", "Back to base price", "New own price: no reason needed"), "New orders use these prices. Invoices already issued don't change.", **Reason for the {n} changes to saved prices** (hint "Kept in the price record with each change. Up to 300 characters."), **Yes, save these prices** (main) and **Cancel** (secondary), and "All the changes are saved together, or none are."
+- Left empty, the Reason field turns red: "Give a reason for the change."
+- Saves with only first prices save straight away.
+
+### P6. Price history
+
+**Products › Price history.** Filters: product, customer (search), kind (Wholesale, Middleman, Supermarket), from and to dates (date fields); **Download CSV**. Table, newest first: date and time (Africa/Lagos), staff member, product and size, whose price ("Base" or the customer), kind, old and new (right-aligned; "Base price" for a removed own price) and reason. No edit or delete controls anywhere. Phone: one card per change.
+
+### P7. Portal
+
+Nothing changes in the portal's look. Prices are the distributor's price used, with no extra words.
+
+### P8. Supermarket order screen
+
+Each line's price is the shop's price used; a line that used an own price shows the "Own price" pill (staff only). The margin line uses the linked distributor's middleman price used, with the §P3 warning.
+
+### P9. Mockups
+
+`docs/mockups/prices/`: `ProductsList`, `ProductPage`, `Main` (a distributor's Prices tab), `ApproveWithPrices`, `SupermarketPricesPhone`, `ShopPrices` (a shop's own prices), `PriceChange` (saving changed prices with one reason) and `PriceHistory`. All prices in them are examples.

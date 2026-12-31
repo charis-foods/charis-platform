@@ -2351,3 +2351,170 @@ FR-74 only. No email to staff for a new question; the admin home tile shows the 
 ### H12. Architecture and design
 
 Screens and styles are in DESIGN Part H and the mockups in `docs/mockups/help/`. How it is built is in ARCHITECTURE Part H.
+
+## Part P: Customer prices
+
+Covers **prices set for one distributor, one supermarket or one shop**, on top of the base price lists of the core (distributor prices) and Part S (supermarket prices). Built as Phase 8. Its sections are numbered §P1, §P2 and so on.
+
+**Product Requirements Document** | v5 | 31 December 2026 (v5: the owner answered §P12, so every proposal is a Decision; a shop billed to a head office can have its own prices; one Save per screen; size and pack are picked, and their words are written for staff. v4: one Products section, 29 December 2026. v3: every price change recorded with a reason. v2: wholesale and middleman distributor prices. v1: the owner's request of 29 December 2026, §P11.)
+
+### P1. Product objective
+
+Charis agrees different prices with different customers. Today every distributor pays the same distributor price and every supermarket the same supermarket price (§S5.2). Distributors earn in two ways (owner, 29 December 2026): as **wholesale** buyers, who buy and resell, and as **middlemen**, who earn on the supermarkets Charis links to them (Part S). Each needs its own price. Staff keep these as **base prices** and, for any distributor, supermarket or shop, either use the base price or set that customer's **own price** for a product size: when the customer is approved or starts buying, and at any time after, including when a new product is added.
+
+### P2. Words used in this part
+
+- **Base price:** the price set on a product's page. Three base lists, per product size:
+  - **Base wholesale price:** what a distributor pays when they order in the portal (today's distributor price).
+  - **Base middleman price:** the distributor price used to work out a middleman's earnings on a linked supermarket shop: earnings = (supermarket price − middleman price) × quantity, as §S6.6.
+  - **Base supermarket price:** what a supermarket pays (§S5.2).
+- **Wholesale and middleman** are two prices every distributor has, not two kinds of account (**Decision** P-Q6). The wholesale price applies to their own orders, the middleman price to their earnings on linked shops.
+- **Own price:** a price for one product size that applies to one customer only: one distributor (an own wholesale price, an own middleman price, or both), one supermarket account (a head office and every shop billed to it, or one shop that pays for itself), or one shop billed to a head office (**Decision** P-Q4, owner, 31 December 2026: "the default is that they share the head office but you can still change for each shop").
+- **Price used:** the customer's own price for that size if it has one, otherwise the base price. For a shop billed to a head office: the shop's own price, otherwise the head office's own price, otherwise the base price. Orders, invoices, the portal and distributor shares all use the price used.
+- **Customer:** a distributor, a supermarket account, or a shop billed to a head office.
+
+### P3. Scope
+
+**In:** a main **Products** section where a product, its sizes (picked: amount, measure and container), packs (picked: sold as and how many inside), base prices and On sale are set on one page with one Save; own prices per distributor, per supermarket account and per shop, per product size; a price step when approving a distributor and when a shop starts buying from Charis; a **Prices** tab on each distributor's and supermarket's admin page, and a shop's prices under its head office's Shops; customers with their own price on each product page; a record of every price change, with a reason; the price used in the portal, on orders, invoices, receipts and distributor shares.
+
+**Out:** discounts or prices typed on one order (§S5.2 stays); percentages or formulas ("10% off base"); prices that start or end on a date; quantity breaks; price groups; customers seeing the base price or that their price is their own; emails about price changes (**Decision** P-Q5); any change to delivery charges.
+
+### P4. Roles and permissions
+
+| Action | Distributor | Admin |
+|---|---|---|
+| See their own wholesale price used | Yes, once approved (core rule) | Yes, for every customer |
+| See their middleman price | No: the portal shows earnings only (**Decision** P-Q8) | Yes |
+| See base prices, or whether a price is their own | No | Yes |
+| Set, change or remove a price | No | Yes |
+| See the price record | No | Yes |
+
+Supermarkets have no login (Part S), so only staff see their prices.
+
+### P5. Core rules
+
+#### P5.1 Which price is used
+
+- For a customer, a product size and a kind of price (wholesale, middleman or supermarket), the price used is that customer's own price of that kind if it has one, otherwise the base price of that kind. For a shop billed to a head office: the shop's own, then the head office's own, then the base price. There is no other source.
+- A distributor sees one price per size in the portal: the price used. Nothing says "special" or shows the base price.
+- A supermarket order line takes the price used for the shop it is delivered to.
+- **Decision (P-Q1):** a size with **no base price** can still be sold to a customer who has their own price for it. It shows in that distributor's portal, or on that supermarket's orders, and nowhere else. A size needs a base price to be sold to everyone else.
+- A size is orderable by a distributor only when it is on sale, has its pack and smallest order, and has a price used for that distributor.
+
+#### P5.2 Prices on orders and invoices never change afterwards
+
+- Unchanged from the core and §S5.2: an invoice snapshots its prices. A price change affects only orders placed or lines entered after it.
+- A distributor's cart is priced again at checkout (core rule); the checkout review says when the total changed.
+
+#### P5.3 Own prices stay put when the base price changes
+
+- **Decision (P-Q2):** an own price is a fixed amount. When staff change a base price, own prices do not move. The product page lists the customers with their own price, so staff can review them.
+- Removing an own price puts that customer back on the base price (or, for a shop, the head office's price).
+
+#### P5.4 Distributor shares on linked supermarket shops
+
+- §S6.6 stays: the margin on a line is (supermarket price − distributor price) × quantity, and a share is never negative.
+- The distributor price in that sum is the **middleman price** (owner, 29 December 2026).
+- **Decision (P-Q3):** the supermarket price in that sum is the **price used for the shop**, and the middleman price is the **linked distributor's middleman price used**.
+- **Decision (P-Q7):** at launch the base middleman price starts equal to today's distributor price, so no share changes until staff change it.
+- Both prices are fixed on the order line when the line is entered, so later changes never move an existing share.
+- The order screen and the price screens warn when a supermarket's price used is not above the linked distributor's middleman price used: "No margin: the price is ₦{x} below the middleman price, so {distributor} earns nothing on this size."
+
+#### P5.5 When customers close or come back
+
+- A closed distributor or supermarket keeps its own prices; they apply again if it reopens.
+- When a product size is retired, its own prices stay in the record but leave the customer's Prices tab.
+
+### P6. Admin requirements
+
+#### FR-75: One Products section (owner, 29 December 2026: "that's a lot of movement"; one Save, 31 December 2026)
+
+- **AC-75.1:** **Products** is a main admin menu item between Distributors and Outlets (it moves out of Settings, and Settings › Prices goes away). Its tabs are **Products** and **Price history**.
+- **AC-75.2:** The Products list is a table: Product, Sizes, Customers with own prices, and one status: **On sale**, **On sale: {n} of {m} sizes**, **Own prices only**, or **Not on sale: {what is missing}**.
+- **AC-75.3:** A product's page has, in this order: **About the product** (name, group, description, photo); **Sizes and base prices**; **Customers with their own price**; and one **Save product** at the bottom that saves all of them together.
+- **AC-75.4:** Each size is one block. **Size** is picked: Amount, Measure (ml, litre, g, kg) and Container (bottle, pouch, pack, box, jar, sachet, tin, bag); its name is written for staff ("1 litre bottle"). **Pack** is picked: Sold as (Unit, Pack, Carton, Box, Bag, Crate) and How many inside; its words are written from the size's container ("Carton of 12 bottles"), and Unit hides the number. Then **Smallest order** (1 means any amount), the three base prices (**Wholesale price**, **Middleman price**, **Supermarket price**) and an **On sale** tick. The lists are a starting set for Charis to confirm.
+- **AC-75.5:** A size can be on sale only when it has its size, pack, smallest order and a wholesale price (for distributors) or a supermarket price (for supermarkets), or customers with their own price. Otherwise Save product saves it off sale, and the missing field says "Needed before it can go on sale."
+- **AC-75.6:** The product is shown to distributors as soon as one of its sizes is on sale with a wholesale price used for them; there is no separate "Shown to distributors" tick.
+- **AC-75.7:** **+ Add a size** adds an empty size block.
+- **AC-75.8:** Each size shows "Last changed {date} by {name}".
+
+#### FR-76: A customer's Prices tab
+
+- **AC-76.1:** Every distributor's page and every supermarket's page has a **Prices** tab listing every product size that can be sold: product and size with its pack, the base price, and whether the customer uses the base price or their own. A distributor's tab has two choices per size: **Wholesale price** (what they pay for their orders) and **Middleman price** (used for their supermarket earnings).
+- **AC-76.2:** Each choice is **Use base price** (the default) or **Own price**, with the price box beside it on the same line; the box is greyed out on Use base price. One **Save prices** at the bottom saves the whole tab.
+- **AC-76.3:** Saving shows "Saved. New orders for {customer} use these prices. Invoices already issued don't change."
+- **AC-76.4:** A price must be a whole number of kobo above zero and below the core's price limit (₦1,999.15 saves; 0 and 19.999 are refused with "Enter a price above ₦0, in naira and kobo.").
+- **AC-76.5:** On a supermarket's tab, each row with a linked distributor shows that distributor's middleman price used and the margin, with the §P5.4 warning when it is not above zero.
+- **AC-76.6:** A head office's tab says "These prices apply to both shops billed to {name}, except where a shop has its own." (or "all {n} shops" for three or more), and how many shops have their own price, linking to them.
+- **AC-76.7:** A filter shows **Own prices only ({n})**, counting sizes.
+- **AC-76.8:** A size sold only through own prices (§P5.1) shows "No base price: sold only to customers with their own price", with **Not sold to them** in place of Use base price.
+
+#### FR-77: Price step when approving a distributor
+
+- **AC-77.1:** Approving an application asks "Which prices does {business} pay?" with **Base prices** (chosen first) or **Set their own prices now**.
+- **AC-77.2:** Set their own prices now shows the Prices tab's table (wholesale and middleman) before **Approve**.
+- **AC-77.3:** Approval and the own prices are saved together: if either fails, nothing is saved, and the screen says which row needs fixing.
+
+#### FR-78: Price step when a shop starts buying from Charis
+
+- **AC-78.1:** When staff choose **It is a new supermarket and pays its own invoices**, the billing section gains "Which prices does it pay?" with **Base supermarket prices** (chosen first) or **Set its own prices now**, working as AC-77.2 and AC-77.3, saved with the page's one Save.
+- **AC-78.2:** When the shop is added as a branch of a head office, the screen says "It pays {head office}'s prices. You can give this shop its own prices on its supermarket page."
+- **AC-78.3:** A shop billed to a head office has its own prices on the head office's supermarket page, under **Shops**: the shops are listed with "Head office prices" or "Own price: {n} sizes", and choosing one shows each size with **Head office price** (the default) or **Own price for this shop**, the linked distributor's middleman price and margin, and one **Save prices**. Its invoices still go to the head office.
+
+#### FR-79: Customers' own prices on the product page
+
+- **AC-79.1:** The product page lists **Customers with their own price**: customer with a Distributor, Supermarket or "Shop of {head office}" pill, size, kind, their price, the base (or head office) price and **Change**.
+- **AC-79.2:** **+ Add a customer's price** picks a customer (search open distributors, supermarkets and shops), a size, a kind and the price.
+- **AC-79.3:** A size with no base price can be on sale for customers with their own price (P-Q1); the product shows **Own prices only**.
+- **AC-79.4:** The product page and the customer's page edit the same prices.
+
+#### FR-80: Every price change is recorded (owner, 29 December 2026: "once we have prices locked in and we change them.. we should record that")
+
+- **AC-80.1:** A saved price is **locked in**. Pressing Save (Save prices or Save product) when any saved price changed or was removed opens, in place, "Save {n} price changes for {customer}?" with a table of every change (product, kind, now, new, and what happens: change, back to base price, or new own price), "New orders use these prices. Invoices already issued don't change.", **Yes, save these prices** and **Cancel**.
+- **AC-80.2:** One **Reason** covers the changes to saved prices on that save (required, 1 to 300 characters, **Decision** P-Q9: base and own alike). A first price needs no reason. Left empty, the field says "Give a reason for the change." and nothing is saved. All the changes are saved together, or none are.
+- **AC-80.3:** Every price set, changed or removed is kept for good in the **price record**: when, who, which price (base, or whose own price), kind, size, old price, new price ("Base price" for a removed own price) and the reason. Nobody can edit or delete it, staff included.
+- **AC-80.4:** The record is read in **Products › Price history** (filter by product, customer, kind and dates, newest first), on each customer's Prices tab ("See price changes") and under each size ("Last changed {date} by {name}").
+- **AC-80.5:** Price history downloads as a CSV file for the filters in use.
+- **AC-80.6:** Each order line keeps which price it came from (base or own); the admin order screen shows "Own price" beside a line that used one.
+- **AC-80.7:** The database, not the screen, decides which price an order uses when a change and an order meet.
+
+### P7. Distributor portal
+
+#### FR-81: Prices in the portal
+
+- **AC-81.1:** The portal's products, cart, checkout and invoice use the distributor's wholesale price used. No word in the portal shows whether a price is their own or base.
+- **AC-81.2:** A size the distributor can buy only through their own price shows like any other.
+- **AC-81.3:** A distributor can never read another customer's prices, base prices, middleman prices, or which customers have own prices.
+
+### P8. Supermarket orders
+
+#### FR-82: Prices on supermarket orders
+
+- **AC-82.1:** New supermarket order lines use the shop's supermarket price used and the linked distributor's middleman price used (§P5.4).
+- **AC-82.2:** The supermarket invoice and receipt look as today: the price charged, never "base" or "own".
+
+### P9. Notifications
+
+None (**Decision** P-Q5): Charis tells customers about price changes by phone.
+
+### P10. Release quality requirements and definition of done
+
+- pgTAP: every price change writes one record row with its reason, in the same transaction; a change to a saved price without a reason is refused and nothing is saved; the record cannot be updated or deleted by anyone; the price used in each case (no own price, own price, removed own price, shop over head office over base, closed and reopened customer, size with no base price); a distributor reading only their own wholesale price; checkout and supermarket orders charging the price used; a share from both prices used; a price change never altering an issued invoice; approval and own prices saving together or not at all; the middleman list starting equal to the distributor list.
+- Playwright at desktop and 375px: approve a distributor with two own prices and see them in the portal; set a supermarket's and a shop's own price and enter an order for each; remove an own price and see the base price again; change two saved prices with one reason; add a product with a picked size and pack in one Save.
+- Done when all pass in CI and the owner agrees.
+
+### P11. Owner's request (29 and 31 December 2026)
+
+- "all supermarkets and distributors we should be able to add pricing for them.. we can have what we have as a base price.. but we should be able to set prices per distributor and per supermarket.. Before approval of a supermarket or a distributor or when we add the products for them.. we can use the base price or set up a new price for them."
+- "and we have 2 types of distributors wholesale and middle man distributor.. so we should have 2 types of pricing for distributors.."
+- "and once we have prices locked in and we change them.. we should record that"
+- "but then you have a way that when you set prices then you now have to go back to products to say the product is available to order.. that's a lot of movement", then "yes redesign"
+- 31 December: one Save per page; "once we pick what type it should have it and units should then create the text itself"; a shop can have its own prices.
+
+### P12. Questions for the owner
+
+Answered on 31 December 2026: P-Q1 yes; P-Q2 own prices stay; P-Q3 both prices used; P-Q4 shared by default, a shop can have its own; P-Q5 no emails; P-Q6 two prices every distributor has; P-Q7 start equal; P-Q8 earnings only; P-Q9 a reason for every change. Still open for Charis: the lists of measures, containers and packs (AC-75.4).
+
+### P13. Architecture and design
+
+Screens are in DESIGN Part P and the mockups in `docs/mockups/prices/`. How it is built is in ARCHITECTURE Part P.
