@@ -16,7 +16,7 @@ create function pg_temp.sid(n int default 0) returns text language sql as $$ sel
 create function pg_temp.pver() returns text language sql as $$ select version::text from public.products where id = pg_temp.pid()::uuid $$;
 create function pg_temp.sver(n int default 0) returns int language sql as $$ select version from public.product_variants where id = pg_temp.sid(n)::uuid $$;
 create function pg_temp.record() returns text language sql as $$
-  select coalesce(string_agg(concat_ws(' ', kind, coalesce(old_kobo::text, '-'), new_kobo, coalesce(reason, '-')), '; ' order by id), '')
+  select coalesce(string_agg(concat_ws(' ', c.kind, coalesce(c.old_kobo::text, '-'), c.new_kobo, coalesce(c.reason, '-')), '; ' order by c.id), '')
   from public.price_changes c join public.product_variants v on v.id = c.variant_id where v.product_id = pg_temp.pid()::uuid
 $$;
 create function pg_temp.fields(name text default 'Date Syrup') returns jsonb language sql as $$ select jsonb_build_object('name', name, 'category', 'Syrups', 'description', 'Sweet') $$;

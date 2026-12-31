@@ -83,7 +83,8 @@ test('only a receipt sent before the order was closed is a step', () => {
 })
 
 test.each([['unit', 1, 'Unit'], ['pack', 6, 'Pack of 6'], ['carton', 12, 'Carton of 12'], ['carton', 1, 'Carton']] as const)('%s with %d units is %s', (unit, units, text) => { expect(unitWords(unit, units)).toBe(text) })
-test('units are counted', () => { expect([unitsOf('carton', 1), unitsOf('carton', 45)]).toEqual(['1 carton', '45 cartons']) })
+test('units are counted', () => { expect([unitsOf('carton', 1), unitsOf('carton', 45), unitsOf('box', 1), unitsOf('box', 3), unitsOf('crate', 2)]).toEqual(['1 carton', '45 cartons', '1 box', '3 boxes', '2 crates']) })
+test('the Part P packs have words', () => { expect([unitWords('box', 24), unitWords('bag', 1), unitWords('crate', 12)]).toEqual(['Box of 24', 'Bag', 'Crate of 12']) })
 
 test.each([['9', false], ['10', true], ['11', false], ['15', true], ['100000', true], ['100005', false], ['', false], ['-10', false], ['10.0', false], ['1e1', false]] as const)('quantity %s with minimum 10 and step 5: %s', (text, good) => { expect(validQty(text, 10, 5)).toBe(good) })
 test('plus and minus stay on allowed quantities', () => {
