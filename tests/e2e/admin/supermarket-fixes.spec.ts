@@ -6,6 +6,7 @@ import { outletsDb } from '../framework/outlets'
 import { people } from '../framework/people'
 import { step } from '../framework/step'
 import { smDb } from '../framework/supermarkets'
+import { saveOutletPage } from '../pages/admin/billing'
 
 const unique = (words: string): string => `${words} ${randomUUID().slice(0, 8)}`
 const openPanel = async (page: Page, name: string): Promise<Locator> => {
@@ -208,7 +209,7 @@ test('staff set and correct a delivery date, change an order, apply held credit 
     await admin.field('Name on invoices').fill(second)
     await admin.field('Billing contact').fill('Mrs Eze')
     await admin.field('Billing phone').fill(`081${String(Math.floor(10000000 + Math.random() * 89999999))}`)
-    await admin.button('Save', true).click()
+    await saveOutletPage(admin)
     await expect(admin.text('Another account has the same name or phone', false)).toBeVisible()
     await admin.button('It is a different business: save').click()
     await expect(admin.text('Saved. This shop now buys from Charis.')).toBeVisible()

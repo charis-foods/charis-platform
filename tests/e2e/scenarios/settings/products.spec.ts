@@ -24,7 +24,7 @@ test('products: add, image, variant, price, restriction, show to distributors', 
   const product = settings.product(name)
   await product.locator('summary').click()
   await product.getByLabel('Size or variant').fill('1 kg')
-  await product.getByRole('button', { name: 'Add variant' }).click()
+  await product.getByRole('button', { name: 'Save product' }).click()
   await expect(product.locator('legend').filter({ hasText: '1 kg' })).toBeVisible()
   const variant = settings.variant(product, '1 kg')
   const rules = async (): Promise<void> => {
@@ -33,7 +33,7 @@ test('products: add, image, variant, price, restriction, show to distributors', 
     await variant.getByLabel('Minimum').fill('2')
     await variant.getByLabel('Step').fill('2')
     await variant.getByLabel('Available to order').check()
-    await variant.getByRole('button', { name: 'Save ordering rules for 1 kg' }).click()
+    await product.getByRole('button', { name: 'Save product' }).click()
   }
   const row = settings.price(name, '1 kg')
   const price = async (value: string): Promise<void> => {

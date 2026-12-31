@@ -50,6 +50,8 @@ const answeredWords: Readonly<Record<Answered['code'], string>> = {
 
 export type Action = Readonly<{
   run: (act: Act) => void
+  /** Like run, and says whether it was done, for a page Save that saves several parts in turn. */
+  runAsync: (act: Act) => Promise<boolean>
   busy: boolean
   failure: Answered | null
   errors: Readonly<Record<string, string>>
@@ -112,5 +114,5 @@ export const useAction = (onDone?: (acted: Extract<Acted, { result: 'done' }>) =
     }
   }
   const shown = words()
-  return { run: (act) => { action.mutate(act) }, busy: action.isPending, failure: error instanceof Answered ? error : null, errors, result: acted, setErrors, notice: shown === null ? null : <div ref={box} tabIndex={invalid ? -1 : undefined}>{shown}</div>, reset: () => { action.reset(); setErrors({}) } }
+  return { run: (act) => { action.mutate(act) }, runAsync: async (act) => { try { return (await action.mutateAsync(act)).result === 'done' } catch { return false } }, busy: action.isPending, failure: error instanceof Answered ? error : null, errors, result: acted, setErrors, notice: shown === null ? null : <div ref={box} tabIndex={invalid ? -1 : undefined}>{shown}</div>, reset: () => { action.reset(); setErrors({}) } }
 }

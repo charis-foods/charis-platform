@@ -200,7 +200,7 @@ const Editor = ({ post, mine, choices }: EditorProps): ReactElement => {
   const publishLabel = status === 'unpublished' ? 'Publish again' : 'Publish'
   const main = (
     <>
-      {status === 'draft' && <button type="button" className="button button-secondary" data-bottom-cta disabled={busy} onClick={save}>Save draft</button>}
+      {status === 'draft' && <button type="button" className="button" data-bottom-cta disabled={busy} onClick={save}>Save draft</button>}
       {live && (
         <Confirm action="Save changes" confirm="Update" cancel="Not yet" bottomCta busy={busy} check={() => !unchanged()} run={save}>
           <p>Update the live post? Readers will see your changes within about 10 minutes.</p>

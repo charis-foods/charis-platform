@@ -1,6 +1,11 @@
 import { expect } from '@playwright/test'
 import { type AdminApp } from './app'
 
+// The outlet page has one Save for everything on it, billing included (owner, 31 December 2026).
+export const saveOutletPage = async (admin: AdminApp): Promise<void> => {
+  await admin.page.getByRole('button', { name: /^(Save changes|Save draft)$/ }).first().click()
+}
+
 export type Billing = Readonly<{ name: string; contact?: string; phone?: string; address?: string; state?: string }>
 
 export const billShop = async (admin: AdminApp, shop: string, details: Billing): Promise<void> => {
@@ -12,7 +17,7 @@ export const billShop = async (admin: AdminApp, shop: string, details: Billing):
   if (details.phone !== undefined) await admin.field('Billing phone').fill(details.phone)
   if (details.address !== undefined) await admin.field('Billing address').fill(details.address)
   if (details.state !== undefined) await admin.field('Billing state').selectOption(details.state)
-  await admin.button('Save', true).click()
+  await saveOutletPage(admin)
   await expect(admin.text('Saved. This shop now buys from Charis.')).toBeVisible()
 }
 
@@ -21,7 +26,7 @@ export const billToHeadOffice = async (admin: AdminApp, shop: string, account: s
   await admin.field('This shop buys from Charis').check()
   await admin.field(/^Add it as a branch of a supermarket/).check()
   await admin.field('Supermarket it belongs to').selectOption(account)
-  await admin.button('Save', true).click()
+  await saveOutletPage(admin)
   await expect(admin.text('Saved. This shop now buys from Charis.')).toBeVisible()
 }
 

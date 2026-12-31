@@ -7,7 +7,7 @@ import { outletsDb } from '../framework/outlets'
 import { people, renameDistributor } from '../framework/people'
 import { step } from '../framework/step'
 import { smDb } from '../framework/supermarkets'
-import { billShop, billToHeadOffice, earnsFor } from '../pages/admin/billing'
+import { billShop, billToHeadOffice, earnsFor, saveOutletPage } from '../pages/admin/billing'
 
 const unique = (words: string): string => `${words} ${randomUUID().slice(0, 8)}`
 const panel = (page: Page, name: string): Locator => page.locator('main section.sm-action-panel', { has: page.locator(':scope > h3, :scope > .panel-head > h3', { hasText: new RegExp(`^(Next step: )?${name}$`) }) })
@@ -290,14 +290,14 @@ test('a supermarket is an outlet: it is added in Outlets, billed from its own pa
     await expect(admin.field('Billing address')).toHaveValue('9 Market Road')
     await expect(admin.field('Billing state')).toHaveValue('Rivers')
     await admin.field('Billing contact').fill('Mr Femi')
-    await admin.button('Save', true).click()
+    await saveOutletPage(admin)
     await expect(admin.text('Saved. This shop now buys from Charis.')).toBeVisible()
     await expect(admin.text(/^This shop buys from Charis and pays its own invoices\. Reference CHR-S-\d{5}\./)).toBeVisible()
     expect(sql(`select count(*) from public.sm_branches b join public.sm_accounts a on a.id = b.account_id where a.name = '${shopName}' and b.outlet_id = '${shop}'`)).toBe('1')
   })
   await step('Its billing details are changed on the same page, without a second account', async () => {
     await admin.field('Billing contact').fill('Mrs Femi')
-    await admin.button('Save billing details').click()
+    await saveOutletPage(admin)
     await expect(admin.text('Billing details saved.')).toBeVisible()
     await expect.poll(() => sql(`select contact_name from public.sm_accounts where name = '${shopName}'`)).toBe('Mrs Femi')
     expect(sql(`select count(*) from public.sm_accounts where name = '${shopName}'`)).toBe('1')
@@ -336,7 +336,7 @@ test('any outlet type can buy from Charis (owner, 12 December 2026)', async ({ a
   await admin.field('Billing phone').fill(`080${String(Math.floor(10000000 + Math.random() * 89999999))}`)
   await admin.field('Billing address').fill('4 Aba Road')
   await admin.field('Billing state').selectOption('Rivers')
-  await admin.button('Save', true).click()
+  await saveOutletPage(admin)
   await expect(admin.text('Saved. This shop now buys from Charis.')).toBeVisible()
   await expect(admin.text(/^This shop buys from Charis and pays its own invoices\./)).toBeVisible()
 })
@@ -359,7 +359,7 @@ test("a shop's linked distributor earns on its orders once it buys from Charis, 
   await admin.field('Billing phone').fill(`080${String(Math.floor(10000000 + Math.random() * 89999999))}`)
   await admin.field('Billing address').fill('5 Aba Road')
   await admin.field('Billing state').selectOption('Rivers')
-  await admin.button('Save', true).click()
+  await saveOutletPage(admin)
   await expect(admin.text('Saved. This shop now buys from Charis.')).toBeVisible()
   const account = sql(`select account_id from public.sm_branches where outlet_id = '${shop}'`)
   await admin.goto(`/supermarkets/accounts/${account}`)

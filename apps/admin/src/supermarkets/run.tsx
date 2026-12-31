@@ -80,6 +80,7 @@ const replyWords = (reply: Reply): ReactElement | null => {
 
 export type Run = Readonly<{
   go: (send: () => Promise<Outcome>, done?: (reply: Reply) => void) => void
+  goAsync: (send: () => Promise<Outcome>, done?: (reply: Reply) => void) => Promise<boolean>
   busy: boolean
   errors: Readonly<Record<string, string>>
   panel: ReactElement | null
@@ -98,21 +99,26 @@ export const useRun = (doneWords: string | ((reply: Reply) => string) = 'Saved.'
     if (refused) box.current?.focus({ preventScroll: true })
     if (outcome !== null) box.current?.scrollIntoView({ block: 'nearest' })
   }, [outcome, refused])
-  const go = (send: () => Promise<Outcome>, done?: (reply: Reply) => void): void => {
-    if (busy) return
+  const goAsync = async (send: () => Promise<Outcome>, done?: (reply: Reply) => void): Promise<boolean> => {
+    if (busy) return false
     setBusy(true)
     setOutcome(null)
     show(null)
-    void send().then(async (result) => {
+    try {
+      const result = await send()
       setOutcome(result)
       if (result.kind === 'reply' && result.reply.result === 'done') show(result.reply.replayed === true
         ? { look: 'success', words: `This order was already saved earlier as ${result.reply.invoice_number ?? 'an invoice'}. No new order was made.` }
         : { look: 'success', words: typeof doneWords === 'string' ? doneWords : doneWords(result.reply) })
       if (result.kind === 'reply' && ['done', 'stale', 'forfeit_changed', 'changed', 'orders_changed'].includes(result.reply.result)) await client.invalidateQueries()
       if (result.kind === 'stopped' || result.kind === 'refused') await client.invalidateQueries()
-      if (result.kind === 'reply' && result.reply.result === 'done') done?.(result.reply)
-    }).finally(() => { setBusy(false) })
+      if (result.kind === 'reply' && result.reply.result === 'done') { done?.(result.reply); return true }
+      return false
+    } finally {
+      setBusy(false)
+    }
   }
+  const go = (send: () => Promise<Outcome>, done?: (reply: Reply) => void): void => { void goAsync(send, done) }
   const words = (): ReactElement | null => {
     if (outcome === null) return null
     switch (outcome.kind) {
@@ -125,7 +131,7 @@ export const useRun = (doneWords: string | ((reply: Reply) => string) = 'Saved.'
   }
   const shown = words()
   return {
-    go, busy, errors: outcome?.kind === 'refused' ? outcome.fields : {}, panel: shown === null ? null : <div ref={box} tabIndex={refused ? -1 : undefined}>{shown}</div>,
+    go, goAsync, busy, errors: outcome?.kind === 'refused' ? outcome.fields : {}, panel: shown === null ? null : <div ref={box} tabIndex={refused ? -1 : undefined}>{shown}</div>,
     reply: outcome?.kind === 'reply' ? outcome.reply : null, reset: () => { setOutcome(null) },
   }
 }

@@ -16,6 +16,7 @@ import { useNotice } from '../ui/notice'
 import { Page, Work } from '../ui/Page'
 import { useAction } from '../ui/useAction'
 import { Billing } from './Billing'
+import { SectionSaves, useSaveSections } from '../ui/sectionSaves'
 import './outlets.css'
 import { outletActs, parseProblems, phoneShown, problemField, problemWords, statusWords, useOutlet, type Problem, useOutletEvents, useOutletTypes, useTowns, type Outlet, type OutletEvent, type OutletFields } from './data'
 
@@ -193,7 +194,6 @@ const Form = ({ outlet, top, hidden = false }: Readonly<{ outlet: Outlet | null;
   const town = (towns.data ?? []).find((t) => t.id === fields.town_id)
   const sentTown = (towns.data ?? []).find((t) => t.id === sent.town_id)
   const sentType = (types.data ?? []).find((t) => t.id === sent.type_id)
-  const send = (act: Act): void => { setSent(fields); action.run(act) }
   const productNames = (catalogue.data ?? []).filter((p) => p.active && products.includes(p.id)).map((p) => p.name)
   const states = [...new Set((places.data ?? []).map((p) => p.state))]
   const pairKey = [fields.name.trim().toLowerCase(), fields.town_id, fields.branch_label.trim(), duplicate?.other_id ?? ''].join('|')
@@ -220,8 +220,23 @@ const Form = ({ outlet, top, hidden = false }: Readonly<{ outlet: Outlet | null;
     if (key === 'distributor_id') return linkedName ?? 'a distributor'
     return fields[key]
   }
-  const saveDraft = (): void => { send(keepVersion(outletActs.save(id, fields, products, confirm, version), savedAt(fields, products))) }
-  const savePublish = (): void => { send(saveThenPublish(id, fields, products, confirm, version, savedAt(fields, products))) }
+  const saveParts = useSaveSections()
+  const [partsBusy, setPartsBusy] = useState(false)
+  const [partsFailed, setPartsFailed] = useState(false)
+  // The shop is saved first, then any changed part (its billing), so a refused shop save changes nothing else.
+  const thenShop = (act: () => Act) => (): void => {
+    setSent(fields)
+    setPartsFailed(false)
+    void action.runAsync(act()).then(async (ok) => {
+      if (!ok) return
+      setPartsBusy(true)
+      const parts = await saveParts()
+      setPartsBusy(false)
+      setPartsFailed(!parts)
+    })
+  }
+  const saveDraft = thenShop(() => keepVersion(outletActs.save(id, fields, products, confirm, version), savedAt(fields, products)))
+  const savePublish = thenShop(() => saveThenPublish(id, fields, products, confirm, version, savedAt(fields, products)))
   const removeDraft = (): void => {
     if (outlet === null) return
     action.run(async (client) => {
@@ -358,11 +373,12 @@ const Form = ({ outlet, top, hidden = false }: Readonly<{ outlet: Outlet | null;
         </aside>
       </div>
       <div className="sticky-bar">
-        {status === 'draft' && <button type="button" className="button button-secondary" disabled={busy} onClick={saveDraft}>Save draft</button>}
-        {status === 'draft' && <button type="button" className="button" data-bottom-cta disabled={busy} onClick={savePublish}>Save and publish</button>}
-        {status === 'hidden' && <button type="button" className="button button-secondary" disabled={busy} onClick={saveDraft}>Save changes</button>}
-        {status === 'hidden' && outlet !== null && <button type="button" className="button" data-bottom-cta disabled={busy} onClick={savePublish}>Publish on website</button>}
-        {status === 'published' && <button type="button" className="button" data-bottom-cta disabled={busy} onClick={saveDraft}>Save changes</button>}
+        {partsFailed && <p className="field-error" role="alert">The shop details are saved, but Buys from Charis is not yet. Check it above, then save again.</p>}
+        {status === 'draft' && <button type="button" className="button" disabled={busy || partsBusy} onClick={saveDraft}>Save draft</button>}
+        {status === 'draft' && <button type="button" className="button" data-bottom-cta disabled={busy || partsBusy} onClick={savePublish}>Save and publish</button>}
+        {status === 'hidden' && <button type="button" className="button" disabled={busy || partsBusy} onClick={saveDraft}>Save changes</button>}
+        {status === 'hidden' && outlet !== null && <button type="button" className="button" data-bottom-cta disabled={busy || partsBusy} onClick={savePublish}>Publish on website</button>}
+        {status === 'published' && <button type="button" className="button" data-bottom-cta disabled={busy || partsBusy} onClick={saveDraft}>Save changes</button>}
         {canDelete && <span className="outlet-bar-gap" />}
         {canDelete && (
           <Confirm action="Delete draft" confirm="Yes, delete draft" destructive openerClass="button-link button-link-danger" busy={busy} check={() => true} run={removeDraft}>
@@ -386,7 +402,7 @@ const Existing = ({ id }: Readonly<{ id: string }>): ReactElement => {
       {tab === 'history' && <History id={id} />}
       <Load query={outlet}>{(found) => found === null
         ? (tab === 'details' ? <section className="work-panel"><p>This outlet was deleted, or there is no such outlet. <Link to="/outlets">Back to all outlets</Link></p></section> : null)
-        : <Form key={found.id} outlet={found} hidden={tab === 'history'} top={<Billing outlet={found} />} />}</Load>
+        : <SectionSaves><Form key={found.id} outlet={found} hidden={tab === 'history'} top={<Billing outlet={found} />} /></SectionSaves>}</Load>
     </Page>
   )
 }
