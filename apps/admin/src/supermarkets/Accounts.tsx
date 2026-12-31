@@ -5,7 +5,9 @@ import { Filters, FormRow, RowActions } from '@charis/shared/components/Layout'
 import { lagosDay, shortDate, today } from '@charis/shared/lib/dates'
 import { money } from '@charis/shared/lib/money'
 import { useState, type ReactElement } from 'react'
-import { Link, Navigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
+import { CustomerPrices, type Owner } from '../products/CustomerPrices'
+import { useOwnPrices, type Own } from '../products/data'
 import { saveBlob } from '../files'
 import { DateInput, Facts, SelectInput, TextInput } from '../ui/Inputs'
 import { Load } from '../ui/Load'
@@ -250,11 +252,54 @@ const CloseAccount = ({ account: a }: Readonly<{ account: SmAccount }>): ReactEl
   )
 }
 
+const linkedOf = (list: readonly SmBranch[]): Readonly<{ id: string; name: string }> | null => {
+  const ids = [...new Set(list.map((b) => b.distributor_id))]
+  const first = list[0]
+  return ids.length === 1 && first !== undefined && first.distributor_id !== null && first.distributor_status === 'approved' ? { id: first.distributor_id, name: first.distributor_name ?? 'The linked distributor' } : null
+}
+
+const accountOwner = (a: SmAccount, list: readonly SmBranch[], own: readonly Own[]): Owner => {
+  const shopOwn = own.filter((o) => o.outlet_id !== null && list.some((b) => b.outlet_id === o.outlet_id))
+  return { type: 'account', id: a.id, name: a.name, headOffice: a.billing_mode === 'head_office', shops: list.length, ownShops: { shops: new Set(shopOwn.map((o) => o.outlet_id)).size, sizes: new Set(shopOwn.map((o) => o.variant_id)).size }, linked: linkedOf(list) }
+}
+
+// DESIGN §P3a: a shop billed to a head office can have its own prices (PRD AC-78.3).
+const ShopPrices = ({ account, branches, own }: Readonly<{ account: SmAccount; branches: readonly SmBranch[]; own: readonly Own[] }>): ReactElement | null => {
+  const [chosen, setChosen] = useState<string | null>(null)
+  if (branches.length === 0) return null
+  const shop = branches.find((b) => b.outlet_id === chosen)
+  return (
+    <>
+      <Work title="Shop prices">
+        <p className="muted">Each shop pays {account.name}&apos;s prices unless you give it its own price for a size.</p>
+        <ul className="plain-list shop-prices">
+          {branches.map((b) => {
+            const sizes = new Set(own.filter((o) => o.outlet_id === b.outlet_id).map((o) => o.variant_id)).size
+            const name = branchName(b.name, b.branch_label)
+            return (
+              <li key={b.outlet_id}>
+                <strong>{name}</strong>
+                <span className="muted">{sizes === 0 ? 'Head office prices' : `Own price: ${String(sizes)} ${sizes === 1 ? 'size' : 'sizes'}`}</span>
+                <button type="button" className="button button-secondary" aria-pressed={chosen === b.outlet_id} onClick={() => { setChosen(chosen === b.outlet_id ? null : b.outlet_id) }}>{chosen === b.outlet_id ? 'Close' : 'Set prices'}<span className="visually-hidden"> for {name}</span></button>
+              </li>
+            )
+          })}
+        </ul>
+      </Work>
+      {shop !== undefined && <CustomerPrices key={shop.outlet_id} owner={{ type: 'shop', id: shop.outlet_id, name: branchName(shop.name, shop.branch_label), account: { id: account.id, name: account.name }, linked: linkedOf([shop]) }} />}
+    </>
+  )
+}
+
 export const AccountPage = (): ReactElement => {
   const { id = '' } = useParams()
   const account = useSmAccount(id)
   const branches = useSmBranches(id)
-  const [tab, setTab] = useState<'branches' | 'statement' | 'orders'>('branches')
+  const [search, setSearch] = useSearchParams()
+  const tabs = ['branches', 'statement', 'orders', 'prices'] as const
+  const tab = tabs.find((t) => t === search.get('tab')) ?? 'branches'
+  const setTab = (t: (typeof tabs)[number]): void => { setSearch(t === 'branches' ? {} : { tab: t }, { replace: true }) }
+  const own = useOwnPrices()
   const back = { to: '/supermarkets/accounts', words: 'All supermarkets' }
   return (
     <Load query={account}>
@@ -273,7 +318,7 @@ export const AccountPage = (): ReactElement => {
             <Actions label="Account actions"><CloseAccount account={a} /></Actions>
           </section>
           <div className="tabs" role="group" aria-label="Account sections">
-            {(['branches', 'statement', 'orders'] as const).map((t) => <button key={t} type="button" className="chip" aria-pressed={tab === t} onClick={() => { setTab(t) }}>{{ branches: 'Shops', statement: 'Statement', orders: 'Orders' }[t]}</button>)}
+            {tabs.map((t) => <button key={t} type="button" className="chip" aria-pressed={tab === t} onClick={() => { setTab(t) }}>{{ branches: 'Shops', statement: 'Statement', orders: 'Orders', prices: 'Prices' }[t]}</button>)}
           </div>
           {tab === 'branches' && (
             <>
@@ -289,9 +334,11 @@ export const AccountPage = (): ReactElement => {
                   </div>
                 )}</Load>
               </Work>
+              {a.billing_mode === 'head_office' && <Load query={branches}>{(list) => <ShopPrices account={a} branches={list} own={own.data ?? []} />}</Load>}
               <Unlinks account={a.id} />
             </>
           )}
+          {tab === 'prices' && <Load query={branches}>{(list) => <CustomerPrices owner={accountOwner(a, list, own.data ?? [])} />}</Load>}
           {tab === 'statement' && <Statement account={a} />}
           {tab === 'orders' && <Work title="Orders"><OrderList filter={{ tab: 'all', text: '', state: '', distributor: '', account: a.id }} /></Work>}
         </Page>

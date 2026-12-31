@@ -20,6 +20,7 @@ const forget = (account: string): void => {
       delete from public.sm_invoices where order_id in (select id from gone);
       delete from public.sm_order_lines where order_id in (select id from gone);
       delete from public.sm_orders where id in (select id from gone);
+      delete from public.own_prices where sm_account_id in (select id from public.sm_accounts where name = ${quoted(account)}) or outlet_id in (select b.outlet_id from public.sm_branches b join public.sm_accounts a on a.id = b.account_id where a.name = ${quoted(account)});
       delete from public.sm_branches where account_id in (select id from public.sm_accounts where name = ${quoted(account)});
       delete from public.sm_accounts where name = ${quoted(account)};
       commit;`)

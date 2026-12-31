@@ -6,7 +6,7 @@ import { money, parseNaira } from '@charis/shared/lib/money'
 import { noConnection } from '@charis/shared/auth/messages'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useState, type ReactElement } from 'react'
-import { Link, NavLink, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Link, NavLink, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { z } from 'zod'
 import { db, projectUrl } from '../auth/client'
 import { useZones, type Zone } from '../data'
@@ -250,7 +250,7 @@ const OwnTable = ({ product, own }: Readonly<{ product: Product; own: readonly O
   return (
     <section className="work-panel" aria-labelledby="own-heading">
       <h2 id="own-heading">Customers with their own price</h2>
-      <p className="muted">For this product only. Everyone else pays the base price. Own prices are set on each customer&apos;s page.</p>
+      <p className="muted">For this product only. Everyone else pays the base price. Own prices are set on each customer&apos;s Prices tab.</p>
       {own.length === 0 ? <p className="muted">None yet.</p> : (
         <div className="table-box" tabIndex={0} role="region" aria-label="Customers with their own price">
           <table className="table own-table">
@@ -445,7 +445,8 @@ const oldNew = (kobo: number | null, scope: string): string => (kobo === null ? 
 
 export const PriceHistory = (): ReactElement => {
   const products = useCatalogue()
-  const [filter, setFilter] = useState({ product: '', customer: '', kind: '', from: '', to: '' })
+  const [search] = useSearchParams()
+  const [filter, setFilter] = useState({ product: '', customer: search.get('customer') ?? '', kind: '', from: '', to: '' })
   const history = usePriceHistory(filter)
   const set = (changes: Partial<typeof filter>): void => { setFilter((now) => ({ ...now, ...changes })) }
   const download = (list: readonly Change[]): void => {

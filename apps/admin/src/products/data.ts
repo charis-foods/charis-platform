@@ -25,7 +25,7 @@ const sizeSchema = z.object({
 export type Size = z.infer<typeof sizeSchema>
 
 const ownSchema = z.object({
-  id: z.uuid(), variant_id: z.uuid(), kind: z.enum(kinds), price_kobo: z.number(), distributor_id: z.uuid().nullable(), sm_account_id: z.uuid().nullable(), outlet_id: z.uuid().nullable(),
+  id: z.uuid(), variant_id: z.uuid(), kind: z.enum(kinds), price_kobo: z.number(), version: z.number(), distributor_id: z.uuid().nullable(), sm_account_id: z.uuid().nullable(), outlet_id: z.uuid().nullable(),
   distributors: z.object({ business_name: z.string() }).nullable(), sm_accounts: z.object({ name: z.string() }).nullable(),
   sm_branches: z.object({ account_id: z.uuid(), outlets: z.object({ name: z.string().nullable(), branch_label: z.string().nullable() }).nullable(), sm_accounts: z.object({ name: z.string() }).nullable() }).nullable(),
 })
@@ -38,7 +38,7 @@ const productSchema = z.object({
 export type Product = z.infer<typeof productSchema>
 
 const sizeColumns = 'id, label, ordering_unit, units_per_ordering_unit, available, min_qty, version, size_amount, size_measure, size_container, variant_prices(price_kobo, version), variant_mm_prices(price_kobo, version), variant_sm_prices(price_kobo, version), variant_restrictions(zone_id)'
-const ownColumns = 'id, variant_id, kind, price_kobo, distributor_id, sm_account_id, outlet_id, distributors!own_prices_distributor_id_fkey(business_name), sm_accounts!own_prices_sm_account_id_fkey(name), sm_branches!own_prices_outlet_id_fkey(account_id, outlets!sm_branches_outlet_id_fkey(name, branch_label), sm_accounts!sm_branches_account_id_fkey(name))'
+const ownColumns = 'id, variant_id, kind, price_kobo, version, distributor_id, sm_account_id, outlet_id, distributors!own_prices_distributor_id_fkey(business_name), sm_accounts!own_prices_sm_account_id_fkey(name), sm_branches!own_prices_outlet_id_fkey(account_id, outlets!sm_branches_outlet_id_fkey(name, branch_label), sm_accounts!sm_branches_account_id_fkey(name))'
 
 export const useCatalogue = (): UseQueryResult<readonly Product[]> =>
   useRead(['products', 'section'], async () => rows(productSchema, await db.from('products').select(`id, name, category, description, image_path, active, version, product_variants(${sizeColumns})`).order('name').throwOnError()))
@@ -116,4 +116,4 @@ export const ownerPill = (own: Own): string =>
   own.distributor_id !== null ? 'Distributor' : own.sm_account_id !== null ? 'Supermarket' : `Shop of ${own.sm_branches?.sm_accounts?.name ?? 'a head office'}`
 
 export const ownerLink = (own: Own): string =>
-  own.distributor_id !== null ? `/distributors/${own.distributor_id}` : `/supermarkets/accounts/${own.sm_account_id ?? own.sm_branches?.account_id ?? ''}`
+  own.distributor_id !== null ? `/distributors/${own.distributor_id}?tab=prices` : own.sm_account_id !== null ? `/supermarkets/accounts/${own.sm_account_id}?tab=prices` : `/supermarkets/accounts/${own.sm_branches?.account_id ?? ''}`

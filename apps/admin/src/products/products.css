@@ -17,3 +17,19 @@
   .size-grid { grid-template-columns: minmax(0, 1fr); }
   .save-bar > .button { align-self: stretch; }
 }
+.customer-prices th, .customer-prices td { vertical-align: top; }
+.customer-prices thead th .field-help { display: block; font-weight: 400; }
+.customer-prices tbody th { min-width: 14rem; }
+.customer-prices tbody th .block { display: block; }
+.customer-prices .pill { display: inline-block; margin-top: 4px; }
+.price-cell { display: flex; flex-direction: column; gap: 2px; min-width: 15rem; margin: 0; padding: 0; border: 0; }
+.price-cell .check { min-height: 44px; }
+.own-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.own-line input.num { width: var(--w-s); max-width: 100%; min-height: 44px; }
+.own-line input:disabled { background: var(--surface-alt); color: var(--text-muted); }
+.shop-prices { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.shop-prices li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; }
+@media (max-width: 649px) {
+  .price-cell { min-width: 0; }
+  .own-line input.num { width: 100%; }
+}
