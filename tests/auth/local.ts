@@ -116,6 +116,7 @@ export const removeEverythingSql = (email: string): string => {
     delete from public.orders where id in (select id from gone);
     delete from public.cart_items where cart_id in (select c.id from public.carts c join public.distributors d on d.id = c.distributor_id where d.email = '${safe}');
     delete from public.carts where distributor_id in (select d.id from public.distributors d where d.email = '${safe}');
+    delete from public.own_prices where distributor_id in (select d.id from public.distributors d where d.email = '${safe}');
     delete from public.distributor_reviews where distributor_id in (select d.id from public.distributors d where d.email = '${safe}');
     delete from public.payout_lines where payout_id in (select p.id from public.distributor_payouts p join public.distributors d on d.id = p.distributor_id where d.email = '${safe}');
     delete from public.notification_jobs where payout_id in (select p.id from public.distributor_payouts p join public.distributors d on d.id = p.distributor_id where d.email = '${safe}');
