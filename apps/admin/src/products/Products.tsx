@@ -290,7 +290,7 @@ const ConfirmPrices = ({ product, rows, pending, reason, setReason, error, busy,
       <AreaInput label={`Reason for the ${String(pending.length)} ${pending.length === 1 ? 'change' : 'changes'} to saved prices`} help="Kept in the price record with each change. Up to 300 characters." value={reason} change={setReason} error={error} />
       <div className="actions">
         <button type="button" className="button" disabled={busy} onClick={yes}>Yes, save these prices</button>
-        <button type="button" className="button-secondary" disabled={busy} onClick={no}>Cancel</button>
+        <button type="button" className="button button-secondary" disabled={busy} onClick={no}>Cancel</button>
       </div>
       <p className="muted">All the changes are saved together, or none are.</p>
     </div>
@@ -394,7 +394,7 @@ const ProductForm = ({ product, own, zones, missing, setMissing }: Readonly<{ pr
           <SizeBlock key={r.key} row={r} n={n} errors={errors} missing={r.id === null ? [] : missing[r.id] ?? []} last={lastWords(r.id)} zones={zones} change={change(n)}
             remove={r.id === null && rows.length > 1 ? () => { setRows((now) => now.filter((_, i) => i !== n)) } : null} />
         ))}
-        <button type="button" className="button-secondary" onClick={() => { setRows((now) => [...now, emptyRow()]) }}>+ Add a size</button>
+        <button type="button" className="button button-secondary" onClick={() => { setRows((now) => [...now, emptyRow()]) }}>+ Add a size</button>
       </section>
       {product !== null && <OwnTable product={product} own={own} />}
       <div className="save-bar">
@@ -458,7 +458,7 @@ export const PriceHistory = (): ReactElement => {
         <Load query={history}>
           {(list) => (
             <>
-              <div className="actions"><button type="button" className="button-secondary" disabled={list.length === 0} onClick={() => { download(list) }}>Download CSV</button></div>
+              <div className="actions"><button type="button" className="button button-secondary" disabled={list.length === 0} onClick={() => { download(list) }}>Download CSV</button></div>
               {list.length === 0 ? <p className="muted">No price changes match.</p> : (
                 <div className="table-box" tabIndex={0} role="region" aria-label="Price history table">
                   <table className="table history-table">
