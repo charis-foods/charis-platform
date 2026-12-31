@@ -28,7 +28,7 @@ const until = async (marker: string, where: string): Promise<boolean> => {
 }
 const race = async (first: string, second: string): Promise<readonly [string, string]> => {
   const [a, b] = [`a-${randomUUID()}`, `b-${randomUUID()}`]
-  const holder = sqlLater(`set application_name = '${a}'; begin; ${first} select pg_sleep(3); commit;`)
+  const holder = sqlLater(`set application_name = '${a}'; begin; ${first} select pg_sleep(6); commit;`)
   expect(await until(a, `wait_event = 'PgSleep'`)).toBe(true)
   const waiter = sqlLater(`set application_name = '${b}'; begin; ${second} commit;`)
   expect(await until(b, `wait_event_type = 'Lock'`)).toBe(true)
