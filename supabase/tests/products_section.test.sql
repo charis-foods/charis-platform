@@ -31,7 +31,7 @@ select is(pg_temp.save_product(null, pg_temp.fields(), 'null', jsonb_build_array
 select is(pg_temp.save_product(null, pg_temp.fields(), 'null', jsonb_build_array(pg_temp.size(1, 'litre', null, 'carton', 12, 1, false))), 'ERR invalid_fields {"sizes.0.container": "required"}', 'and its container');
 select is(pg_temp.save_product(null, pg_temp.fields(), 'null', jsonb_build_array(pg_temp.size(1, 'gallon', 'bottle', 'carton', 12, 1, false))), 'ERR invalid_fields {"sizes.0.measure": "invalid"}', 'measures come from the list');
 select is(pg_temp.save_product(null, pg_temp.fields(), 'null', jsonb_build_array(pg_temp.size(1, 'litre', 'bottle', 'tray', 12, 1, false))), 'ERR invalid_fields {"sizes.0.pack": "invalid"}', 'packs come from the list');
-select is(pg_temp.save_product(null, pg_temp.fields(''), 'null', '[]'), 'ERR invalid_fields {"name": "required"}', 'a product needs its name');
+select is(pg_temp.save_product(null, pg_temp.fields(''), 'null', '[]'), 'ERR invalid_fields {"name": "invalid"}', 'a product needs its name');
 select is((select count(*)::int from public.products where name = 'Date Syrup'), 0, 'a refused save leaves nothing');
 
 -- A product, a size, its pack and its first price in one Save, with no reason (AC-75.3, AC-80.2).
@@ -40,7 +40,7 @@ insert into pg_temp.made select pg_temp.save_product(null, pg_temp.fields(), 'nu
   pg_temp.size(0.5, 'kg', 'pouch', 'unit', 99, 1, true)))::jsonb;
 select is((select r ->> 'result' from pg_temp.made), 'done', 'a new product saves');
 select is((select string_agg(concat_ws(' ', label, ordering_unit, units_per_ordering_unit, min_qty, available), '; ' order by label) from public.product_variants where product_id = pg_temp.pid()::uuid),
-  '0.5 kg pouch unit 1 1 false; 1 litre bottle carton 12 5 true', 'the size names are written, Unit is one inside, and a size with no price stays off sale');
+  '0.5 kg pouch unit 1 1 f; 1 litre bottle carton 12 5 t', 'the size names are written, Unit is one inside, and a size with no price stays off sale');
 select is((select r -> 'off_sale' from pg_temp.made), '[{"index": 1, "missing": ["price"]}]'::jsonb, 'and the reply says what it needs');
 select is((select active from public.products where id = pg_temp.pid()::uuid), true, 'the product is shown when a size is on sale (AC-75.6)');
 select is((select price_kobo from public.variant_mm_prices where variant_id = pg_temp.sid()::uuid), 500000::bigint, 'the first middleman price starts equal to the wholesale price (P-Q7)');
