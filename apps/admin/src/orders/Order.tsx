@@ -145,7 +145,7 @@ const Note = ({ order: o }: Readonly<{ order: Order }>): ReactElement => {
     <div className="form">
       {action.notice}
       <AreaInput bottomCta label="Add an internal note (admin only)" value={note} change={setNote} disabled={action.busy} error={say(action.errors, 'note', 'Write the note')} />
-      <button type="button" className="button button-secondary" disabled={action.busy} onClick={() => { const missing = needed({ note }); action.setErrors(missing); if (Object.keys(missing).length === 0) action.run(orderActs.note(id, o.id, note)) }}>Save note</button>
+      <button type="button" className="button" disabled={action.busy} onClick={() => { const missing = needed({ note }); action.setErrors(missing); if (Object.keys(missing).length === 0) action.run(orderActs.note(id, o.id, note)) }}>Save note</button>
     </div>
   )
 }

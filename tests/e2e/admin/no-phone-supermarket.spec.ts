@@ -7,6 +7,7 @@ import { expect, test } from '../framework/fixtures'
 import { outletsDb } from '../framework/outlets'
 import { step } from '../framework/step'
 import { smDb } from '../framework/supermarkets'
+import { saveOutletPage } from '../pages/admin/billing'
 
 // Owner, 29 December 2026: a new supermarket with only the details staff have (name, town, street address; no shop phone,
 // no billing contact, no billing phone, no billing email) takes an order, and its invoice PDF is made and reads correctly.
@@ -54,7 +55,7 @@ test('a new supermarket with no phone and no billing contact takes an order with
     await expect(admin.field('Billing email (optional)')).toHaveValue('')
     await admin.field('Billing address').fill('Behind Pabod Brewery, Oginigba')
     await admin.field('Billing state').selectOption('Rivers')
-    await admin.button('Save', true).click()
+    await saveOutletPage(admin)
     await expect(admin.text('Saved. This shop now buys from Charis.')).toBeVisible()
   })
   const accountId = sql(`select id from public.sm_accounts where name = '${account}'`)

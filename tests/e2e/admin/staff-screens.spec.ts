@@ -161,7 +161,7 @@ test('a variant changed by another admin after the form opened is refused, then 
   await step('Ordering rules: another admin saves first, so this save is refused and their values are shown', async () => {
     await variant.getByLabel('Minimum').fill('6')
     sql(`update public.product_variants set min_qty = 9, units_per_ordering_unit = 24, version = version + 1 where id = '${variantId}'`)
-    await variant.getByRole('button', { name: 'Save ordering rules for 1 kg' }).click()
+    await product.getByRole('button', { name: 'Save product' }).click()
     await expect(reloaded).toBeVisible()
     expect(rules()).toBe('24,9,1')
     await expect(variant.getByLabel('Minimum')).toHaveValue('9')
@@ -170,8 +170,8 @@ test('a variant changed by another admin after the form opened is refused, then 
 
   await step('Ordering rules: a change made again saves, and keeps their other values', async () => {
     await variant.getByLabel('Step').fill('3')
-    await variant.getByRole('button', { name: 'Save ordering rules for 1 kg' }).click()
-    await expect(admin.text('Saved.', true)).toBeVisible()
+    await product.getByRole('button', { name: 'Save product' }).click()
+    await expect(admin.text('Saved.', true).first()).toBeVisible()
     await expect.poll(rules).toBe('24,9,3')
   })
 

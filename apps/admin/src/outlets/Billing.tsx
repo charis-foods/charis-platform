@@ -7,6 +7,7 @@ import { AreaInput, SelectInput, TextInput } from '../ui/Inputs'
 import { Load } from '../ui/Load'
 import { phoneShown, send, useSmAccount, useSmAccounts, useStates, type SmAccount } from '../supermarkets/data'
 import { fieldError, useRun } from '../supermarkets/run'
+import { useSectionSave } from '../ui/sectionSaves'
 import { useOutletBranch, type Outlet } from './data'
 
 type Fields = Readonly<{ name: string; contact_name: string; phone: string; email: string; billing_address: string; state: string; internal_note: string }>
@@ -42,18 +43,19 @@ const Start = ({ outlet }: Readonly<{ outlet: Outlet }>): ReactElement => {
   const run = useRun('Saved. This shop now buys from Charis.')
   const set = (key: keyof Fields) => (value: string): void => { setF({ ...f, [key]: value }) }
   const duplicate = run.reply?.result === 'duplicate'
-  const save = (confirm: boolean): void => {
-    if (pays === 'head' && head === '') { setHeadMissing(true); return }
+  const save = async (confirm: boolean): Promise<boolean> => {
+    if (pays === 'head' && head === '') { setHeadMissing(true); return false }
     setHeadMissing(false)
-    run.go(() => send('save_outlet_billing', { outlet_id: outlet.id, fields: f, head_account_id: pays === 'head' ? head : null, expected_version: null, confirm_duplicate: confirm }))
+    return run.goAsync(() => send('save_outlet_billing', { outlet_id: outlet.id, fields: f, head_account_id: pays === 'head' ? head : null, expected_version: null, confirm_duplicate: confirm }))
   }
+  useSectionSave({ changed: () => on, save: () => save(false) })
   return (
     <section className="work-panel" aria-labelledby={`${outlet.id}-buys`}>
       <h2 id={`${outlet.id}-buys`}>Buys from Charis</h2>
       <p className="muted">Tick this only for a shop that orders from Charis and gets Charis invoices. Shops supplied only by distributors stay unticked.</p>
       <label className="check"><input type="checkbox" checked={on} onChange={(event) => { setOn(event.target.checked) }} /><span>This shop buys from Charis</span></label>
       {on && (
-        <form className="form" onSubmit={(event: SubmitEvent) => { event.preventDefault(); save(false) }}>
+        <form className="form" onSubmit={(event: SubmitEvent) => { event.preventDefault() }}>
           <fieldset className="field">
             <legend>How it is billed</legend>
             <label className="check"><input type="radio" name="pays" checked={pays === 'head'} onChange={() => { setPays('head') }} /><span>Add it as a branch of a supermarket that already buys from Charis (that supermarket pays)</span></label>
@@ -66,10 +68,8 @@ const Start = ({ outlet }: Readonly<{ outlet: Outlet }>): ReactElement => {
           )}
           {outlet.distributor_id !== null && <p className="muted">{outlet.distributor_name ?? 'Its linked distributor'} will earn on this shop's orders if their account is approved. You can change who earns on its supermarket page.</p>}
           {run.panel}
-          <div className="actions">
-            {duplicate ? <button type="button" data-bottom-cta className="button" disabled={run.busy} onClick={() => { save(true) }}>It is a different business: save</button>
-              : <button data-bottom-cta type="submit" className="button" disabled={run.busy}>Save</button>}
-          </div>
+          {duplicate ? <div className="actions"><button type="button" className="button" disabled={run.busy} onClick={() => { void save(true) }}>It is a different business: save</button></div>
+            : <p className="muted">Saved with the page's Save button at the bottom.</p>}
         </form>
       )}
     </section>
@@ -84,9 +84,9 @@ const Billed = ({ outlet, account: a, branchVersion }: Readonly<{ outlet: Outlet
   const set = (key: keyof Fields) => (value: string): void => { setF({ ...f, [key]: value }) }
   const duplicate = run.reply?.result === 'duplicate'
   const shared = a.billing_mode === 'head_office'
-  const save = (confirm: boolean): void => {
-    run.go(() => send('save_outlet_billing', { outlet_id: outlet.id, fields: f, head_account_id: null, expected_version: a.version, confirm_duplicate: confirm }))
-  }
+  const save = (confirm: boolean): Promise<boolean> =>
+    run.goAsync(() => send('save_outlet_billing', { outlet_id: outlet.id, fields: f, head_account_id: null, expected_version: a.version, confirm_duplicate: confirm }))
+  useSectionSave({ changed: () => JSON.stringify(f) !== JSON.stringify(fromAccount(a)), save: () => save(false) })
   return (
     <section className="work-panel" aria-labelledby={`${outlet.id}-buys`}>
       <div className="panel-head"><h2 id={`${outlet.id}-buys`}>Buys from Charis</h2><Badge words={a.status === 'closed' ? 'Closed' : 'Buying'} look={a.status === 'closed' ? 'awaiting' : 'confirmed'} /></div>
@@ -95,14 +95,12 @@ const Billed = ({ outlet, account: a, branchVersion }: Readonly<{ outlet: Outlet
         {' '}Reference {a.account_ref}{a.status === 'closed' ? ' (closed)' : ''}. <Link to={`/supermarkets/accounts/${a.id}`}>Open its orders and statement</Link>
       </p>
       <p className="muted">Who earns on this shop's orders is set on its supermarket page. To add another shop to this supermarket, open that shop in Outlets, tick Buys from Charis and choose {a.name}.</p>
-      <form className="form" onSubmit={(event: SubmitEvent) => { event.preventDefault(); save(false) }}>
+      <form className="form" onSubmit={(event: SubmitEvent) => { event.preventDefault() }}>
         {shared && <p className="muted">These are the head office's billing details, used for every shop billed to it.</p>}
         <BillingFields f={f} set={set} errors={run.errors} />
         {run.panel}
-        <div className="actions">
-          {duplicate ? <button type="button" data-bottom-cta className="button button-secondary" disabled={run.busy} onClick={() => { save(true) }}>It is a different business: save</button>
-            : <button data-bottom-cta type="submit" className="button button-secondary" disabled={run.busy}>Save billing details</button>}
-        </div>
+        {duplicate ? <div className="actions"><button type="button" className="button" disabled={run.busy} onClick={() => { void save(true) }}>It is a different business: save</button></div>
+          : <p className="muted">Saved with the page's Save button at the bottom.</p>}
       </form>
       <details className="action">
         <summary className="button-link button-link-danger summary-danger">Stop buying from Charis</summary>

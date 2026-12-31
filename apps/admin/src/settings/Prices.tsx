@@ -26,7 +26,7 @@ const PriceField = ({ label, value, change, error, help, save, saveWords, busy, 
       <input id={id} className="num" aria-label={label} inputMode="decimal" autoComplete="off" value={value} aria-invalid={error === undefined ? undefined : true} aria-describedby={`${id}-help${error === undefined ? '' : ` ${id}-error`}`} onChange={(event) => { change(event.target.value) }} />
       <span id={`${id}-help`} className="field-help">{help}</span>
       {error !== undefined && <span id={`${id}-error`} className="field-error">{error}</span>}
-      <button type="button" className="button-link" disabled={busy || !ready} onClick={save}>Save<span className="visually-hidden"> {saveWords}</span></button>
+      <button type="button" className="button" disabled={busy || !ready} onClick={save}>Save<span className="visually-hidden"> {saveWords}</span></button>
       {notice}
     </div>
   )

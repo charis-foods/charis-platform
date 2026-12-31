@@ -17,6 +17,7 @@ import { AreaInput, Facts, MoneyInput, SelectInput, TextInput, Tick } from '../u
 import { Load } from '../ui/Load'
 import { Page } from '../ui/Page'
 import { useNotice } from '../ui/notice'
+import { SectionSaves, useSaveSections, useSectionSave } from '../ui/sectionSaves'
 import { useAction } from '../ui/useAction'
 import { naira, reloaded } from './form'
 import { historyRow, type HistoryChange, type HistoryNames } from './history'
@@ -130,19 +131,20 @@ const VariantForm = ({ productId, variant, zones, done }: Readonly<{ productId: 
   }, [action.result, variant, show])
   const set = (changes: Partial<typeof v>): void => { setV((now) => ({ ...now, ...changes })) }
   const e = action.errors
-  const save = (): void => {
+  const save = async (): Promise<boolean> => {
     const missing = { ...needed({ label: v.label }) }
     action.setErrors(missing)
-    if (Object.keys(missing).length > 0) return
+    if (Object.keys(missing).length > 0) return false
     const fields = { label: v.label, ordering_unit: unitSchema.safeParse(v.unit).data ?? null, units_per_ordering_unit: whole(v.units), min_qty: whole(v.min), qty_increment: whole(v.step), available: v.available }
     const act: Act = (client) => variant === null ? call(client, actedSchema, 'create_variant', { product_id: productId, fields }) : call(client, actedSchema, 'update_variant', { id: variant.id, fields, expected_version: ruleVersion })
-    action.run(act)
+    return action.runAsync(act)
   }
+  const blank = rulesOf(variant)
+  useSectionSave({ changed: () => (variant === null ? [v.label, v.unit, v.units, v.min, v.step].some((x) => x.trim() !== '') : JSON.stringify(v) !== JSON.stringify(blank)), save })
   return (
     <fieldset className="panel-section variant">
       <legend>{variant === null ? 'Add a size' : variant.label}</legend>
-      {variant === null && <p className="muted">A size is the pack you sell, for example a 500 ml bottle or a 1 kg pouch. If the product comes in only one pack, add just that one. Press Add variant to save it.</p>}
-      {variant !== null && <p className="muted">Each part below has its own Save button and saves only that part.</p>}
+      {variant === null && <p className="muted">A size is the pack you sell, for example a 500 ml bottle or a 1 kg pouch. If the product comes in only one pack, add just that one. Press Save product at the bottom to save it.</p>}
       {action.notice}
       <FormRow>
         <TextInput label="Size or variant" size="m" help={'The pack, as written on it. For example "500 ml bottle" or "1 kg pouch".'} value={v.label} change={(label) => { set({ label }) }} error={say(e, 'label', e['label'] === 'taken' ? 'This product already has that variant' : 'Enter the size or variant')} />
@@ -154,8 +156,7 @@ const VariantForm = ({ productId, variant, zones, done }: Readonly<{ productId: 
         <TextInput label="Step" size="s" help="Order in multiples of this. 1 allows any number; 5 allows 5, 10, 15 and so on." number mode="numeric" value={v.step} change={(step) => { set({ step }) }} error={say(e, 'qty_increment', 'Enter a whole number')} />
       </FormRow>
       {variant !== null && <Tick checked={v.available} change={(available) => { set({ available }) }} error={say(e, 'price_kobo', 'Set a distributor price first')}>Available to order</Tick>}
-      {variant !== null && <p className="muted">Tick to let distributors order this size, then press Save ordering rules. It needs a distributor price first.</p>}
-      <button type="button" data-bottom-cta className="button" disabled={action.busy} onClick={save}>{variant === null ? 'Add variant' : 'Save ordering rules'}{variant === null ? null : <span className="visually-hidden"> for {variant.label}</span>}</button>
+      {variant !== null && <p className="muted">Tick to let distributors order this size, then press Save product at the bottom. It needs a distributor price first.</p>}
       {variant !== null && (
         <>
           <p className="muted">The distributor and supermarket prices are set in <Link to="/settings/prices">Prices</Link>.</p>
@@ -172,7 +173,14 @@ const VariantForm = ({ productId, variant, zones, done }: Readonly<{ productId: 
   )
 }
 
-const ProductForm = ({ product, zones, done }: Readonly<{ product: Product | null; zones: readonly Zone[]; done?: () => void }>): ReactElement => {
+type ProductProps = Readonly<{ product: Product | null; zones: readonly Zone[]; done?: () => void }>
+
+const ProductForm = (props: ProductProps): ReactElement => <SectionSaves><ProductFields {...props} /></SectionSaves>
+
+const ProductFields = ({ product, zones, done }: ProductProps): ReactElement => {
+  const saveSizes = useSaveSections()
+  const [sizesBusy, setSizesBusy] = useState(false)
+  const [sizesFailed, setSizesFailed] = useState(false)
   const [v, setV] = useState({ name: product?.name ?? '', category: product?.category ?? '', description: product?.description ?? '', image: product?.image_path ?? '', active: product?.active ?? false })
   const action = useAction(done)
   const set = (changes: Partial<typeof v>): void => { setV((now) => ({ ...now, ...changes })) }
@@ -185,10 +193,16 @@ const ProductForm = ({ product, zones, done }: Readonly<{ product: Product | nul
     },
     onSuccess: (image) => { set({ image }) },
   })
-  const save = (): void => {
+  const save = async (): Promise<void> => {
     const missing = needed({ name: v.name, category: v.category })
     action.setErrors(missing)
     if (Object.keys(missing).length > 0) return
+    setSizesBusy(true)
+    setSizesFailed(false)
+    const sizes = await saveSizes()
+    setSizesBusy(false)
+    setSizesFailed(!sizes)
+    if (!sizes) return
     const fields = { name: v.name, category: v.category, description: v.description, image_path: v.image, active: v.active }
     action.run((client) => product === null ? call(client, actedSchema, 'create_product', { fields }) : call(client, actedSchema, 'update_product', { id: product.id, fields, expected_version: product.version }))
   }
@@ -206,10 +220,11 @@ const ProductForm = ({ product, zones, done }: Readonly<{ product: Product | nul
       {upload.isSuccess && <p role="status">Uploaded. Press Save to use it.</p>}
       {upload.isError && <div className="panel panel-error" role="alert">The image was not uploaded. Use a JPG or PNG up to 10 MB.</div>}
       {product !== null && <Tick checked={v.active} change={(active) => { set({ active }) }}>Shown to distributors</Tick>}
-      {product !== null && <p className="muted">Tick to show this product in the distributor shop, then press Save product. Its sizes below still need to be available to order.</p>}
-      <button type="button" data-bottom-cta className="button" disabled={action.busy || upload.isPending} onClick={save}>{product === null ? 'Add product' : 'Save product'}</button>
+      {product !== null && <p className="muted">Tick to show this product in the distributor shop. Its sizes below still need to be available to order. Save product at the bottom saves the product and every size together.</p>}
       {product !== null && [...product.product_variants].sort((a, b) => a.label.localeCompare(b.label)).map((variant) => <VariantForm key={variant.id} productId={product.id} variant={variant} zones={zones} />)}
       {product !== null && <VariantForm key={`new-${String(product.product_variants.length)}`} productId={product.id} variant={null} zones={zones} />}
+      {sizesFailed && <p className="field-error" role="alert">Not saved yet. Fix the size marked in red above, then press Save product again.</p>}
+      <div className="actions"><button type="button" data-bottom-cta className="button" disabled={action.busy || upload.isPending || sizesBusy} onClick={() => { void save() }}>{product === null ? 'Add product' : 'Save product'}</button></div>
     </div>
   )
 }
@@ -226,9 +241,9 @@ const Products = (): ReactElement => {
               <p><strong>How to put a product on sale</strong></p>
               <ol>
                 <li>Add the product at the bottom of this page: name, group and picture.</li>
-                <li>Open it and add each pack you sell (a size), with how it is packed and the smallest order. Press Add variant.</li>
+                <li>Open it and add each pack you sell (a size), with how it is packed and the smallest order. Press Save product.</li>
                 <li>Set its price in <Link to="/settings/prices">Prices</Link>.</li>
-                <li>Come back, tick Available to order on the size and Shown to distributors on the product, and save each.</li>
+                <li>Come back, tick Available to order on the size and Shown to distributors on the product, and press Save product.</li>
               </ol>
             </div>
             {list.length === 0 ? <p className="muted">No products yet. Add the first below.</p> : (
@@ -275,7 +290,7 @@ const ZoneRow = ({ zone }: Readonly<{ zone: Zone }>): ReactElement => {
           </div>
         </td>
         <td><Tick checked={enabled} change={setEnabled}>Enabled</Tick></td>
-        <RowActions><button type="button" className="button-link" aria-label={`Save ${name}`} disabled={action.busy} onClick={save}>Save</button></RowActions>
+        <RowActions><button type="button" className="button" aria-label={`Save ${name}`} disabled={action.busy} onClick={save}>Save</button></RowActions>
       </tr>
       {action.notice !== null && <tr className="row-note"><td colSpan={4}>{action.notice}</td></tr>}
     </>
