@@ -144,5 +144,13 @@ select is(pg_temp.as_staff('select public.update_price(''00000000-0000-4000-8000
 select is((select concat_ws(' ', kind, scope, old_kobo, new_kobo, reason) from public.price_changes where variant_id = '00000000-0000-4000-8000-000000000b01' order by id desc limit 1),
   'wholesale base 4800000 4700000 Changed on the old Prices screen', 'and is recorded');
 
+-- PR 5: the supermarket order screen reads the prices this shop and its linked distributor use (DESIGN §P8).
+select is(pg_temp.as_staff(format('select public.admin_sm_prices_used(%L, %L) -> %L', '00000000-0000-4000-8000-0000000000d1', '00000000-0000-4000-8000-0000000000f2', '00000000-0000-4000-8000-000000000b01'))::jsonb,
+  '{"sm": 5600000, "dist": 4000000, "source": "own"}'::jsonb,
+  'the order screen gets the same prices the order is checked against');
+select is(pg_temp.as_staff(format('select public.admin_sm_prices_used(%L, %L) -> %L ->> %L', '00000000-0000-4000-8000-0000000000d2', '00000000-0000-4000-8000-0000000000f3', '00000000-0000-4000-8000-000000000b01', 'source')), 'base', 'a shop on base prices');
+select is(pg_temp.as_staff(format('select public.admin_sm_prices_used(%L, %L)', '00000000-0000-4000-8000-0000000000d2', '00000000-0000-4000-8000-0000000000f1')), 'ERR invalid_fields {"outlet_id": "invalid"}', 'a shop of another account is refused');
+select is(pg_temp.as_person('approved', format('select public.admin_sm_prices_used(%L, %L)', '00000000-0000-4000-8000-0000000000d1', '00000000-0000-4000-8000-0000000000f1')), 'ERR not_allowed', 'a distributor cannot read them');
+
 select * from finish();
 rollback;

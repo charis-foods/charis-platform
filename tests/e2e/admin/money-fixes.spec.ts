@@ -38,7 +38,7 @@ test('a new order refuses a price changed after the screen was shown, sizes with
     await admin.field('Account', true).selectOption(accountId(account))
     await admin.field('Branch', true).selectOption(shop)
     const option = admin.field('Product and size').locator(`option[value="${noUnit}"]`)
-    await expect(option).toHaveText(/no ordering unit or pack size: set it in Settings/)
+    await expect(option).toHaveText(/no ordering unit or pack size: set it in Products/)
     await expect(option).toBeDisabled()
   })
 

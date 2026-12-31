@@ -28,7 +28,7 @@ const orderSchema = z.object({
 export type SmOrder = z.infer<typeof orderSchema>
 
 const lineSchema = z.object({ id: z.number(), line_no: z.number(), variant_id: z.uuid(), product_name: z.string(), variant_label: z.string(), ordering_unit: z.string(), units_per_ordering_unit: z.number(),
-  sm_unit_price_kobo: z.number(), dist_unit_price_kobo: z.number().nullable(), qty_ordered: z.number(), qty_delivered: z.number().nullable(), qty_returned: z.number(), removed: z.boolean() })
+  sm_unit_price_kobo: z.number(), dist_unit_price_kobo: z.number().nullable(), qty_ordered: z.number(), qty_delivered: z.number().nullable(), qty_returned: z.number(), removed: z.boolean(), price_source: z.enum(['own', 'base']).nullable() })
 export type SmLine = z.infer<typeof lineSchema>
 const invoiceSchema = z.object({ id: z.uuid(), version_no: z.number(), issued_at: when, reason: z.string().nullable(), distributor_reason: z.string().nullable(), cancelled: z.boolean(), total_kobo: z.number(),
   margin_kobo: z.number(), received_at_issue_kobo: z.number(), pdf_status: z.enum(['pending', 'ready']), superseded_at: when.nullable(), lpo_number: z.string().nullable() })
@@ -206,6 +206,11 @@ export const useSmPrices = (): UseQueryResult<readonly SmPrice[]> =>
       unit_ok: v.ordering_unit !== null && v.ordering_unit.trim() !== '' && v.units_per_ordering_unit !== null }))
       .sort((a, b) => a.product.localeCompare(b.product) || a.label.localeCompare(b.label)))
   })
+const usedSchema = z.record(z.string(), z.object({ sm: z.number().nullable(), source: z.enum(['own', 'base']).nullable(), dist: z.number().nullable() }))
+export type PricesUsed = z.infer<typeof usedSchema>
+/** Part P (DESIGN §P8): what this shop pays for each size, and the linked distributor's middleman price used. */
+export const useSmPricesUsed = (account: string, outlet: string): UseQueryResult<PricesUsed> =>
+  useRead(['sm-prices-used', account, outlet], async () => (account === '' || outlet === '' ? {} : call(db, usedSchema, 'admin_sm_prices_used', { account_id: account, outlet_id: outlet })))
 export const useApprovedDistributors = (): UseQueryResult<readonly z.infer<typeof distributorChoiceSchema>[]> =>
   useRead(['sm-approved'], async () => rows(distributorChoiceSchema, await db.from('distributors').select('id, business_name, dealer_ref').eq('approval_status', 'approved').order('business_name').throwOnError()))
 export const useStates = (): UseQueryResult<readonly string[]> =>
