@@ -46,6 +46,8 @@ const save = (by: TestUser, id: string, title: string, version: number | null, a
   as(by.id, `select public.save_blog_post('${id}', ${fields(title, author, picture)}, ${version === null ? 'null' : String(version)})::text`)
 const act = (by: TestUser, fn: string, id: string, version: number): string => as(by.id, `select public.${fn}('${id}', ${String(version)})::text`)
 const run = (statement: string): string => sql(`begin; ${statement} commit;`)
+// Letters only: a title with 8 digits in a row is refused (no_long_numbers), and a random hex mark can have them.
+const mark = (): string => randomUUID().slice(0, 8).replace(/\d/g, (d) => 'ghijklmnop'.charAt(Number(d)))
 const draft = (by: TestUser, title: string): string => {
   const id = randomUUID()
   expect(run(save(by, id, title, null, by, cover()))).toContain('"done"')
@@ -56,7 +58,7 @@ const events = (id: string): string => sql(`select count(*) from public.blog_pos
 
 test('two admins save the same version with different fields: one is saved, the other is stale', async () => {
   const [one, two] = [await staff(), await staff()]
-  const id = draft(one, `Race save ${randomUUID().slice(0, 8)}`)
+  const id = draft(one, `Race save ${mark()}`)
   const picture = sql(`select cover_path from public.blog_posts where id = '${id}'`)
   const [first, second] = await race(save(one, id, 'First title', 1, one, picture), save(two, id, 'Second title', 1, one, picture))
   expect(first).toContain('"done"')
@@ -67,7 +69,7 @@ test('two admins save the same version with different fields: one is saved, the 
 
 test('two admins publish at once: one is live, the other is stale', async () => {
   const [one, two] = [await staff(), await staff()]
-  const id = draft(one, `Race publish ${randomUUID().slice(0, 8)}`)
+  const id = draft(one, `Race publish ${mark()}`)
   const [first, second] = await race(act(one, 'publish_blog_post', id, 1), act(two, 'publish_blog_post', id, 1))
   expect(first).toContain('"done"')
   expect(second).toContain('"stale"')
@@ -88,7 +90,7 @@ test('the same admin sends the same create twice at once: both are done and ther
 
 test('a publish against a take down: one is done, the other is stale', async () => {
   const [one, two] = [await staff(), await staff()]
-  const id = draft(one, `Race down ${randomUUID().slice(0, 8)}`)
+  const id = draft(one, `Race down ${mark()}`)
   expect(run(act(one, 'publish_blog_post', id, 1))).toContain('"done"')
   expect(run(act(one, 'unpublish_blog_post', id, 2))).toContain('"done"')
   const [first, second] = await race(act(one, 'publish_blog_post', id, 3), act(two, 'unpublish_blog_post', id, 3))
@@ -114,7 +116,7 @@ test('two drafts with the same title made and published at once get different ad
 
 test('a delete of a draft against its publish: the delete wins and the publish is told it is gone', async () => {
   const [one, two] = [await staff(), await staff()]
-  const id = draft(one, `Race delete ${randomUUID().slice(0, 8)}`)
+  const id = draft(one, `Race delete ${mark()}`)
   const [first, second] = await race(act(one, 'delete_blog_draft', id, 1), act(two, 'publish_blog_post', id, 1))
   expect(first).toContain('"done"')
   expect(second).toContain('"gone"')
