@@ -18,8 +18,8 @@ create function pg_temp.v(a uuid) returns int language sql as $$ select version 
 create function pg_temp.err(r jsonb) returns text language sql as $$ select substring(r ->> 'error' from '\{.*\}') $$;
 create function pg_temp.seed(n int) returns uuid language sql as $$ select format('00000000-0000-4000-8000-%s', lpad(n::text, 12, '0'))::uuid $$;
 
-select is((select count(*)::int from public.website_answers), 12, 'the 12 starting answers are loaded');
-select is((select count(*)::int from public.website_answers where active), 12, 'all 12 start switched on');
+select is((select count(*)::int from public.website_answers), 49, 'the 12 starting answers and 37 more are loaded');
+select is((select count(*)::int from public.website_answers where active), 49, 'all 49 start switched on');
 select is((select string_agg(suggested_order::text, ',' order by suggested_order) from public.website_answers where suggested_order is not null), '1,2,3,4,5,6', 'six are suggested, 1 to 6');
 select is((select count(*)::int from public.website_answers where active and topic = 'distributors'), 6, 'six Distributors answers are on');
 select is((select count(*)::int from public.website_answers where question ~ ('[' || chr(8211) || chr(8212) || ']') or answer ~ ('[' || chr(8211) || chr(8212) || ']')), 0, 'no starting answer has a long dash');
@@ -27,7 +27,7 @@ select is((select count(*)::int from public.website_answers where not private.an
 select is((select count(*)::int from public.website_answers where char_length(question) not between 3 and 120 or char_length(answer) > 600 or cardinality(other_ways) > 10
   or exists (select 1 from unnest(other_ways) w where char_length(w) not between 2 and 80) or not buttons <@ private.answer_buttons()), 0, 'every starting answer is within the limits');
 select is((select question from public.website_answers where show_products), 'What products do you make?', 'only the products answer shows the product list');
-select is((select count(*)::int from public.website_answer_events where type = 'created' and actor_id is null), 12, 'each starting answer has a created event');
+select is((select count(*)::int from public.website_answer_events where type = 'created' and actor_id is null), 49, 'each starting answer has a created event');
 select is((select id from public.website_answers where question = 'Tell me about being a distributor'), pg_temp.seed(1), 'starting answers use fixed ids');
 
 select is(private.answer_key(k), 'how do i pay', 'the key of ' || k) from unnest(array['How do I pay?', 'how do i pay', '  How   do I pay ?', 'how do i pay??', 'how do i pay?.']) k;
@@ -47,11 +47,11 @@ from (values ('website_answers', 'table'), ('website_answer_events', 'table'), (
 select is(pg_temp.as_person(who, format('select count(*) from public.%I', t)), '0', who || ' sees no ' || t)
 from unnest(array['approved', 'pending', 'nobody', 'enrolling', 'removed', 'ended']) who cross join unnest(array['website_answers', 'website_answer_events', 'admin_website_answers', 'admin_website_answer_events']) t;
 select is(pg_temp.as_staff('select count(*) from public.unanswered_questions'), 'ERR permission denied for table unanswered_questions', 'staff cannot read the unanswered table directly');
-select is(pg_temp.as_staff('select count(*) from public.admin_website_answers'), '12', 'staff see every answer');
+select is(pg_temp.as_staff('select count(*) from public.admin_website_answers'), '49', 'staff see every answer');
 
 select is(pg_temp.anon('select public.website_answers()::text') -> 0 ?& array['id', 'question', 'other_ways', 'answer', 'buttons', 'topic', 'show_products', 'suggested_order'], true, 'website_answers returns the eight keys');
 select is((select count(*)::int from jsonb_object_keys(pg_temp.anon('select public.website_answers()::text') -> 0)), 8, 'and no others');
-select is(jsonb_array_length(pg_temp.anon('select public.website_answers()::text')), 12, 'a signed-out visitor gets the 12 answers');
+select is(jsonb_array_length(pg_temp.anon('select public.website_answers()::text')), 49, 'a signed-out visitor gets the 49 answers');
 select is(pg_temp.as_person('approved', 'select public.record_unanswered(''hello there'')::text'), 'ERR permission denied for function record_unanswered', 'a signed-in person cannot record a question');
 
 select is(pg_temp.save(gen_random_uuid(), pg_temp.f('Is Charis halal?'), who => who) ->> 'error', 'ERR not_allowed', who || ' cannot save an answer')
@@ -73,7 +73,7 @@ select is(pg_temp.save('10000000-0000-4000-8000-000000000001', pg_temp.f('Is Cha
 select is(pg_temp.save('10000000-0000-4000-8000-000000000001', pg_temp.f('Is Charis halal?', 'Yes, all of it.'), 3) ->> 'result', 'done', 'and on again');
 select is((select string_agg(type, ',' order by id) from public.website_answer_events where answer_id = '10000000-0000-4000-8000-000000000001'), 'created,edited,switched_off,switched_on', 'each event type is written once');
 select is(pg_temp.save('10000000-0000-4000-8000-000000000099', pg_temp.f('Never made'), 1) ->> 'result', 'stale', 'an update of an unknown id is stale');
-select is(jsonb_array_length(pg_temp.anon('select public.website_answers()::text')), 13, 'the new answer is on the website');
+select is(jsonb_array_length(pg_temp.anon('select public.website_answers()::text')), 50, 'the new answer is on the website');
 select is(pg_temp.save(pg_temp.seed(10), (select jsonb_set(private.answer_view(a), '{answer}', '"Our products:"') from public.website_answers a where a.id = pg_temp.seed(10)), 1) ->> 'result', 'done', 'staff edit the products answer');
 select is((select show_products from public.website_answers where id = pg_temp.seed(10)), true, 'and it still shows the product list');
 
