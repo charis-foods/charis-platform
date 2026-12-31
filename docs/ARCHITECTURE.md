@@ -3577,7 +3577,7 @@ Callers:
 |---|---|---|---|
 | `own_prices`, `variant_mm_prices`, `price_changes` | none | read | written only by `save_prices` |
 | `public.my_prices()` | approved distributor: their wholesale price used for every available size of an active product | none | returns `variant_id`, `price_kobo` only; checks the session (§5.2) and approval; never says whether the price is their own (AC-81.1, AC-81.3) |
-| `variant_prices` distributor read | removed in PR 4, after the portal reads `my_prices()` | read | a distributor must not read base prices (AC-81.3); until PR 4 is live the portal still reads the base list, which equals the price used for everyone with no own price |
+| `variant_prices` distributor read | removed in PR 4b (`20261231000600`), released after the PR 4 portal that reads `my_prices()` | read | a distributor must not read base prices (AC-81.3) |
 | a customer's Prices tab | none | read | built in the browser from the admin reads of `products`, `product_variants`, the three base lists and `own_prices` (no extra function, PR 3); saved through `save_prices` |
 
 ### P5. Functions

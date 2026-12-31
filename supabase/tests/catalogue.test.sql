@@ -3,7 +3,7 @@ begin;
 select is(pg_temp.as_person(who, q), want, who || ': ' || q) from (values ('pending'), ('approved'), ('staff')) p(who) cross join lateral (values
   ('select string_agg(name, '','' order by name) from public.products', case who when 'staff' then 'Hidden,Oats,Syrup' else 'Oats,Syrup' end),
   ('select count(*) from public.product_variants', case who when 'staff' then '4' else '3' end),
-  ('select count(*) from public.variant_prices', case who when 'staff' then '3' when 'approved' then '2' else '0' end),
+  ('select count(*) from public.variant_prices', case who when 'staff' then '3' else '0' end),
   ('select count(*) from public.delivery_zones', case who when 'staff' then '1' else '0' end)) v(q, want);
 select is(pg_temp.as_person(who, format('select count(*) from public.%I', t)), '0', who || ' sees no ' || t)
 from unnest(array['nobody', 'declined', 'closed', 'gone', 'removed', 'enrolling', 'ended']) who cross join unnest(array['products', 'product_variants', 'variant_prices', 'delivery_zones', 'variant_restrictions']) t;
