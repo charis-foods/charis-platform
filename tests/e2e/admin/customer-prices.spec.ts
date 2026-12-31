@@ -18,7 +18,7 @@ const cell = (r: Locator, label: string): Locator => r.getByRole('group', { name
 const own = (where: string): string => sql(`select coalesce(string_agg(kind || '=' || price_kobo, ' ' order by kind), 'none') from public.own_prices where ${where}`)
 
 test('a distributor\'s own prices: a first price saves at once, changes and a return to base need one reason', async ({ admin }) => {
-  const product = unique('Own price product')
+  const product = unique('Tab product')
   catalogue.retireAfter(product)
   const variant = catalogue.addVariant(catalogue.addProduct(product, 'Tests'), '1 kg', 100000)
   const who = await people.distributor()
@@ -37,13 +37,13 @@ test('a distributor\'s own prices: a first price saves at once, changes and a re
   await step('Every size starts on the base price, its box greyed out', async () => {
     await expect(admin.text(`What ${business} pays. Leave Use base price to follow the base price list.`, true)).toBeVisible()
     await expect(wholesale).toContainText('Base ₦1,000.00')
-    await expect(wholesale.getByLabel('Use base price')).toBeChecked()
+    await expect(wholesale.getByLabel('Use base price', { exact: true })).toBeChecked()
     await expect(box(wholesale, 'Wholesale')).toBeDisabled()
     await expect(r.getByText('Base prices', { exact: true })).toBeVisible()
   })
 
   await step('A wrong price is marked and nothing is saved; a first own price saves with no reason', async () => {
-    await wholesale.getByLabel('Own price').check()
+    await wholesale.getByLabel('Own price', { exact: true }).check()
     await box(wholesale, 'Wholesale').fill('19.999')
     await save.click()
     await expect(wholesale.getByText('Enter a price above ₦0, in naira and kobo.')).toBeVisible()
@@ -57,7 +57,7 @@ test('a distributor\'s own prices: a first price saves at once, changes and a re
 
   await step('Changing a saved price and adding a new one asks once for a reason', async () => {
     await box(wholesale, 'Wholesale').fill('900')
-    await middleman.getByLabel('Own price').check()
+    await middleman.getByLabel('Own price', { exact: true }).check()
     await box(middleman, 'Middleman').fill('800')
     await save.click()
     await expect(confirm.getByRole('heading')).toHaveText(`Save 2 price changes for ${business}?`)
@@ -71,7 +71,7 @@ test('a distributor\'s own prices: a first price saves at once, changes and a re
   })
 
   await step('Back to the base price is a change too, and the record keeps every one', async () => {
-    await wholesale.getByLabel('Use base price').check()
+    await wholesale.getByLabel('Use base price', { exact: true }).check()
     await save.click()
     await expect(confirm.getByRole('row').nth(1)).toContainText('Back to base price')
     await confirm.getByLabel('Reason for the 1 change to saved prices').fill('Back on the price list')
@@ -108,7 +108,7 @@ test('a supermarket\'s Prices tab shows the linked distributor\'s margin, and a 
     const r = row(admin.page, product)
     await expect(r).toContainText(`Linked distributor ${linked}: middleman price ${naira(dist)}. Margin ${naira(400000)} per carton.`)
     const sm = cell(r, `Supermarket price for ${product}`)
-    await sm.getByLabel('Own price').check()
+    await sm.getByLabel('Own price', { exact: true }).check()
     await sm.getByLabel(`Supermarket price for ${product} (₦)`).fill(String((dist - 10000) / 100))
     await expect(r).toContainText(`No margin: the price is ${naira(10000)} below the middleman price, so ${linked} earns nothing on this size.`)
     await sm.getByLabel(`Supermarket price for ${product} (₦)`).fill(String((dist + 300000) / 100))
@@ -125,8 +125,8 @@ test('a supermarket\'s Prices tab shows the linked distributor\'s margin, and a 
     const r = row(admin.page, product)
     const sm = cell(r, `Supermarket price for ${product}`)
     await expect(sm).toContainText(`Head office's own price ${naira(dist + 300000)}`)
-    await expect(sm.getByLabel('Head office price')).toBeChecked()
-    await sm.getByLabel('Own price for this shop').check()
+    await expect(sm.getByLabel('Head office price', { exact: true })).toBeChecked()
+    await sm.getByLabel('Own price for this shop', { exact: true }).check()
     await sm.getByLabel(`Supermarket price for ${product} (₦)`).fill(String((dist + 200000) / 100))
     await admin.button('Save prices', true).click()
     await expect(shops.getByRole('listitem')).toHaveText([/Own price: 1 size/, /Head office prices/])
