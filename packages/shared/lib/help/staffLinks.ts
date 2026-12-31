@@ -14,4 +14,7 @@ export const staffLinks: Readonly<Record<string, HelpLink>> = {
   records: { label: 'Open Business records', path: '/records' },
   settings: { label: 'Open Settings', path: '/settings' },
   help_answers: { label: 'Open Help answers', path: '/help-answers/questions' },
+  queues: { label: 'Open Queues', path: '/' },
+  products: { label: 'Open Products', path: '/products' },
+  notifications: { label: 'Open Notifications', path: '/notifications' },
 }

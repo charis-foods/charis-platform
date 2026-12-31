@@ -1,0 +1,523 @@
+{
+  "staff": [
+    {
+      "question": "What is the Queues page for?",
+      "other_ways": [
+        "what are the queues",
+        "staff home page",
+        "what needs doing today",
+        "queues page explained"
+      ],
+      "link": "queues",
+      "answer": "Queues is the first page after you sign in. It lists the distributor work waiting for staff, oldest first.\n1. Distributor applications: people waiting for approval. Open one to approve or decline it.\n2. Payments awaiting review: receipts sent by distributors. Press Review to check the bank and decide.\n3. Needs attention: orders you flagged, waiting on the distributor.\n4. Invoices needing a new version, and Invoice PDFs not ready (press Retry if a PDF is stuck).\n5. Confirmed, to schedule: paid orders that need a delivery date. Press Schedule.\n6. Upcoming deliveries and Overdue deliveries: press Record delivery once the goods arrive.\n7. Completed (30 days): orders delivered recently.\nAt the top, the month's totals show orders placed, cancelled and refunded and confirmed payments. A red panel there means ordering is paused because the bank account in Settings does not match the approved one. Times are Nigerian time (WAT)."
+    },
+    {
+      "question": "How do I find an order on the Orders page?",
+      "other_ways": [
+        "search for an order",
+        "orders page explained",
+        "find an invoice number",
+        "who owes money orders"
+      ],
+      "link": "orders",
+      "answer": "Orders lists every distributor order, newest first.\n1. Type in the search box: a dealer reference, invoice or order number, business name or payer name. Press Search.\n2. Narrow it with State, Status, and the Placed from and Placed to dates.\n3. Tick Who owes money to see only orders with money still due.\n4. Press Clear to start again.\nOpen an order to see its invoice, payments, timeline and the actions it allows. Supermarket orders are not here: they are under Supermarkets, Orders."
+    },
+    {
+      "question": "What can I do on an order's page?",
+      "other_ways": [
+        "order page explained",
+        "order timeline",
+        "what are the order actions",
+        "add a staff note to an order"
+      ],
+      "link": "orders",
+      "answer": "An order's page shows the distributor, the invoice, what was reported and confirmed, and the timeline of everything that happened, newest first.\nThe buttons change with the order's status, so only what this order allows is shown. They include Review payment, Record money found, Record more money, Schedule delivery, Record delivery or reschedule, Record a refund, Cancel order, reopen, and a new invoice version.\nUse Save note to add a staff note: Admin only notes are never shown to the distributor. Customer-visible entries are.\nThe invoice PDF shows PDF ready, or PDF still being made with Retry.\nTo open a receipt, use the link under the payment. If it can't be opened, accept nothing on a receipt you have not seen."
+    },
+    {
+      "question": "How do I flag a problem with a payment?",
+      "other_ways": [
+        "wrong receipt from distributor",
+        "no payment found in bank",
+        "flag as needing attention",
+        "ask for another receipt"
+      ],
+      "link": "orders",
+      "answer": "1. Open Queues, Payments awaiting review, and press Review on the order.\n2. Check Charis's bank account first.\n3. Under Your decision, choose Flag a problem.\n4. Under What is wrong?, choose No payment found, Wrong receipt or Other.\n5. Write a message for the distributor. They see it in the portal and are emailed.\n6. Press Flag as needing attention, then Yes, flag it.\nThe order moves to Needs attention until the distributor sends another receipt. Nothing about the money changes."
+    },
+    {
+      "question": "How do I reconcile a payment by hand?",
+      "other_ways": [
+        "bank gave no reference",
+        "manually reconciled payment",
+        "reconcile without bank reference",
+        "accept as manually reconciled"
+      ],
+      "link": "orders",
+      "answer": "Use this only when the bank gave no reference for a credit and you have checked the statement yourself.\n1. On Review payment, press No bank reference? Reconcile by hand.\n2. For each credit, enter the Credit date, the Whole credit, the amount For this invoice, the payer and the statement line.\n3. Write why you are sure.\n4. Tick I have checked this credit in Charis's bank account.\n5. Press Accept as manually reconciled.\nIt is saved with your name and the time. That time starts the delivery lead time."
+    },
+    {
+      "question": "How do I correct or void a recorded credit?",
+      "other_ways": [
+        "typing mistake in a payment",
+        "remove a recorded credit",
+        "undo a recorded payment",
+        "fix a bank reference"
+      ],
+      "link": "orders",
+      "answer": "On the order's page, find the credit in the payments table.\n1. Press Correct for a typing mistake. The original is kept and the delivery clock does not move. Press Save correction.\n2. Press Void when the credit should not count at all. Write the reason and a message for the distributor.\nAfter a void, if the order no longer has enough money, it goes back to review and any delivery date is withdrawn. The screen says what will happen before you confirm."
+    },
+    {
+      "question": "How do I record that an order was delivered?",
+      "other_ways": [
+        "mark an order delivered",
+        "goods arrived record it",
+        "complete an order",
+        "undo delivery record"
+      ],
+      "link": "orders",
+      "answer": "1. Open Queues, Upcoming deliveries or Overdue deliveries, and press Record delivery. Or open the order and press Record delivery or reschedule.\n2. Choose the date it was delivered, from the day the order was placed to today.\n3. Add a delivery note if you need one.\n4. Press Delivered and confirm.\nThe order moves out of the active queues. Its invoice, receipts and timeline stay searchable.\nRecorded by mistake? Use Undo delivery record on the order and write the reason."
+    },
+    {
+      "question": "How do I refund or cancel a distributor order?",
+      "other_ways": [
+        "give money back to a distributor",
+        "cancel an order",
+        "close the order as refunded",
+        "reopen a cancelled order"
+      ],
+      "link": "orders",
+      "answer": "On the order's page:\n1. To cancel an unpaid order, use Cancel order. Write the reason and a message for the distributor, then press Yes, cancel order. It can be reopened later.\n2. To refund, press Record a refund. Enter an amount up to what Charis received, the date it was sent (not in the future) and how it was sent. Choose Yes, record refund.\n3. To refund and close the order for good, choose Yes, refund and close. This is final.\nA cancelled order that later gets a receipt shows Cancelled, receipt received in Queues. Press Mark receipt seen once you have decided, or reopen it with a reason."
+    },
+    {
+      "question": "What is the Distributors page for?",
+      "other_ways": [
+        "distributors page explained",
+        "find a distributor",
+        "distributor details page",
+        "close a distributor account"
+      ],
+      "link": "distributors",
+      "answer": "Distributors lists every account: All, Approved, Pending, Closed and Declined. Search by business, contact, phone, email or dealer reference, filter by state and sort.\nOpen one to see two tabs:\n1. Details: their details, orders, emails, supermarkets they earn on, the trusted number for payouts, and every decision about the account.\n2. Prices: what they pay for each product size (see How do I give a distributor their own price?).\nClose account stops sign-in at once and keeps orders and history. If shops on Where To Buy are linked to them, you choose to hide them or leave them. Reopen account lets them back in; they use Forgot password."
+    },
+    {
+      "question": "How do I give a distributor their own price?",
+      "other_ways": [
+        "special price for a distributor",
+        "own price for a customer",
+        "change what a distributor pays",
+        "distributor prices tab"
+      ],
+      "link": "distributors",
+      "answer": "1. Open Distributors, open the distributor, and choose the Prices tab.\n2. Each size shows the base price and two choices for the Wholesale price and the Middleman price: Use base price, or Own price with its box.\n3. Choose Own price and type the price in the box.\n4. Press Save prices at the bottom.\nA first own price saves at once. Changing or removing a saved price asks for one reason, in place, before it saves. New orders use the new prices; invoices already issued don't change.\nThe wholesale price is what they pay for their own orders. The middleman price is used for their supermarket earnings. Own prices only shows the sizes where they have one."
+    },
+    {
+      "question": "What is the Products page for?",
+      "other_ways": [
+        "products page explained",
+        "add a new product",
+        "product status on sale",
+        "list of products"
+      ],
+      "link": "products",
+      "answer": "Products holds everything Charis sells. It has two tabs: Products and Price history.\nThe Products table shows each product, how many sizes it has, how many customers have their own price, and one status: On sale, On sale for some of its sizes, Own prices only, or Not on sale with what is missing.\nPress + Add a product to add one, or open a product to change it. Each product page has About the product, Sizes and base prices, Customers with their own price, and one Save product at the bottom that saves it all together."
+    },
+    {
+      "question": "How do I add a size to a product?",
+      "other_ways": [
+        "add a new size",
+        "what is a size",
+        "sold as and how many inside",
+        "pack shows as"
+      ],
+      "link": "products",
+      "answer": "1. Open Products and open the product, or press + Add a product.\n2. Press + Add a size.\n3. Pick the size: Amount, Measure and Container. Size shows as writes the name for you, for example a litre bottle.\n4. Pick the pack: Sold as (Unit, Pack, Carton, Box, Bag or Crate) and How many inside. Pack shows as writes it for you. Unit means sold one at a time.\n5. Enter the Smallest order (1 means any amount).\n6. Type the Wholesale price, Middleman price and Supermarket price.\n7. Tick On sale and press Save product.\nIf something is missing, it is saved off sale and the missing box says Needed before it can go on sale."
+    },
+    {
+      "question": "How do I change a product's price?",
+      "other_ways": [
+        "change the wholesale price",
+        "change the supermarket price",
+        "change the middleman price",
+        "base price change reason"
+      ],
+      "link": "products",
+      "answer": "1. Open Products and open the product.\n2. Under Sizes and base prices, type the new Wholesale price, Middleman price or Supermarket price.\n3. Press Save product.\n4. A changed saved price opens Save price changes in place, with a table of what changes. Give one reason for them all and press Yes, save these prices.\nNew orders use the new prices. Invoices already issued don't change. Every change is kept in Price history with your name and reason.\nThe wholesale price is what distributors pay, the middleman price is used for their supermarket earnings, and the supermarket price is what supermarkets pay."
+    },
+    {
+      "question": "How do I take a product off sale?",
+      "other_ways": [
+        "stop selling a product",
+        "hide a product from distributors",
+        "untick on sale",
+        "product not shown to distributors"
+      ],
+      "link": "products",
+      "answer": "1. Open Products and open the product.\n2. Untick On sale on each size you want to stop selling.\n3. Press Save product.\nA product is shown to distributors while at least one of its sizes is on sale, so it hides itself once none are. Orders already placed are not changed. Tick On sale again later to bring it back."
+    },
+    {
+      "question": "What is Price history?",
+      "other_ways": [
+        "see old prices",
+        "who changed a price",
+        "download price changes",
+        "price record explained"
+      ],
+      "link": "products",
+      "answer": "Price history is the second tab in Products. It keeps every price set, changed or removed, newest first: when, the staff member, the product and size, whose price (Base, or the customer), the kind, the old and new price and the reason.\nFilter by Product, Customer, Kind and the From and To dates. Download CSV saves the rows for the filters in use.\nNobody can edit or delete it. A customer's Prices tab has See price changes, which opens it for that customer."
+    },
+    {
+      "question": "What is the Outlets page for?",
+      "other_ways": [
+        "outlets page explained",
+        "list of shops",
+        "find a shop in outlets",
+        "outlet status draft published hidden"
+      ],
+      "link": "outlets",
+      "answer": "Outlets lists every shop: the ones on the website's Where To Buy page and the supermarkets Charis bills.\nEach outlet is Draft, Published or Hidden. Filter by state, town and type, or search. View on website opens a published shop's page.\nPress + Add outlet to add a shop, or Edit to open one. Towns and Outlet types, at the top, keep the lists shoppers can choose from.\nAn outlet's page has Details and History. History can't be edited or deleted."
+    },
+    {
+      "question": "What does each part of an outlet's page mean?",
+      "other_ways": [
+        "edit an outlet",
+        "outlet page explained",
+        "save draft or publish",
+        "hide a shop from the website"
+      ],
+      "link": "outlets",
+      "answer": "1. Business: Business name, Branch label (to tell branches apart), Outlet type and Short description.\n2. Location: Town, Area or neighbourhood and Street address. + Add a new town adds a town to the state.\n3. Contact (all optional, staff only): Shop phone, WhatsApp, Email and Website or social page. The website never shows these.\n4. Products this shop usually sells.\n5. Charis distributor link and notes: link an approved distributor, and an Internal note.\n6. Buys from Charis: tick it only for a shop that orders from Charis and gets Charis invoices.\nAt the bottom: Save draft, Save and publish, or Save changes. Hide from website takes it off Where To Buy within 5 minutes; choose a reason."
+    },
+    {
+      "question": "How do I add or rename a town?",
+      "other_ways": [
+        "add a town for where to buy",
+        "towns page explained",
+        "other names for a town",
+        "town not on the website"
+      ],
+      "link": "outlets",
+      "answer": "1. Open Outlets and press Towns.\n2. Press + Add town, choose the state, type the name and any Other names shoppers might type, and press Save town.\n3. To rename, press Edit on the town. Renaming keeps the web address once a shop there has been on the website, so shared links still work.\nA town shows on the website only once it has a published outlet. Untick Active to stop offering a town."
+    },
+    {
+      "question": "How do I change the outlet types?",
+      "other_ways": [
+        "add an outlet type",
+        "rename an outlet type",
+        "retire an outlet type",
+        "order of types on the website"
+      ],
+      "link": "outlets",
+      "answer": "1. Open Outlets and press Outlet types.\n2. Type a name under Add a type and press Add type.\n3. Use Rename, Move up and Move down. The order here is the order in the Type filter on the website.\n4. Retire hides a type from new choices. Bring back undoes it.\nA type in use by published outlets stays on those outlets."
+    },
+    {
+      "question": "What is the Supermarket orders page for?",
+      "other_ways": [
+        "supermarket orders explained",
+        "find a supermarket order",
+        "orders to deliver to supermarkets",
+        "supermarket order tabs"
+      ],
+      "link": "supermarket_orders",
+      "answer": "Supermarkets, Orders lists every order Charis makes for a supermarket. The tabs show the count in each: To deliver, Delivered, not paid, Complete, Written off and Cancelled. More tabs show problems: Invoices not ready, Invoices needing a new version, Delivery date passed and Charis holds credit.\nSearch, or filter by state and distributor. Each row shows the invoice, supermarket and branch, delivery, who earns on the order, the invoice total, the balance and the status.\nPress + New order to make one. If an orders tab is empty, it says which tabs have the orders."
+    },
+    {
+      "question": "What can I do on a supermarket order's page?",
+      "other_ways": [
+        "supermarket order page explained",
+        "mark a supermarket order delivered",
+        "record a supermarket payment",
+        "add an LPO number"
+      ],
+      "link": "supermarket_orders",
+      "answer": "1. Set delivery date, then mark it delivered: enter the quantities delivered and who received it.\n2. Add LPO number or Change LPO number. After a change, issue an updated copy before sending the invoice.\n3. Record payment: Bank transfer, Cash or Cheque, only once the money has arrived or the cheque has cleared.\n4. Correct or Remove a payment, record a return (a new invoice version is issued) or a refund, and apply credit to another unpaid order.\n5. Change the delivery charge, or cancel the order: it gets an invoice that says nothing is owed.\n6. Download PDF of the invoice, Download receipt, and see earlier invoice versions.\nSettled outside the site marks a share or adjustment as settled another way."
+    },
+    {
+      "question": "What is the Supermarkets accounts page for?",
+      "other_ways": [
+        "supermarkets page explained",
+        "supermarket account page",
+        "supermarket statement",
+        "close a supermarket account"
+      ],
+      "link": "supermarkets",
+      "answer": "Supermarkets, Accounts lists every supermarket that buys from Charis: who pays (head office or branch), the state, the last order, what it owes and its status.\nOpen one to see what is delivered and unpaid, any credit and the balance, the billing contact and the internal note. Its tabs:\n1. Shops: the shops billed here, who earns on each, and Shop prices for a head office.\n2. Statement: everything billed and paid, with Print statement and Download statement (CSV).\n3. Orders: its orders.\n4. Prices: what it pays for each size.\nClose account stops new orders; its history stays. + Add a supermarket starts in Outlets."
+    },
+    {
+      "question": "How do I give a supermarket its own price?",
+      "other_ways": [
+        "special price for a supermarket",
+        "own price for a shop",
+        "head office price for a shop",
+        "supermarket prices tab"
+      ],
+      "link": "supermarkets",
+      "answer": "1. Open Supermarkets, Accounts, open the supermarket and choose the Prices tab.\n2. For each size, choose Use base price or Own price and type the price.\n3. Press Save prices.\nIf a distributor is linked, each row shows their middleman price and the margin. The margin turns red when the supermarket price is not above the middleman price, because the distributor would earn nothing.\nFor a head office, the prices apply to every shop billed to it. To give one shop its own price, open the Shops tab, find Shop prices and press Set prices on that shop. Choose Own price for this shop and save.\nA changed saved price asks for one reason."
+    },
+    {
+      "question": "How do I change who earns on a shop?",
+      "other_ways": [
+        "change the linked distributor",
+        "link a distributor to a branch",
+        "restore forfeited shares",
+        "earns on orders change"
+      ],
+      "link": "supermarkets",
+      "answer": "1. Open Supermarkets, Accounts, open the supermarket and stay on the Shops tab.\n2. On the shop's row, press Change.\n3. Choose the distributor, or none, and write the reason.\n4. Check the forfeiture line: unpaid shares of the old distributor on this branch are forfeited.\n5. Press Yes, change it.\nNew orders earn for the new distributor. Past unlinks are listed below, with Restore shares to give forfeited shares back."
+    },
+    {
+      "question": "What is the Who owes us page for?",
+      "other_ways": [
+        "who owes money supermarkets",
+        "unpaid supermarket invoices",
+        "oldest unpaid delivery",
+        "supermarket debts"
+      ],
+      "link": "owed",
+      "answer": "Who owes us lists every supermarket that owes money on a delivered order, with the oldest unpaid delivery and what it owes. The top shows the total owed by supermarkets and the total in this view.\nFilter by state and distributor. Press the unpaid invoices link on a row to see each unpaid invoice, then open the order to record the payment."
+    },
+    {
+      "question": "What is the Distributor payouts page for?",
+      "other_ways": [
+        "payouts page explained",
+        "pay a distributor their share",
+        "payout check weekly",
+        "trust a new phone number"
+      ],
+      "link": "payouts",
+      "answer": "Distributor payouts lists the linked distributors: their last payout, what is pending, adjustments and what is payable now. A Changes note shows when their payout account or phone changed.\n1. Open a distributor to see shares due and adjustments, then record a payout. Pay from the bank first, then record exactly what you sent.\n2. Before paying, phone the trusted number. A changed number must be trusted first: press Trust new number and choose how you checked.\n3. Payout check: once a week, compare the bank statement with the payouts recorded, and press Record this week's check.\nEarlier payouts can be corrected or voided."
+    },
+    {
+      "question": "What is the Applications page for?",
+      "other_ways": [
+        "applications page explained",
+        "decline an application",
+        "possible match on an application",
+        "pending distributors"
+      ],
+      "link": "applications",
+      "answer": "Applications lists people who verified their email and applied to be distributors. They see products without prices until approved.\nOpen one to check their details. Possible match shows other accounts with the same phone, business name or address.\n1. Approve distributor, then Yes, approve.\n2. Or write a Message when declining (the applicant will see this) and press Decline application, then Yes, decline.\nAn Internal note (admin only) is never shown to them. Every decision is kept on the distributor's page."
+    },
+    {
+      "question": "What is the Notifications page for?",
+      "other_ways": [
+        "notifications page explained",
+        "resend an email",
+        "unsent emails",
+        "send test email"
+      ],
+      "link": "notifications",
+      "answer": "Notifications has the alerts for staff and the emails the site sends.\n1. Alerts: press Open the distributor, or Mark seen once handled.\n2. Unsent emails: emails that failed or are stuck and still match the order. Only these can be sent again. May have been sent means the first email may have arrived, so you are asked to confirm.\n3. Everything else is a record of emails that were sent. Search to find one.\nSend test email checks that email is working."
+    },
+    {
+      "question": "What is in Settings?",
+      "other_ways": [
+        "settings page explained",
+        "change the lead time",
+        "seller details on invoices",
+        "notification recipients"
+      ],
+      "link": "settings",
+      "answer": "Settings has these sections:\n1. General: the Lead time in calendar days (at least 7), Seller details on invoices, the contact phone and email, and the Notification recipients. Press Save.\n2. Bank account: the account distributors pay into. It shows only while it equals the account approved by the lead developer.\n3. Delivery zones: the delivery charge for each state or city.\n4. Places: the states and cities distributors can pick.\n5. Admins: who has access.\n6. Change history: one row for each settings change, newest first.\nProducts and prices are in Products, not Settings."
+    },
+    {
+      "question": "How do I set a delivery charge for a state?",
+      "other_ways": [
+        "add a delivery zone",
+        "change the delivery charge",
+        "stop delivering to a state",
+        "delivery zones explained"
+      ],
+      "link": "settings",
+      "answer": "1. Open Settings, Delivery zones.\n2. To add one, choose the state and, if needed, the city (or Whole state), type the charge and press Add zone.\n3. To change one, type the new charge on its row, tick or untick Enabled, and press Save on that row.\nA city row wins over its state. No row, no charge, or not enabled means no delivery there."
+    },
+    {
+      "question": "How do I remove an admin?",
+      "other_ways": [
+        "take away admin access",
+        "who has admin access",
+        "add a new admin",
+        "admins page"
+      ],
+      "link": "settings",
+      "answer": "1. Open Settings, Admins. Each admin shows Active, Waiting for access or Removed.\n2. Press Remove access on the admin.\n3. Write the reason. It is sent to the project owner.\n4. Check and confirm.\nThe lead developer adds and recovers admins. The last admin cannot be removed."
+    },
+    {
+      "question": "What is the Website answers page for?",
+      "other_ways": [
+        "website answers explained",
+        "questions with no answer",
+        "dismiss old questions",
+        "ask charis on the website"
+      ],
+      "link": "website_answers",
+      "answer": "Website answers holds what Ask Charis answers on the public website, and the questions on the For distributors page.\n1. The list shows each Main question, its Topic, whether it is suggested, its status and when it changed. Press + Add answer to write one.\n2. Questions with no answer lists what visitors typed when nothing matched, how often and when. Press Write an answer, or Dismiss. Dismiss every question last asked over a number of days clears old ones.\nOnly the typed words are kept, nothing about the visitor. Answers for staff and distributors are in Help answers."
+    },
+    {
+      "question": "What is the Help answers page for?",
+      "other_ways": [
+        "help answers explained",
+        "add a help answer",
+        "questions for the team",
+        "ask charis inside the admin"
+      ],
+      "link": "help_answers",
+      "answer": "Help answers holds what Ask Charis answers inside the admin and the portal.\n1. Answers: each Main question, its Audience (staff or distributors), whether it is suggested and its status. Press + Add answer. Fill in the Main question, Other ways people ask (one per line), the Answer and a Link. Save it, then switch it on from the list.\n2. Questions for the team: what people sent when no answer matched, waiting first. Write a reply and press Send reply. Tick Also save as a Help answer to keep it for everyone.\nAnswers can't hold prices, long numbers or a person's details."
+    },
+    {
+      "question": "What is the Blog page for?",
+      "other_ways": [
+        "blog page explained",
+        "take down a blog post",
+        "my blog profile",
+        "blog post history"
+      ],
+      "link": "blog",
+      "answer": "Blog lists the posts on the website's blog: Drafts, Live and Taken down, with their topic, author and last change. Changes show on the website within about 10 minutes.\nPress + New post to write one, or open a post to edit it. A post needs a Title, a Cover picture with Describe the cover picture, a Short summary, an Author, a Topic and at least a few sentences. Use Preview before you Publish.\nTake down removes a live post; you can publish it again later. View history shows every change.\nMy blog profile sets how readers see you as an author: your name, photo and a short bio."
+    },
+    {
+      "question": "What is in Business records?",
+      "other_ways": [
+        "business records explained",
+        "monthly report profit",
+        "record a salary",
+        "record a loan"
+      ],
+      "link": "records",
+      "answer": "Business records is Charis's private ledger. Its tabs:\n1. Monthly report: profit (income less spending) and cash in and out for the month, with Download CSV.\n2. Entries: every expense, other income, loan and owner money entry. Press + Record to add one.\n3. Salaries: tick who was paid this month and save. The pay list holds each person and their usual pay.\n4. Loans: each loan, what is repaid and still owed. + Record a loan and + Record a repayment.\n5. Reports: month by month, the year so far and expenses by category.\n6. Months: Lock a month once its records are checked.\n7. Categories and payees."
+    },
+    {
+      "question": "How do I lock a month in Business records?",
+      "other_ways": [
+        "lock a month",
+        "reopen a locked month",
+        "months tab explained",
+        "change a locked month"
+      ],
+      "link": "records",
+      "answer": "1. Open Business records, Months.\n2. Check the month's records, then press Lock on it.\n3. Download the Months CSV and keep it with your records.\nNothing dated in a locked month can be recorded or changed. To fix something, press Reopen, give the reason, make the change, then Lock again. Each lock and reopen is kept in its History."
+    },
+    {
+      "question": "How do I void a business records entry?",
+      "other_ways": [
+        "remove a wrong entry",
+        "change a saved entry",
+        "void an entry",
+        "edit a business record"
+      ],
+      "link": "records",
+      "answer": "1. Open Business records, Entries, and open the entry.\n2. Press Edit to change it while its month is open, then Save changes.\n3. Or press Void this entry and give the reason. A void can't be undone. To change a voided entry, record it again.\nSalaries are changed on Salaries and loan repayments on the loan. Voided entries show when you tick Show voided."
+    },
+    {
+      "question": "How do I add a category or payee in Business records?",
+      "other_ways": [
+        "add a category",
+        "add a payee",
+        "rename a category",
+        "switch off a category"
+      ],
+      "link": "records",
+      "answer": "1. Open Business records, Categories and payees.\n2. Under Add a category, choose the group, type the name and press Add category. Use Rename, or Switch off a category you no longer use. Nothing is deleted.\n3. Under Add a payee, type the name, choose its kind (Supplier, Lender, Other) and press Add payee.\nStaff are added on Salaries. A payee can also be added while recording an entry."
+    }
+  ],
+  "distributors": [
+    {
+      "question": "What is on my home page?",
+      "other_ways": [
+        "portal home page",
+        "what needs doing",
+        "my dealer reference",
+        "start a new order"
+      ],
+      "link": "orders",
+      "answer": "Your home page shows:\n1. Your permanent dealer reference. Put it, with the invoice number, in the narration of every bank transfer. It never changes.\n2. What needs doing: orders waiting for you, for example to pay or send another receipt. See all orders opens the full list.\n3. Start a new order opens Products.\n4. Supermarket earnings, if Charis supplies shops through you: what is due to you. See My supermarkets for more.\nWhile your application is under review, it shows where you are in getting set up."
+    },
+    {
+      "question": "How do I use the Products page?",
+      "other_ways": [
+        "products page explained",
+        "add to cart",
+        "search products",
+        "product currently unavailable"
+      ],
+      "link": "products",
+      "answer": "1. Open Products. Use Search products or choose a group to find what you need.\n2. Each size shows its distributor price and how it is packed.\n3. Some sizes have a smallest order, shown under the size.\n4. Set the quantity and press Add to cart. View cart opens your cart.\nCurrently unavailable. Check back soon. means that size can't be ordered right now. Prices appear once Charis approves your account."
+    },
+    {
+      "question": "How does my cart work?",
+      "other_ways": [
+        "cart page explained",
+        "change quantity in cart",
+        "remove from cart",
+        "change delivery address"
+      ],
+      "link": "products",
+      "answer": "1. Open your cart. Each line shows the product, the quantity and its total. Change the quantity, or press Remove.\n2. + Add more products goes back to Products.\n3. Deliver to shows your address. Change address updates it in your profile.\n4. Order summary shows the items, delivery and Total to pay.\n5. Press Place order. You then get an invoice to pay.\nCharis checks prices, availability and delivery again when you place the order. If something changed, the cart says so: check the total and press Place order again."
+    },
+    {
+      "question": "What is the Orders page for?",
+      "other_ways": [
+        "orders page explained",
+        "find my order",
+        "order tabs needs action",
+        "see my invoices"
+      ],
+      "link": "orders",
+      "answer": "Orders lists every order, invoice and receipt you have submitted.\nThe tabs are Needs action (for example to pay, or send another receipt), In progress and Completed. Press View order to open one.\nAn order's page shows its items and invoice total, a Summary, a Timeline of everything that happened, and Your payment submissions. View invoice opens the invoice to download or pay."
+    },
+    {
+      "question": "What do the steps on my order mean?",
+      "other_ways": [
+        "order timeline explained",
+        "what does balance pending mean",
+        "what does delivery date set mean",
+        "order status meaning"
+      ],
+      "link": "orders",
+      "answer": "Your order's Timeline shows each step:\n1. Order placed, then Invoice ready: you can pay.\n2. Receipt sent: Charis is checking your payment (Payment under review).\n3. Payment confirmed: the money arrived. Or Payment needs attention: read Charis's message.\n4. Balance pending: you paid less than the invoice; pay the rest.\n5. Delivery date set: your delivery is booked. Delivery date changed shows a new date with a message.\n6. Delivered.\nOthers you may see: Cancelled, Refund recorded, Reopened and New invoice."
+    },
+    {
+      "question": "How do I send my payment receipt?",
+      "other_ways": [
+        "upload receipt",
+        "tell charis I have paid",
+        "submit payment",
+        "proof of transfer"
+      ],
+      "link": "orders",
+      "answer": "1. Open the order and press View invoice and pay, then I have paid.\n2. Enter the Amount you paid, the Date of payment and the Payer name (the name on the account that sent the money).\n3. Add the Receipt or proof of transfer: PDF, JPG or PNG, up to 3 files. On an iPhone, a screenshot works best.\n4. Wait until each file shows Uploaded, then press Submit payment.\nIf your connection drops, nothing is marked as paid. Just try again. Charis then checks the money has arrived."
+    },
+    {
+      "question": "What is the My supermarkets page for?",
+      "other_ways": [
+        "my supermarkets explained",
+        "shops linked to me",
+        "my share of supermarket orders",
+        "waiting for the supermarket"
+      ],
+      "link": "supermarkets",
+      "answer": "My supermarkets shows the shops Charis supplies through you and what you earn.\nAt the top: Waiting for the supermarket (delivered, the shop has not paid yet), Due to you and Paid to you.\nYour shops lists the shops linked to you. Orders lists each order with its delivery, payment, invoice, Your share and status.\nPayouts shows each payout Charis made to you, when, and what it covered. Settled outside the site means Charis settled those with you another way."
+    },
+    {
+      "question": "What is in my profile?",
+      "other_ways": [
+        "profile page explained",
+        "change my password",
+        "change my delivery address",
+        "business details"
+      ],
+      "link": "profile",
+      "answer": "Your profile shows your Dealer reference (permanent), Email, Phone, the address Charis Delivers to and your Business details.\n1. Press Save changes after editing your details.\n2. Change email sends links to the new address; open the one in each mailbox.\n3. Change password needs your current password. Forgot it? Email me a reset link.\n4. Payout account, if you earn from supermarkets.\nSign out is at the top."
+    },
+    {
+      "question": "How do I reset my password?",
+      "other_ways": [
+        "forgot my password",
+        "can't sign in",
+        "reset password link",
+        "password not working"
+      ],
+      "link": "profile",
+      "answer": "1. On the sign in page, press Forgot password?\n2. Enter your email and send it.\n3. Open the link in the email and set a new password.\nIf you are signed in, open your profile and use Forgot it? Email me a reset link under Password. Keep me signed in on this device saves signing in again on your own phone."
+    }
+  ]
+}

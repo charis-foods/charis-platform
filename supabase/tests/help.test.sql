@@ -37,10 +37,10 @@ create function pg_temp.jobs(n int) returns setof public.notification_jobs langu
   select * from public.notification_jobs where template = 'help_reply' and source_id = pg_temp.qid(n)::text order by seq
 $$;
 
-select is((select count(*)::int from public.help_answers), 27, 'the 27 starting answers are loaded');
-select is((select count(*)::int from public.help_answers where audience = 'staff'), 18, '18 are for staff');
-select is((select count(*)::int from public.help_answers where audience = 'distributors'), 9, '9 are for distributors');
-select is((select count(*)::int from public.help_answers where active), 27, 'all start switched on');
+select is((select count(*)::int from public.help_answers), 74, 'the 27 starting answers and the 47 page answers are loaded');
+select is((select count(*)::int from public.help_answers where audience = 'staff'), 56, '56 are for staff');
+select is((select count(*)::int from public.help_answers where audience = 'distributors'), 18, '18 are for distributors');
+select is((select count(*)::int from public.help_answers where active), 74, 'all start switched on');
 select is((select question from public.help_answers where id = pg_temp.seed(1)), 'How do I make a shop buy from Charis?', 'staff answers use fixed ids 701 to 718');
 select is((select question from public.help_answers where id = pg_temp.seed(18)), 'How do I reply to a question for the team?', 'the last staff answer is 718');
 select is((select question from public.help_answers where id = pg_temp.seed(19)), 'How do I place an order?', 'distributor answers use fixed ids 719 to 727');
@@ -58,10 +58,10 @@ select is((select count(*)::int from public.help_answers where char_length(quest
   or exists (select 1 from unnest(other_ways) w where char_length(w) not between 2 and 80)), 0, 'every starting answer is within the limits');
 select is((select count(*)::int from public.help_answers where link is not null and not (private.help_links() -> audience ? link)), 0, 'every starting answer has no link or a link for its own audience');
 select is((select count(*)::int from public.help_answers where link is null), 1, 'only the void answer has no link');
-select is((select count(distinct (audience, private.answer_key(question)))::int from public.help_answers), 27, 'every main question is unique in its audience');
+select is((select count(distinct (audience, private.answer_key(question)))::int from public.help_answers), 74, 'every main question is unique in its audience');
 select is((select count(*)::int from public.help_answers where cardinality(private.answer_words(question)) = 0
   or exists (select 1 from unnest(other_ways) w where cardinality(private.answer_words(w)) = 0)), 0, 'every phrase has a word to match');
-select is((select count(*)::int from public.help_answer_events where type = 'created' and actor_id is null), 27, 'each starting answer has a created event');
+select is((select count(*)::int from public.help_answer_events where type = 'created' and actor_id is null), 74, 'each starting answer has a created event');
 select is((select answer from public.help_answers where id = pg_temp.seed(19)) like E'1. Open Products.%\n2. Set the quantity%', true, 'line breaks are kept');
 select is((select link from public.help_answers where id = pg_temp.seed(18)), 'help_answers', 'staff 18 links to Help answers');
 
@@ -77,24 +77,24 @@ select is(pg_temp.as_person(who, format('select count(*) from public.%I', t)), '
 from unnest(array['approved', 'pending', 'declined', 'closed', 'nobody', 'enrolling', 'removed', 'ended', 'gone']) who
 cross join unnest(array['help_answers', 'help_answer_events', 'admin_help_answers', 'admin_help_answer_events']) t;
 select is(pg_temp.aal1(format('select count(*) from public.%I', t)), '0', 'staff with a password alone see no ' || t) from unnest(array['help_answers', 'admin_help_answers']) t;
-select is(pg_temp.as_staff('select count(*) from public.admin_help_answers'), '27', 'staff see every answer');
-select is(pg_temp.as_staff('select count(*) from public.admin_help_answer_events'), '27', 'and every event');
+select is(pg_temp.as_staff('select count(*) from public.admin_help_answers'), '74', 'staff see every answer');
+select is(pg_temp.as_staff('select count(*) from public.admin_help_answer_events'), '74', 'and every event');
 select is(pg_temp.as_person('approved', q), 'ERR permission denied for table help_answers', 'approved cannot write answers: ' || left(q, 6))
 from unnest(array['insert into public.help_answers default values returning 1', 'update public.help_answers set active = false where true returning 1', 'delete from public.help_answers where true returning 1']) q;
 
-select is(jsonb_array_length(pg_temp.box('staff')), 18, 'staff get the 18 staff answers');
-select is(jsonb_array_length(pg_temp.box(who)), 9, who || ' gets the 9 distributor answers') from unnest(array['approved', 'pending']) who;
+select is(jsonb_array_length(pg_temp.box('staff')), 56, 'staff get the 56 staff answers');
+select is(jsonb_array_length(pg_temp.box(who)), 18, who || ' gets the 18 distributor answers') from unnest(array['approved', 'pending']) who;
 select is((select count(*)::int from jsonb_array_elements(pg_temp.box(who)) x join public.help_answers a on a.id = (x ->> 'id')::uuid where a.audience <> 'distributors'), 0, who || ' receives no staff answer')
 from unnest(array['approved', 'pending']) who;
 select is((select count(*)::int from jsonb_array_elements(pg_temp.box('staff')) x join public.help_answers a on a.id = (x ->> 'id')::uuid where a.audience <> 'staff'), 0, 'staff receive no distributor answer');
 select is((select count(*)::int from jsonb_object_keys(pg_temp.box('approved') -> 0)), 6, 'each answer has six keys');
 select is(pg_temp.box('approved') -> 0 ?& array['id', 'question', 'other_ways', 'answer', 'link', 'suggested_order'], true, 'id, question, other ways, answer, link and order');
-select is((select count(*)::int from jsonb_array_elements(pg_temp.box('approved')) x where x ->> 'link' in ('orders', 'supermarkets', 'payouts')), 6, 'an approved distributor gets the order and supermarket links');
+select is((select count(*)::int from jsonb_array_elements(pg_temp.box('approved')) x where x ->> 'link' in ('orders', 'supermarkets', 'payouts')), 11, 'an approved distributor gets the order and supermarket links');
 select is((select count(*)::int from jsonb_array_elements(pg_temp.box('pending')) x where x ->> 'link' in ('orders', 'supermarkets', 'payouts')), 0, 'a pending distributor gets none of them (AC-70.10)');
-select is((select count(*)::int from jsonb_array_elements(pg_temp.box('pending')) x where x ->> 'link' is null), 6, 'their links are null');
-select is((select count(*)::int from jsonb_array_elements(pg_temp.box('pending')) x where x ->> 'link' in ('products', 'profile')), 3, 'and the Products and Profile links stay');
+select is((select count(*)::int from jsonb_array_elements(pg_temp.box('pending')) x where x ->> 'link' is null), 11, 'their links are null');
+select is((select count(*)::int from jsonb_array_elements(pg_temp.box('pending')) x where x ->> 'link' in ('products', 'profile')), 7, 'and the Products and Profile links stay');
 select is((select x ->> 'answer' from jsonb_array_elements(pg_temp.box('pending')) x where x ->> 'id' = pg_temp.seed(20)::text), (select answer from public.help_answers where id = pg_temp.seed(20)), 'the answer text still shows');
-select is((select count(*)::int from jsonb_array_elements(pg_temp.box('staff')) x where x ->> 'link' = 'orders'), 3, 'staff keep their Orders links');
+select is((select count(*)::int from jsonb_array_elements(pg_temp.box('staff')) x where x ->> 'link' = 'orders'), 10, 'staff keep their Orders links');
 select is((pg_temp.box('approved') -> 0 ->> 'question'), 'How do I place an order?', 'suggested answers come first');
 
 select is(pg_temp.box(who) ->> 'error', 'ERR not_allowed', who || ' cannot open the box')
